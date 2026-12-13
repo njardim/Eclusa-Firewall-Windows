@@ -156,6 +156,9 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
     <value>Password fields do not match. Please verify your input.</value>
   </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Setting, changing or removing the password requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
+  </data>
   <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
     <value>Are you sure you want to remove all firewall exceptions?</value>
   </data>

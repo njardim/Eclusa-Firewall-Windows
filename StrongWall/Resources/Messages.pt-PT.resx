@@ -92,6 +92,9 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
     <value>Os campos da palavra-passe não coincidem. Verifique os dados introduzidos.</value>
   </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Definir, alterar ou remover a palavra-passe requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
+  </data>
   <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
     <value>Tem a certeza de que pretende remover todas as exceções da firewall?</value>
   </data>

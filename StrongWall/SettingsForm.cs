@@ -358,6 +358,14 @@ namespace StrongWall
             // Check password input
             if (chkChangePassword.Checked)
             {
+                // The service only accepts passphrase changes from an elevated administrator.
+                // Say so here instead of letting the request fail with a generic error after saving.
+                if (!Utils.RunningAsAdmin())
+                {
+                    MessageBox.Show(this, Resources.Messages.ChangingPasswordRequiresElevation, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    return;
+                }
+
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);

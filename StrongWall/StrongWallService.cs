@@ -2017,6 +2017,9 @@ namespace StrongWall
                     }
                 case MessageType.SET_PASSPHRASE:
                     {
+                        if (!request.CallerIsAdmin)
+                            return TwMessageError.Instance;
+
                         var args = (TwMessageSetPassword)req;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
@@ -2644,9 +2647,12 @@ namespace StrongWall
                 // Internal-only messages cannot be accepted from external IPC clients
                 return TwMessageError.Instance;
             }
-            if ((reqMsg.Type == MessageType.STOP_SERVICE) && !callerIsAdmin)
+            if (((reqMsg.Type == MessageType.STOP_SERVICE) || (reqMsg.Type == MessageType.SET_PASSPHRASE)) && !callerIsAdmin)
             {
-                // Stopping the firewall service requires administrative privileges
+                // Stopping the firewall service requires administrative privileges.
+                // So does setting, changing or removing the passphrase: otherwise any standard user could
+                // install a passphrase of their own choosing and lock the machine's administrators out of
+                // the firewall's configuration, service shutdown and uninstall.
                 return TwMessageError.Instance;
             }
             if (((int)reqMsg.Type > 2047) && PasswordLock.Locked)
