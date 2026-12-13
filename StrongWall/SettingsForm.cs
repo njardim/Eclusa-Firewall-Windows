@@ -40,6 +40,9 @@ namespace StrongWall
         private readonly WmPaintFilter? ListRepaintFilter;
         private bool LoadingSettings;
         private string? m_NewPassword;
+        // Service configuration as it was when the form opened, to tell whether OK would send any change to the service.
+        private readonly byte[] m_OriginalServiceConfig;
+        private readonly bool m_OriginalRequireAdminForChanges;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private UwpPackageList AppPackageList = new();
 
@@ -101,6 +104,8 @@ namespace StrongWall
 
             TmpConfig = new ConfigContainer(service, controller);
             TmpConfig.Service.Normalize();
+            m_OriginalRequireAdminForChanges = TmpConfig.Service.RequireAdminForChanges;
+            m_OriginalServiceConfig = SerializationHelper.Serialize(TmpConfig.Service);
         }
 
         private void ListApplications_DragDrop(object sender, DragEventArgs e)
@@ -134,6 +139,9 @@ namespace StrongWall
             get { return m_NewPassword; }
         }
 
+        // Set when OK is pressed: true if the service configuration differs from the one the form was opened with.
+        internal bool ServiceConfigChanged { get; private set; }
+
         internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions)
         {
             if ((exceptions is null) || (exceptions.Count == 0) || IsDisposed)
@@ -152,6 +160,7 @@ namespace StrongWall
                 chkAutoUpdateCheck.Checked = TmpConfig.Service.AutoUpdateCheck;
                 chkAskForExceptionDetails.Checked = TmpConfig.Controller.AskForExceptionDetails;
                 chkEnableHotkeys.Checked = TmpConfig.Controller.EnableGlobalHotkeys;
+                chkRequireAdminForChanges.Checked = TmpConfig.Service.RequireAdminForChanges;
                 comboLanguages.SelectedIndex = 0;
                 for (int i = 0; i < comboLanguages.Items.Count; ++i)
                 {
@@ -355,6 +364,35 @@ namespace StrongWall
 
         private void btnOK_Click(object sender, EventArgs e)
         {
+            // Copy the UI state into the configuration first, so we can tell what would be sent to the service.
+            TmpConfig.Controller.AskForExceptionDetails = chkAskForExceptionDetails.Checked;
+            TmpConfig.Controller.EnableGlobalHotkeys = chkEnableHotkeys.Checked;
+            TmpConfig.Service.AutoUpdateCheck = chkAutoUpdateCheck.Checked;
+            TmpConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
+            TmpConfig.Service.LockHostsFile = chkLockHostsFile.Checked;
+            TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
+            TmpConfig.Service.RequireAdminForChanges = chkRequireAdminForChanges.Checked;
+            TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
+            TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
+            TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
+            TmpConfig.Service.ActiveProfile.DisplayOffBlock = chkDisplayOffBlock.Checked;
+
+            TmpConfig.Controller.Language = ((IdWithName)comboLanguages.SelectedItem).Id;
+            TmpConfig.Controller.UiTheme = ((IdWithName)comboUiTheme.SelectedItem).Id;
+
+            bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(m_OriginalServiceConfig, SerializationHelper.Serialize(TmpConfig.Service));
+
+            // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
+            // elevate and retry, instead of closing the form and losing the edits to a generic error.
+            // Turning the option on or off always needs an administrator; while it is on, so does any other change.
+            if (!Utils.RunningAsAdmin()
+                && ((TmpConfig.Service.RequireAdminForChanges != m_OriginalRequireAdminForChanges)
+                    || (m_OriginalRequireAdminForChanges && serviceChanged)))
+            {
+                MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
+            }
+
             // Check password input
             if (chkChangePassword.Checked)
             {
@@ -378,21 +416,7 @@ namespace StrongWall
             txtPassword.Clear();
             txtPasswordAgain.Clear();
 
-            // Save settings
-            TmpConfig.Controller.AskForExceptionDetails = chkAskForExceptionDetails.Checked;
-            TmpConfig.Controller.EnableGlobalHotkeys = chkEnableHotkeys.Checked;
-            TmpConfig.Service.AutoUpdateCheck = chkAutoUpdateCheck.Checked;
-            TmpConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
-            TmpConfig.Service.LockHostsFile = chkLockHostsFile.Checked;
-            TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
-            TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
-            TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
-            TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
-            TmpConfig.Service.ActiveProfile.DisplayOffBlock = chkDisplayOffBlock.Checked;
-
-            TmpConfig.Controller.Language = ((IdWithName)comboLanguages.SelectedItem).Id;
-            TmpConfig.Controller.UiTheme = ((IdWithName)comboUiTheme.SelectedItem).Id;
-
+            ServiceConfigChanged = serviceChanged;
             this.DialogResult = DialogResult.OK;
         }
 

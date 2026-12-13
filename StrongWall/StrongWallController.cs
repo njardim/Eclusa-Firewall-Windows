@@ -622,7 +622,7 @@ namespace StrongWall
                     break;
                 case MessageType.RESPONSE_ERROR:
                     if (showUI)
-                        ShowBalloonTip(Resources.Messages.CouldNotApplySettingsInternalError, ToolTipIcon.Warning);
+                        ShowBalloonTip(ChangesNeedElevation() ? Resources.Messages.ChangesRequireAdministrator : Resources.Messages.CouldNotApplySettingsInternalError, ToolTipIcon.Warning);
                     break;
                 default:
                     if (showUI)
@@ -634,6 +634,13 @@ namespace StrongWall
             return resp;
         }
 
+        // True when the service is set to accept changes only from an elevated administrator and this controller
+        // is not elevated, which is the likely reason for a RESPONSE_ERROR to a change request.
+        private static bool ChangesNeedElevation()
+        {
+            return ActiveConfig.Service.RequireAdminForChanges && !Utils.RunningAsAdmin();
+        }
+
         private void DefaultPopups(MessageType op)
         {
             switch (op)
@@ -642,7 +649,10 @@ namespace StrongWall
                     ShowBalloonTip(Resources.Messages.Success, ToolTipIcon.Info);
                     break;
                 case MessageType.RESPONSE_ERROR:
-                    ShowBalloonTip(Resources.Messages.OperationFailed, ToolTipIcon.Error);
+                    if (ChangesNeedElevation())
+                        ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                    else
+                        ShowBalloonTip(Resources.Messages.OperationFailed, ToolTipIcon.Error);
                     break;
                 case MessageType.RESPONSE_LOCKED:
                     ShowBalloonTip(Resources.Messages.StrongWallIsCurrentlyLocked, ToolTipIcon.Warning);
@@ -698,7 +708,11 @@ namespace StrongWall
                     // Save settings
                     ActiveConfig.Controller = sf.TmpConfig.Controller;
                     ActiveConfig.Controller.Save();
-                    ApplyFirewallSettings(sf.TmpConfig.Service);
+
+                    // Without elevation the service would refuse the settings; the form only lets OK through in that
+                    // case when nothing in the service configuration changed, so there is nothing to send.
+                    if (sf.ServiceConfigChanged || !ChangesNeedElevation())
+                        ApplyFirewallSettings(sf.TmpConfig.Service);
 
                     // Handle password change request
                     string? newPassword = sf.NewPassword;
@@ -863,7 +877,10 @@ namespace StrongWall
                     }
                     break;
                 case MessageType.RESPONSE_ERROR:
-                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.CouldNotWhitelistProcess, list[0].Subject.ToString()), ToolTipIcon.Warning);
+                    if (ChangesNeedElevation())
+                        ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                    else
+                        ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.CouldNotWhitelistProcess, list[0].Subject.ToString()), ToolTipIcon.Warning);
                     break;
                 default:
                     DefaultPopups(resp.Type);
@@ -1463,7 +1480,12 @@ namespace StrongWall
                 resp = ApplyFirewallSettings(confCopy, showUI: false);
             }
 
-            if ((resp is TwMessagePutSettings appliedResp) && !appliedResp.Warning)
+            if ((resp.Type == MessageType.RESPONSE_ERROR) && ChangesNeedElevation())
+            {
+                // The user pressed Allow, so do not drop the decision silently.
+                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+            }
+            else if ((resp is TwMessagePutSettings appliedResp) && !appliedResp.Warning)
             {
                 for (int i = 0; i < ActiveForms.Count; ++i)
                 {

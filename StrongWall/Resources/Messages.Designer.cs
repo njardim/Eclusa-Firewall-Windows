@@ -422,6 +422,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This change requires administrator rights. Use &quot;Elevate&quot; in the tray menu, then try again..
+        /// </summary>
+        internal static string ChangesRequireAdministrator {
+            get {
+                return ResourceManager.GetString("ChangesRequireAdministrator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Setting, changing or removing the password requires administrator rights. Use &quot;Elevate&quot; in the tray menu, then try again..
         /// </summary>
         internal static string ChangingPasswordRequiresElevation {

@@ -1884,6 +1884,11 @@ namespace StrongWall
                     {
                         var args = (TwMessagePutSettings)req;
 
+                        // Only an elevated administrator may turn the admin-only policy on or off. Otherwise a standard
+                        // user could switch it off, or switch it on to lock other standard users out.
+                        if ((args.Config.RequireAdminForChanges != ActiveConfig.Service.RequireAdminForChanges) && !request.CallerIsAdmin)
+                            return TwMessageError.Instance;
+
                         bool warning = (args.Changeset != GlobalInstances.ServerChangeset);
                         if (!warning)
                         {
@@ -2653,6 +2658,13 @@ namespace StrongWall
                 // So does setting, changing or removing the passphrase: otherwise any standard user could
                 // install a passphrase of their own choosing and lock the machine's administrators out of
                 // the firewall's configuration, service shutdown and uninstall.
+                return TwMessageError.Instance;
+            }
+            if (((int)reqMsg.Type > 2047) && (reqMsg.Type != MessageType.LOCK) && !callerIsAdmin && ActiveConfig.Service.RequireAdminForChanges)
+            {
+                // Optional hardening (Settings > General): configuration changes are accepted only from an elevated
+                // administrator. Checked before the passphrase lock, since unlocking would not help this caller.
+                // LOCK stays open to everyone because it can only restrict access.
                 return TwMessageError.Instance;
             }
             if (((int)reqMsg.Type > 2047) && PasswordLock.Locked)

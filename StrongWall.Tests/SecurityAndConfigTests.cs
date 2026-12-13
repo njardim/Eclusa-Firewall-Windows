@@ -183,6 +183,24 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void ServerConfiguration_RequireAdminForChanges_DefaultsOffRoundTripsAndLoadsOldConfigsAsOff()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsFalse(cfg.RequireAdminForChanges, "The option must be off by default.");
+
+            cfg.RequireAdminForChanges = true;
+            ServerConfiguration roundTripped = SerializationHelper.Deserialize(SerializationHelper.Serialize(cfg), new ServerConfiguration());
+            Assert.IsTrue(roundTripped.RequireAdminForChanges);
+
+            // A configuration saved before the option existed has no such member and must load with it off.
+            var json = System.Text.Json.Nodes.JsonNode.Parse(SerializationHelper.Serialize(cfg))!.AsObject();
+            Assert.IsTrue(json.Remove(nameof(ServerConfiguration.RequireAdminForChanges)), "Serialized name changed; update the test.");
+            ServerConfiguration oldConfig = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes(json.ToJsonString()), new ServerConfiguration());
+            Assert.IsFalse(oldConfig.RequireAdminForChanges);
+            Assert.AreEqual("Default", oldConfig.ActiveProfileName);
+        }
+
+        [TestMethod]
         public void UpdateDescriptor_EcdsaP256SignatureAndValidation_RejectsTamperingAndDowngrades()
         {
             UpdateDescriptor.GenerateSigningKeyPair(out string publicKeyBase64, out string privateKeyBase64);

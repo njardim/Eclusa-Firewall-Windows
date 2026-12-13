@@ -225,6 +225,12 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;
 
+        // When true, the service accepts configuration changes (mode switches, settings, exceptions) only from
+        // an elevated administrator. Off by default, which keeps the inherited model: any interactive user may
+        // change the firewall unless a passphrase is set. Turning it on or off itself requires an administrator.
+        [DataMember(EmitDefaultValue = false)]
+        public bool RequireAdminForChanges { get; set; } = false;
+
         [DataMember(EmitDefaultValue = false)]
         public List<ServerProfileConfiguration> Profiles { get; set; } = new List<ServerProfileConfiguration>();
 

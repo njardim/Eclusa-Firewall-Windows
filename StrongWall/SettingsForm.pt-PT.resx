@@ -142,6 +142,9 @@
   <data name="chkEnableHotkeys.Text" xml:space="preserve">
     <value>Ativar teclas de atalho globais</value>
   </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Exigir administrador para alterações</value>
+  </data>
   <data name="chkAutoUpdateCheck.Text" xml:space="preserve">
     <value>Procurar atualizações automaticamente</value>
   </data>
