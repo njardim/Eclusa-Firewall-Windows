@@ -58,7 +58,7 @@ jobs:
             if ($env:IS_RELEASE_TAG -eq 'true') {
               throw "UPDATE_SIGNING_PRIVATE_KEY secret is required when building a release tag (refs/tags/v*). Configure the secret before publishing a release."
             }
-            Write-Host "UPDATE_SIGNING_PRIVATE_KEY secret not set on non-release build; retaining default BUILTIN_PUBLIC_KEY_BASE64."
+            Write-Host "UPDATE_SIGNING_PRIVATE_KEY secret not set on non-release build; building without an embedded update key (these binaries cannot install updates)."
             exit 0
           }
           $raw = [Convert]::FromBase64String($env:UPDATE_SIGNING_PRIVATE_KEY.Trim())
