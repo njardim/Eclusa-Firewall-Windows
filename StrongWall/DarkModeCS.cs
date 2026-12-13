@@ -212,6 +212,10 @@ namespace DarkModeForms
           int nHeightEllipse // width of ellipse
         );
 
+        [DllImport("Gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DeleteObject(IntPtr hObject);
+
         [DllImport("user32")]
         private static extern IntPtr GetDC(IntPtr hwnd);
 
@@ -265,19 +269,45 @@ namespace DarkModeForms
         private static readonly ControlStatusStorage controlStatusStorage = new ControlStatusStorage();
 
         /// <summary>
-        /// stores the event handler reference in order to prevent its uncontrolled multiple addition
+        /// stores the event handler reference in order to prevent its uncontrolled multiple addition.
+        /// Per instance: these lambdas capture 'this' (OwnerForm, IsDarkMode, OScolors); as static fields they were
+        /// created once by the first DarkModeCS and then kept that form alive and themed every later form with it.
         /// </summary>
-        private static ControlEventHandler ownerFormControlAdded;
+        private ControlEventHandler ownerFormControlAdded;
 
         /// <summary>
-        /// stores the event handler reference in order to prevent its uncontrolled multiple addition
+        /// stores the event handler reference in order to prevent its uncontrolled multiple addition (per instance, see above)
         /// </summary>
-        private static EventHandler controlHandleCreated;
+        private EventHandler controlHandleCreated;
 
         /// <summary>
-        /// stores the event handler reference in order to prevent its uncontrolled multiple addition
+        /// stores the event handler reference in order to prevent its uncontrolled multiple addition (per instance, see above)
         /// </summary>
-        private static ControlEventHandler controlControlAdded;
+        private ControlEventHandler controlControlAdded;
+
+        /// <summary>
+        /// Theming Paint handlers attached to each control, per purpose, so that re-theming replaces the previous handler
+        /// instead of stacking a new one (removing a freshly created lambda with "-=" never matched anything).
+        /// </summary>
+        private sealed class ThemePaintHandlers
+        {
+            public readonly System.Collections.Generic.Dictionary<string, PaintEventHandler> BySlot =
+                new System.Collections.Generic.Dictionary<string, PaintEventHandler>(StringComparer.Ordinal);
+        }
+        private static readonly ConditionalWeakTable<Control, ThemePaintHandlers> themePaintHandlers =
+            new ConditionalWeakTable<Control, ThemePaintHandlers>();
+
+        private static void SetThemePaintHandler(Control control, string slot, PaintEventHandler handler)
+        {
+            ThemePaintHandlers handlers = themePaintHandlers.GetOrCreateValue(control);
+            lock (handlers)
+            {
+                if (handlers.BySlot.TryGetValue(slot, out PaintEventHandler previous))
+                    control.Paint -= previous;
+                handlers.BySlot[slot] = handler;
+                control.Paint += handler;
+            }
+        }
 
 
         private IntPtr originalWndProc;
@@ -435,7 +465,8 @@ namespace DarkModeForms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "ERROR", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                // Theming is cosmetic: log the failure instead of showing a raw stack trace to the user.
+                StrongWall.Utils.LogException(ex, StrongWall.Utils.LOG_ID_GUI);
             }
         }
 
@@ -560,7 +591,7 @@ namespace DarkModeForms
                 control.ForeColor = OScolors.TextActive;
                 PaintEventHandler groupBoxPainteventHandler = (sender, eargs) =>
                 {
-                    using var e = eargs;
+                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
                     if (control.Enabled == false && IsDarkMode)
                     {
                         var radio = (sender as GroupBox)!;
@@ -568,8 +599,7 @@ namespace DarkModeForms
                         e.Graphics.DrawString(radio.Text, radio.Font, B, new PointF(6, 0));
                     }
                 };
-                control.Paint -= groupBoxPainteventHandler;
-                control.Paint += groupBoxPainteventHandler;
+                SetThemePaintHandler(control, "GroupBox", groupBoxPainteventHandler);
             }
             if (control is TableLayoutPanel tblLayoutPanel)
             {
@@ -638,7 +668,7 @@ namespace DarkModeForms
                 control.ForeColor = control.Enabled ? OScolors.TextActive : OScolors.TextInactive;
                 PaintEventHandler checkBoxPaintEventHandler = (sender, eargs) =>
                 {
-                    using var e = eargs;
+                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
                     if (control.Enabled == false && IsDarkMode)
                     {
                         var radio = (sender as CheckBox)!;
@@ -646,8 +676,7 @@ namespace DarkModeForms
                         e.Graphics.DrawString(radio.Text, radio.Font, B, new PointF(16, 0));
                     }
                 };
-                control.Paint -= checkBoxPaintEventHandler;
-                control.Paint += checkBoxPaintEventHandler;
+                SetThemePaintHandler(control, "CheckBox", checkBoxPaintEventHandler);
             }
             if (control is RadioButton)
             {
@@ -655,7 +684,7 @@ namespace DarkModeForms
                 control.ForeColor = control.Enabled ? OScolors.TextActive : OScolors.TextInactive;
                 PaintEventHandler radioButtonPaintEventHandler = (sender, eargs) =>
                 {
-                    using var e = eargs;
+                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
                     if (control.Enabled == false && IsDarkMode)
                     {
                         var radio = (sender as RadioButton)!;
@@ -663,8 +692,7 @@ namespace DarkModeForms
                         e.Graphics.DrawString(radio.Text, radio.Font, B, new PointF(16, 0));
                     }
                 };
-                control.Paint -= radioButtonPaintEventHandler;
-                control.Paint += radioButtonPaintEventHandler;
+                SetThemePaintHandler(control, "RadioButton", radioButtonPaintEventHandler);
             }
             if (control is MenuStrip mnuStrip)
             {
@@ -876,7 +904,7 @@ namespace DarkModeForms
                 //paint the bottom right corner where the scrollbars meet
                 PaintEventHandler dataGridPaintEventHandler = (sender, eargs) =>
                 {
-                    using var e = eargs;
+                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
                     DataGridView dgv = (DataGridView)sender;
 
                     //get the value of dgv.HorizontalScrollBar protected property
@@ -897,8 +925,7 @@ namespace DarkModeForms
                         }
                     }
                 };
-                grid.Paint -= dataGridPaintEventHandler;
-                grid.Paint += dataGridPaintEventHandler;
+                SetThemePaintHandler(grid, "DataGridView", dataGridPaintEventHandler);
 
                 grid.DefaultCellStyle.BackColor = OScolors.Surface;
                 grid.DefaultCellStyle.ForeColor = OScolors.TextActive;
@@ -983,7 +1010,7 @@ namespace DarkModeForms
                 {
                     var color = colors.ColorizationColor;
 
-                    var colorValue = long.Parse(color.ToString(), System.Globalization.NumberStyles.HexNumber);
+                    long colorValue = color; // 0xAARRGGBB (was: decimal ToString() parsed as hex -> wrong colour)
 
                     var transparency = (colorValue >> 24) & 0xFF;
                     var red = (colorValue >> 16) & 0xFF;
@@ -1015,7 +1042,7 @@ namespace DarkModeForms
             {
                 var color = colors.ColorizationColor;
 
-                var colorValue = long.Parse(color.ToString(), System.Globalization.NumberStyles.HexNumber);
+                long colorValue = color; // 0xAARRGGBB (was: decimal ToString() parsed as hex -> wrong colour)
 
                 var red = (colorValue >> 16) & 0xFF;
                 var green = (colorValue >> 8) & 0xFF;
@@ -1075,10 +1102,22 @@ namespace DarkModeForms
             if (_Control != null)
             {
                 _Control.GetType().GetProperty("BorderStyle")?.SetValue(_Control, BorderStyle.None);
-                _Control.Region = Region.FromHrgn(CreateRoundRectRgn(0, 0, _Control.Width, _Control.Height, Radius, Radius));
+                // Region.FromHrgn copies the GDI region; the HRGN itself must still be freed with DeleteObject.
+                IntPtr hRgn = CreateRoundRectRgn(0, 0, _Control.Width, _Control.Height, Radius, Radius);
+                if (hRgn != IntPtr.Zero)
+                {
+                    try
+                    {
+                        _Control.Region = Region.FromHrgn(hRgn);
+                    }
+                    finally
+                    {
+                        DeleteObject(hRgn);
+                    }
+                }
                 PaintEventHandler roundBordersPaintEventHandler = (sender, eargs) =>
                 {
-                    using var e = eargs;
+                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
 
                     //base.OnPaint(e);
                     Graphics graph = e.Graphics;
@@ -1126,8 +1165,7 @@ namespace DarkModeForms
                         }
                     }
                 };
-                _Control.Paint -= roundBordersPaintEventHandler;
-                _Control.Paint += roundBordersPaintEventHandler;
+                SetThemePaintHandler(_Control, "RoundBorders", roundBordersPaintEventHandler);
             }
         }
 
@@ -1395,7 +1433,7 @@ namespace DarkModeForms
             Color gradientBegin = MyColors.Background; // Color.FromArgb(203, 225, 252);
             Color gradientEnd = MyColors.Background;
 
-            Pen BordersPencil = new Pen(MyColors.Background);
+            using Pen BordersPencil = new Pen(MyColors.Background);
 
             ToolStripButton button = e.Item as ToolStripButton;
             if (button.Pressed || button.Checked)
@@ -1457,7 +1495,7 @@ namespace DarkModeForms
             Color gradientBegin = MyColors.Background; // Color.FromArgb(203, 225, 252);
             Color gradientEnd = MyColors.Background;
 
-            Pen BordersPencil = new Pen(MyColors.Background);
+            using Pen BordersPencil = new Pen(MyColors.Background);
 
             //1. Determine the colors to use:
             if (e.Item.Pressed)
@@ -1533,7 +1571,7 @@ namespace DarkModeForms
 
             int Padding = 2; //<- From the right side
             Size cSize = new Size(8, 4); //<- Size of the Chevron: 8x4 px
-            Pen ChevronPen = new Pen(MyColors.TextInactive, 2); //<- Color and Border Width
+            using Pen ChevronPen = new Pen(MyColors.TextInactive, 2); //<- Color and Border Width
             Point P1 = new Point(bounds.Width - (cSize.Width + Padding), (bounds.Height / 2) - (cSize.Height / 2));
             Point P2 = new Point(bounds.Width - Padding, (bounds.Height / 2) - (cSize.Height / 2));
             Point P3 = new Point(bounds.Width - (cSize.Width / 2 + Padding), (bounds.Height / 2) + (cSize.Height / 2));

@@ -10,6 +10,21 @@ namespace StrongWall.Tests
     [TestClass]
     public class SecurityAndConfigTests
     {
+        // Writes a configuration file in the pre-3.7.0 AES-CBC format, so the migration path can be tested.
+        // Production code only needs to READ this legacy format (to migrate it to DPAPI); the writer lives
+        // here so the shipped binary carries no way to produce new files under the hard-coded legacy key.
+        private static void WriteLegacyAesConfigFixture<T>(T obj, string filePath, string key, string iv) where T : ISerializable<T>
+        {
+            using var symmetricKey = new AesCryptoServiceProvider();
+            symmetricKey.Mode = CipherMode.CBC;
+            symmetricKey.Key = Encoding.ASCII.GetBytes(key);
+            symmetricKey.IV = Encoding.ASCII.GetBytes(iv);
+
+            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateEncryptor(), CryptoStreamMode.Write);
+            SerializationHelper.Serialize(cryptoStream, obj);
+        }
+
         [TestMethod]
         public void ControllerSettings_LegacyPtBrLanguage_AutomaticallyMigratesToPtPt()
         {
@@ -149,7 +164,7 @@ namespace StrongWall.Tests
                 // Verify transparent migration from pre-3.7.0 AES-obfuscated configuration
                 string legacyKey = Hasher.HashString(@";n~3+i=wV;eg6Q@f").Substring(0, 16);
                 const string legacyIv = @"0!.&3x=GGu%>$G&5";
-                SerializationHelper.SerializeToEncryptedFile(cfg, legacyFile, legacyKey, legacyIv);
+                WriteLegacyAesConfigFixture(cfg, legacyFile, legacyKey, legacyIv);
 
                 byte[] beforeMigration = File.ReadAllBytes(legacyFile);
                 Assert.AreNotEqual("SWDP01", Encoding.ASCII.GetString(beforeMigration, 0, Math.Min(6, beforeMigration.Length)));

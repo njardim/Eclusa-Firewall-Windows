@@ -54,7 +54,7 @@ namespace StrongWall
 
                         if (!is_icon_new || (icon is not null))
                         {
-                            listView.BeginInvoke((MethodInvoker)delegate
+                            bool posted = TryPost(listView, delegate
                             {
                                 if (listView.IsDisposed)
                                 {
@@ -87,11 +87,40 @@ namespace StrongWall
                                     listView.Refresh();
                                 }
                             });
+
+                            if (!posted)
+                            {
+                                // The list view is gone (form closed): stop scanning instead of throwing on the worker.
+                                icon?.Dispose();
+                                return;
+                            }
                         }
                     }
                 }
-                listView.BeginInvoke((MethodInvoker)delegate { if (!listView.IsDisposed) listView.Refresh(); });
+                TryPost(listView, delegate { if (!listView.IsDisposed) listView.Refresh(); });
             });
+        }
+
+        /// <summary>
+        /// Control.BeginInvoke validates the window handle on the calling (worker) thread and throws when the control's
+        /// handle was never created or has been destroyed, which happens whenever a form is closed during a scan.
+        /// </summary>
+        /// <returns>false if the control can no longer receive posted work.</returns>
+        private static bool TryPost(Control target, MethodInvoker action)
+        {
+            if (target.IsDisposed || !target.IsHandleCreated)
+                return false;
+
+            try
+            {
+                target.BeginInvoke(action);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                // Includes ObjectDisposedException: the handle was destroyed between the check and the call.
+                return false;
+            }
         }
 
         internal void CancelScan()

@@ -24,18 +24,31 @@ namespace pylorak.Utilities
                 CancellationSource.Cancel();
                 UserTask?.GetAwaiter().GetResult();
             }
-            catch (OperationCanceledException)
-            { }
+            catch
+            {
+                // The task is being abandoned. Cancellation (OperationCanceledException) is the expected outcome, and
+                // any other failure of the abandoned work (e.g. a worker that posted to a control being disposed) must
+                // neither escape into the caller -- typically a closing form -- nor skip the re-arm below, which used
+                // to leave this instance holding a disposed CancellationTokenSource for good.
+            }
             finally
             {
-                UserTask?.Dispose();
+                try
+                {
+                    UserTask?.Dispose();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Task not in a final state; nothing else to release.
+                }
+                UserTask = null;
                 CancellationSource.Dispose();
-            }
 
-            if (rearm)
-            {
-                CancellationSource = new CancellationTokenSource();
-                CancellationToken = CancellationSource.Token;
+                if (rearm)
+                {
+                    CancellationSource = new CancellationTokenSource();
+                    CancellationToken = CancellationSource.Token;
+                }
             }
         }
 

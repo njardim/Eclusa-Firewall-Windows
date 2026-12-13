@@ -38,7 +38,9 @@
   <?endif ?>
 
   <Product Id="*" Codepage="1250" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Manufacturer)" UpgradeCode="{B47E91C2-6A3D-4E8F-9C25-7D1A4F8E3B90}">
-    <Package InstallerVersion="301" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1250" Description="$(var.Description)" Manufacturer="$(var.Manufacturer)" />
+    <!-- 500 = Windows Installer 5.0, present on every supported OS (Windows 10 21H2+) and required for ARM64
+         packages (with a lower value candle raises it to 500 anyway and emits warning CNDL1143). -->
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1250" Description="$(var.Description)" Manufacturer="$(var.Manufacturer)" />
 
     <!-- Automatic media generation and assignment -->
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
@@ -119,7 +121,9 @@
       <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate"></Custom>
       <RemoveExistingProducts After='InstallValidate'>OLDER_UPGRADEABLE_FOUND</RemoveExistingProducts>
       <!-- InstallInitialize -->
-      <Custom Action='UninstallCustom' Before='UnpublishFeatures'>Installed</Custom>
+      <!-- Only on a real removal (uninstall, or the old product's removal during a major upgrade). "Installed" alone is
+           also true during a maintenance repair, which then ran /uninstall without ever re-running /install. -->
+      <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL")]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>
       <Custom Action='StartControllerAndDetect' After='InstallCustom'>(NOT Installed) AND (NOT OLDER_UPGRADEABLE_FOUND)</Custom>
@@ -314,10 +318,13 @@
           <Component Id="hosts" Guid="{0F277E27-0ED5-5D34-A3E2-B831792435AE}" Win64="$(var.Win64)">
             <File Id="HostsCustom" Source="Sources\CommonAppData\StrongWall\hosts.custom" Vital="yes" KeyPath="yes" />
           </Component>
+          <!-- Wipes stale data left by a previous, already uninstalled copy, on a fresh install only. Without NOT Installed
+               the (transitive) condition stayed true during a maintenance repair/reinstall of the same product, so the
+               component was reinstalled and RemoveFiles deleted the live config, pwd and hosts.bck. -->
           <Component Id="RemoveAppDataDir" Guid="{E3A9DE64-9C37-5246-AC53-45BA5C8B8F1A}" Win64="$(var.Win64)" Transitive="yes">
             <RemoveFile Id="AppDataDirFiles" On='install' Name='*' />
             <RemoveFolder Id="AppDataDirFolder" On='install' />
-            <Condition><![CDATA[NOT OLDER_UPGRADEABLE_FOUND]]></Condition>
+            <Condition><![CDATA[(NOT Installed) AND (NOT OLDER_UPGRADEABLE_FOUND)]]></Condition>
           </Component>
         </Directory>
       </Directory>

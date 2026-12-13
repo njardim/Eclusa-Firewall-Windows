@@ -94,9 +94,12 @@ namespace pylorak.Windows
         {
             get
             {
-                if (AutoUpdate || (_cache is null))
+                bool noCache = (_cache is null);
+                if (AutoUpdate || noCache)
                 {
-                    if ((DateTime.Now - LastUpdateTime).TotalSeconds > 5)
+                    // The 5-second throttle only limits refreshes of a working map. Without any map (first build
+                    // failed) every access retries; otherwise a transient error became 5 s of guaranteed failures.
+                    if (noCache || ((DateTime.Now - LastUpdateTime).TotalSeconds > 5))
                         RebuildCache();
                 }
 
@@ -116,6 +119,16 @@ namespace pylorak.Windows
                     CacheReadyEvent.Set();
                     CacheRebuilding = false;
                 }
+            }
+        }
+
+        private void RebuildFailed()
+        {
+            lock (locker)
+            {
+                LastUpdateTime = DateTime.Now;
+                CacheReadyEvent.Set();
+                CacheRebuilding = false;
             }
         }
 
@@ -263,7 +276,8 @@ namespace pylorak.Windows
                     }
                     catch
                     {
-                        Cache = null;
+                        // Keep the last good map (possibly a little stale) instead of discarding it.
+                        RebuildFailed();
                     }
                 }, null);
             }

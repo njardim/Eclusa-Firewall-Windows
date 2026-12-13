@@ -459,7 +459,12 @@ namespace StrongWall
             }
             else
             {
-                ActiveConfig.Controller = new ControllerSettings();
+                // Controller settings are per-user and live in %APPDATA%, independent of the service: a transient IPC
+                // failure must not replace them with defaults (the next ActiveConfig.Controller.Save() would then
+                // overwrite the user's file). Only the server-side view is reset to a placeholder, and the client
+                // changeset is invalidated so that the next successful poll downloads the real configuration again
+                // instead of being answered "unchanged" while the placeholder is still displayed.
+                GlobalInstances.ClientChangeset = Guid.Empty;
                 ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default };
             }
 
