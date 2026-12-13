@@ -2,7 +2,6 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
-using Microsoft.Samples;
 using pylorak.Utilities;
 using pylorak.Windows;
 
@@ -289,7 +288,7 @@ namespace StrongWall
         {
             try
             {
-                Privilege.RunWithPrivilege(Privilege.Security, true, delegate (object? state)
+                PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
                     if (!_auditPolicyModified)
                     {
@@ -300,7 +299,7 @@ namespace StrongWall
                     AuditSetSystemPolicy(PACKET_LOGGING_AUDIT_SUBCAT, true, true);
                     AuditSetSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, true, true);
                     _auditPolicyModified = true;
-                }, null);
+                });
             }
             catch { }
         }
@@ -312,12 +311,12 @@ namespace StrongWall
 
             try
             {
-                Privilege.RunWithPrivilege(Privilege.Security, true, delegate (object? state)
+                PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
                     RestoreSavedAuditPolicy(PACKET_LOGGING_AUDIT_SUBCAT, _hasSavedPacketPolicy, _savedPacketPolicy);
                     RestoreSavedAuditPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, _hasSavedConnectionPolicy, _savedConnectionPolicy);
                     _auditPolicyModified = false;
-                }, null);
+                });
             }
             catch { }
         }

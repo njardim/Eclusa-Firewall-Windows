@@ -10,18 +10,20 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
 
 - **Non-Intrusive Whitelisting & Filtered AutoLearn**: Blocks unauthorized outbound and inbound traffic by default without intrusive prompts in Normal mode. Applications can be whitelisted by executable, running process, open window, UWP package, Windows service, digitally signed wildcard path, or interactively confirmed via sequential FIFO **StrongWall AutoLearn Alert** dialogs during AutoLearn mode.
 - **Hardened IPC & Privilege Boundaries**:
-  - Named pipe communication (`StrongWallController`) is restricted via explicit kernel `PipeSecurity` ACLs (`NT AUTHORITY\SYSTEM`, `BUILTIN\Administrators`, `NT AUTHORITY\INTERACTIVE`) with continuous server pipe availability and a 16 MiB message cap.
-  - Pipe server authentication enforces `TokenImpersonationLevel.Impersonation`, blocks internal-only service control messages over IPC, and requires verified administrator elevation for service shutdown/uninstall commands.
+  - Named pipe communication (`StrongWallController`) is restricted via explicit `PipeSecurity` ACLs: full control for `NT AUTHORITY\SYSTEM` and `BUILTIN\Administrators`, read/write only for `NT AUTHORITY\INTERACTIVE` (console and Remote Desktop sessions; service accounts, scheduled-task/batch and network logons cannot connect). The server keeps a pipe instance bound at all times and caps messages at 16 MiB.
+  - The service rejects internal-only control messages over IPC and requires an elevated administrator caller to stop the service or to set, change or remove the passphrase.
+  - **Access model (inherited from TinyWall):** while no passphrase is set, any interactive user can change the firewall mode and settings. An administrator can set a passphrase to require it for every change. The check that the pipe client is `StrongWall.exe` is a sanity check, not a security boundary: code running as the same user can satisfy it.
 - **Cryptographic Configuration & Password Protection**:
   - Machine-level service configuration is encrypted at rest with Windows DPAPI (`DataProtectionScope.LocalMachine` with application-specific entropy).
   - Password locking derives keys directly on the privileged service using PBKDF2-HMAC-SHA256 (200,000 iterations, 16-byte cryptographic salt), constant-time verification (`FixedTimeEquals`), immediate UI credential buffer clearing, and exponential brute-force cooldown after 5 failed attempts.
 - **Cryptographically Signed Auto-Updater**:
-  - Release metadata (`update.json`) is signed and verified using **ECDSA P-256 (SHA-256)** in fail-closed mode, enforcing strict HTTPS transport, SHA-256 payload verification, and Authenticode signature validation on installer packages.
+  - Release metadata (`update.json`) is signed with **ECDSA P-256 (SHA-256)** and verified in fail-closed mode against a public key embedded into `StrongWall.exe` at build time; a build without an embedded key cannot install updates. The signed descriptor pins the SHA-256 hash of every installer, and downloads are HTTPS-only.
+  - Authenticode is defence in depth on top of that: an installer with an invalid signature is always rejected, and when the running `StrongWall.exe` is itself Authenticode-signed, the update installer must carry a valid signature from the same publisher.
 - **Low-Latency WFP Engine & Optional Boot-Time Protection**:
   - Incremental WFP filter synchronization updates only added/removed rules inside atomic WFP transactions, avoiding network glitches when modifying exceptions.
   - Instant child-process rule inheritance reacts directly to WFP drop events without polling delays.
   - Optional kernel-enforced **Boot-Time WFP Filters** protect network interfaces during early Windows startup before the user-mode service finishes initializing.
-- **18 Built-In Languages**: Includes English and 17 satellite localizations (including European Portuguese `pt-PT`), dark/light/automatic UI themes, and zero external `.NET` runtime installation requirements on Windows 10 and Windows 11.
+- **Localization & UI**: English and European Portuguese (`pt-PT`) are complete. 16 further languages (bg, cs, de, es, fr, he-IL, hu, it, ja, ko, nl, pl, ru, tr, uk, zh) are partially translated: strings added since the TinyWall fork, including the AutoLearn alert, fall back to English. Dark/light/automatic UI themes; no external `.NET` runtime to install on Windows 10 and Windows 11.
 
 ---
 
@@ -61,6 +63,8 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
    .\build.ps1 --skip-sign --skip-update
    ```
    Omit `--skip-sign` and `--skip-update` when building signed release installers and `update.json` descriptors.
+   Unless `--skip-update` is passed, `build.ps1` requires the update signing key (`update-sign-key-file` in `build-config.ini`, or the `STRONGWALL_UPDATE_SIGNING_KEY` environment variable): it embeds the matching public key into `StrongWall.exe` and signs `update.json` with the private key. Builds made with `--skip-update` carry no update key and cannot install updates.
+   When building manually with MSBuild, pass the key as `/p:UpdatePublicKeyBase64=<64-byte Base64 public key>` to every MSBuild invocation of the solution's projects.
 
 ---
 
@@ -75,7 +79,7 @@ The repository includes a complete GitHub Actions workflow at `.github/workflows
     ```powershell
     StrongWall.exe update-keygen
     ```
-  - Store the printed `UPDATE_SIGNING_PRIVATE_KEY` value in the repository's **Settings -> Secrets and variables -> Actions** secrets (`UPDATE_SIGNING_PRIVATE_KEY`). During `Release` builds, the workflow automatically derives and embeds the corresponding 64-byte public verification key into `StrongWall.exe` and signs `update.json` during release publishing.
+  - Store the printed `UPDATE_SIGNING_PRIVATE_KEY` value in the repository's **Settings -> Secrets and variables -> Actions** secrets (`UPDATE_SIGNING_PRIVATE_KEY`). When the secret is set, the workflow derives the corresponding 64-byte public verification key, embeds it into `StrongWall.exe` through the `UpdatePublicKeyBase64` MSBuild property (and checks that it is present in the built binary), and signs `update.json` during release publishing.
   - Optional Authenticode signing is automatically enabled if `CODESIGN_PFX_BASE64`, `CODESIGN_PFX_PASSWORD`, and (optionally) `CODESIGN_TIMESTAMP_URL` secrets are configured.
 
 ---
@@ -86,8 +90,10 @@ StrongWall is free and open-source software licensed under the **GNU General Pub
 
 ### Third-Party Components Included in Source
 
-| Component | Path | License |
-| --- | --- | --- |
-| TaskDialog | `Microsoft.Samples/` | Microsoft Limited Public License |
-| Privilege.cs | `Microsoft.Samples/` | Microsoft Research Shared Source License |
-| DarkModeCS.cs | `pylorak.Windows/` | [Blue Oak Model License 1.0.0](https://blueoakcouncil.org/license/1.0.0) |
+| Component | Path | Author | License |
+| --- | --- | --- | --- |
+| TaskDialog | `Microsoft.Samples/TaskDialog/` | KevinGre ([CodeProject](https://www.codeproject.com/Articles/17026/TaskDialog-for-WinForms)) | Public Domain (see `Microsoft.Samples/TaskDialog/LICENSE.txt`) |
+| DarkModeCS.cs | `StrongWall/` | BlueMystic ([Dark-Mode-Forms](https://github.com/BlueMystical/Dark-Mode-Forms)) | MIT (see `StrongWall/DarkModeCS.cs.LICENSE`) |
+| Everything else | | Károly Pados ([TinyWall](https://github.com/pylorak/TinyWall)) and StrongWall contributors | GPLv3 |
+
+Thread privilege elevation (`pylorak.Windows/PrivilegeScope.cs`) is original code under GPLv3. It replaces Microsoft's `Privilege.cs` MSDN Magazine sample, whose license forbids combination with copyleft software and was therefore incompatible with GPLv3.

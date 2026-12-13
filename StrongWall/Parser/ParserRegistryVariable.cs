@@ -8,7 +8,7 @@ namespace StrongWall.Parser
     {
         internal const string OPENING_TAG = "{reg:";
 
-        public ParserRegistryVariable(int start) : base(start) { }
+        public ParserRegistryVariable(int start) : base(start, OPENING_TAG) { }
 
         internal override string Resolve(string str)
         {
@@ -27,27 +27,9 @@ namespace StrongWall.Parser
             }
         }
 
-        internal static int OpeningTagLength
-        {
-            get
-            {
-                return OPENING_TAG.Length;
-            }
-        }
-
         internal static bool IsStartTag(string str, int pos)
         {
-            int tagLen = OpeningTagLength;
-            return (str.Length > pos + tagLen) && (string.CompareOrdinal(OPENING_TAG, 0, str, pos, tagLen) == 0);
-        }
-
-        internal override string GetOpeningTag()
-        {
-            return OPENING_TAG;
-        }
-        internal override int GetOpeningTagLength()
-        {
-            return OpeningTagLength;
+            return IsOpeningTagAt(OPENING_TAG, str, pos);
         }
 
     }

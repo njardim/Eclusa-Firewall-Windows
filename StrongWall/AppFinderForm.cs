@@ -85,13 +85,6 @@ namespace StrongWall
                 _List[app].Add(resolvedSubject);
             }
 
-            public List<DatabaseClasses.Application> GetFoundApps()
-            {
-                List<DatabaseClasses.Application> ret = new();
-                ret.AddRange(_List.Keys);
-                return ret;
-            }
-
             public List<ExecutableSubject> GetFoundComponents(DatabaseClasses.Application app)
             {
                 return _List[app];
