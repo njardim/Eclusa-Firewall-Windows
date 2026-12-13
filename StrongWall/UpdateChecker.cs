@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
@@ -211,15 +212,30 @@ namespace StrongWall
             }
         }
 
+        /// <summary>
+        /// Authenticode policy for a downloaded installer whose SHA-256 has already been matched against the
+        /// ECDSA-signed update descriptor (the hash is part of the signed canonical payload).
+        /// The publisher check is anchored on the running binary:
+        ///  - signed StrongWall.exe: the MSI must carry a valid signature from the same publisher;
+        ///  - unsigned StrongWall.exe (CI or local builds without a code-signing certificate): there is no
+        ///    publisher to pin, so the signed descriptor is the trust anchor and an unsigned MSI is accepted,
+        ///    while an MSI carrying a broken signature is still rejected.
+        /// Requiring Authenticode unconditionally made every release built without CODESIGN_PFX_BASE64
+        /// impossible to install through the updater, even though its integrity was already proven.
+        /// </summary>
         private static bool IsTrustedInstallerSignature(string installerPath)
         {
-            if (WinTrust.VerifyFileAuthenticode(installerPath) != WinTrust.VerifyResult.SIGNATURE_VALID)
+            WinTrust.VerifyResult installerSignature = WinTrust.VerifyFileAuthenticode(installerPath);
+            if (installerSignature == WinTrust.VerifyResult.SIGNATURE_INVALID)
                 return false;
 
             // When the currently running StrongWall binary is Authenticode-signed, require the update MSI
             // to be signed by the same publisher (matching certificate Subject or public key).
             if (WinTrust.VerifyFileAuthenticode(AppPaths.ExecutablePath) == WinTrust.VerifyResult.SIGNATURE_VALID)
             {
+                if (installerSignature != WinTrust.VerifyResult.SIGNATURE_VALID)
+                    return false;
+
                 try
                 {
                     using var currentCert = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(AppPaths.ExecutablePath);
@@ -275,10 +291,26 @@ namespace StrongWall
 
         public const string URL_UPDATE_DESCRIPTOR = "https://github.com/njardim/StrongWall/releases/latest/download/update.json";
 
-        // Populated at build time in official GitHub Actions releases from the public portion (Q.X || Q.Y)
-        // of UPDATE_SIGNING_PRIVATE_KEY, or provisioned locally by an administrator in C:\ProgramData\StrongWall\update.pub.
-        internal const string BUILTIN_PUBLIC_KEY_BASE64 = "";
+        // Public ECDSA P-256 key (Base64 of Q.X || Q.Y) embedded at build time as assembly metadata through the
+        // UpdatePublicKeyBase64 MSBuild property: GitHub Actions derives it from UPDATE_SIGNING_PRIVATE_KEY and
+        // build.ps1 from update-sign-key-file / STRONGWALL_UPDATE_SIGNING_KEY. When a build carries no key, an
+        // administrator may provision it in C:\ProgramData\StrongWall\update.pub; otherwise updates fail closed.
+        private const string UPDATE_PUBLIC_KEY_METADATA_KEY = "StrongWall.UpdatePublicKey";
+        internal static readonly string BUILTIN_PUBLIC_KEY_BASE64 = ReadEmbeddedPublicKey();
         internal static string PublicKeyFilePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "update.pub");
+
+        private static string ReadEmbeddedPublicKey()
+        {
+            foreach (object attr in typeof(UpdateChecker).Assembly.GetCustomAttributes(typeof(AssemblyMetadataAttribute), false))
+            {
+                if ((attr is AssemblyMetadataAttribute metadata)
+                    && string.Equals(metadata.Key, UPDATE_PUBLIC_KEY_METADATA_KEY, StringComparison.Ordinal))
+                {
+                    return metadata.Value?.Trim() ?? string.Empty;
+                }
+            }
+            return string.Empty;
+        }
 
         private static readonly HttpClient SharedHttpClient = CreateHttpClient();
 

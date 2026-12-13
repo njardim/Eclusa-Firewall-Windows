@@ -716,4 +716,14 @@
       <DependentUpon>WildcardPatternForm.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
+  <!-- Public ECDSA P-256 update verification key (Base64 of Q.X || Q.Y), supplied by CI and build.ps1 through
+       /p:UpdatePublicKeyBase64=... and read back by UpdateChecker. Pass the same value to EVERY MSBuild invocation
+       that builds this project, including StrongWall.Tests (which rebuilds it as a ProjectReference): otherwise the
+       last build silently produces a StrongWall.exe without the key and its updater fails closed. -->
+  <ItemGroup Condition=" '$(UpdatePublicKeyBase64)' != '' ">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>StrongWall.UpdatePublicKey</_Parameter1>
+      <_Parameter2>$(UpdatePublicKeyBase64)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

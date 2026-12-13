@@ -12,8 +12,11 @@ update-url = https://github.com/njardim/StrongWall/releases/download/v1.0.0/
 # The folder is created if it does not exist.
 update-output = MsiSetup\Sources\update
 
-# Optional path to the 96-byte Base64 ECDSA P-256 private key file used to sign update.json.
+# Path to the 96-byte Base64 ECDSA P-256 private key file (from "StrongWall.exe update-keygen").
 # Alternatively, set the STRONGWALL_UPDATE_SIGNING_KEY environment variable.
+# build.ps1 uses it twice: it embeds the matching PUBLIC key into StrongWall.exe at compile time
+# (without it, installed builds cannot verify any update), and it signs update.json.
+# Required unless --skip-update is passed.
 # update-sign-key-file = C:\secure\strongwall-update-private.key
 
 # Subject name of the code-signing certificate, as installed in the certificate store.
