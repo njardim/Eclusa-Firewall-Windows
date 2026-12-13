@@ -243,4 +243,16 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Paramètres pare-feu - StrongWall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Filtrer le trafic au démarrage</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Modifications réservées à l'admin</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Dernière modification</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Thème :</value>
+  </data>
 </root>

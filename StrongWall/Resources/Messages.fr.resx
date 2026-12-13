@@ -380,4 +380,63 @@ L'exécutable trouvé est une partie de {0}. Afin d'être sûr que cette applica
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Le fichier d'origine doit exister pour définir un nouveau motif.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – alerte d'auto-apprentissage</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} se connecte à {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Chemin : {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>aucun domaine</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Bloquer</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall est verrouillé : {0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision. Déverrouillez StrongWall pour les examiner.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage n'ont pas encore été examinée(s). Si vous changez de mode maintenant, ces demandes seront abandonnées et les applications ne seront pas ajoutées à vos exceptions.
+
+Voulez-vous les examiner avant de changer de mode ?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Définir, modifier ou supprimer le mot de passe nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Cette modification nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Un problème a empêché l'installation de la mise à jour. Réessayez plus tard.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Bloqué ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Action par défaut</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Scan de ports</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Socket brut</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Liste de blocage</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Règle utilisateur</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>par une application tierce</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Paquet UWP</value>
+  </data>
 </root>

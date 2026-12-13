@@ -180,4 +180,13 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Connexions - StrongWall</value>
   </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>Copier le chemin</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>Ouvrir le dossier</value>
+  </data>
+  <data name="columnHeader8.Text" xml:space="preserve">
+    <value>Sens</value>
+  </data>
 </root>

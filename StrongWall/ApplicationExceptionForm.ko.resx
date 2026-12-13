@@ -191,4 +191,16 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>앱 업데이트 시 경로 자동 조정</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>와일드카드 패턴...</value></data>
+  <data name="lblApplication.Text" xml:space="preserve">
+    <value>애플리케이션:</value>
+  </data>
+  <data name="lblApplicationType.Text" xml:space="preserve">
+    <value>유형:</value>
+  </data>
+  <data name="btnSelectUwpApp.Text" xml:space="preserve">
+    <value>UWP 앱 선택...</value>
+  </data>
+  <data name="chkInheritToChildren.Text" xml:space="preserve">
+    <value>자식 프로세스에 동일한 규칙 적용</value>
+  </data>
 </root>

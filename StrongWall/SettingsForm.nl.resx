@@ -222,4 +222,34 @@
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall Firewall Instellingen</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Verkeer filteren tijdens het opstarten</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Wijzigingen alleen als beheerder</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Laatst gewijzigd</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Thema:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Internet blokkeren tijdens energiebesparing van het scherm</value>
+  </data>
+  <data name="columnApp.Text" xml:space="preserve">
+    <value>Toepassing</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Vermeldingen</value>
+  </data>
+  <data name="chkBlockMalwarePorts.Text" xml:space="preserve">
+    <value>Blokkeerlijst voor malware op basis van poorten</value>
+  </data>
+  <data name="chkEnableHotkeys.Text" xml:space="preserve">
+    <value>Globale sneltoetsen inschakelen</value>
+  </data>
+  <data name="btnDonate.AccessibleName" xml:space="preserve">
+    <value>Donatie</value>
+  </data>
 </root>

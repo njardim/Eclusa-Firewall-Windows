@@ -123,4 +123,13 @@
   <data name="btnCancel.Text" xml:space="preserve">
     <value>Annuleer</value>
   </data>
+  <data name="columnHeader1.Text" xml:space="preserve">
+    <value>Naam</value>
+  </data>
+  <data name="columnHeader2.Text" xml:space="preserve">
+    <value>Pad</value>
+  </data>
+  <data name="$this.Text" xml:space="preserve">
+    <value>Processen - StrongWall</value>
+  </data>
 </root>

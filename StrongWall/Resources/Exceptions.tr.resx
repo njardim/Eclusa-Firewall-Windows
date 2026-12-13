@@ -147,4 +147,7 @@
   <data name="Windows_Update" xml:space="preserve">
     <value>Windows Güncelleme</value>
   </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store güncellemeleri</value>
+  </data>
 </root>

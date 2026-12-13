@@ -356,4 +356,84 @@ Seçili uygulama dosyası {0} nın parçası olabilir. İşi sağlama almak içi
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Yeni bir desen ayarlamak için özgün dosyanın var olması gerekir.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall Otomatik Öğrenme Uyarısı</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0}, {1} adresine bağlanıyor ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Yol: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>alan adı yok</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Engelle</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>İzin ver</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall kilitli: Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor. İncelemek için StrongWall kilidini açın.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Otomatik öğrenme kipinde algılanan {0} uygulama henüz incelenmedi. Kipi şimdi değiştirirseniz bu istekler atılır ve uygulamalar istisnalarınıza eklenmez.
+
+Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Parolayı ayarlamak, değiştirmek veya kaldırmak yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Bu değişiklik yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Güncellemenin yüklenmesini engelleyen bir sorun oluştu. Daha sonra yeniden deneyin.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Engellendi ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Varsayılan eylem</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Port taraması</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Ham soket</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Engelleme listesi</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Kullanıcı kuralı</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>üçüncü taraf uygulama tarafından</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Varsayılan</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Tüm uygulamalar</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Yürütülebilir dosya</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Hizmet</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP paketi</value>
+  </data>
 </root>

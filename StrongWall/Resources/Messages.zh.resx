@@ -357,4 +357,84 @@
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>原始文件必须存在才能设置新模式。</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall 自动学习警报</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} 正在连接到 {1}（{2}，{3}，{4}，{5}）。</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>路径：{0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>无域名</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>拦截</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>允许</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall 已锁定：自动学习模式下检测到的 {0} 个程序正在等待您的决定。请解锁 StrongWall 以进行审查。</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>自动学习模式下检测到的 {0} 个程序尚未审查。如果现在更改模式，这些请求将被丢弃，且这些程序不会被添加到例外中。
+
+是否要在更改模式前审查它们？</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>设置、更改或删除密码需要管理员权限。请使用通知区域菜单中的“提升”，然后重试。</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>此更改需要管理员权限。请使用通知区域菜单中的“提升”，然后重试。</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>出现问题，无法安装更新。请稍后重试。</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>已拦截（{0}）</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>默认操作</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>端口扫描</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>原始套接字</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>拦截列表</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>用户规则</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>由第三方程序</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>默认</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>所有程序</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>可执行文件</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>服务</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP 包</value>
+  </data>
 </root>

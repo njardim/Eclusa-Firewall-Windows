@@ -334,4 +334,111 @@ Het gekozen programma is deel van {0}. Om zeker te zijn dat dit programma zonder
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Het oorspronkelijke bestand moet bestaan om een nieuw patroon in te stellen.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall-melding (Auto leren)</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} maakt verbinding met {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Pad: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>geen domein</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokkeren</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Toestaan</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall is vergrendeld: {0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing. Ontgrendel StrongWall om ze te beoordelen.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) zijn nog niet beoordeeld. Als u nu van modus wisselt, worden deze verzoeken verwijderd en worden de toepassingen niet aan uw uitzonderingen toegevoegd.
+
+Wilt u ze beoordelen voordat u van modus wisselt?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Voor het instellen, wijzigen of verwijderen van het paswoord zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Voor deze wijziging zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Licht</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Donker</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Door een probleem kon de update niet worden geïnstalleerd. Probeer het later opnieuw.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Geblokkeerd ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Standaardactie</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Poortscan</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Blokkeerlijst</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Gebruikersregel</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>door app van derden</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stoppen</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Starten</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Standaard</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Alle toepassingen</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Uitvoerbaar bestand</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP-pakket</value>
+  </data>
+  <data name="StrongWallUpdater" xml:space="preserve">
+    <value>StrongWall-updater</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>Update downloaden...</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Kan het configuratiebestand niet importeren.</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Vergrendel</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>De configuratie is gewijzigd terwijl u de voorkeuren aanpaste. Voer uw wijzigingen opnieuw uit om te voorkomen dat instellingen verloren gaan.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>Kan het pad van het uitvoerbare bestand niet bepalen. Toevoegen aan de witte lijst mislukt.</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, mogelijk gecompromitteerd</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Kan de firewallinstellingen niet toepassen door een interne fout.</value>
+  </data>
 </root>

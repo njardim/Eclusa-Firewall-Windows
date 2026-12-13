@@ -390,4 +390,48 @@ Die ausgewählte Datei kann zu {0} gehören. Um sicherzustellen, dass die Anwend
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Die Originaldatei muss zum Setzen eines neuen Musters existieren.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – Lernmodus-Hinweis</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} verbindet sich mit {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Pfad: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>keine Domäne</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blockieren</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Erlauben</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall ist gesperrt: {0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung. Entsperren Sie StrongWall, um sie zu prüfen.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} im Lernmodus erkannte Anwendung(en) wurden noch nicht geprüft. Wenn Sie den Modus jetzt ändern, werden diese Anfragen verworfen und die Anwendungen nicht zu Ihren Ausnahmen hinzugefügt.
+
+Möchten Sie sie vor dem Moduswechsel prüfen?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Zum Festlegen, Ändern oder Entfernen des Passworts sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Für diese Änderung sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stopp</value>
+  </data>
+  <data name="StrongWallUpdater" xml:space="preserve">
+    <value>StrongWall-Aktualisierung</value>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>Dauerhaft</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} Minuten</value>
+  </data>
 </root>

@@ -249,4 +249,19 @@
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall Firewall Beállítások</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Forgalomszűrés rendszerindításkor</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Módosítás csak rendszergazdaként</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Köszönetnyilvánítás</value>
+  </data>
+  <data name="lblLinkLicense.Text" xml:space="preserve">
+    <value>Licenc</value>
+  </data>
+  <data name="groupBox2.Text" xml:space="preserve">
+    <value>Névjegy</value>
+  </data>
 </root>

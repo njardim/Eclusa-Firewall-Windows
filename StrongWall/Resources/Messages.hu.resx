@@ -424,4 +424,39 @@ A kiválasztott fájl a következő része lehet: {0}. Ahhoz hogy az alkalmazás
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Az eredeti fájlnak létezni kell egy új helyettesítő mintázat beállításához.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – Tanuló mód figyelmeztetés</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} kapcsolódik ide: {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Útvonal: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>nincs tartomány</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokkolás</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Engedélyezés</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>A StrongWall le van zárva: {0} Tanuló módban észlelt alkalmazás vár a döntésére. Oldja fel a StrongWall zárolását az áttekintésükhöz.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} Tanuló módban észlelt alkalmazás még nincs áttekintve. Ha most módot vált, ezek a kérések elvesznek, és az alkalmazások nem kerülnek a kivételek közé.
+
+Szeretné áttekinteni őket a módváltás előtt?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>A jelszó beállításához, módosításához vagy eltávolításához rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
+  </data>
+  <data name="StrongWallIsCurrentlyLocked" xml:space="preserve">
+    <value>A StrongWall jelenleg le van zárva. Oldja fel, és próbálja újra.</value>
+  </data>
 </root>

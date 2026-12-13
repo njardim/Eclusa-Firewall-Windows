@@ -171,4 +171,19 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Verbindingen - StrongWall</value>
   </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>Pad kopiëren</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>Map openen</value>
+  </data>
+  <data name="columnHeader9.Text" xml:space="preserve">
+    <value>Tijdstempel</value>
+  </data>
+  <data name="mnuCloseProcess.Text" xml:space="preserve">
+    <value>Proces beëindigen</value>
+  </data>
+  <data name="mnuVirusTotal.Text" xml:space="preserve">
+    <value>Op VirusTotal</value>
+  </data>
 </root>

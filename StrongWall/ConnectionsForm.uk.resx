@@ -186,4 +186,10 @@
   <data name="$this.Text" xml:space="preserve">
     <value>З’єднання - StrongWall</value>
   </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>Копіювати шлях</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>Відкрити папку</value>
+  </data>
 </root>

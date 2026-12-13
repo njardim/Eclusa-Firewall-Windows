@@ -186,4 +186,10 @@
   <data name="mnuOpenFolder.Text" xml:space="preserve">
     <value>Verzeichnis öffnen</value>
   </data>
+  <data name="columnHeader10.Text" xml:space="preserve">
+    <value>Dienst</value>
+  </data>
+  <data name="columnHeader7.Text" xml:space="preserve">
+    <value>Status</value>
+  </data>
 </root>

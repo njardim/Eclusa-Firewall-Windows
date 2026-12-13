@@ -145,7 +145,7 @@
     <value>Vergrendel</value>
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
-    <value>Verhoogde</value>
+    <value>Rechten verhogen</value>
   </data>
   <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
     <value>Deblokkeer LAN verkeer</value>
@@ -167,5 +167,11 @@
   </data>
   <data name="ofd.Filter" xml:space="preserve">
     <value>Alle bestanden|*.*</value>
+  </data>
+  <data name="$this.Text" xml:space="preserve">
+    <value>StrongWall-controller</value>
+  </data>
+  <data name="mnuModeNormal.Text" xml:space="preserve">
+    <value>Normale beveiliging</value>
   </data>
 </root>

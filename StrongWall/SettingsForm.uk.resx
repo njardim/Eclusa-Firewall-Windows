@@ -255,4 +255,13 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Налаштування StrongWall Firewall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Фільтрувати трафік під час завантаження системи</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Зміни лише адміністратором</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Тема інтерфейсу:</value>
+  </data>
 </root>

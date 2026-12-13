@@ -135,4 +135,16 @@
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Windows Zeitsynchronisation</value>
   </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Windows-Remotedesktop</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store-Updates</value>
+  </data>
+  <data name="Windows_DHCP_Client" xml:space="preserve">
+    <value>Windows-DHCP-Client</value>
+  </data>
+  <data name="Windows_DNS_Client" xml:space="preserve">
+    <value>Windows-DNS-Client</value>
+  </data>
 </root>

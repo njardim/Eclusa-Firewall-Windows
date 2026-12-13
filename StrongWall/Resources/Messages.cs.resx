@@ -353,4 +353,87 @@ Zvolený spustitelný soubor by mohl být součástí {0}. Pro zajištění bezc
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Pro nastavení nového vzoru musí původní soubor existovat.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – upozornění režimu Autotrénink</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} se připojuje k {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Cesta: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>bez domény</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokovat</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Povolit</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall je uzamčen: na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}). Odemkněte StrongWall a zkontrolujte je.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Aplikace zjištěné v režimu Autotrénink zatím nebyly zkontrolovány (počet: {0}). Pokud nyní změníte režim, tyto požadavky budou zahozeny a aplikace nebudou přidány do výjimek.
+
+Chcete je před změnou režimu zkontrolovat?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Nastavení, změna nebo odstranění hesla vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Tato změna vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Světlý</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Tmavý</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automaticky</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Instalaci aktualizace zabránil problém. Zkuste to později znovu.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Blokováno ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Výchozí akce</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Skenování portů</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Bloklist</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Uživatelské pravidlo</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>aplikací třetí strany</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Zastavit</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Spustit</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Výchozí</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Všechny aplikace</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Spustitelný soubor</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Služba</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Balíček UWP</value>
+  </data>
 </root>

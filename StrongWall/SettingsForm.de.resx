@@ -240,4 +240,16 @@
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall Firewall Einstellungen</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Datenverkehr beim Systemstart filtern</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Änderungen nur als Administrator</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Danksagungen</value>
+  </data>
+  <data name="btnUpdate.Text" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
 </root>

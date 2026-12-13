@@ -193,4 +193,16 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>Ajuster automatiquement le chemin lors des mises à jour</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>Motif avec jokers...</value></data>
+  <data name="lblApplication.Text" xml:space="preserve">
+    <value>Application :</value>
+  </data>
+  <data name="lblApplicationType.Text" xml:space="preserve">
+    <value>Type :</value>
+  </data>
+  <data name="btnSelectUwpApp.Text" xml:space="preserve">
+    <value>Choisir une app UWP...</value>
+  </data>
+  <data name="chkInheritToChildren.Text" xml:space="preserve">
+    <value>Appliquer les mêmes règles aux processus enfants</value>
+  </data>
 </root>

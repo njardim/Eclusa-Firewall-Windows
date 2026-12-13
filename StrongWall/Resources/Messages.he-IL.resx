@@ -391,4 +391,72 @@
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>קובץ המקור חייב להתקיים כדי להגדיר תבנית חדשה.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – התראת למידה אוטומטית</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} מתחבר אל {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>נתיב: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>ללא דומיין</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>חסימה</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>מתן רשות</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall נעול: יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}). יש לבטל את נעילת StrongWall כדי לבדוק אותם.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית טרם נבדקו (מספר: {0}). אם המצב ישונה עכשיו, הבקשות האלה יימחקו והיישומים לא יתווספו לחריגים.
+
+האם לבדוק אותם לפני שינוי המצב?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>הגדרה, שינוי או הסרה של הסיסמה דורשים הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>בהיר</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>כהה</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>אוטומטי</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>בעיה מנעה את התקנת העדכון. יש לנסות שוב מאוחר יותר.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>חסום ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>פעולת ברירת מחדל</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>סריקת פורטים</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>רשימת חסימה</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>כלל משתמש</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>על ידי יישום צד שלישי</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>ביטול החסימה של כל הקבצים המומלצים</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>ביטול החסימה של הקובץ שנבחר בלבד</value>
+  </data>
 </root>

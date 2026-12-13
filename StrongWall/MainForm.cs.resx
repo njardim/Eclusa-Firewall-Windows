@@ -168,4 +168,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Konfigurátor StrongWall</value>
   </data>
+  <data name="ofd.Filter" xml:space="preserve">
+    <value>Všechny soubory|*.*</value>
+  </data>
 </root>

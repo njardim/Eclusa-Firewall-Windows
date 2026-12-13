@@ -249,4 +249,19 @@
   <data name="$this.Text" xml:space="preserve">
     <value>הגדרות</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>סינון תעבורה בזמן אתחול המערכת</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>דרישת הרשאות מנהל לשינויים</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>שינוי אחרון</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>ערכת נושא:</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>קרדיטים</value>
+  </data>
 </root>

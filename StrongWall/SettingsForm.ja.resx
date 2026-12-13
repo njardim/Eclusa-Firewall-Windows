@@ -252,4 +252,16 @@
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall ファイアウォール設定</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>起動時のトラフィックをフィルタリング</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>変更に管理者権限を要求</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>最終更新日時</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>UI テーマ:</value>
+  </data>
 </root>

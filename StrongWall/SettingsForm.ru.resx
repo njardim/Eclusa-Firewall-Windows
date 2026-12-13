@@ -211,7 +211,7 @@
     <value>Защита паролем</value>
   </data>
   <data name="tabPage1.Text" xml:space="preserve">
-    <value>Важные</value>
+    <value>Общие</value>
   </data>
   <data name="btnImport.Text" xml:space="preserve">
     <value>Импорт</value>
@@ -248,5 +248,23 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Настройки фаервола StrongWall</value>
+  </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Фильтровать трафик при загрузке системы</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Изменения только администратором</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Последнее изменение</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Тема:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Блокировать интернет при энергосбережении экрана</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Благодарности</value>
   </data>
 </root>

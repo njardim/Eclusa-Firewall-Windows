@@ -394,4 +394,69 @@
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Початковий файл має існувати, щоб налаштувати новий шаблон.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall: сповіщення автовивчення</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} підключається до {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Шлях: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>без домену</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Блокувати</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Дозволити</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall заблоковано: програми, виявлені в режимі автовивчення, очікують на ваше рішення (кількість: {0}). Розблокуйте StrongWall, щоб переглянути їх.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Програми, виявлені в режимі автовивчення, ще не переглянуто (кількість: {0}). Якщо змінити режим зараз, ці запити буде відкинуто, а програми не буде додано до винятків.
+
+Переглянути їх перед зміною режиму?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Для встановлення, зміни або видалення пароля потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Для цієї зміни потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Через проблему не вдалося встановити оновлення. Спробуйте пізніше.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Заблоковано ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Дія за замовчуванням</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Сканування портів</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw-сокет</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Список блокування</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Правило користувача</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>сторонньою програмою</value>
+  </data>
 </root>

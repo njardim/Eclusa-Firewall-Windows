@@ -246,4 +246,22 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Настройки - StrongWall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Филтриране на трафика при стартиране</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Промени само от администратор</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Последна промяна</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Тема:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Блокирай интернет при изключен екран</value>
+  </data>
+  <data name="label6.Text" xml:space="preserve">
+    <value>Всички права запазени.</value>
+  </data>
 </root>

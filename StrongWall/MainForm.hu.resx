@@ -171,4 +171,7 @@
   <data name="ofd.Filter" xml:space="preserve">
     <value>Minden fájl|*.*</value>
   </data>
+  <data name="$this.Text" xml:space="preserve">
+    <value>StrongWall vezérlő</value>
+  </data>
 </root>

@@ -391,4 +391,69 @@ StrongWall の自動学習モードでは、すべての許可されたトラフ
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>新しいパターンを設定するには、元のファイルが存在している必要があります。</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall 自動学習アラート</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} が {1} に接続しようとしています ({2}、{3}、{4}、{5})。</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>パス: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>ドメインなし</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>ブロック</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>許可</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall はロックされています。自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。確認するには StrongWall のロックを解除してください。</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>自動学習モードで検出された {0} 個のアプリケーションがまだ確認されていません。今モードを変更すると、これらの要求は破棄され、アプリケーションは例外に追加されません。
+
+モードを変更する前に確認しますか?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>パスワードの設定、変更、削除には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>この変更には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>問題が発生したため、アップデートをインストールできませんでした。後でもう一度お試しください。</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>ブロック済み ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>既定の動作</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>ポートスキャン</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw ソケット</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>ブロックリスト</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>ユーザー規則</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>サードパーティ製アプリによる</value>
+  </data>
 </root>

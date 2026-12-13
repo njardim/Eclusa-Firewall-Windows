@@ -359,4 +359,84 @@ Wybrany plik wykonywalny może być częścią {0}. Aby upewnić się, że ten p
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Aby ustawić nowy wzorzec, oryginalny plik musi istnieć.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – alert trybu uczenia</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} łączy się z {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Ścieżka: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>brak domeny</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokuj</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Zezwól</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall jest zablokowany: aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}). Odblokuj StrongWall, aby je przejrzeć.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Aplikacje wykryte w trybie uczenia nie zostały jeszcze przejrzane (liczba: {0}). Jeśli zmienisz teraz tryb, te żądania zostaną odrzucone, a aplikacje nie zostaną dodane do wyjątków.
+
+Czy chcesz je przejrzeć przed zmianą trybu?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Ustawienie, zmiana lub usunięcie hasła wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Jasny</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Ciemny</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automatyczny</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Wystąpił problem, który uniemożliwił instalację aktualizacji. Spróbuj ponownie później.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Zablokowano ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Akcja domyślna</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Skanowanie portów</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Surowe gniazdo</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Lista blokowania</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Reguła użytkownika</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>przez aplikację innej firmy</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Domyślny</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Wszystkie aplikacje</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Plik wykonywalny</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Usługa</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Pakiet UWP</value>
+  </data>
 </root>

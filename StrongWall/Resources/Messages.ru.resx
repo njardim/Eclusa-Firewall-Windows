@@ -355,4 +355,84 @@
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Исходный файл должен существовать, чтобы настроить новый шаблон.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall: оповещение автообучения</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} подключается к {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Путь: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>без домена</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Блокировать</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Разрешить</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall заблокирована: приложения, обнаруженные в режиме автообучения, ожидают вашего решения (количество: {0}). Разблокируйте StrongWall, чтобы просмотреть их.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Приложения, обнаруженные в режиме автообучения, ещё не просмотрены (количество: {0}). Если сменить режим сейчас, эти запросы будут отброшены, а приложения не будут добавлены в исключения.
+
+Просмотреть их перед сменой режима?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Для установки, изменения или удаления пароля нужны права администратора. Выберите «Повышение привилегий» в меню области уведомлений и повторите попытку.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Для этого изменения нужны права администратора. Выберите «Повышение привилегий» в меню области уведомлений и повторите попытку.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Автоматически</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Не удалось установить обновление из-за возникшей проблемы. Повторите попытку позже.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Заблокировано ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Действие по умолчанию</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Сканирование портов</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw-сокет</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Список блокировки</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Правило пользователя</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>сторонним приложением</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Не удалось импортировать файл конфигурации.</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>Конфигурация изменилась, пока вы редактировали настройки. Чтобы не потерять параметры, внесите изменения ещё раз.</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, возможно, скомпрометировано</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Не удалось применить настройки брандмауэра из-за внутренней ошибки.</value>
+  </data>
 </root>

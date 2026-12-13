@@ -145,7 +145,7 @@
     <value>인터넷 연결 앱 보기</value>
   </data>
   <data name="mnuLock.Text" xml:space="preserve">
-    <value>차단</value>
+    <value>잠금</value>
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>권한 상승</value>

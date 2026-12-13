@@ -378,4 +378,69 @@ L'eseguibile selezionato potrebbe essere parte di {0}. Per garantire che questa 
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Il file originale deve esistere per impostare un nuovo modello.</value>
   </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – avviso di autoapprendimento</value>
+  </data>
+  <data name="AutoLearnAlertMessage" xml:space="preserve">
+    <value>{0} si sta connettendo a {1} ({2}, {3}, {4}, {5}).</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Percorso: {0}</value>
+  </data>
+  <data name="AutoLearnNoDomain" xml:space="preserve">
+    <value>nessun dominio</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blocca</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Permetti</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall è bloccato: applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione: {0}. Sblocca StrongWall per esaminarle.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Applicazioni rilevate in modalità autoapprendimento non ancora esaminate: {0}. Se cambi modalità ora, queste richieste verranno scartate e le applicazioni non saranno aggiunte alle eccezioni.
+
+Vuoi esaminarle prima di cambiare modalità?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Impostare, modificare o rimuovere la password richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Questa modifica richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Chiaro</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Scuro</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automatico</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Un problema ha impedito l'installazione dell'aggiornamento. Riprova più tardi.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Bloccato ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Azione predefinita</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Scansione porte</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Regola utente</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>da app di terze parti</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arresta</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Predefinito</value>
+  </data>
 </root>

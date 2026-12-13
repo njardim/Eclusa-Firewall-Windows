@@ -138,4 +138,13 @@
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Часова синхронизация</value>
   </data>
+  <data name="Windows_Network_Discovery" xml:space="preserve">
+    <value>Откриване на мрежа в Windows</value>
+  </data>
+  <data name="Windows_Remote_Assistance" xml:space="preserve">
+    <value>Отдалечена помощ на Windows</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Отдалечен работен плот на Windows</value>
+  </data>
 </root>

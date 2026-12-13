@@ -24,7 +24,7 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
   - Incremental WFP filter synchronization updates only added/removed rules inside atomic WFP transactions, avoiding network glitches when modifying exceptions.
   - Instant child-process rule inheritance reacts directly to WFP drop events without polling delays.
   - Optional kernel-enforced **Boot-Time WFP Filters** protect network interfaces during early Windows startup before the user-mode service finishes initializing.
-- **Localization & UI**: English and European Portuguese (`pt-PT`) are complete. 16 further languages (bg, cs, de, es, fr, he-IL, hu, it, ja, ko, nl, pl, ru, tr, uk, zh) are partially translated: strings added since the TinyWall fork, including the AutoLearn alert, fall back to English. Dark/light/automatic UI themes; no external `.NET` runtime to install on Windows 10 and Windows 11.
+- **Localization & UI**: 18 languages: English, European Portuguese (`pt-PT`), bg, cs, de, es, fr, he-IL, hu, it, ja, ko, nl, pl, ru, tr, uk and zh. Every translatable string has a translation in each language; product names, `OK` and texts identical to English are left to the English fallback. Strings added after the TinyWall fork (AutoLearn alert, UI themes, connection filter groups, administrator prompts) were translated without native-speaker review, so corrections are welcome. Dark/light/automatic UI themes; no external `.NET` runtime to install on Windows 10 and Windows 11.
 
 ---
 

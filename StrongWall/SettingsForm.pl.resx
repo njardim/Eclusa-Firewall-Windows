@@ -240,4 +240,28 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Opcje zapory StrongWall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Filtruj ruch podczas uruchamiania systemu</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Zmiany tylko przez administratora</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Ostatnia modyfikacja</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Motyw:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Blokuj internet, gdy ekran oszczędza energię</value>
+  </data>
+  <data name="columnApp.Text" xml:space="preserve">
+    <value>Aplikacja</value>
+  </data>
+  <data name="columnType.Text" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="columnDetails.Text" xml:space="preserve">
+    <value>Szczegóły</value>
+  </data>
 </root>

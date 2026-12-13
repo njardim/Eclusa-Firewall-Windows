@@ -180,4 +180,16 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Конекции - StrongWall</value>
   </data>
+  <data name="btnClose.Text" xml:space="preserve">
+    <value>Затвори</value>
+  </data>
+  <data name="columnHeader10.Text" xml:space="preserve">
+    <value>Услуга</value>
+  </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>Копирай пътя</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>Отвори папката</value>
+  </data>
 </root>

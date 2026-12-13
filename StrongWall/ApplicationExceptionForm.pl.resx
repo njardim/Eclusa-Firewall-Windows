@@ -166,10 +166,10 @@
     <value>Przychodzące TCP</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
-    <value>Wych. TCP:</value>
+    <value>Wych. UDP:</value>
   </data>
   <data name="lblApplicationType.Text" xml:space="preserve">
-    <value>Wpisz:</value>
+    <value>Typ:</value>
   </data>
   <data name="btnChooseService.Text" xml:space="preserve">
     <value>Wybierz usługę…</value>

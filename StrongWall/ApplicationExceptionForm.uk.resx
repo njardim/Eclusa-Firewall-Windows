@@ -191,4 +191,16 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>Автопідлаштування шляху при оновленнях</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>Шаблон із символами підстановки...</value></data>
+  <data name="txtListenPortUDP.AccessibleName" xml:space="preserve">
+    <value>Вхідний UDP</value>
+  </data>
+  <data name="txtListenPortTCP.AccessibleName" xml:space="preserve">
+    <value>Вхідний TCP</value>
+  </data>
+  <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
+    <value>Вихідний UDP</value>
+  </data>
+  <data name="txtOutboundPortTCP.AccessibleName" xml:space="preserve">
+    <value>Вихідний TCP</value>
+  </data>
 </root>

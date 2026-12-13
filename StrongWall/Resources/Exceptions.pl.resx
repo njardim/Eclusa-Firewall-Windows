@@ -144,4 +144,7 @@
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Synchronizacja czasu Windows</value>
   </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Aktualizacje Microsoft Store</value>
+  </data>
 </root>
