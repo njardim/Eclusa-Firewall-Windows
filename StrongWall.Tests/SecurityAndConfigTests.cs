@@ -307,6 +307,48 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void UpdateKeys_KeygenWritesNoByteOrderMarkAndParsingToleratesOne()
+        {
+            // A key file uploaded as-is into a CI secret must not carry a UTF-8 BOM ...
+            string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_Keygen_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            string pubFile = Path.Combine(tempDir, "update.pub");
+            try
+            {
+                DevelToolCli.GenerateUpdateKeyPair(pubFile, null);
+                byte[] pubBytes = File.ReadAllBytes(pubFile);
+                Assert.IsTrue(pubBytes.Length > 0);
+                Assert.AreNotEqual((byte)0xEF, pubBytes[0], "update-keygen must not write a byte order mark.");
+                Assert.AreEqual(64, Convert.FromBase64String(Encoding.ASCII.GetString(pubBytes)).Length);
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+
+            // ... and one that slipped in anyway (older keygen, editor, secret, environment variable) is ignored.
+            UpdateDescriptor.GenerateSigningKeyPair(out string publicKeyBase64, out string privateKeyBase64);
+            string privateWithBom = "﻿" + privateKeyBase64 + "\r\n";
+            Assert.AreEqual(publicKeyBase64, UpdateDescriptor.DerivePublicKeyFromPrivateKey(privateWithBom));
+
+            var descriptor = new UpdateDescriptor
+            {
+                Modules = new[]
+                {
+                    new UpdateModule
+                    {
+                        Component = "StrongWall_x64",
+                        ComponentVersion = "1.0.0",
+                        DownloadHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/StrongWall_x64.msi"
+                    },
+                }
+            };
+            descriptor.Sign(privateWithBom);
+            Assert.IsTrue(descriptor.VerifySignature("﻿" + publicKeyBase64));
+        }
+
+        [TestMethod]
         public void FilesystemProtection_IsAdminProtectedFile_BlocksUserWritableUpdatePublicKey()
         {
             string originalPubPath = UpdateChecker.PublicKeyFilePath;

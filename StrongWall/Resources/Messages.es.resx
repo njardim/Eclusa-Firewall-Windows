@@ -436,4 +436,7 @@ El ejecutable seleccionado podría ser parte de {0}. Para asegurarse que esta ap
   <data name="FilterGroupExternalApp" xml:space="preserve">
     <value>por programa de terceros</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión, que requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación para revisarlos.</value>
+  </data>
 </root>

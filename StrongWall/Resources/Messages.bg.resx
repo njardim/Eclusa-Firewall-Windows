@@ -435,4 +435,7 @@
   <data name="FilterGroupExternalApp" xml:space="preserve">
     <value>от външно приложение</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}), което изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване, за да ги прегледате.</value>
+  </data>
 </root>

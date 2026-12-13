@@ -441,4 +441,7 @@ Wilt u ze beoordelen voordat u van modus wisselt?</value>
   <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
     <value>Kan de firewallinstellingen niet toepassen door een interne fout.</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing, waarvoor beheerdersrechten nodig zijn. Gebruik 'Rechten verhogen' in het menu van het systeemvak om ze te beoordelen.</value>
+  </data>
 </root>

@@ -1108,7 +1108,10 @@ namespace DarkModeForms
                 {
                     try
                     {
+                        // Control.Region does not dispose the region it replaces.
+                        Region previousRegion = _Control.Region;
                         _Control.Region = Region.FromHrgn(hRgn);
+                        previousRegion?.Dispose();
                     }
                     finally
                     {

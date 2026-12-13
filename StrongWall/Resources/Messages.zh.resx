@@ -437,4 +437,7 @@
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>UWP 包</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>自动学习模式下检测到的 {0} 个程序正在等待您的决定，此操作需要管理员权限。请使用通知区域菜单中的“提升”进行审查。</value>
+  </data>
 </root>

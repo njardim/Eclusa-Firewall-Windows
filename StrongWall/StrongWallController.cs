@@ -1213,9 +1213,12 @@ namespace StrongWall
 
                         if ((fetched.Length == 0) && (pendingCount > 0))
                         {
-                            // An unlocked service always releases a batch when prompts are pending,
-                            // so this combination means it is locked and withholding them.
-                            NotifyAutoLearnPendingWhileLocked(pendingCount);
+                            // The service always releases a batch when prompts are pending, unless it is locked or
+                            // only accepts answers from an elevated administrator (and this controller is not one).
+                            if (ChangesNeedElevation())
+                                NotifyAutoLearnPendingNeedsElevation(pendingCount);
+                            else
+                                NotifyAutoLearnPendingWhileLocked(pendingCount);
                             return;
                         }
 
@@ -1266,6 +1269,19 @@ namespace StrongWall
                     if (EnsureUnlockedServer())
                         UpdateDisplay();
                 });
+        }
+
+        private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
+        {
+            // Same once-per-episode rule as above; there is nothing to unlock, the user has to elevate.
+            if (pendingCount <= _autoLearnLockedPendingNotified)
+                return;
+
+            _autoLearnLockedPendingNotified = pendingCount;
+            ShowBalloonTip(
+                string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingNeedsElevation, pendingCount),
+                ToolTipIcon.Warning,
+                10000);
         }
 
         /// <summary>

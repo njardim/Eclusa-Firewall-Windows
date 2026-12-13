@@ -436,4 +436,7 @@ Chcete je před změnou režimu zkontrolovat?</value>
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>Balíček UWP</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}) a rozhodnutí vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkontrolujte je.</value>
+  </data>
 </root>

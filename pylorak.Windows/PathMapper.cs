@@ -97,9 +97,11 @@ namespace pylorak.Windows
                 bool noCache = (_cache is null);
                 if (AutoUpdate || noCache)
                 {
-                    // The 5-second throttle only limits refreshes of a working map. Without any map (first build
-                    // failed) every access retries; otherwise a transient error became 5 s of guaranteed failures.
-                    if (noCache || ((DateTime.Now - LastUpdateTime).TotalSeconds > 5))
+                    // A working map is refreshed at most every 5 s. Without any map (the first build failed) a retry
+                    // is allowed every second: a transient error no longer means 5 s of guaranteed failures, and a
+                    // persistent one does not trigger a full volume enumeration on every path lookup.
+                    double sinceLastUpdate = (DateTime.Now - LastUpdateTime).TotalSeconds;
+                    if (sinceLastUpdate > (noCache ? 1 : 5))
                         RebuildCache();
                 }
 

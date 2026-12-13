@@ -443,4 +443,7 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="Default" xml:space="preserve">
     <value>Predefinito</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione, che richiede i diritti di amministratore: {0}. Usa "Eleva" nel menu dell'area di notifica per esaminarle.</value>
+  </data>
 </root>

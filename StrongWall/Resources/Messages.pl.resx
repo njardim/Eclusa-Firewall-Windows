@@ -439,4 +439,7 @@ Czy chcesz je przejrzeć przed zmianą trybu?</value>
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>Pakiet UWP</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}), która wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień, aby je przejrzeć.</value>
+  </data>
 </root>

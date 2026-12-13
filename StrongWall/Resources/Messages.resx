@@ -467,4 +467,8 @@ The selected executable could be part of {0}. To ensure that this application ca
 
 Do you want to review them before changing the mode?</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} application(s) detected in AutoLearn mode are waiting for your decision, which requires administrator rights. Use "Elevate" in the tray menu to review them.</value>
+    <comment>Param0=number of pending applications.</comment>
+  </data>
 </root>

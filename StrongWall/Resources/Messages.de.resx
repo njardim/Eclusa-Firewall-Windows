@@ -434,4 +434,7 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="XMinutes" xml:space="preserve">
     <value>{0} Minuten</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, für die Administratorrechte erforderlich sind. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs, um sie zu prüfen.</value>
+  </data>
 </root>

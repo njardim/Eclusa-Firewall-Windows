@@ -422,6 +422,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} application(s) detected in AutoLearn mode are waiting for your decision, which requires administrator rights. Use &quot;Elevate&quot; in the tray menu to review them..
+        /// </summary>
+        internal static string AutoLearnPendingNeedsElevation {
+            get {
+                return ResourceManager.GetString("AutoLearnPendingNeedsElevation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This change requires administrator rights. Use &quot;Elevate&quot; in the tray menu, then try again..
         /// </summary>
         internal static string ChangesRequireAdministrator {

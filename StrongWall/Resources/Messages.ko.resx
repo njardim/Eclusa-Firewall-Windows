@@ -457,4 +457,7 @@
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>UWP 패키지</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>자동 학습 모드에서 감지된 애플리케이션 {0}개가 결정을 기다리고 있으며, 결정하려면 관리자 권한이 필요합니다. 검토하려면 알림 영역 메뉴에서 "권한 상승"을 사용하세요.</value>
+  </data>
 </root>

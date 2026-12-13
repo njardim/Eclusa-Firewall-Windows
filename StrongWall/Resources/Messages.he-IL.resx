@@ -459,4 +459,7 @@
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>ביטול החסימה של הקובץ שנבחר בלבד</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), והיא דורשת הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות כדי לבדוק אותם.</value>
+  </data>
 </root>

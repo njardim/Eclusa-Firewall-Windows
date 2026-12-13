@@ -459,4 +459,7 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="StrongWallIsCurrentlyLocked" xml:space="preserve">
     <value>A StrongWall jelenleg le van zárva. Oldja fel, és próbálja újra.</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} Tanuló módban észlelt alkalmazás vár a döntésére, amelyhez rendszergazdai jogok szükségesek. Az áttekintésükhöz használja az értesítési terület menüjének „Rendszergazda mód” pontját.</value>
+  </data>
 </root>

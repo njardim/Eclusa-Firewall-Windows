@@ -435,4 +435,7 @@
   <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
     <value>Не удалось применить настройки брандмауэра из-за внутренней ошибки.</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Приложения, обнаруженные в режиме автообучения, ожидают вашего решения (количество: {0}), для которого нужны права администратора. Выберите «Повышение привилегий» в меню области уведомлений, чтобы просмотреть их.</value>
+  </data>
 </root>

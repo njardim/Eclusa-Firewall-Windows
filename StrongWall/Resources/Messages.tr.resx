@@ -436,4 +436,7 @@ Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>UWP paketi</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor ve bu karar yönetici hakları gerektirir. İncelemek için bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanın.</value>
+  </data>
 </root>

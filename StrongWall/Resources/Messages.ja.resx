@@ -456,4 +456,7 @@ StrongWall の自動学習モードでは、すべての許可されたトラフ
   <data name="FilterGroupExternalApp" xml:space="preserve">
     <value>サードパーティ製アプリによる</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。判断には管理者権限が必要です。確認するには、通知領域のメニューの「権限の昇格」を使用してください。</value>
+  </data>
 </root>

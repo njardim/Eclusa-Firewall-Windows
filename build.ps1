@@ -200,9 +200,9 @@ if ($Config.ContainsKey('update-sign-key-file') -and $Config['update-sign-key-fi
         [Console]::Error.WriteLine("update-sign-key-file not found: $KeyFilePath")
         exit 1
     }
-    $PrivateKeyBase64 = [System.IO.File]::ReadAllText($KeyFilePath, [System.Text.Encoding]::UTF8).Trim()
+    $PrivateKeyBase64 = [System.IO.File]::ReadAllText($KeyFilePath, [System.Text.Encoding]::UTF8).Replace([string][char]0xFEFF, '').Trim()
 } elseif (-not [string]::IsNullOrWhiteSpace($env:STRONGWALL_UPDATE_SIGNING_KEY)) {
-    $PrivateKeyBase64 = $env:STRONGWALL_UPDATE_SIGNING_KEY.Trim()
+    $PrivateKeyBase64 = $env:STRONGWALL_UPDATE_SIGNING_KEY.Replace([string][char]0xFEFF, '').Trim()
 }
 
 if ($null -ne $PrivateKeyBase64) {

@@ -1821,10 +1821,11 @@ namespace StrongWall
 
                         // Only prompts belonging to the caller's own session (or to no interactive session) are
                         // considered, so concurrent controllers in different sessions do not consume each other's prompts.
-                        if (PasswordLock.Locked)
+                        // Do not release candidate details while locked, nor to a controller whose answer the service
+                        // would refuse (RequireAdminForChanges without elevation): dequeuing them there would lose the
+                        // prompts. Report how many are waiting so the controller can tell the user what to do instead.
+                        if (PasswordLock.Locked || (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin))
                         {
-                            // Do not release candidate details while locked, but report how many are waiting so the
-                            // controller can ask the user to unlock instead of silently showing nothing.
                             return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), AutoLearnQueue.CountPending(request.CallerSessionId));
                         }
 
@@ -1884,14 +1885,16 @@ namespace StrongWall
                     {
                         var args = (TwMessagePutSettings)req;
 
-                        // Only an elevated administrator may turn the admin-only policy on or off. Otherwise a standard
-                        // user could switch it off, or switch it on to lock other standard users out.
-                        if ((args.Config.RequireAdminForChanges != ActiveConfig.Service.RequireAdminForChanges) && !request.CallerIsAdmin)
-                            return TwMessageError.Instance;
-
                         bool warning = (args.Changeset != GlobalInstances.ServerChangeset);
                         if (!warning)
                         {
+                            // Only an elevated administrator may turn the admin-only policy on or off. Otherwise a standard
+                            // user could switch it off, or switch it on to lock other standard users out. Checked only when
+                            // the configuration would be applied: a stale one is answered with a warning and the current
+                            // configuration, as for any other client, not with an error blaming missing rights.
+                            if ((args.Config.RequireAdminForChanges != ActiveConfig.Service.RequireAdminForChanges) && !request.CallerIsAdmin)
+                                return TwMessageError.Instance;
+
                             try
                             {
                                 GlobalInstances.ServerChangeset = Guid.NewGuid();

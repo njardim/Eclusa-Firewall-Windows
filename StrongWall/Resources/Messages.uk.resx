@@ -459,4 +459,7 @@
   <data name="FilterGroupExternalApp" xml:space="preserve">
     <value>сторонньою програмою</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Програми, виявлені в режимі автовивчення, очікують на ваше рішення (кількість: {0}), для якого потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень, щоб переглянути їх.</value>
+  </data>
 </root>

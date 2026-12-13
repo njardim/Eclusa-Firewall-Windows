@@ -439,4 +439,7 @@ Voulez-vous les examiner avant de changer de mode ?</value>
   <data name="SubjectTypeUwpApp" xml:space="preserve">
     <value>Paquet UWP</value>
   </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision, qui nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification pour les examiner.</value>
+  </data>
 </root>
