@@ -506,6 +506,14 @@ namespace pylorak.Windows.WFP.Interop
         [FieldOffset(0)]
         public fixed byte AddrV6[16];
 
+        /// <summary>
+        /// Returns the address in network byte order, as expected by <c>new IPAddress(byte[])</c>.
+        /// </summary>
+        /// <remarks>
+        /// WFP stores IPv4 addresses as a host-order UINT32 but IPv6 addresses as an FWP_BYTE_ARRAY16
+        /// that is already in network order (cf. Microsoft's WfpEventUtil.c diagevents sample, which applies
+        /// htonl() to localAddrV4 but prints localAddrV6.byteArray16 front to back). Only IPv4 needs swapping.
+        /// </remarks>
         public readonly byte[] ToByteArray(bool isIpV6)
         {
             if (isIpV6)
@@ -518,13 +526,13 @@ namespace pylorak.Windows.WFP.Interop
                         Marshal.Copy((IntPtr)srcPtr, b, 0, 16);
                     }
                 }
-                Array.Reverse(b);
                 return b;
             }
             else
             {
                 byte[] b = BitConverter.GetBytes(AddrV4);
-                Array.Reverse(b);
+                if (BitConverter.IsLittleEndian)
+                    Array.Reverse(b);
                 return b;
             }
         }

@@ -33,12 +33,34 @@ namespace pylorak.Utilities
 
         public IpAddrMask(IPAddress addr, int prefixLen)
         {
-            int maxPrefix = (addr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ? 32 : 128;
+            int maxPrefix = MaxPrefixLength(addr);
             if ((prefixLen < 0) || (prefixLen > maxPrefix))
                 throw new ArgumentOutOfRangeException(nameof(prefixLen), $"CIDR prefix length must be between 0 and {maxPrefix}.");
 
             Address = addr;
             PrefixLen = prefixLen;
+        }
+
+        /// <summary>
+        /// Creates a mask from a prefix length reported by the operating system (e.g. OnLinkPrefixLength of
+        /// IP_ADAPTER_UNICAST_ADDRESS_LH). Windows uses 255 to mark an unknown/illegal prefix and itself
+        /// interprets 255 as "full address length" in CreateUnicastIpAddressEntry; any out-of-range value is
+        /// therefore mapped to a host mask (/32 or /128) instead of throwing like the strict constructor.
+        /// </summary>
+        public static IpAddrMask FromOsPrefix(IPAddress addr, int prefixLen)
+        {
+            return new IpAddrMask(addr, NormalizeOsPrefix(addr, prefixLen));
+        }
+
+        private static int MaxPrefixLength(IPAddress addr)
+        {
+            return (addr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ? 32 : 128;
+        }
+
+        private static int NormalizeOsPrefix(IPAddress addr, int prefixLen)
+        {
+            int maxPrefix = MaxPrefixLength(addr);
+            return ((prefixLen < 0) || (prefixLen > maxPrefix)) ? maxPrefix : prefixLen;
         }
 
         public IpAddrMask(IPAddress addr)
@@ -52,9 +74,8 @@ namespace pylorak.Utilities
         }
 
         public IpAddrMask(UnicastIPAddressInformation addrInfo)
+            : this(addrInfo.Address, NormalizeOsPrefix(addrInfo.Address, addrInfo.PrefixLength))
         {
-            Address = addrInfo.Address;
-            PrefixLen = addrInfo.PrefixLength;
         }
 
         public bool IsIPv4

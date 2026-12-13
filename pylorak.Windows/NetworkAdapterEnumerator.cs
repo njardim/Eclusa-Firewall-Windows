@@ -73,6 +73,19 @@ namespace pylorak.Windows
             public IntPtr FirstGatewayAddress;
         }
 
+        /// <summary>
+        /// Common prefix of IP_ADAPTER_GATEWAY_ADDRESS_LH and IP_ADAPTER_DNS_SERVER_ADDRESS_XP
+        /// (32 bytes on 64-bit, 24 bytes on 32-bit). These nodes are half the size of
+        /// IP_ADAPTER_UNICAST_ADDRESS_LH, so they must never be marshalled as the unicast struct.
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct IP_ADAPTER_ADDRESS_HEADER
+        {
+            public ulong Alignment;
+            public IntPtr Next;
+            public SOCKET_ADDRESS Address;
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct IP_ADAPTER_UNICAST_ADDRESS
         {
@@ -89,12 +102,6 @@ namespace pylorak.Windows
         }
 
         #endregion
-
-        public struct UnicastEntry
-        {
-            public IPAddress Address;
-            public int PrefixLength;
-        }
 
         public static bool EnumerateActiveAdapters(
             out HashSet<IpAddrMask> unicastAddresses,
@@ -122,9 +129,9 @@ namespace pylorak.Windows
 
                                 if (adapter.OperStatus == IF_OPER_STATUS_UP)
                                 {
-                                    ReadAddresses(adapter.FirstUnicastAddress, unicastAddresses, false);
-                                    ReadAddresses(adapter.FirstGatewayAddress, gatewayAddresses, true);
-                                    ReadAddresses(adapter.FirstDnsServerAddress, dnsAddresses, true);
+                                    ReadUnicastAddresses(adapter.FirstUnicastAddress, unicastAddresses);
+                                    ReadHostAddresses(adapter.FirstGatewayAddress, gatewayAddresses);
+                                    ReadHostAddresses(adapter.FirstDnsServerAddress, dnsAddresses);
                                 }
 
                                 adapterPtr = adapter.Next;
@@ -150,15 +157,33 @@ namespace pylorak.Windows
             return false;
         }
 
-        private static void ReadAddresses(IntPtr ptr, HashSet<IpAddrMask> result, bool forceAsHost)
+        private static void ReadUnicastAddresses(IntPtr ptr, HashSet<IpAddrMask> result)
         {
             while (ptr != IntPtr.Zero)
             {
                 var uni = Marshal.PtrToStructure<IP_ADAPTER_UNICAST_ADDRESS>(ptr);
                 var ip = ReadIPAddress(uni.Address.lpSockaddr);
                 if (ip != null)
-                    result.Add(forceAsHost ? new IpAddrMask(ip) : new IpAddrMask(ip, uni.OnLinkPrefixLength));
+                {
+                    // Windows reports 255 (or another out-of-range value) when the on-link prefix is unknown;
+                    // FromOsPrefix maps such values to a host mask instead of throwing.
+                    result.Add(IpAddrMask.FromOsPrefix(ip, uni.OnLinkPrefixLength));
+                }
                 ptr = uni.Next;
+            }
+        }
+
+        // Gateway and DNS server lists use the smaller IP_ADAPTER_GATEWAY_ADDRESS_LH /
+        // IP_ADAPTER_DNS_SERVER_ADDRESS_XP nodes; only their common header is read to stay inside each node.
+        private static void ReadHostAddresses(IntPtr ptr, HashSet<IpAddrMask> result)
+        {
+            while (ptr != IntPtr.Zero)
+            {
+                var node = Marshal.PtrToStructure<IP_ADAPTER_ADDRESS_HEADER>(ptr);
+                var ip = ReadIPAddress(node.Address.lpSockaddr);
+                if (ip != null)
+                    result.Add(new IpAddrMask(ip));
+                ptr = node.Next;
             }
         }
 

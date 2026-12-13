@@ -18,6 +18,9 @@ namespace pylorak.Windows.WFP
         );
 
         // d999e981-7948-4c8e-b742-c84e3b678f8f
+        // NOTE: the comment above is copied from fwpmu.h, where it disagrees with the header's own
+        // DEFINE_GUID (Data3 = 0x4c83). The DEFINE_GUID value is what every compiled WFP client sends
+        // and what BFE recognises, so 0x4c83 below is intentional. Do not "fix" it to match the comment.
         public static readonly Guid
            FWPM_CONDITION_MAC_LOCAL_ADDRESS = new(
            0xd999e981,
