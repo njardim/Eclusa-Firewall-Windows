@@ -459,9 +459,6 @@ Per impostarla servono i diritti di amministratore. Se dimentichi la password, l
   <data name="PasswordSetupNotNow" xml:space="preserve">
     <value>Non ora</value>
   </data>
-  <data name="PasswordSetupNewLabel" xml:space="preserve">
-    <value>Password:</value>
-  </data>
   <data name="PasswordSetupConfirmLabel" xml:space="preserve">
     <value>Ripeti password:</value>
   </data>
