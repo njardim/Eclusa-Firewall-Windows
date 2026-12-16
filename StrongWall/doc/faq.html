@@ -111,7 +111,7 @@
       </div>
       <div class="twelvecol last">
         <h3>Why is there an option to create a blocking rule if StrongWall blocks all applications by default anyway?</h3>
-        <p>If you create a blocking rule, StrongWall will block that application even in operating modes that would normally let programs pass through, such as in the "Allow outgoing" or "Auto-learning" modes.</p>
+        <p>If you create a blocking rule, StrongWall will block that application even in operating modes that would normally let programs pass through, such as in the "Allow outgoing" mode.</p>
       </div>
       <div class="twelvecol last">
         <h3>What is the "Unblock LAN traffic" option for?</h3>
@@ -123,7 +123,7 @@
       </div>
       <div class="twelvecol last">
         <h3>What does "Block internet during display power-save" do?</h3>
-        <p>If this option is activated, StrongWall will block internet-related network traffic during the time your monitor is turned off due to inactivity. Applications will not be blocked from using the local network (LAN), so services like file sharing or a media center will continue working when the monitor is off, assuming the necessary whitelisting rules are present. It is important to let the monitor turn-off (enter power-save) automatically due to inactivity, and not be turned off manually by the user, otherwise this feature won't activate. The feature also won't activate when StrongWall is in its disabled or autolearn modes.</p>
+        <p>If this option is activated, StrongWall will block internet-related network traffic during the time your monitor is turned off due to inactivity. Applications will not be blocked from using the local network (LAN), so services like file sharing or a media center will continue working when the monitor is off, assuming the necessary whitelisting rules are present. It is important to let the monitor turn-off (enter power-save) automatically due to inactivity, and not be turned off manually by the user, otherwise this feature won't activate.</p>
       </div>
       <div class="twelvecol last">
         <h3>How do I get WireShark or ProtonVPN to work with StrongWall?</h3>
@@ -157,8 +157,8 @@
       </div>
       <div class="twelvecol last">
         <h3>How do I use the autolearn mode?</h3>
-        <p>When AutoLearn mode is active, StrongWall temporarily allows network traffic and monitors new applications accessing the network. Instead of silently whitelisting everything in the background, StrongWall displays sequential, one-at-a-time FIFO <strong>StrongWall AutoLearn Alert</strong> confirmation dialogs showing the application icon, executable path, and connection details (domain, IP address, port, and protocol) with <strong>Block</strong> and <strong>Allow</strong> buttons. Clicking <strong>Allow</strong> immediately adds the application to your allowed exceptions list (visible right away in <em>Manage</em>), whereas clicking <strong>Block</strong> skips adding it. As soon as you exit AutoLearn mode, any remaining queued confirmation alerts are cancelled immediately.</p>
-        <p>Because AutoLearn temporarily permits traffic while active, make sure your computer is free of malware before turning it on, and switch back to Normal mode once you have finished confirming the applications you want to allow.</p>
+        <p>AutoLearn mode filters exactly like Normal mode: everything your exceptions do not already allow stays blocked. When a blocked application tries to access the network, StrongWall shows a <strong>StrongWall AutoLearn Alert</strong> (one at a time, oldest first) with the application's icon, name and full path. The application gets network access only after you click <strong>Allow</strong>, which adds it to your exceptions (visible right away in <em>Manage</em>). <strong>Block</strong> keeps it blocked, and <strong>Stop AutoLearn</strong> leaves AutoLearn mode at once and returns to the protected mode you used before. When you leave AutoLearn mode, any alerts still waiting are discarded and their applications stay blocked.</p>
+        <p>Check the path before you click <strong>Allow</strong>: a program in an unexpected folder (for example a temporary or download folder) with a familiar name is a classic sign of malware.</p>
       </div>
       <div class="twelvecol last">
         <h3>Why doesn't auto-learn learn the rules I need?</h3>

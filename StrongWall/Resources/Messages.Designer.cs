@@ -612,7 +612,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The firewall is now learning while letting all traffic through..
+        ///   Looks up a localized string similar to The firewall is now in AutoLearn mode: new applications stay blocked until you allow them.
         /// </summary>
         internal static string TheFirewallIsNowLearning {
             get {
@@ -946,10 +946,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Are you sure you want to start automatic learning?
-        ///In its automatic learning mode StrongWall will allow all traffic and remember which applications have used the network. When you exit learning mode, StrongWall will add exceptions for you automatically. Note however, that rules cannot be learned for &quot;Special Exceptions&quot; of the configuration.
-        ///
-        ///Before entering learning mode, make sure that your system is free of any malware. It is best to run learning mode on freshly installed systems and it is recommended tha [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to Do you want to start AutoLearn mode? [rest of string was truncated].
         /// </summary>
         internal static string YouAreAboutToEnterLearningMode {
             get {
@@ -967,11 +964,11 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} is connecting to {1} ({2}, {3}, {4}, {5})..
+        ///   Looks up a localized string similar to {0} is trying to access the network and stays blocked until you allow it.
         /// </summary>
-        internal static string AutoLearnAlertMessage {
+        internal static string AutoLearnAlertNetworkMessage {
             get {
-                return ResourceManager.GetString("AutoLearnAlertMessage", resourceCulture);
+                return ResourceManager.GetString("AutoLearnAlertNetworkMessage", resourceCulture);
             }
         }
         
@@ -985,11 +982,11 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to no domain.
+        ///   Looks up a localized string similar to Stop AutoLearn.
         /// </summary>
-        internal static string AutoLearnNoDomain {
+        internal static string AutoLearnStopButton {
             get {
-                return ResourceManager.GetString("AutoLearnNoDomain", resourceCulture);
+                return ResourceManager.GetString("AutoLearnStopButton", resourceCulture);
             }
         }
         

@@ -8,7 +8,7 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
 
 ## Key Capabilities & Security Architecture
 
-- **Non-Intrusive Whitelisting & Filtered AutoLearn**: Blocks unauthorized outbound and inbound traffic by default without intrusive prompts in Normal mode. Applications can be whitelisted by executable, running process, open window, UWP package, Windows service, digitally signed wildcard path, or interactively confirmed via sequential FIFO **StrongWall AutoLearn Alert** dialogs during AutoLearn mode.
+- **Non-Intrusive Whitelisting & Filtered AutoLearn**: Blocks unauthorized outbound and inbound traffic by default without intrusive prompts in Normal mode. Applications can be whitelisted by executable, running process, open window, UWP package, Windows service, digitally signed wildcard path, or interactively confirmed in AutoLearn mode. AutoLearn keeps the default block: a new application gets network access only after the user clicks **Allow** in its **StrongWall AutoLearn Alert** (one at a time, oldest first); **Block** keeps it blocked and **Stop AutoLearn** returns to the previous protected mode.
 - **Hardened IPC & Privilege Boundaries**:
   - Named pipe communication (`StrongWallController`) is restricted via explicit `PipeSecurity` ACLs: full control for `NT AUTHORITY\SYSTEM` and `BUILTIN\Administrators`, read/write only for `NT AUTHORITY\INTERACTIVE` (console and Remote Desktop sessions; service accounts, scheduled-task/batch and network logons cannot connect). The server keeps a pipe instance bound at all times and caps messages at 16 MiB.
   - The service rejects internal-only control messages over IPC and requires an elevated administrator caller to stop the service or to set, change or remove the passphrase.

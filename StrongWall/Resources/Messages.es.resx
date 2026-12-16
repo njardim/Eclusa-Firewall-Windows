@@ -287,18 +287,18 @@ El servidor puede estar caído, verificar que StrongWall no tenga bloqueado el a
     <value>No se puede encontrar la ruta del proceso.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>El cortafuegos está aprendiendo mientras permite todo el tráfico.</value>
+    <value>El cortafuegos está ahora en modo de auto aprendizaje: las nuevas aplicaciones permanecen bloqueadas hasta que usted las permita.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto aprendizaje</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>¿Comenzar el auto aprendizaje?
-En este modo StrongWall admite todo el tráfico y recuerda qué aplicaciones han utilizado la red. Cuando se cierra el modo de aprendizaje, StrongWall añadirá excepciones al cortafuegos automáticamente. Pero para "Excepciones especiales" las reglas aprendidas no se tendrán en cuenta.
+    <value>¿Desea iniciar el modo de auto aprendizaje?
+En el modo de auto aprendizaje, StrongWall sigue bloqueando todas las aplicaciones que sus excepciones aún no permiten. Cuando una aplicación bloqueada intenta acceder a la red, StrongWall le pregunta qué hacer: la aplicación solo obtiene acceso a la red después de que haga clic en «Permitir», lo que la añade a sus excepciones. «Bloquear» la mantiene bloqueada y «Detener auto aprendizaje» sale de inmediato del modo de auto aprendizaje. No se pueden aprender reglas para las «Excepciones especiales».
 
-Antes de ejecutar el modo auto aprendizaje, asegurarse de que el sistema está libre de cualquier malware. Es mejor activar este modo en sistemas recientemente instalados y es recomendable examinar su equipo en busca de virus antes de usar este modo.
+Permita solo aplicaciones que conozca y en las que confíe.
 
-¿Activar el modo auto aprendizaje ahora?</value>
+¿Desea entrar ahora en el modo de auto aprendizaje?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>¿Se inició la desinstalación/actualización de StrongWall?</value>
@@ -374,14 +374,14 @@ El ejecutable seleccionado podría ser parte de {0}. Para asegurarse que esta ap
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall: alerta de Auto aprendizaje</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} se está conectando a {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>La aplicación {0} intenta acceder a la red y permanece bloqueada hasta que usted la permita.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Ruta: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>sin dominio</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Detener auto aprendizaje</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Bloquear</value>

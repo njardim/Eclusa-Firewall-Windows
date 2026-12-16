@@ -301,19 +301,18 @@
     <value>Nem található a folyamat elérési útvonala.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>A tűzfal most tanul, miközben minden folyamatot átenged.</value>
+    <value>A tűzfal most tanuló módban van: az új alkalmazások blokkolva maradnak, amíg nem engedélyezed őket.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Tanuló mód</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Biztosan engedélyezed az automatikus tanuló módot?
+    <value>Szeretnéd elindítani a tanuló módot?
+Tanuló módban a StrongWall továbbra is blokkol minden olyan alkalmazást, amelyet a kivételeid még nem engedélyeznek. Ha egy blokkolt alkalmazás hozzá próbál férni a hálózathoz, a StrongWall megkérdezi, mi történjen: az alkalmazás csak azután kap hálózati hozzáférést, hogy az „Engedélyezés” gombra kattintasz, és ezzel bekerül a kivételeid közé. A „Blokkolás” blokkolva hagyja, a „Tanuló mód leállítása” pedig azonnal kilép a tanuló módból. A különleges kivételekhez nem lehet szabályokat tanulni.
 
-Az automatikus tanulás során a tűzfal átenged minden forgalmat és közben megjegyzi milyen alkalmazásokat használtál a hálózaton. Amikor kilépsz a tanuló módból, a tűzfal automatikusan létrehozza  a kivételeket. Figyelem, a különleges kivételeket nem lehet így megtaníttatni a programmal!
+Csak olyan alkalmazásokat engedélyezz, amelyeket ismersz, és amelyekben megbízol.
 
-Mielőtt bekapcsolod a tanuló módot, győződj meg róla, hogy a rendszered malware-mentes. Érdemes egy frissen telepített rendszeren futtatni ezt a funkciót, és/vagy egy alapos vírusellenőrzést is végrehajtani előtte.
-
-Engedélyezed az automatikus tanuló módot?</value>
+Szeretnél most tanuló módba lépni?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Te kezdeményezted a StrongWall eltávolítását vagy frissítését?</value>
@@ -427,14 +426,14 @@ A kiválasztott fájl a következő része lehet: {0}. Ahhoz hogy az alkalmazás
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – Tanuló mód figyelmeztetés</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} kapcsolódik ide: {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>A(z) {0} alkalmazás hozzá próbál férni a hálózathoz, és blokkolva marad, amíg nem engedélyezed.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Útvonal: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>nincs tartomány</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Tanuló mód leállítása</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Blokkolás</value>

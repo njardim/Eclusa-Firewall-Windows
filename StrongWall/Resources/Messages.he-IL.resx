@@ -304,19 +304,18 @@
     <value>לא ניתן למצא את הנתיב ליישום.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>חומת-האש במצב למידה, במצב זה כל תעבורת-הרשת מאופשרת.</value>
+    <value>חומת-האש נמצאת כעת במצב למידה-אוטומטית: יישומים חדשים נשארים חסומים עד שתינתן להם רשות.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>למידה-אוטומטית</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>מצב למידה-אוטומטית: 
-במצב למידה-אוטומטית חומת-האש נותנת-רשות לכל תעבורת-הרשת, וזוכרת את היישומים שהשתמשו ברשת.
-לאחר היציאה ממצב הלמידה-האוטומטית, תתבצע הוספה של כללי-חריגה לכל יישומים אלו באופן אוטומטי.
-יש לשים לב שלא תמיד כל היישומים הנחוצים ימצאו, או ימצאו כללים מיותרים אותם ניתן לערוך לאחר-מכן.
-חשוב לוודא שהמחשב נקי מיישומים זדוניים ווירוסים, כדי שאלו לא יוספו גם הם כחריגים, בדרך-כלל למידה-אוטומטית עדיף לבצע על מחשב חדש לאחר התקנת מערכת-ההפעלה.
+    <value>להפעיל את מצב הלמידה-האוטומטית?
+במצב למידה-אוטומטית, כל יישום שכללי-החריגה עדיין אינם מתירים נשאר חסום. כאשר יישום חסום מנסה לגשת לרשת, תוצג שאלה מה לעשות: היישום מקבל גישה לרשת רק לאחר לחיצה על "מתן רשות", ואז הוא מתווסף לכללי-החריגה. "חסימה" משאירה אותו חסום, ו"עצירת למידה-אוטומטית" יוצאת מיד ממצב הלמידה-האוטומטית. לא ניתן ללמוד כללים עבור "חריגים מיוחדים".
 
-האם להפעיל מצב למידה-אוטומטית?</value>
+יש לתת רשות רק ליישומים מוכרים ומהימנים.
+
+לעבור עכשיו למצב למידה-אוטומטית?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>הפעלת עדכון/הסרה של StrongWall?</value>
@@ -394,14 +393,14 @@
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – התראת למידה אוטומטית</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} מתחבר אל {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>היישום {0} מנסה לגשת לרשת ונשאר חסום עד שתינתן לו רשות.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>נתיב: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>ללא דומיין</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>עצירת למידה-אוטומטית</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>חסימה</value>

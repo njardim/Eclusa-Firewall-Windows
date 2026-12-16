@@ -291,18 +291,18 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
     <value>Impossible de trouver le chemin du processus.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Le pare-feu est en cours d'apprentissage sans restreindre le trafic.</value>
+    <value>Le pare-feu est maintenant en mode d'auto-apprentissage : les nouvelles applications restent bloquées jusqu'à ce que vous les autorisiez.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto-apprentissage</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir démarrer l'auto-apprentissage ?
-En mode d'auto-apprentissage StrongWall va autoriser tout le trafic et se souvenir des applications ayant utilisé le réseau. Quand vous quittez le mode d'auto-apprentissage, StrongWall ajoute les exceptions automatiquement. Notez cependant que les règles pour les exceptions spéciales ne sont pas concernées.
+    <value>Voulez-vous démarrer le mode d'auto-apprentissage ?
+En mode d'auto-apprentissage, StrongWall continue de bloquer toute application qui n'est pas déjà autorisée par vos exceptions. Lorsqu'une application bloquée tente d'accéder au réseau, StrongWall vous demande quoi faire : elle n'obtient l'accès au réseau qu'après un clic sur « Autoriser », ce qui l'ajoute à vos exceptions. « Bloquer » la maintient bloquée et « Arrêter l'auto-apprentissage » quitte immédiatement ce mode. Les règles ne peuvent pas être apprises pour les « Exceptions spéciales ».
 
-Avant d'entrer en mode d'auto-apprentissage assurez-vous qu'il n'y ait pas de malware sur votre ordinateur. Il est recommandé de lancer l'auto-apprentissage après une installation récente du système et il est recommandé de vérifier qu'il n'y a pas de virus auparavant.
+N'autorisez que les applications que vous connaissez et en lesquelles vous avez confiance.
 
-Voulez-vous entrer en mode d'auto-apprentissage maintenant ?</value>
+Voulez-vous passer en mode d'auto-apprentissage maintenant ?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Souhaitez-vous désinstaller StrongWall ?</value>
@@ -383,14 +383,14 @@ L'exécutable trouvé est une partie de {0}. Afin d'être sûr que cette applica
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – alerte d'auto-apprentissage</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} se connecte à {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>L'application {0} tente d'accéder au réseau et reste bloquée jusqu'à ce que vous l'autorisiez.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Chemin : {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>aucun domaine</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Arrêter l'auto-apprentissage</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Bloquer</value>

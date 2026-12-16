@@ -287,18 +287,18 @@ Sunucu kapalı olabilir yada StrongWall'ın kendine internet erişimi verdiğind
     <value>İşlemin yolu alınamadı.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Firewall artık verilen bütün trafik izinlerini kayıt altına alacak.</value>
+    <value>Güvenlik duvarı artık otomatik öğrenme modunda: yeni uygulamalar siz izin verene kadar engelli kalır.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Otomatik Öğren</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Otomatik öğrenme modunu başlatmak istediğinizden emin misiniz ?
-Otomatik öğrenme modunda StrongWall bütün trafiğe izin verecek ve hangi uygulamaların ağı kullandığını kayıt altına alacak. Öğrenme modundan çıktığınız zaman, StrongWall sizin için uygulamaları otomatik olarak kayıt edecektir. Ancak dikkat, kurallar konfigürasyona özel istisnalar içermez.
+    <value>Otomatik öğrenme modunu başlatmak istiyor musunuz?
+Otomatik öğrenme modunda StrongWall, istisnalarınızın henüz izin vermediği her uygulamayı engellemeye devam eder. Engellenen bir uygulama ağa erişmeye çalıştığında StrongWall size ne yapılacağını sorar: uygulama ancak "İzin ver" düğmesine tıkladıktan sonra ağ erişimi elde eder ve istisnalarınıza eklenir. "Engelle" uygulamayı engelli tutar, "Otomatik öğrenmeyi durdur" ise otomatik öğrenme modundan hemen çıkar. "Özel istisnalar" için kural öğrenilemez.
 
-Öğrenme moduna girmeden önce, bilgisayarınızda virüs yada zararlı yazılım olmadığından emin olmalısınız. Öğrenme modunu en iyi şekilde kullanma yöntemi, yeni kurulmuş bir Windows ve bir virüs programıyla komple taranmış bilgisayarda çalıştırmaktır.
+Yalnızca tanıdığınız ve güvendiğiniz uygulamalara izin verin.
 
-Şimdi öğrenme modunu başlatmak istiyormusunuz ?</value>
+Şimdi otomatik öğrenme moduna girmek istiyor musunuz?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall'ın kaldırılıp güncellenmesi başlasın mı?</value>
@@ -359,14 +359,14 @@ Seçili uygulama dosyası {0} nın parçası olabilir. İşi sağlama almak içi
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall Otomatik Öğrenme Uyarısı</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0}, {1} adresine bağlanıyor ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} ağa erişmeye çalışıyor ve siz izin verene kadar engelli kalacak.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Yol: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>alan adı yok</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Otomatik öğrenmeyi durdur</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Engelle</value>

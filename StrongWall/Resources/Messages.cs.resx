@@ -284,18 +284,18 @@ Server může být vypnutý, ale prosím ujistěte se, že StrongWall má přís
     <value>Nemohu nalézt cestu procesu.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Firewall se nyní učí pravidla a propouští veškerou komunikaci.</value>
+    <value>Firewall je nyní v režimu Autotrénink: nové aplikace zůstávají blokované, dokud je nepovolíte.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autotrénink</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Opravdu chcete spustit automatický trénink?
-V tomto módu StrongWall povolí veškerou komunikaci a zapamatuje si, které aplikace využívaly připojení k internetu. Po ukončení automaticky přidá vyjímky pro všechny zapamatované programy. Tento režim nefunguje pro speciální vyjímky.
+    <value>Chcete spustit režim Autotrénink?
+V režimu Autotrénink StrongWall dál blokuje každou aplikaci, kterou vaše výjimky ještě nepovolují. Když se blokovaná aplikace pokusí o přístup k síti, StrongWall se vás zeptá, co dělat: aplikace získá přístup k síti až poté, co kliknete na „Povolit“, čímž se přidá k vašim výjimkám. „Blokovat“ ji ponechá blokovanou a „Zastavit Autotrénink“ režim Autotrénink okamžitě ukončí. Pro „Speciální výjimky“ se pravidla naučit nelze.
 
-Před vstupem do tréninkového módu se ujistěte, že se ve vašem systému nenachází aktivní malware. Nejlepší je spuštění tréninkového módu na čistě instalovaném systému a je doporučeno zkontrolovat svůj počítač na malware před použitím tohoto módu.
+Povolujte pouze aplikace, které znáte a kterým důvěřujete.
 
-Chcete nyní přejít do tréninkového módu?</value>
+Chcete nyní přejít do režimu Autotrénink?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Vyvolal jste odinstalaci/aktualizaci aplikace StrongWall?</value>
@@ -356,14 +356,14 @@ Zvolený spustitelný soubor by mohl být součástí {0}. Pro zajištění bezc
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – upozornění režimu Autotrénink</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} se připojuje k {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Aplikace {0} se pokouší o přístup k síti a zůstává blokovaná, dokud ji nepovolíte.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Cesta: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>bez domény</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Zastavit Autotrénink</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Blokovat</value>

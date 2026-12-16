@@ -271,17 +271,18 @@
     <value>Kann den Pfad zum Process nicht finden.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Die Firewall befindet sich im Lernmodus und lässt währenddessen den gesamten Datenverkehr durch.</value>
+    <value>Die Firewall befindet sich im Lernmodus: Neue Anwendungen bleiben blockiert, bis Sie sie erlauben.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Lernmodus</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Sind Sie sich sicher, dass Sie zum Lernmodus wechseln wollen? In Lernmodus wird StrongWall jeglichen Datenverkehr erlauben und sich merken, welche Anwendungen das Netzwerk benutzt haben. Wenn Sie dann den Lernmodus beenden, wird StrongWall die Anwendungen automatisch zu den Ausnahmen hinzufügen. Merke: Regeln für spezielle Ausnahmen können nicht erlernt werden.
+    <value>Möchten Sie den Lernmodus starten?
+Im Lernmodus blockiert StrongWall weiterhin jede Anwendung, die nicht bereits durch Ihre Ausnahmen erlaubt ist. Versucht eine blockierte Anwendung, auf das Netzwerk zuzugreifen, fragt StrongWall Sie, was geschehen soll: Die Anwendung erhält erst Netzwerkzugriff, wenn Sie auf „Erlauben“ klicken; sie wird dann zu Ihren Ausnahmen hinzugefügt. „Blockieren“ lässt sie blockiert, und „Lernmodus beenden“ verlässt den Lernmodus sofort. Für spezielle Ausnahmen können keine Regeln gelernt werden.
 
-Bevor Sie zum Lernmodus wechseln, sollten Sie sicherstellen, dass ihr System frei von Malware ist. Es ist am besten den Lernmodus auf ein frisch installiertes System zu benutzen und es wird empfohlen den Computer vorher auf Viren zu prüfen bevor Sie diesen Modus benutzen.
+Erlauben Sie nur Anwendungen, die Sie kennen und denen Sie vertrauen.
 
-Wollen Sie in den Lernmodus wechseln?</value>
+Möchten Sie den Lernmodus jetzt starten?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Haben Sie die Deinstallation/Aktualisierung von StrongWall gestartet?</value>
@@ -393,14 +394,14 @@ Die ausgewählte Datei kann zu {0} gehören. Um sicherzustellen, dass die Anwend
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – Lernmodus-Hinweis</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} verbindet sich mit {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} versucht, auf das Netzwerk zuzugreifen, und bleibt blockiert, bis Sie den Zugriff erlauben.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Pfad: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>keine Domäne</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Lernmodus beenden</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Blockieren</value>

@@ -234,18 +234,18 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
     <value>Não é possível obter o caminho do processo.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>A firewall está agora em modo AutoLearn filtrado e pedirá confirmação antes de adicionar novas aplicações.</value>
+    <value>A firewall está agora em modo AutoLearn: as novas aplicações continuam bloqueadas até as permitir.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Aprendizagem automática</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Tem a certeza de que pretende iniciar o modo AutoLearn filtrado?
-Enquanto o modo AutoLearn estiver ativo, o StrongWall permite temporariamente o tráfego e apresenta alertas sequenciais de confirmação ("Alerta AutoLearn do StrongWall") para cada nova aplicação que aceda à rede. Apenas as aplicações que permitir explicitamente são adicionadas de imediato à lista de exceções, e desligar o AutoLearn cancela imediatamente quaisquer alertas pendentes em fila. Tenha em atenção que não é possível aprender regras para "Exceções Especiais".
+    <value>Pretende iniciar o modo AutoLearn?
+No modo AutoLearn, o StrongWall continua a bloquear todas as aplicações que as suas exceções ainda não permitem. Quando uma aplicação bloqueada tenta aceder à rede, o StrongWall pergunta-lhe o que fazer: a aplicação só obtém acesso à rede depois de clicar em "Permitir", o que a adiciona às suas exceções. "Bloquear" mantém-na bloqueada e "Parar AutoLearn" sai de imediato do modo AutoLearn. Não é possível aprender regras para "Exceções Especiais".
 
-Antes de ativar o modo AutoLearn, certifique-se de que o seu sistema está livre de malware.
+Permita apenas aplicações que conhece e em que confia.
 
-Pretende entrar agora no modo AutoLearn?</value>
+Pretende entrar no modo AutoLearn agora?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Iniciou a desinstalação/atualização do StrongWall?</value>
@@ -354,14 +354,14 @@ O executável selecionado poderá fazer parte de {0}. Para garantir que esta apl
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>Alerta AutoLearn do StrongWall</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} está a ligar-se a {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>A aplicação {0} está a tentar aceder à rede e continua bloqueada até a permitir.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Caminho: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>sem domínio</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Parar AutoLearn</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Bloquear</value>

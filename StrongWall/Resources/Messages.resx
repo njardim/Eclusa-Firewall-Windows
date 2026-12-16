@@ -314,16 +314,16 @@ The server might be down, or please make sure that StrongWall has been granted i
     <value>Cannot get path of process.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>The firewall is now in filtered AutoLearn mode and will ask for confirmation before adding new applications.</value>
+    <value>The firewall is now in AutoLearn mode: new applications stay blocked until you allow them.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autolearn</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Are you sure you want to start filtered AutoLearn mode?
-While AutoLearn mode is active, StrongWall temporarily allows traffic and presents sequential confirmation alerts ("StrongWall AutoLearn Alert") for each new application connecting to the network. Only applications you explicitly Allow are added immediately to your firewall exceptions list, and exiting AutoLearn immediately cancels any remaining queued alerts. Note that rules cannot be learned for "Special Exceptions".
+    <value>Do you want to start AutoLearn mode?
+In AutoLearn mode StrongWall keeps blocking every application that your exceptions do not already allow. When a blocked application tries to access the network, StrongWall asks you what to do: the application gets network access only after you click "Allow", which adds it to your exceptions. "Block" keeps it blocked, and "Stop AutoLearn" leaves AutoLearn mode immediately. Rules cannot be learned for "Special Exceptions".
 
-Before entering AutoLearn mode, make sure that your system is free of malware.
+Only allow applications you know and trust.
 
 Do you want to enter AutoLearn mode now?</value>
   </data>
@@ -443,15 +443,15 @@ The selected executable could be part of {0}. To ensure that this application ca
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall AutoLearn Alert</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} is connecting to {1} ({2}, {3}, {4}, {5}).</value>
-    <comment>Param0=application, Param1=connection endpoint, Param2=domain, Param3=IP, Param4=port, Param5=protocol.</comment>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} is trying to access the network and stays blocked until you allow it.</value>
+    <comment>Param0=application name.</comment>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Path: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>no domain</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Stop AutoLearn</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Block</value>

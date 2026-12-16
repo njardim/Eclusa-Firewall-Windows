@@ -142,13 +142,6 @@ namespace StrongWall
                         rules.Add(def);
                         break;
                     }
-                case FirewallMode.Learning:
-                    {
-                        // Add rule to explicitly allow everything
-                        var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultPermit);
-                        rules.Add(def);
-                        break;
-                    }
                 case FirewallMode.Disabled:
                     {
                         // Add rule to explicitly allow everything
@@ -157,8 +150,11 @@ namespace StrongWall
                         break;
                     }
                 case FirewallMode.Normal:
+                case FirewallMode.Learning:
                     {
-                        // Block all by default
+                        // Block all by default. AutoLearn filters exactly like Normal mode: an application that is not
+                        // already allowed by an exception stays blocked until the user explicitly allows it in the
+                        // AutoLearn prompt, which adds the exception. Nothing passes merely because AutoLearn is on.
                         var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock);
                         rules.Add(def);
                         break;
@@ -784,8 +780,9 @@ namespace StrongWall
 
         private void InstallBootTimeFilters(Dictionary<ulong, FilterGroup> fltCatTrx)
         {
-            // Boot-time filters are active only before BFE starts; in Disabled or Learning mode traffic is allowed.
-            if ((VisibleState.Mode == FirewallMode.Disabled) || (VisibleState.Mode == FirewallMode.Learning))
+            // Boot-time filters are active only before BFE starts; only Disabled mode allows traffic. AutoLearn blocks
+            // like Normal mode, so a reboot while in AutoLearn must not leave the boot window unprotected.
+            if (VisibleState.Mode == FirewallMode.Disabled)
                 return;
 
             // Kernel rule: FWPM_FILTER_FLAG_BOOTTIME must be placed in FWPM_SUBLAYER_UNIVERSAL (Guid.Empty)

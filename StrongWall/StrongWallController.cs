@@ -25,7 +25,6 @@ namespace StrongWall
         // Sequential FIFO AutoLearn confirmation queue
         private readonly Queue<AutoLearnCandidate> _clientAutoLearnQueue = new();
         private readonly HashSet<string> _clientAutoLearnSeen = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, string> _autoLearnDnsCache = new(StringComparer.OrdinalIgnoreCase);
         private AutoLearnAlertForm? _activeAutoLearnForm;
         private int _autoLearnSessionId;
         private bool _autoLearnClientActive;
@@ -356,9 +355,10 @@ namespace StrongWall
             SyncAutoLearnPollingState();
         }
 
-        private void SetMode(FirewallMode mode)
+        private void SetMode(FirewallMode mode, bool confirmPendingPrompts = true)
         {
-            if ((mode != FirewallMode.Learning)
+            if (confirmPendingPrompts
+                && (mode != FirewallMode.Learning)
                 && (FirewallState.Mode == FirewallMode.Learning)
                 && !ConfirmLeavingAutoLearnWithPendingPrompts())
             {
@@ -1116,7 +1116,6 @@ namespace StrongWall
                     _autoLearnClientActive = true;
                     _clientAutoLearnQueue.Clear();
                     _clientAutoLearnSeen.Clear();
-                    _autoLearnDnsCache.Clear();
                     _autoLearnProcessingCurrent = false;
                 }
 
@@ -1144,7 +1143,6 @@ namespace StrongWall
 
             _clientAutoLearnQueue.Clear();
             _clientAutoLearnSeen.Clear();
-            _autoLearnDnsCache.Clear();
 
             AutoLearnAlertForm? activeForm = _activeAutoLearnForm;
             _activeAutoLearnForm = null;
@@ -1343,16 +1341,13 @@ namespace StrongWall
                     continue;
 
                 _autoLearnProcessingCurrent = true;
-                int sessionId = _autoLearnSessionId;
-                _ = PresentAutoLearnCandidateAsync(next, sessionId);
+                PresentAutoLearnCandidate(next, _autoLearnSessionId);
                 return;
             }
         }
 
-        private async System.Threading.Tasks.Task PresentAutoLearnCandidateAsync(AutoLearnCandidate candidate, int sessionId)
+        private void PresentAutoLearnCandidate(AutoLearnCandidate candidate, int sessionId)
         {
-            string? resolvedDomain = await ResolveReverseDnsWithTimeoutAsync(candidate.TargetIp, sessionId);
-
             if ((sessionId != _autoLearnSessionId) || (FirewallState.Mode != FirewallMode.Learning))
                 return;
 
@@ -1368,9 +1363,8 @@ namespace StrongWall
             {
                 alertForm = new AutoLearnAlertForm(
                     candidate,
-                    resolvedDomain,
                     ActiveConfig.Controller,
-                    allow => OnAutoLearnAlertDecision(candidate, allow, sessionId));
+                    decision => OnAutoLearnAlertDecision(candidate, decision, sessionId));
 
                 _activeAutoLearnForm = alertForm;
                 alertForm.Show();
@@ -1389,57 +1383,7 @@ namespace StrongWall
             }
         }
 
-        private async System.Threading.Tasks.Task<string?> ResolveReverseDnsWithTimeoutAsync(string ipText, int sessionId)
-        {
-            if (string.IsNullOrWhiteSpace(ipText) || (sessionId != _autoLearnSessionId))
-                return null;
-
-            if (_autoLearnDnsCache.TryGetValue(ipText, out string? cached))
-                return string.IsNullOrEmpty(cached) ? null : cached;
-
-            if (!System.Net.IPAddress.TryParse(ipText, out System.Net.IPAddress? address)
-                || AutoLearnSessionQueue.IsIgnoredAddress(ipText, treatUnspecifiedAsIgnored: true))
-            {
-                return null;
-            }
-
-            string resolved = string.Empty;
-            try
-            {
-                var lookupTask = System.Net.Dns.GetHostEntryAsync(address);
-                var completed = await System.Threading.Tasks.Task.WhenAny(
-                    lookupTask,
-                    System.Threading.Tasks.Task.Delay(1200));
-
-                if (ReferenceEquals(completed, lookupTask))
-                {
-                    System.Net.IPHostEntry entry = await lookupTask;
-                    string? host = entry?.HostName?.Trim().TrimEnd('.');
-                    if (!string.IsNullOrEmpty(host)
-                        && !string.Equals(host, ipText, StringComparison.OrdinalIgnoreCase))
-                    {
-                        resolved = host!;
-                    }
-                }
-                else
-                {
-                    // Observe any eventual fault on the timed-out task to prevent UnobservedTaskException.
-                    _ = lookupTask.ContinueWith(static t => { _ = t.Exception; }, System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
-                }
-            }
-            catch
-            {
-            }
-
-            if ((sessionId == _autoLearnSessionId) && (FirewallState.Mode == FirewallMode.Learning))
-            {
-                _autoLearnDnsCache[ipText] = resolved;
-            }
-
-            return string.IsNullOrEmpty(resolved) ? null : resolved;
-        }
-
-        private void OnAutoLearnAlertDecision(AutoLearnCandidate candidate, bool allow, int sessionId)
+        private void OnAutoLearnAlertDecision(AutoLearnCandidate candidate, AutoLearnDecision decision, int sessionId)
         {
             AutoLearnAlertForm? closedForm = _activeAutoLearnForm;
             _activeAutoLearnForm = null;
@@ -1449,7 +1393,15 @@ namespace StrongWall
             if ((sessionId != _autoLearnSessionId) || (FirewallState.Mode != FirewallMode.Learning))
                 return;
 
-            if (allow)
+            if (decision == AutoLearnDecision.StopAutoLearn)
+            {
+                // Run now, like Allow, so no queued prompt can pop up before AutoLearn is left. The application
+                // that raised this prompt is not allowed: it stays blocked.
+                StopAutoLearnFromAlert();
+                return;
+            }
+
+            if (decision == AutoLearnDecision.Allow)
             {
                 AllowAutoLearnCandidateImmediately(candidate);
             }
@@ -1461,6 +1413,22 @@ namespace StrongWall
                     ProcessNextAutoLearnCandidate();
                 }
             }, null);
+        }
+
+        // "Stop AutoLearn" in the alert: leave AutoLearn at once and go back to the protected mode that was active
+        // before it (the persisted startup mode, which is never Learning or Disabled). The user asked to stop, so the
+        // remaining prompts are discarded without the "review them first?" question; their applications stay blocked.
+        private void StopAutoLearnFromAlert()
+        {
+            if (!EnsureUnlockedServer())
+                return;
+
+            FirewallMode target = ActiveConfig.Service.StartupMode;
+            if ((target != FirewallMode.Normal) && (target != FirewallMode.BlockAll) && (target != FirewallMode.AllowOutgoing))
+                target = FirewallMode.Normal;
+
+            SetMode(target, confirmPendingPrompts: false);
+            UpdateDisplay();
         }
 
         private void AllowAutoLearnCandidateImmediately(AutoLearnCandidate candidate)

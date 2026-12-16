@@ -629,6 +629,32 @@ namespace StrongWall.Tests
         {
             const string selfPath = @"C:\Program Files\StrongWall\StrongWall.exe";
 
+            // AutoLearn blocks by default: only BLOCKED connection/listen attempts ask for consent. An ALLOWED event means an
+            // exception already lets the traffic through, so it never raises a prompt.
+            Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
+                new FirewallLogWatcher.LogEntry
+                {
+                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    AppPath = @"C:\Apps\Browser.exe",
+                    Protocol = Protocol.TCP,
+                    Direction = RuleDirection.Out,
+                    RemoteIp = "93.184.216.34",
+                    RemotePort = 443
+                },
+                selfPath,
+                out _));
+            Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
+                new FirewallLogWatcher.LogEntry
+                {
+                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN,
+                    AppPath = @"C:\Apps\Server.exe",
+                    Protocol = Protocol.TCP,
+                    LocalIp = "0.0.0.0",
+                    LocalPort = 8443
+                },
+                selfPath,
+                out _));
+
             // Filtered events: local socket bind (5158), loopback, unspecified remote IP, System, svchost.exe, and StrongWall itself
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
@@ -645,7 +671,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.TCP,
                     RemoteIp = "127.0.0.1",
@@ -657,7 +683,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.TCP,
                     RemoteIp = "::ffff:127.0.0.1",
@@ -669,7 +695,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.UDP,
                     RemoteIp = "::",
@@ -681,7 +707,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = "System",
                     Protocol = Protocol.TCP,
                     RemoteIp = "1.1.1.1",
@@ -693,7 +719,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Windows\System32\svchost.exe",
                     Protocol = Protocol.UDP,
                     RemoteIp = "1.1.1.1",
@@ -705,7 +731,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = selfPath,
                     Protocol = Protocol.TCP,
                     RemoteIp = "140.82.121.4",
@@ -718,7 +744,7 @@ namespace StrongWall.Tests
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\FirstApp.exe",
                     ProcessId = 1010,
                     Protocol = Protocol.TCP,
@@ -729,14 +755,17 @@ namespace StrongWall.Tests
                 selfPath,
                 out AutoLearnCandidate? c1));
             Assert.IsNotNull(c1);
-            Assert.AreEqual("93.184.216.34:443", c1!.FormatConnectionTarget(null));
-            Assert.AreEqual("example.com:443", c1.FormatConnectionTarget("example.com"));
-            Assert.AreEqual("TCP", AutoLearnCandidate.FormatProtocolName(c1.Protocol));
+            Assert.AreEqual(@"C:\Apps\FirstApp.exe", c1!.AppPath);
+            Assert.AreEqual("93.184.216.34", c1.RemoteIp);
+            Assert.AreEqual(443, c1.RemotePort);
+            Assert.AreEqual(Protocol.TCP, c1.Protocol);
+            Assert.AreEqual(RuleDirection.Out, c1.Direction);
+            Assert.IsFalse(c1.IsListen);
 
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\SecondApp.exe",
                     ProcessId = 2020,
                     Protocol = Protocol.UDP,
@@ -747,12 +776,12 @@ namespace StrongWall.Tests
                 selfPath,
                 out AutoLearnCandidate? c2));
             Assert.IsNotNull(c2);
-            Assert.AreEqual("[2606:4700:4700::1111]:53", c2!.FormatConnectionTarget(null));
+            Assert.AreEqual("2606:4700:4700::1111", c2!.RemoteIp);
 
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_LISTEN,
                     AppPath = @"C:\Apps\ThirdServer.exe",
                     ProcessId = 3030,
                     Protocol = Protocol.TCP,
@@ -763,7 +792,8 @@ namespace StrongWall.Tests
                 out AutoLearnCandidate? c3));
             Assert.IsNotNull(c3);
             Assert.IsTrue(c3!.IsListen);
-            Assert.AreEqual("0.0.0.0:8443", c3.FormatConnectionTarget(null));
+            Assert.AreEqual(RuleDirection.In, c3.Direction);
+            Assert.AreEqual(8443, c3.LocalPort);
 
             var queue = new AutoLearnSessionQueue();
             Assert.IsFalse(queue.IsActive);

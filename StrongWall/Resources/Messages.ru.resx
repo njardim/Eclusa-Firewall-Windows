@@ -283,17 +283,18 @@
     <value>Не могу получить путь процесса.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Фаервол в режиме обучения. Трафик не ограничивается.</value>
+    <value>Фаервол в режиме автообучения: новые приложения остаются заблокированными, пока вы их не разрешите.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Автообучение.</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Вы уверены, что хотите включить режим автообучения? В этом режиме StrongWall пропускает любой трафик и запоминает приложения, использующие сеть. Когда вы выйдете из режима обучения, StrongWall добавит исключения автоматически. Обратите внимание на то, что правила для "Специальных исключений", в процессе обучения не создаются.
+    <value>Включить режим автообучения?
+В режиме автообучения StrongWall продолжает блокировать все приложения, которые ещё не разрешены вашими исключениями. Когда заблокированное приложение пытается получить доступ к сети, StrongWall спрашивает вас, что делать: приложение получает доступ к сети только после того, как вы нажмёте «Разрешить», и тогда оно добавляется в ваши исключения. «Блокировать» оставляет его заблокированным, а «Остановить автообучение» немедленно выключает режим автообучения. Правила для «Специальных исключений» не создаются.
 
-Перед входом в режим обучения убедитесь, что в вашей системе нет вредоносных прграмм. Самый хороший вариант - запуск режима обучения на только что установленной операционной системе. Также рекомендуется проверить компьютер на вирусы.
+Разрешайте только те приложения, которые вы знаете и которым доверяете.
 
-Вы уверены, что хотите запустить режим обучения прямо сейчас?</value>
+Включить режим автообучения сейчас?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Удалить StrongWall?</value>
@@ -358,14 +359,14 @@
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall: оповещение автообучения</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} подключается к {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Приложение {0} пытается получить доступ к сети и остаётся заблокированным, пока вы его не разрешите.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Путь: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>без домена</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Остановить автообучение</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Блокировать</value>

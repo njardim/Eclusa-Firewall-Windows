@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Runtime.Serialization;
@@ -50,57 +49,6 @@ namespace StrongWall
         public JsonTypeInfo<AutoLearnCandidate> GetJsonTypeInfo()
         {
             return SourceGenerationContext.Default.AutoLearnCandidate;
-        }
-
-        public string TargetIp
-        {
-            get
-            {
-                if (!IsListen && !string.IsNullOrWhiteSpace(RemoteIp) && !string.Equals(RemoteIp, "::", StringComparison.Ordinal))
-                    return RemoteIp;
-                if (!string.IsNullOrWhiteSpace(LocalIp))
-                    return LocalIp;
-                return RemoteIp ?? string.Empty;
-            }
-        }
-
-        public int TargetPort
-        {
-            get
-            {
-                if (!IsListen && (RemotePort > 0))
-                    return RemotePort;
-                return LocalPort > 0 ? LocalPort : RemotePort;
-            }
-        }
-
-        public static string FormatProtocolName(Protocol protocol)
-        {
-            return Enum.IsDefined(typeof(Protocol), protocol)
-                ? protocol.ToString()
-                : ((int)protocol).ToString(CultureInfo.InvariantCulture);
-        }
-
-        public string FormatConnectionTarget(string? resolvedDomain)
-        {
-            string hostPart = !string.IsNullOrWhiteSpace(resolvedDomain)
-                ? resolvedDomain!
-                : FormatHostForEndpoint(TargetIp);
-
-            int port = TargetPort;
-            return port > 0
-                ? string.Concat(hostPart, ":", port.ToString(CultureInfo.InvariantCulture))
-                : hostPart;
-        }
-
-        private static string FormatHostForEndpoint(string ip)
-        {
-            if (string.IsNullOrWhiteSpace(ip))
-                return "0.0.0.0";
-
-            return (ip.IndexOf(':') >= 0) && !ip.StartsWith("[", StringComparison.Ordinal)
-                ? string.Concat("[", ip, "]")
-                : ip;
         }
     }
 
@@ -210,16 +158,16 @@ namespace StrongWall
             if (entry is null)
                 return false;
 
-            // Ignore local socket bind notifications (5158/5159) and raw packet drops (5152);
-            // real network access generates 5156/5157 (connection) or 5154/5155 (listen) with full endpoint metadata.
+            // AutoLearn blocks like Normal mode, so a prompt is raised only for a connection (5157) or listen (5155)
+            // attempt that was BLOCKED: the application is still waiting for the user's consent. Allowed events mean
+            // an exception already lets the traffic through, so there is nothing to ask. Local bind notifications
+            // (5158/5159) and raw packet drops (5152) carry no application decision and are ignored as well.
             bool isListen;
             switch (entry.Event)
             {
-                case FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION:
                 case FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION:
                     isListen = false;
                     break;
-                case FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN:
                 case FirewallLogWatcher.EventLogEvent.BLOCKED_LISTEN:
                     isListen = true;
                     break;

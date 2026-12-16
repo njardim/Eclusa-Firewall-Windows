@@ -305,18 +305,18 @@
     <value>プロセスのパスを取得できません</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>ファイアウォールは現在すべてのトラフィックに対して学習モードです</value>
+    <value>ファイアウォールは自動学習モードです。新しいアプリケーションは許可するまでブロックされたままです。</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>自動学習</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>本当に自動学習モードにしますか?
-StrongWall の自動学習モードでは、すべての許可されたトラフィックに対して、どのアプリケーションがネットワークを使用したかについて学習します。また学習モードを終了する際、例外は自動的に追加されますが、構成設定の特殊例外項目については学習することが出来ないという点にご注意ください。
+    <value>自動学習モードを開始しますか?
+自動学習モードでは、StrongWall は例外でまだ許可されていないすべてのアプリケーションを引き続きブロックします。ブロックされたアプリケーションがネットワークにアクセスしようとすると、StrongWall が対応を確認します。アプリケーションは「許可」をクリックした後にのみネットワークにアクセスでき、例外に追加されます。「ブロック」を選ぶとブロックされたままになり、「自動学習を停止」を選ぶと直ちに自動学習モードを終了します。「特殊例外」のルールは学習できません。
 
-そして学習モードを有効にする前に、システムがいかなるマルウェアにも感染していないことを必ず確認する必要があります。(この学習モードは新たにインストールされたシステムで有効にするのが望ましいといえます) このモードを有効にする前にウイルスチェックを行っておくことが推奨されます。
+既知で信頼できるアプリケーションのみを許可してください。
 
-本当に学習モードを有効にしますか?</value>
+今すぐ自動学習モードにしますか?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall のアンインストールを開始しますか?</value>
@@ -394,14 +394,14 @@ StrongWall の自動学習モードでは、すべての許可されたトラフ
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall 自動学習アラート</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} が {1} に接続しようとしています ({2}、{3}、{4}、{5})。</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} がネットワークにアクセスしようとしています。許可するまでブロックされたままです。</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>パス: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>ドメインなし</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>自動学習を停止</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>ブロック</value>

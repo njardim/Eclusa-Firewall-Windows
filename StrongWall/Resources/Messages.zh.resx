@@ -289,18 +289,18 @@
     <value>无法获得进程路径。</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>防火墙在允许流量通过的同时进行学习。</value>
+    <value>防火墙现在处于自动学习模式：新的应用程序在您允许之前将保持被拦截状态。</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>自动学习</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>您确定要开始自动学习吗？
-在自动学习模式中，StrongWall将允许所有流量的通过并记住哪些应用程序使用了网络。当您退出学习模式时，StrongWall将自动为您添加例外。但是，请注意，针对配置的“特殊例外”的规则是无法被学习的。
+    <value>您要启动自动学习模式吗？
+在自动学习模式下，StrongWall 会继续拦截所有尚未被您的例外允许的应用程序。当被拦截的应用程序尝试访问网络时，StrongWall 会询问您如何处理：只有在您点击“允许”后，该应用程序才能访问网络，并会被添加到您的例外中。“拦截”会使其保持被拦截状态，“停止自动学习”会立即退出自动学习模式。无法为“特殊例外”学习规则。
 
-在进入学习模式前，请确保您的系统不存在任何恶意软件。最好的做法是在全新安装的系统上运行学习模式，我们建议您在使用该模式前先对系统进行病毒扫描。
+请只允许您了解并信任的应用程序。
 
-您希望立即进入学习模式吗？</value>
+您希望立即进入自动学习模式吗？</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>您希望卸载StrongWall吗？</value>
@@ -360,14 +360,14 @@
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall 自动学习警报</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} 正在连接到 {1}（{2}，{3}，{4}，{5}）。</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} 正在尝试访问网络，在您允许之前将保持被拦截状态。</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>路径：{0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>无域名</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>停止自动学习</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>拦截</value>

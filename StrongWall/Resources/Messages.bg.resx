@@ -289,14 +289,15 @@
     <value>Пътят до процеса не бе открит.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Апликацията сега се обучава докато позволява трафик.</value>
+    <value>Защитната стена е в режим на авто-обучение: новите приложения остават блокирани, докато не ги позволите.</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Сигурни ли сте, че искате режим на авто-обучение? По този начин StrongWall ще позволи целия трафик и запомни кои приложения са използвали мрежата. След излизане от режима, StrongWall ще добавя изкючения автоматично. Забележка: Правила не могат да бъдат добавяни за "Специални Икзлючения".
+    <value>Искате ли да стартирате режим на авто-обучение?
+В режим на авто-обучение StrongWall продължава да блокира всяко приложение, което вашите изключения все още не позволяват. Когато блокирано приложение се опита да достъпи мрежата, StrongWall ви пита какво да направи: приложението получава достъп до мрежата едва след като натиснете „Позволи“, с което се добавя към вашите изключения. „Блокирай“ го оставя блокирано, а „Спри авто-обучението“ излиза веднага от режима на авто-обучение. Правила не могат да бъдат научени за „Специални изключения“.
 
-Преди стартиране на авто-обучаващ режим, убедете се, че нямате вируси. Този режим е най-подходящ за прясно инсталирана ОС. 
+Позволявайте само приложения, които познавате и на които имате доверие.
 
-Желаете ли да влезете в режим авто-обучение?</value>
+Искате ли да влезете в режим на авто-обучение сега?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Започнахте ли деинсталация/ъпдейт на StrongWall?</value>
@@ -370,14 +371,14 @@
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – предупреждение в режим Авто-обучение</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} се свързва с {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Приложението {0} се опитва да достъпи мрежата и остава блокирано, докато не го позволите.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Път: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>няма домейн</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Спри авто-обучението</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Блокирай</value>

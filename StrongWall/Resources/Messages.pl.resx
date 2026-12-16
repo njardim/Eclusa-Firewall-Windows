@@ -290,18 +290,18 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
     <value>Nie można uzyskać ścieżki do procesu.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Zapora jest w trybie nauki, pozwalając na cały ruch sieciowy.</value>
+    <value>Zapora jest teraz w trybie uczenia: nowe aplikacje pozostają zablokowane, dopóki na nie nie zezwolisz.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>nauka</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Czy na pewno chcesz, aby rozpocząć automatyczne uczenie się?
-W tym automatycznym trybie uczenia StrongWall pozwoli na cały ruch sieciowy i zapamięta, które aplikacje korzystają z sieci. Po wyjściu z trybu nauki, StrongWall automatycznie doda wyjątki za Ciebie. Należy jednak pamiętać, że reguł zostaną nauczone się reguły dla „wyjątków specjalnych” w opcjach konfiguracji.
+    <value>Czy chcesz uruchomić tryb uczenia?
+W trybie uczenia StrongWall nadal blokuje każdą aplikację, na którą nie zezwalają jeszcze Twoje wyjątki. Gdy zablokowana aplikacja próbuje uzyskać dostęp do sieci, StrongWall pyta, co zrobić: aplikacja otrzymuje dostęp do sieci dopiero po kliknięciu „Zezwól”, co dodaje ją do Twoich wyjątków. „Blokuj” pozostawia ją zablokowaną, a „Zatrzymaj naukę” natychmiast kończy tryb uczenia. Dla „Wyjątków specjalnych” nie można uczyć się reguł.
 
-Przed wejściem w tryb uczenia się, upewnij się, że Twój system jest wolny od szkodliwego oprogramowania. Najlepiej uruchomić tryb uczenia się na świeżo zainstalowanym systemie i zaleca się sprawdzić swój komputer w poszukiwaniu wirusów przed zastosowaniem tego trybu.
+Zezwalaj tylko na aplikacje, które znasz i którym ufasz.
 
-Czy chcesz przejść do trybu uczenia się?</value>
+Czy chcesz teraz przejść do trybu uczenia?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Czy rozpocząć dezinstalację/aktualizację StrongWall?</value>
@@ -362,14 +362,14 @@ Wybrany plik wykonywalny może być częścią {0}. Aby upewnić się, że ten p
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>StrongWall – alert trybu uczenia</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} łączy się z {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Aplikacja {0} próbuje uzyskać dostęp do sieci i pozostaje zablokowana, dopóki na nią nie zezwolisz.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Ścieżka: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>brak domeny</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Zatrzymaj naukę</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Blokuj</value>
