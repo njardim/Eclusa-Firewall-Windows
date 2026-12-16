@@ -77,7 +77,16 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("Filtered_ICMP_Traffic", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Outgoing ping (ICMP echo).
+        /// </summary>
+        internal static string Outgoing_ping {
+            get {
+                return ResourceManager.GetString("Outgoing_ping", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Pingable local machine.
         /// </summary>

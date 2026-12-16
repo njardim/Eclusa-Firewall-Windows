@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtrovaná ICMP komunikace</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Odchozí ping (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pingovatelný lokální počítač</value>
   </data>

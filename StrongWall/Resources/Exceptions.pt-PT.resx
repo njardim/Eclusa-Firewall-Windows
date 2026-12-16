@@ -64,6 +64,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Tráfego ICMP Filtrado</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Ping de saída (eco ICMP)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Responder a pedidos de ping locais</value>
   </data>

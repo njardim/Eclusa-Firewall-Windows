@@ -643,6 +643,26 @@ namespace StrongWall.Tests
                 Assert.IsNotNull(db.GetApplicationByName("Microsoft Teams"));
                 Assert.IsNotNull(db.GetApplicationByName("Visual Studio Code"));
                 Assert.IsNotNull(db.GetApplicationByName("WSL_2"));
+
+                // Outgoing echo requests can carry data out for any program, so they are an opt-in special exception and
+                // the recommended (enabled by default) ICMP exception must not contain them.
+                var ping = db.GetApplicationByName("Outgoing_ping");
+                Assert.IsNotNull(ping);
+                Assert.IsTrue(ping!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(ping.HasFlag("TWUI:Recommended"));
+                var icmp = db.GetApplicationByName("Filtered_ICMP_Traffic");
+                Assert.IsNotNull(icmp);
+                Assert.IsTrue(icmp!.HasFlag("TWUI:Recommended"));
+                foreach (var component in icmp.Components)
+                {
+                    foreach (var rule in ((RuleListPolicy)component.Policy).Rules)
+                    {
+                        bool outbound = (rule.Direction & RuleDirection.Out) != 0;
+                        bool echoRequest = (rule.IcmpTypesAndCodes == "8") || (rule.IcmpTypesAndCodes == "128");
+                        Assert.IsFalse(outbound && echoRequest, $"Recommended ICMP exception still allows '{rule.Name}'.");
+                    }
+                }
+
                 Assert.IsNull(db.GetApplicationByName("Internet Explorer"));
                 Assert.IsNull(db.GetApplicationByName("Skype"));
 
@@ -933,6 +953,42 @@ namespace StrongWall.Tests
             Assert.AreEqual(443, typed.Candidates[0].RemotePort);
             Assert.AreEqual(Protocol.TCP, typed.Candidates[0].Protocol);
             Assert.AreEqual(7, typed.PendingCount);
+        }
+
+        [TestMethod]
+        public void AutoLearnAllow_UnknownAppGetsOnlyTheDirectionItAskedFor()
+        {
+            // An outbound attempt is granted outbound TCP/UDP only: no listening port is opened to the network.
+            TcpUdpPolicy outbound = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Client.exe",
+                Direction = RuleDirection.Out,
+                IsListen = false
+            });
+            Assert.AreEqual("*", outbound.AllowedRemoteTcpConnectPorts);
+            Assert.AreEqual("*", outbound.AllowedRemoteUdpConnectPorts);
+            Assert.IsNull(outbound.AllowedLocalTcpListenerPorts);
+            Assert.IsNull(outbound.AllowedLocalUdpListenerPorts);
+            Assert.IsFalse(outbound.LocalNetworkOnly);
+
+            // A listen attempt, or a blocked inbound connection, also gets the listening ports.
+            TcpUdpPolicy listen = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Server.exe",
+                Direction = RuleDirection.In,
+                IsListen = true
+            });
+            Assert.AreEqual("*", listen.AllowedLocalTcpListenerPorts);
+            Assert.AreEqual("*", listen.AllowedLocalUdpListenerPorts);
+            Assert.AreEqual("*", listen.AllowedRemoteTcpConnectPorts);
+
+            TcpUdpPolicy inbound = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Peer.exe",
+                Direction = RuleDirection.In,
+                IsListen = false
+            });
+            Assert.AreEqual("*", inbound.AllowedLocalUdpListenerPorts);
         }
     }
 }

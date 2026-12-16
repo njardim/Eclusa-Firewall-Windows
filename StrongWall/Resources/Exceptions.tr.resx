@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtre edilmiş ICMP Trafiği</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Giden ping (ICMP yankı)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pinglenebilen yerel makine</value>
   </data>

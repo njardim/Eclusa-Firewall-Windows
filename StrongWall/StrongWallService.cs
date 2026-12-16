@@ -363,7 +363,16 @@ namespace StrongWall
                     {
                         ConstructFilter(r, fltCatTrx);
                     }
-                    catch { }
+                    catch (CriticalWfpFilterException)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        // One malformed exception (for example one for an application that has since been
+                        // uninstalled) must not stop the others from being applied. Not logged: it repeats on
+                        // every rebuild and would push useful entries out of the size-capped log.
+                    }
                 }
                 trx?.Commit();
 
@@ -775,7 +784,29 @@ namespace StrongWall
                         ActiveWfpFilters[dynKey] = installed;
                 }
             }
-            catch { }
+            catch (Exception e)
+            {
+                // A permit that fails to install only leaves something blocked, but a missing default block leaves
+                // the machine open on that layer. Never commit such a ruleset: abort the WFP transaction so the
+                // previous, complete ruleset stays in force. Boot-time filters only cover the window before BFE
+                // starts, so a failure there is logged but does not hold back the main ruleset.
+                string what = $"WFP filter '{f.DisplayName}' ({f.DisplayDescription}; {category}; {f.Action}; layer {f.LayerKey})";
+                bool critical = (category == FilterGroup.DefaultAction)
+                    && (f.Action == FilterActions.FWP_ACTION_BLOCK)
+                    && ((flags & FilterFlags.FWPM_FILTER_FLAG_BOOTTIME) == 0);
+                if (critical)
+                    throw new CriticalWfpFilterException($"Could not install {what}. The previous ruleset stays in force.", e);
+                Utils.Log($"Could not install {what}: {e.Message}", Utils.LOG_ID_SERVICE);
+            }
+        }
+
+        // Raised when a filter that keeps the machine blocked cannot be installed. It is the only failure that may abort
+        // a ruleset rebuild; per-rule error handling must let it through.
+        private sealed class CriticalWfpFilterException : Exception
+        {
+            public CriticalWfpFilterException(string message, Exception inner)
+                : base(message, inner)
+            { }
         }
 
         private void InstallBootTimeFilters(Dictionary<ulong, FilterGroup> fltCatTrx)

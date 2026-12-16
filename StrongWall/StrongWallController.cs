@@ -1440,7 +1440,12 @@ namespace StrongWall
             LoadSettingsFromServer();
 
             var subj = new ExecutableSubject(candidate.AppPath);
-            List<FirewallExceptionV3> exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _);
+            List<FirewallExceptionV3> exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out DatabaseClasses.Application? knownApp);
+            if (knownApp is null)
+            {
+                // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
+                exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
+            }
             if (exceptions.Count == 0)
                 return;
 

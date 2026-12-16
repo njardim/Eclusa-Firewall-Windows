@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>经过滤的ICMP流量</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>传出 ping（ICMP 回显）</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>可ping通的本地机器</value>
   </data>

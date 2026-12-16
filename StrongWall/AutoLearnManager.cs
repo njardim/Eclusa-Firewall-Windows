@@ -149,6 +149,27 @@ namespace StrongWall
             return false;
         }
 
+        // The exception that AutoLearn's Allow creates for an application the database does not know. It grants only
+        // what the blocked attempt needed: outbound TCP/UDP for an outbound connection, and listening only when the
+        // application tried to listen or an inbound connection to it was blocked. Before, Allow also opened every
+        // listening port, exposing an application that only connects out to inbound connections from the network.
+        internal static TcpUdpPolicy CreatePolicyForUnknownApp(AutoLearnCandidate candidate)
+        {
+            var policy = new TcpUdpPolicy
+            {
+                AllowedRemoteTcpConnectPorts = "*",
+                AllowedRemoteUdpConnectPorts = "*"
+            };
+
+            if (candidate.IsListen || ((candidate.Direction & RuleDirection.In) != 0))
+            {
+                policy.AllowedLocalTcpListenerPorts = "*";
+                policy.AllowedLocalUdpListenerPorts = "*";
+            }
+
+            return policy;
+        }
+
         internal static bool TryCreateCandidate(
             FirewallLogWatcher.LogEntry? entry,
             string? selfExecutablePath,

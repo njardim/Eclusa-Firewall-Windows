@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Фильтрация ICMP трафика</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Исходящий ping (эхо ICMP)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Видимость для локальных компьютеров</value>
   </data>

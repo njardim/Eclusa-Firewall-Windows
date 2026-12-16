@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Gefilteter ICMP Verkehr</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Ausgehender Ping (ICMP-Echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pingbare lokale Maschine</value>
   </data>
