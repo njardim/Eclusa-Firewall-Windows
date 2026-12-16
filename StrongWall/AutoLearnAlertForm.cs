@@ -213,6 +213,9 @@ namespace StrongWall
             }
 
             ActiveControl = _btnBlock;
+
+            // Reopens where the user last moved it; the first time it is centred on the screen.
+            WindowPlacement.Remember(this, "AutoLearnAlertForm");
         }
 
         internal void DismissSilently()

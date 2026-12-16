@@ -24,6 +24,7 @@ namespace StrongWall
         internal AppFinderForm()
         {
             InitializeComponent();
+            WindowPlacement.Remember(this, "AppFinderForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
             {

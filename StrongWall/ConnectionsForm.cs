@@ -368,12 +368,13 @@ namespace StrongWall
 
             if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
                 this.Size = ActiveConfig.Controller.ConnFormWindowSize;
-            if (ActiveConfig.Controller.ConnFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
             {
                 this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
                 Utils.FixupFormPosition(this);
             }
-            this.WindowState = ActiveConfig.Controller.ConnFormWindowState;
+            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
             this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
             this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;
             this.chkShowBlocked.Checked = ActiveConfig.Controller.ConnFormShowBlocked;

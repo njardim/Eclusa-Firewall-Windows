@@ -16,6 +16,7 @@ namespace StrongWall
         internal WildcardPatternForm(string executablePath, string? currentPattern)
         {
             InitializeComponent();
+            WindowPlacement.Remember(this, "WildcardPatternForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };

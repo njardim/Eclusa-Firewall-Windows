@@ -117,7 +117,7 @@ namespace StrongWall
             {
                 try
                 {
-                    list.AddRange(GlobalInstances.AppDatabase.GetExceptionsForApp(new ExecutableSubject(file), true, out _));
+                    list.AddRange(GlobalInstances.AppDatabase.GetExceptionsForApp(new ExecutableSubject(file), true, out _, this));
                 }
                 catch { }
             }
@@ -478,7 +478,7 @@ namespace StrongWall
             newEx.RegenerateId();
             using (var f = new ApplicationExceptionForm(newEx, true))
             {
-                if (f.ShowDialog(this) == System.Windows.Forms.DialogResult.OK)
+                if (Utils.ShowModalOver(f, this) == System.Windows.Forms.DialogResult.OK)
                 {
                     // Remove old rule
                     TmpConfig.Service.ActiveProfile.AppExceptions.Remove(oldEx);
@@ -494,7 +494,7 @@ namespace StrongWall
         private void btnAppAdd_Click(object sender, EventArgs e)
         {
             using var f = new ApplicationExceptionForm(FirewallExceptionV3.Default);
-            if (f.ShowDialog(this) == DialogResult.OK)
+            if (Utils.ShowModalOver(f, this) == DialogResult.OK)
             {
                 TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
                 RebuildExceptionsList();
@@ -556,7 +556,7 @@ namespace StrongWall
         private void btnAppAutoDetect_Click(object sender, EventArgs e)
         {
             using var aff = new AppFinderForm();
-            if (aff.ShowDialog(this) == DialogResult.OK)
+            if (Utils.ShowModalOver(aff, this) == DialogResult.OK)
             {
                 TmpConfig.Service.ActiveProfile.AddExceptions(aff.SelectedExceptions);
                 RebuildExceptionsList();
@@ -633,7 +633,8 @@ namespace StrongWall
         {
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
-            if (TmpConfig.Controller.SettingsFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
             {
                 this.Location = TmpConfig.Controller.SettingsFormWindowLoc;
                 Utils.FixupFormPosition(this);
@@ -721,10 +722,14 @@ namespace StrongWall
 
         private void SettingsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            TmpConfig.Controller.SettingsFormWindowSize = this.Size;
-            TmpConfig.Controller.SettingsFormWindowLoc = this.Location;
-            ActiveConfig.Controller.SettingsFormWindowSize = this.Size;
-            ActiveConfig.Controller.SettingsFormWindowLoc = this.Location;
+            // RestoreBounds when minimized: Location is then the off-screen placeholder (-32000, -32000).
+            Rectangle bounds = (this.WindowState == FormWindowState.Normal) ? this.Bounds : this.RestoreBounds;
+            TmpConfig.Controller.SettingsFormWindowSize = bounds.Size;
+            TmpConfig.Controller.SettingsFormWindowLoc = bounds.Location;
+            ActiveConfig.Controller.SettingsFormWindowSize = bounds.Size;
+            ActiveConfig.Controller.SettingsFormWindowLoc = bounds.Location;
+            // The selected tab is remembered also when the window is closed with Cancel.
+            ActiveConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
 
             TmpConfig.Controller.SettingsFormAppListColumnWidths.Clear();
             ActiveConfig.Controller.SettingsFormAppListColumnWidths.Clear();

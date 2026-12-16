@@ -37,17 +37,10 @@ namespace StrongWall
 
         internal static List<UwpPackageList.Package> ChoosePackage(Form parent, bool multiSelect)
         {
-            var pareIsTopMost = parent.TopMost;
-            try
-            {
-                parent.TopMost = false;
-                using var pf = new UwpPackagesForm(multiSelect);
-                return (pf.ShowDialog(parent) == DialogResult.Cancel) ? new List<UwpPackageList.Package>() : pf.SelectedPackages;
-            }
-            finally
-            {
-                parent.TopMost = pareIsTopMost;
-            }
+            // Owned by the parent, so it stays above it without any TopMost juggling (which used to flip the
+            // parent's z-order band and could drop the windows behind other programs).
+            using var pf = new UwpPackagesForm(multiSelect);
+            return (Utils.ShowModalOver(pf, parent) == DialogResult.Cancel) ? new List<UwpPackageList.Package>() : pf.SelectedPackages;
         }
 
         private void btnOK_Click(object sender, EventArgs e)
@@ -80,12 +73,13 @@ namespace StrongWall
             this.Icon = Resources.Icons.firewall;
             if (ActiveConfig.Controller.UwpPackagesFormWindowSize.Width != 0)
                 this.Size = ActiveConfig.Controller.UwpPackagesFormWindowSize;
-            if (ActiveConfig.Controller.UwpPackagesFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (ActiveConfig.Controller.UwpPackagesFormWindowSize.Width != 0)
             {
                 this.Location = ActiveConfig.Controller.UwpPackagesFormWindowLoc;
                 Utils.FixupFormPosition(this);
             }
-            this.WindowState = ActiveConfig.Controller.UwpPackagesFormWindowState;
+            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.UwpPackagesFormWindowState);
 
             foreach (ColumnHeader col in listView.Columns)
             {
@@ -155,16 +149,6 @@ namespace StrongWall
         private void listView_SelectedIndexChanged(object sender, EventArgs e)
         {
             btnOK.Enabled = listView.SelectedItems.Count > 0;
-        }
-
-        private void UwpPackagesForm_Activated(object sender, EventArgs e)
-        {
-            this.TopMost = false;
-        }
-
-        private void UwpPackagesForm_Deactivate(object sender, EventArgs e)
-        {
-            this.TopMost = true;
         }
     }
 }

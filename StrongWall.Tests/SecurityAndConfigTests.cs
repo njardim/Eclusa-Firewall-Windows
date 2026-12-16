@@ -50,6 +50,42 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void ControllerSettings_WindowPlacementsRoundTripAndManageOkKeepsLayouts()
+        {
+            // Window positions survive a save/load cycle, including negative coordinates (monitor left of the primary).
+            var settings = new ControllerSettings();
+            settings.WindowPlacements["ApplicationExceptionForm"] = new SavedWindowPlacement { X = -1500, Y = 0, Width = 640, Height = 480, Maximized = true };
+            var loaded = SerializationHelper.Deserialize(SerializationHelper.Serialize(settings), new ControllerSettings());
+            Assert.IsTrue(loaded.WindowPlacements.TryGetValue("ApplicationExceptionForm", out SavedWindowPlacement? p));
+            Assert.AreEqual(-1500, p!.X);
+            Assert.AreEqual(0, p.Y);
+            Assert.AreEqual(640, p.Width);
+            Assert.AreEqual(480, p.Height);
+            Assert.IsTrue(p.Maximized);
+
+            // A file written before WindowPlacements existed (or with it null) still loads with an empty map.
+            var legacy = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes("{\"Language\":\"de\",\"WindowPlacements\":null}"), new ControllerSettings());
+            Assert.IsNotNull(legacy.WindowPlacements);
+
+            // OK in Manage applies the edited options but keeps the layouts saved meanwhile by windows opened from it.
+            var active = new ControllerSettings { Language = "en" };
+            active.WindowPlacements["ProcessesPicker"] = new SavedWindowPlacement { X = 10, Y = 20, Width = 300, Height = 200 };
+            active.ProcessesFormWindowSize = new System.Drawing.Size(800, 600);
+            var edited = new ControllerSettings { Language = "pt-PT", UiTheme = "dark", EnableGlobalHotkeys = false, AskForExceptionDetails = true, SettingsTabIndex = 3 };
+            active.ApplyUserOptionsFrom(edited);
+            Assert.AreEqual("pt-PT", active.Language);
+            Assert.AreEqual("dark", active.UiTheme);
+            Assert.IsFalse(active.EnableGlobalHotkeys);
+            Assert.IsTrue(active.AskForExceptionDetails);
+            Assert.AreEqual(3, active.SettingsTabIndex);
+            Assert.IsTrue(active.WindowPlacements.ContainsKey("ProcessesPicker"));
+            Assert.AreEqual(800, active.ProcessesFormWindowSize.Width);
+
+            Assert.AreEqual(System.Windows.Forms.FormWindowState.Normal, Utils.RestorableWindowState(System.Windows.Forms.FormWindowState.Minimized));
+            Assert.AreEqual(System.Windows.Forms.FormWindowState.Maximized, Utils.RestorableWindowState(System.Windows.Forms.FormWindowState.Maximized));
+        }
+
+        [TestMethod]
         public void PasswordLock_Tw370VerificationAndRateLimiting_EnforcesCooldownAndPreservesUnlockedState()
         {
             string originalPath = PasswordLock.PasswordFilePath;

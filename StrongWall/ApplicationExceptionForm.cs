@@ -26,6 +26,7 @@ namespace StrongWall
         internal ApplicationExceptionForm(FirewallExceptionV3 fwex, bool preserveSettingsOnSubjectChange = false)
         {
             InitializeComponent();
+            WindowPlacement.Remember(this, "ApplicationExceptionForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };
@@ -366,7 +367,7 @@ namespace StrongWall
             var procList = new List<ProcessInfo>();
             using (var pf = new ProcessesForm(false))
             {
-                if (pf.ShowDialog(this) == DialogResult.Cancel)
+                if (Utils.ShowModalOver(pf, this) == DialogResult.Cancel)
                     return;
 
                 procList.AddRange(pf.Selection);
@@ -384,7 +385,9 @@ namespace StrongWall
 
         private void btnBrowse_Click(object sender, EventArgs e)
         {
-            if (ofd.ShowDialog(this) != System.Windows.Forms.DialogResult.OK)
+            DialogResult browseResult = ofd.ShowDialog(this);
+            Utils.RestoreForeground(this);
+            if (browseResult != System.Windows.Forms.DialogResult.OK)
                 return;
 
             ReinitFormFromSubject(new ExecutableSubject(PathMapper.Instance.ConvertPathIgnoreErrors(ofd.FileName, PathFormat.Win32)));
@@ -416,7 +419,7 @@ namespace StrongWall
             }
             else
             {
-                List<FirewallExceptionV3> exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subject, true, out _);
+                List<FirewallExceptionV3> exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subject, true, out _, this);
                 if (exceptions.Count == 0)
                     return;
 
@@ -546,7 +549,7 @@ namespace StrongWall
             var exePath = exeSubj.ExecutablePath;
 
             using var dialog = new WildcardPatternForm(exePath, exception.WildcardPattern);
-            if (dialog.ShowDialog(this) == DialogResult.OK)
+            if (Utils.ShowModalOver(dialog, this) == DialogResult.OK)
             {
                 exception.WildcardPattern = dialog.ResultPattern;
             }

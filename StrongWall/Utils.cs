@@ -192,6 +192,44 @@ namespace StrongWall
             }
         }
 
+        /// <summary>
+        /// Shows <paramref name="dialog"/> modally over <paramref name="owner"/> and gives the owner the foreground
+        /// back when it closes. An owned window always stays above its owner, so TopMost is cleared: a topmost dialog
+        /// over a normal owner splits them into different z-order bands, and other programs' windows can then end up
+        /// between the dialog and the owner, which makes the owner vanish behind them once the dialog closes.
+        /// </summary>
+        internal static DialogResult ShowModalOver(Form dialog, Form owner)
+        {
+            dialog.TopMost = false;
+            try
+            {
+                return dialog.ShowDialog(owner);
+            }
+            finally
+            {
+                RestoreForeground(owner);
+            }
+        }
+
+        /// <summary>
+        /// Re-activates <paramref name="form"/> after a dialog or picker it opened has closed. Windows may already have
+        /// handed the activation to another program's window; the user's click that closed the dialog was ours, so
+        /// this process may still take the foreground back.
+        /// </summary>
+        internal static void RestoreForeground(Form form)
+        {
+            if (form.IsDisposed || !form.IsHandleCreated || !form.Visible)
+                return;
+
+            try
+            {
+                form.Activate();
+            }
+            catch
+            {
+            }
+        }
+
         internal static void SetRightToLeft(Control ctrl)
         {
             RightToLeft rtl = System.Windows.Forms.Application.CurrentCulture.TextInfo.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
@@ -508,10 +546,33 @@ namespace StrongWall
 
         internal static void FixupFormPosition(Form form)
         {
-            // Place window to top-left corner of working area if window is too much off-screen
-            Rectangle formVisibleArea = Rectangle.Intersect(SystemInformation.VirtualScreen, form.Bounds);
-            if ((formVisibleArea.Width < 100) || (formVisibleArea.Height < 100))
-                form.Location = Screen.PrimaryScreen.WorkingArea.Location;
+            // A restored window must be reachable after monitors were removed, rearranged or resized since it was
+            // saved: its title bar has to lie on a monitor's working area (otherwise it cannot be dragged back), and
+            // a resizable window must not be larger than that working area.
+            Rectangle workArea = Screen.FromRectangle(form.Bounds).WorkingArea;
+            bool resizable = (form.FormBorderStyle == FormBorderStyle.Sizable) || (form.FormBorderStyle == FormBorderStyle.SizableToolWindow);
+            if (resizable && ((form.Width > workArea.Width) || (form.Height > workArea.Height)))
+                form.Size = new Size(Math.Min(form.Width, workArea.Width), Math.Min(form.Height, workArea.Height));
+
+            int captionHeight = Math.Max(SystemInformation.CaptionHeight, 16);
+            var titleBar = new Rectangle(form.Left, form.Top, form.Width, captionHeight);
+            int minVisibleWidth = Math.Min(100, form.Width);
+            foreach (Screen screen in Screen.AllScreens)
+            {
+                Rectangle visible = Rectangle.Intersect(screen.WorkingArea, titleBar);
+                if ((visible.Width >= minVisibleWidth) && (visible.Height >= captionHeight / 2))
+                    return;
+            }
+
+            form.Location = new Point(
+                workArea.Left + Math.Max(0, (workArea.Width - form.Width) / 2),
+                workArea.Top + Math.Max(0, (workArea.Height - form.Height) / 2));
+        }
+
+        /// <summary>A saved window state to restore: a window must never reopen minimized.</summary>
+        internal static FormWindowState RestorableWindowState(FormWindowState saved)
+        {
+            return (saved == FormWindowState.Maximized) ? FormWindowState.Maximized : FormWindowState.Normal;
         }
 
         internal static void Invoke(SynchronizationContext syncCtx, SendOrPostCallback method)

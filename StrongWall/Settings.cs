@@ -82,6 +82,25 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool EnableGlobalHotkeys = true;
 
+        // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
+        [DataMember(EmitDefaultValue = false)]
+        public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
+
+        /// <summary>
+        /// Takes the options the Manage window lets the user edit from <paramref name="edited"/> (its working copy),
+        /// keeping every window layout already stored here. The working copy was taken when Manage opened, so its
+        /// layouts are stale: the windows opened from Manage (pickers, exception editor) saved theirs here meanwhile.
+        /// </summary>
+        internal void ApplyUserOptionsFrom(ControllerSettings edited)
+        {
+            Language = edited.Language;
+            UiTheme = edited.UiTheme;
+            AskForExceptionDetails = edited.AskForExceptionDetails;
+            EnableGlobalHotkeys = edited.EnableGlobalHotkeys;
+            SettingsTabIndex = edited.SettingsTabIndex;
+            NormalizeLanguage();
+        }
+
         internal void NormalizeLanguage()
         {
             if (string.Equals(Language, "pt-BR", StringComparison.OrdinalIgnoreCase))
@@ -95,6 +114,7 @@ namespace StrongWall
             ServicesFormColumnWidths ??= new Dictionary<string, int>();
             UwpPackagesFormColumnWidths ??= new Dictionary<string, int>();
             SettingsFormAppListColumnWidths ??= new Dictionary<string, int>();
+            WindowPlacements ??= new Dictionary<string, SavedWindowPlacement>();
             NormalizeLanguage();
         }
 

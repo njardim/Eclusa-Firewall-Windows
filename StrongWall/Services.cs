@@ -16,11 +16,12 @@ namespace StrongWall
         private readonly DarkModeCS? DarkMode;
         private readonly WmPaintFilter? ListRepaintFilter;
 
-        internal static ServiceSubject? ChooseService(IWin32Window? parent = null)
+        internal static ServiceSubject? ChooseService(Form? parent = null)
         {
             using var sf = new ServicesForm();
 
-            if (sf.ShowDialog(parent) == DialogResult.Cancel)
+            DialogResult result = (parent is null) ? sf.ShowDialog() : Utils.ShowModalOver(sf, parent);
+            if (result == DialogResult.Cancel)
                 return null;
 
             if ((sf.SelectedServiceName is not null) && (sf.SelectedServiceExec is not null))
@@ -124,12 +125,13 @@ namespace StrongWall
             this.Icon = Resources.Icons.firewall;
             if (ActiveConfig.Controller.ServicesFormWindowSize.Width != 0)
                 this.Size = ActiveConfig.Controller.ServicesFormWindowSize;
-            if (ActiveConfig.Controller.ServicesFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (ActiveConfig.Controller.ServicesFormWindowSize.Width != 0)
             {
                 this.Location = ActiveConfig.Controller.ServicesFormWindowLoc;
                 Utils.FixupFormPosition(this);
             }
-            this.WindowState = ActiveConfig.Controller.ServicesFormWindowState;
+            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ServicesFormWindowState);
 
             foreach (ColumnHeader col in listView.Columns)
             {

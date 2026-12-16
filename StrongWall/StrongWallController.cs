@@ -705,8 +705,9 @@ namespace StrongWall
                 {
                     var oldLang = ActiveConfig.Controller.Language;
 
-                    // Save settings
-                    ActiveConfig.Controller = sf.TmpConfig.Controller;
+                    // Save settings. Only the options edited in Manage are taken from its working copy: replacing the
+                    // whole object would throw away the window layouts saved while Manage was open.
+                    ActiveConfig.Controller.ApplyUserOptionsFrom(sf.TmpConfig.Controller);
                     ActiveConfig.Controller.Save();
 
                     // Without elevation the service would refuse the settings; the form only lets OK through in that

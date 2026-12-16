@@ -98,7 +98,9 @@ namespace StrongWall.DatabaseClasses
             return null;
         }
 
-        internal List<FirewallExceptionV3> GetExceptionsForApp(ExceptionSubject fromSubject, bool guiPrompt, out Application? app)
+        // owner: window the "unblock related files?" prompt is modal to. Without it the prompt is ownerless and can open
+        // behind a dialog or hand the activation to another program when it closes.
+        internal List<FirewallExceptionV3> GetExceptionsForApp(ExceptionSubject fromSubject, bool guiPrompt, out Application? app, System.Windows.Forms.IWin32Window? owner = null)
         {
             app = null;
             var exceptions = new List<FirewallExceptionV3>();
@@ -168,7 +170,7 @@ namespace StrongWall.DatabaseClasses
                         fileListStr += fwex.Subject.ToString() + Environment.NewLine;
                     dialog.ExpandedInformation = fileListStr.Trim();
 
-                    switch (dialog.Show())
+                    switch (dialog.Show(owner))
                     {
                         case 101:
                             break;
