@@ -440,4 +440,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>自动学习模式下检测到的 {0} 个程序正在等待您的决定，此操作需要管理员权限。请使用通知区域菜单中的“提升”进行审查。</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>使用密码保护 StrongWall</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>尚未设置密码，因此在您的会话中运行的任何程序都可以更改防火墙规则或关闭防火墙。设置密码后，StrongWall 会在每次更改前要求输入密码。
+
+设置密码需要管理员权限。如果忘记密码，唯一的恢复办法是卸载并重新安装 StrongWall，这也会删除其设置。</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>以后再说</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>密码：</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>确认密码：</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>密码不能为空。</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>密码已设置。从现在起，StrongWall 会在每次更改前要求输入密码。</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>已设置密码。您可以在“管理”中更改密码。</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} 想要接收来自其他计算机的连接，在您允许之前将保持被拦截状态。</value>
+  </data>
 </root>

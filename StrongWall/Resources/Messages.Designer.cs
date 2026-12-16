@@ -1025,5 +1025,95 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("AutoLearnAllowButton", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Protect StrongWall with a password.
+        /// </summary>
+        internal static string PasswordSetupInstruction {
+            get {
+                return ResourceManager.GetString("PasswordSetupInstruction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No password is set, so any program running in your session can change the firewa [rest of string was truncated]&amp;quot;;.
+        /// </summary>
+        internal static string PasswordSetupContent {
+            get {
+                return ResourceManager.GetString("PasswordSetupContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set password.
+        /// </summary>
+        internal static string PasswordSetupDefine {
+            get {
+                return ResourceManager.GetString("PasswordSetupDefine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not now.
+        /// </summary>
+        internal static string PasswordSetupNotNow {
+            get {
+                return ResourceManager.GetString("PasswordSetupNotNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password:.
+        /// </summary>
+        internal static string PasswordSetupNewLabel {
+            get {
+                return ResourceManager.GetString("PasswordSetupNewLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat password:.
+        /// </summary>
+        internal static string PasswordSetupConfirmLabel {
+            get {
+                return ResourceManager.GetString("PasswordSetupConfirmLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password cannot be empty..
+        /// </summary>
+        internal static string PasswordCannotBeEmpty {
+            get {
+                return ResourceManager.GetString("PasswordCannotBeEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password has been set. StrongWall now asks for it before every change..
+        /// </summary>
+        internal static string PasswordHasBeenSet {
+            get {
+                return ResourceManager.GetString("PasswordHasBeenSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A password is already set. You can change it in Manage..
+        /// </summary>
+        internal static string PasswordAlreadySet {
+            get {
+                return ResourceManager.GetString("PasswordAlreadySet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} wants to receive connections from other computers and stays blocked until yo [rest of string was truncated]&amp;quot;;.
+        /// </summary>
+        internal static string AutoLearnAlertInboundMessage {
+            get {
+                return ResourceManager.GetString("AutoLearnAlertInboundMessage", resourceCulture);
+            }
+        }
     }
 }

@@ -171,19 +171,23 @@ namespace StrongWall
         public ServerState? State { get; }
         public bool Warning { get; }
 
+        // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessagePutSettings(Guid changeset, ServerConfiguration config, ServerState? state, bool warning) :
+        public TwMessagePutSettings(Guid changeset, ServerConfiguration config, ServerState? state, bool warning, string? authorization = null) :
             base(MessageType.PUT_SETTINGS)
         {
             Changeset = changeset;
             Config = config;
             State = state;
             Warning = warning;
+            Authorization = authorization;
         }
 
-        public static TwMessagePutSettings CreateRequest(Guid clientChangeset, ServerConfiguration config)
+        public static TwMessagePutSettings CreateRequest(Guid clientChangeset, ServerConfiguration config, string? authorization = null)
         {
-            return new TwMessagePutSettings(clientChangeset, config, null, false);
+            return new TwMessagePutSettings(clientChangeset, config, null, false, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -332,16 +336,20 @@ namespace StrongWall
     {
         public FirewallMode Mode { get; }
 
+        // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessageModeSwitch(FirewallMode mode) :
+        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null) :
             base(MessageType.MODE_SWITCH)
         {
             Mode = mode;
+            Authorization = authorization;
         }
 
-        public static TwMessageModeSwitch CreateRequest(FirewallMode mode)
+        public static TwMessageModeSwitch CreateRequest(FirewallMode mode, string? authorization = null)
         {
-            return new TwMessageModeSwitch(mode);
+            return new TwMessageModeSwitch(mode, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -357,16 +365,20 @@ namespace StrongWall
     {
         public string Password { get; }
 
+        // The current password, when one is set and the service is locked (see PasswordLock.AuthorizationOf).
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessageSetPassword(string password) :
+        public TwMessageSetPassword(string password, string? authorization = null) :
             base(MessageType.SET_PASSPHRASE)
         {
             Password = password;
+            Authorization = authorization;
         }
 
-        public static TwMessageSetPassword CreateRequest(string pwd)
+        public static TwMessageSetPassword CreateRequest(string pwd, string? authorization = null)
         {
-            return new TwMessageSetPassword(pwd);
+            return new TwMessageSetPassword(pwd, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression

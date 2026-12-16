@@ -438,4 +438,36 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, für die Administratorrechte erforderlich sind. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs, um sie zu prüfen.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>StrongWall mit einem Passwort schützen</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Es ist kein Passwort festgelegt. Daher kann jedes Programm in Ihrer Sitzung die Firewall-Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt StrongWall vor jeder Änderung danach.
+
+Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort vergessen, hilft nur, StrongWall zu deinstallieren und neu zu installieren; dabei werden auch seine Einstellungen gelöscht.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Festlegen</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Jetzt nicht</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Passwort:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Passwort wiederholen:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Das Passwort darf nicht leer sein.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Das Passwort wurde festgelegt. StrongWall fragt jetzt vor jeder Änderung danach.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Es ist bereits ein Passwort festgelegt. Sie können es unter „Verwalten“ ändern.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} möchte Verbindungen von anderen Computern annehmen und bleibt blockiert, bis Sie dies erlauben.</value>
+  </data>
 </root>

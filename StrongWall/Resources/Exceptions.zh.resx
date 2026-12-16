@@ -153,4 +153,7 @@
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Microsoft Store 更新</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>通过 NAT 的入站连接(边缘遍历)</value>
+  </data>
 </root>

@@ -439,4 +439,36 @@ El ejecutable seleccionado podría ser parte de {0}. Para asegurarse que esta ap
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>{0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión, que requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación para revisarlos.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Proteja StrongWall con una contraseña</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>No hay ninguna contraseña establecida, así que cualquier programa que se ejecute en su sesión puede cambiar las reglas del cortafuegos o desactivarlo. Con una contraseña, StrongWall la pide antes de cada cambio.
+
+Establecerla requiere derechos de administrador. Si olvida la contraseña, la única forma de recuperarlo es desinstalar y volver a instalar StrongWall, lo que también borra su configuración.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Establecer</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Ahora no</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Contraseña:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Repetir contraseña:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>La contraseña no puede estar vacía.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>La contraseña se ha establecido. A partir de ahora, StrongWall la pide antes de cada cambio.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Ya hay una contraseña establecida. Puede cambiarla en Configurar.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>La aplicación {0} quiere recibir conexiones de otros equipos y permanece bloqueada hasta que usted la permita.</value>
+  </data>
 </root>

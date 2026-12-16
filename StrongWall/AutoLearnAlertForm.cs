@@ -96,9 +96,11 @@ namespace StrongWall
             // Deliberately simple: which application, and that it stays blocked until allowed. The full path is
             // kept below because it is what tells a genuine program from a look-alike with the same file name.
             string appDisplayName = FormatApplicationDisplayName(candidate.AppPath);
+            // An inbound request comes from an application that already has an exception but tried to accept
+            // connections from other computers, which its exception does not allow.
             string messageText = string.Format(
                 CultureInfo.CurrentCulture,
-                Resources.Messages.AutoLearnAlertNetworkMessage,
+                candidate.IsInboundRequest ? Resources.Messages.AutoLearnAlertInboundMessage : Resources.Messages.AutoLearnAlertNetworkMessage,
                 appDisplayName);
 
             string pathText = string.Format(

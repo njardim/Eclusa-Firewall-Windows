@@ -61,7 +61,6 @@ namespace StrongWall
         private readonly FileLocker FileLocker = new();
         private readonly HostsFileManager HostsFileManager = new();
         private readonly TransactionalDictionary<ulong, FilterGroup> FilterGrouping = new();
-        private DateTime LastControllerCommandTime = DateTime.Now;
         private DateTime LastRuleReloadTime = DateTime.Now;
 
         // Context needed for learning mode
@@ -798,6 +797,34 @@ namespace StrongWall
                     throw new CriticalWfpFilterException($"Could not install {what}. The previous ruleset stays in force.", e);
                 Utils.Log($"Could not install {what}: {e.Message}", Utils.LOG_ID_SERVICE);
             }
+        }
+
+        // Whether a request from a controller needs the password: a change while the service is locked, other than the
+        // few PasswordLock.IsAllowedWhileLocked lets through. Outside AutoLearn the service is always locked when a
+        // password is set, so every change needs it.
+        private static bool NeedsPassword(TwMessage msg, FirewallMode currentMode, bool callerIsAdmin)
+        {
+            return ((int)msg.Type > 2047)
+                && PasswordLock.RequiresPasswordIn(currentMode)
+                && !PasswordLock.IsAllowedWhileLocked(msg.Type, currentMode, (msg as TwMessageModeSwitch)?.Mode, callerIsAdmin);
+        }
+
+        // Checks, on the service thread and against the current state, the password a change carries. The service is not
+        // unlocked by this, so there is no window in which another program could send a change of its own; the only
+        // exception is entering AutoLearn, which stays unlocked until it ends. Wrong passwords count towards the cooldown.
+        private bool IsAuthorized(TwRequest request)
+        {
+            TwMessage msg = request.Request;
+            if (!NeedsPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
+                return true;
+
+            string? authorization = PasswordLock.AuthorizationOf(msg);
+            if (authorization is null)
+                return false;
+
+            using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
+            bool enteringAutoLearn = (msg is TwMessageModeSwitch modeSwitch) && (modeSwitch.Mode == FirewallMode.Learning);
+            return enteringAutoLearn ? PasswordLock.Unlock(authorization) : PasswordLock.Verify(authorization);
         }
 
         // Raised when a filter that keeps the machine blocked cannot be installed. It is the only failure that may abort
@@ -1614,6 +1641,7 @@ namespace StrongWall
         {
             using var timer = new HierarchicalStopwatch("ReapplySettings()");
             HostsFileManager.LockSystemHostsFile = ActiveConfig.Service.LockHostsFile;
+            WindowsFirewall.SetInboundEdgeTraversal(ActiveConfig.Service.ActiveProfile.HasSpecialException("Edge_traversal"));
             if (ActiveConfig.Service.Blocklists.EnableBlocklists
                 && ActiveConfig.Service.Blocklists.EnableHostsBlocklist)
                 HostsFileManager.EnableCustomHostsFile();
@@ -1829,6 +1857,9 @@ namespace StrongWall
         private TwMessage ProcessCmd(TwRequest request)
         {
             TwMessage req = request.Request;
+            if (request.FromPipe && !IsAuthorized(request))
+                return TwMessageLocked.Instance;
+
             switch (req.Type)
             {
                 case MessageType.READ_FW_LOG:
@@ -1852,7 +1883,7 @@ namespace StrongWall
                         // Do not release candidate details while locked, nor to a controller whose answer the service
                         // would refuse (RequireAdminForChanges without elevation): dequeuing them there would lose the
                         // prompts. Report how many are waiting so the controller can tell the user what to do instead.
-                        if (PasswordLock.Locked || (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin))
+                        if (PasswordLock.IsLockedIn(VisibleState.Mode) || (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin))
                         {
                             return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), AutoLearnQueue.CountPending(request.CallerSessionId));
                         }
@@ -1863,7 +1894,7 @@ namespace StrongWall
                 case MessageType.IS_LOCKED:
                     {
                         var args = (TwMessageIsLocked)req;
-                        return args.CreateResponse(PasswordLock.Locked);
+                        return args.CreateResponse(PasswordLock.IsLockedIn(VisibleState.Mode));
                     }
                 case MessageType.MODE_SWITCH:
                     {
@@ -1884,6 +1915,8 @@ namespace StrongWall
                         catch (Exception e)
                         {
                             AutoLearnQueue.SetActive(false);
+                            // Entering AutoLearn unlocked the service when the password was checked; the mode did not change.
+                            PasswordLock.IsLockedIn(VisibleState.Mode);
                             Utils.Log("Cannot enter auto-learn mode. Is the 'eventlog' service running? For details see next log entry.", Utils.LOG_ID_SERVICE);
                             Utils.LogException(e, Utils.LOG_ID_SERVICE);
                             return TwMessageError.Instance;
@@ -1907,6 +1940,9 @@ namespace StrongWall
                             SaveServerConfig();
 
                         InstallFirewallRules();
+
+                        // Leaving AutoLearn locks the service again (it is unlocked only during AutoLearn).
+                        PasswordLock.IsLockedIn(VisibleState.Mode);
                         return args.CreateResponse(VisibleState.Mode);
                     }
                 case MessageType.PUT_SETTINGS:
@@ -1936,8 +1972,9 @@ namespace StrongWall
                                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
                             }
                         }
+
                         VisibleState.HasPassword = PasswordLock.HasPassword;
-                        VisibleState.Locked = PasswordLock.Locked;
+                        VisibleState.Locked = PasswordLock.IsLockedIn(VisibleState.Mode);
                         return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, VisibleState, warning);
                     }
                 case MessageType.ADD_TEMPORARY_EXCEPTION:
@@ -1996,7 +2033,7 @@ namespace StrongWall
                         if (args.Changeset != GlobalInstances.ServerChangeset)
                         {
                             VisibleState.HasPassword = PasswordLock.HasPassword;
-                            VisibleState.Locked = PasswordLock.Locked;
+                            VisibleState.Locked = PasswordLock.IsLockedIn(VisibleState.Mode);
 
                             var ret = args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, Utils.DeepClone(VisibleState));
                             VisibleState.ClientNotifs.Clear();
@@ -2024,10 +2061,14 @@ namespace StrongWall
                     {
                         var args = (TwMessageUnlock)req;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
-                        bool success = PasswordLock.Unlock(args.Password);
+                        // Only AutoLearn stays unlocked. Elsewhere this just checks the password (Manage asks for it when
+                        // it opens), and the service stays locked: each change then carries the password itself.
+                        bool inAutoLearn = (VisibleState.Mode == FirewallMode.Learning);
+                        bool success = inAutoLearn ? PasswordLock.Unlock(args.Password) : PasswordLock.Verify(args.Password);
                         if (success)
                         {
-                            GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            if (inAutoLearn)
+                                GlobalInstances.ServerChangeset = Guid.NewGuid();
                             return args.CreateResponse();
                         }
                         else
@@ -2061,6 +2102,9 @@ namespace StrongWall
                         try
                         {
                             PasswordLock.SetPass(args.Password);
+
+                            // A new password takes effect at once: the service is locked from now on (unless in AutoLearn).
+                            PasswordLock.IsLockedIn(VisibleState.Mode);
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             return args.CreateResponse();
                         }
@@ -2089,10 +2133,12 @@ namespace StrongWall
                         if (!WfpEngine.CollectNetEvents)
                             WfpEngine.CollectNetEvents = true;
 
-                        // Check for inactivity and lock directly on consumer thread (avoiding self-deadlock on Q)
-                        if (PasswordLock.HasPassword && !PasswordLock.Locked && (DateTime.Now - LastControllerCommandTime > TimeSpan.FromMinutes(10)))
+                        // There is no inactivity window: outside AutoLearn the service is always locked and each change
+                        // carries the password. This only refreshes what controllers show if the state changed.
+                        bool lockedNow = PasswordLock.IsLockedIn(VisibleState.Mode);
+                        if (lockedNow != VisibleState.Locked)
                         {
-                            PasswordLock.Locked = true;
+                            VisibleState.Locked = lockedNow;
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                         }
 
@@ -2643,10 +2689,20 @@ namespace StrongWall
                 return;
             }
 
+            bool hasException;
             lock (InheritanceGuard)
             {
-                if (UserSubjectExes.Contains(candidate.AppPath))
+                hasException = UserSubjectExes.Contains(candidate.AppPath);
+            }
+
+            if (hasException)
+            {
+                // The application has an exception, and its exception did not allow this attempt. Ask only about
+                // accepting connections from other computers, and only if the user turned that on; the controller then
+                // checks that the exception is one this prompt can extend. Everything else stays blocked silently.
+                if (!ActiveConfig.Service.AutoLearnAskInbound || !AutoLearnSessionQueue.IsInbound(candidate))
                     return;
+                candidate.IsInboundRequest = true;
             }
 
             _ = AutoLearnQueue.TryEnqueue(candidate, TryGetProcessSessionId(candidate.ProcessId));
@@ -2698,22 +2754,16 @@ namespace StrongWall
                 // LOCK stays open to everyone because it can only restrict access.
                 return TwMessageError.Instance;
             }
-            if (((int)reqMsg.Type > 2047) && PasswordLock.Locked)
+            // Quick refusal of a change that needs the password and carries none. The password itself is checked on the
+            // service thread (IsAuthorized), against the state at the moment the change is applied.
+            if (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null))
             {
-                // Notify that we need to be unlocked first
                 return TwMessageLocked.Instance;
             }
             else
             {
-                // Only reset the auto-lock inactivity timer on interactive/mutating or unlock requests,
-                // not on periodic background status polling (GET_SETTINGS, READ_FW_LOG, IS_LOCKED, GET_PROCESS_PATH).
-                if (((int)reqMsg.Type > 2047) || (reqMsg.Type == MessageType.UNLOCK))
-                {
-                    LastControllerCommandTime = DateTime.Now;
-                }
-
                 // Process and wait for response
-                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId };
+                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId, FromPipe = true };
                 Q.Add(req);
 
                 // Send response back to pipe

@@ -264,4 +264,7 @@
   <data name="label13.Text" xml:space="preserve">
     <value>界面主题：</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>自动学习：对入站连接也进行询问</value>
+  </data>
 </root>

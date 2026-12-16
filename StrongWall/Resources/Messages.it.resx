@@ -445,4 +445,36 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>Applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione, che richiede i diritti di amministratore: {0}. Usa "Eleva" nel menu dell'area di notifica per esaminarle.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Proteggi StrongWall con una password</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Non è impostata alcuna password, quindi qualsiasi programma in esecuzione nella tua sessione può modificare le regole del firewall o disattivarlo. Con una password, StrongWall la chiede prima di ogni modifica.
+
+Per impostarla servono i diritti di amministratore. Se dimentichi la password, l'unico modo per rimediare è disinstallare e reinstallare StrongWall, operazione che elimina anche le sue impostazioni.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Imposta</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Non ora</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Password:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Ripeti password:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>La password non può essere vuota.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>La password è stata impostata. Da ora StrongWall la chiede prima di ogni modifica.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>È già impostata una password. Puoi modificarla in Imposta.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>L'applicazione {0} vuole ricevere connessioni da altri computer e resta bloccata finché non la consenti.</value>
+  </data>
 </root>

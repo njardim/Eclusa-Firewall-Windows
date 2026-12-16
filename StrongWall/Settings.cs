@@ -158,7 +158,10 @@ namespace StrongWall
     {
         private const Pbkdf2.HashFunction PBKDF2_ALGO = Pbkdf2.HashFunction.SHA_256;
         private const int PBKDF2_SALT_LEN = 16;
-        private const int PBKDF2_ITERATIONS = 200_000;
+        // Every change carries the password and is checked on its own, so this cost is paid once per change. OWASP's
+        // 2023 figure for PBKDF2-HMAC-SHA256 is 600 000; older stored hashes are re-derived with this value on the next
+        // successful check.
+        internal const int PBKDF2_ITERATIONS = 512_000;
         private const int MAX_FREE_FAILED_ATTEMPTS = 5;
         private const int MAX_BACKOFF_SECONDS = 30;
 
@@ -251,92 +254,113 @@ namespace StrongWall
             }
         }
 
+        /// <summary>
+        /// Checks the password and unlocks the service. Only for AutoLearn, which stays unlocked until it ends: outside
+        /// AutoLearn the service never stays unlocked (see <see cref="IsLockedIn"/>), and changes are checked with
+        /// <see cref="Verify"/> instead. Failed attempts count towards the same cooldown in both.
+        /// </summary>
         internal static bool Unlock(string password)
         {
             lock (_SyncRoot)
             {
-                if (!HasPassword)
-                {
-                    _Locked = false;
-                    _FailedAttempts = 0;
-                    _CooldownUntilUtc = DateTime.MinValue;
-                    return true;
-                }
-
-                if (DateTime.UtcNow < _CooldownUntilUtc)
-                {
+                if (!VerifyLocked(password))
                     return false;
+                _Locked = false;
+                return true;
+            }
+        }
+
+        /// <summary>Checks the password without changing whether the service is locked.</summary>
+        internal static bool Verify(string? password)
+        {
+            lock (_SyncRoot)
+            {
+                return VerifyLocked(password);
+            }
+        }
+
+        private static bool VerifyLocked(string? password)
+        {
+            if (!HasPassword)
+            {
+                _Locked = false;
+                _FailedAttempts = 0;
+                _CooldownUntilUtc = DateTime.MinValue;
+                return true;
+            }
+
+            if (DateTime.UtcNow < _CooldownUntilUtc)
+            {
+                return false;
+            }
+
+            if (password is null)
+            {
+                RegisterFailedAttemptLocked();
+                return false;
+            }
+
+            try
+            {
+                var storedHash = File.ReadAllText(PasswordFilePath, Encoding.UTF8).Trim();
+                bool hashNeedsUpgrade = false;
+                bool isPreHashedFormat = false;
+                Pbkdf2 hasher;
+
+                if (storedHash.StartsWith("Rfc2898-TWv370;", StringComparison.Ordinal))
+                {
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw370);
+                }
+                else if (storedHash.StartsWith("Rfc2898-TWv352;", StringComparison.Ordinal))
+                {
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw352);
+                    hashNeedsUpgrade = true;
+                    isPreHashedFormat = true;
+                }
+                else
+                {
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Legacy);
+                    hashNeedsUpgrade = true;
+                    isPreHashedFormat = true;
                 }
 
-                if (password is null)
+                bool matched;
+                if (!isPreHashedFormat)
+                {
+                    matched = hasher.IsHashOf(password);
+                }
+                else
+                {
+                    // Pre-3.7.0 clients pre-hashed the user's passphrase with unsalted SHA-256 hex before PBKDF2.
+                    string legacyClientSha256 = Hasher.HashString(password);
+                    matched = hasher.IsHashOf(legacyClientSha256);
+                }
+
+                if (!matched)
                 {
                     RegisterFailedAttemptLocked();
                     return false;
                 }
 
-                try
+                _FailedAttempts = 0;
+                _CooldownUntilUtc = DateTime.MinValue;
+
+                // Upgrade stored hash to Tw370 (or newer parameters) automatically upon a successful check
+                hashNeedsUpgrade = hashNeedsUpgrade ||
+                    (PBKDF2_ITERATIONS != hasher.Iterations) ||
+                    (PBKDF2_ALGO != hasher.Algorithm);
+
+                if (hashNeedsUpgrade)
                 {
-                    var storedHash = File.ReadAllText(PasswordFilePath, Encoding.UTF8).Trim();
-                    bool hashNeedsUpgrade = false;
-                    bool isPreHashedFormat = false;
-                    Pbkdf2 hasher;
-
-                    if (storedHash.StartsWith("Rfc2898-TWv370;", StringComparison.Ordinal))
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw370);
-                    }
-                    else if (storedHash.StartsWith("Rfc2898-TWv352;", StringComparison.Ordinal))
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw352);
-                        hashNeedsUpgrade = true;
-                        isPreHashedFormat = true;
-                    }
-                    else
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Legacy);
-                        hashNeedsUpgrade = true;
-                        isPreHashedFormat = true;
-                    }
-
-                    bool matched;
-                    if (!isPreHashedFormat)
-                    {
-                        matched = hasher.IsHashOf(password);
-                    }
-                    else
-                    {
-                        // Pre-3.7.0 clients pre-hashed the user's passphrase with unsalted SHA-256 hex before PBKDF2.
-                        string legacyClientSha256 = Hasher.HashString(password);
-                        matched = hasher.IsHashOf(legacyClientSha256);
-                    }
-
-                    if (!matched)
-                    {
-                        RegisterFailedAttemptLocked();
-                        return false;
-                    }
-
-                    _Locked = false;
-                    _FailedAttempts = 0;
-                    _CooldownUntilUtc = DateTime.MinValue;
-
-                    // Upgrade stored hash to Tw370 (or newer parameters) automatically upon successful unlock
-                    hashNeedsUpgrade = hashNeedsUpgrade ||
-                        (PBKDF2_ITERATIONS != hasher.Iterations) ||
-                        (PBKDF2_ALGO != hasher.Algorithm);
-
-                    if (hashNeedsUpgrade)
-                    {
-                        try { SetPass(password); } catch { }
-                    }
-
-                    return true;
+                    try { SetPass(password); } catch { }
                 }
-                catch
-                {
-                    RegisterFailedAttemptLocked();
-                    return false;
-                }
+
+                return true;
+            }
+            catch
+            {
+                RegisterFailedAttemptLocked();
+                return false;
             }
         }
 
@@ -352,6 +376,78 @@ namespace StrongWall
                     var fi = new FileInfo(PasswordFilePath);
                     return (fi.Length != 0);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Whether the service is locked while in <paramref name="mode"/>, and the rule that keeps it so: with a password
+        /// set, the service is unlocked only during AutoLearn (the password is asked when AutoLearn starts, so that each
+        /// Allow does not need it again). Outside AutoLearn it is always locked, and every change carries the password
+        /// and is checked on its own, so there is never an open window another program could use. Calling this locks
+        /// the service if it was left unlocked outside AutoLearn by any path.
+        /// </summary>
+        internal static bool IsLockedIn(FirewallMode mode)
+        {
+            lock (_SyncRoot)
+            {
+                if (!HasPassword)
+                    return false;
+                if (mode != FirewallMode.Learning)
+                    _Locked = true;
+                return _Locked;
+            }
+        }
+
+        /// <summary>
+        /// Whether a change made in <paramref name="mode"/> needs the password, by the same rule as <see cref="IsLockedIn"/>
+        /// but without changing the lock state, so that it is safe from any thread: the pipe threads use it for their
+        /// quick refusal while the service thread may be entering AutoLearn, and must not lock the service again then.
+        /// </summary>
+        internal static bool RequiresPasswordIn(FirewallMode mode)
+        {
+            lock (_SyncRoot)
+            {
+                if (!HasPassword)
+                    return false;
+                return (mode != FirewallMode.Learning) || _Locked;
+            }
+        }
+
+        /// <summary>
+        /// The password a change request carries, for the service to check while it is locked. Requests that do not
+        /// change the configuration carry none.
+        /// </summary>
+        internal static string? AuthorizationOf(TwMessage msg)
+        {
+            return msg switch
+            {
+                TwMessagePutSettings putSettings => putSettings.Authorization,
+                TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
+                TwMessageSetPassword setPassword => setPassword.Authorization,
+                _ => null,
+            };
+        }
+
+        /// <summary>
+        /// Privileged requests the service accepts while locked, because they can only restrict access or are the
+        /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
+        /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall
+        /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
+        /// the network: the WFP filters are persistent and stay in force until uninstall removes them.
+        /// </summary>
+        internal static bool IsAllowedWhileLocked(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
+        {
+            switch (type)
+            {
+                case MessageType.LOCK:
+                    return true;
+                case MessageType.MODE_SWITCH:
+                    return (currentMode == FirewallMode.Learning)
+                        && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
+                case MessageType.STOP_SERVICE:
+                    return callerIsAdmin;
+                default:
+                    return false;
             }
         }
     }

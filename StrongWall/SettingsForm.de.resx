@@ -252,4 +252,7 @@
   <data name="btnUpdate.Text" xml:space="preserve">
     <value>Aktualisieren</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Lernmodus: auch bei eingehenden Verbindungen fragen</value>
+  </data>
 </root>

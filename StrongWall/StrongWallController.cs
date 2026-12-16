@@ -365,13 +365,26 @@ namespace StrongWall
                 return;
             }
 
+            // Every mode switch needs the password, except leaving AutoLearn for Normal or Block all: both block
+            // everything that has no exception, so the service accepts that one even while locked.
+            bool leavingAutoLearnForProtectedMode = (FirewallState.Mode == FirewallMode.Learning)
+                && ((mode == FirewallMode.Normal) || (mode == FirewallMode.BlockAll));
+            string? password = null;
+            if (!leavingAutoLearnForProtectedMode && !AskPasswordIfLocked(out password))
+                return;
+
             if (mode != FirewallMode.Learning)
             {
                 // Immediately cancel any active or queued AutoLearn confirmation dialogs as soon as the user exits AutoLearn.
                 StopAndClearAutoLearnClientState();
             }
 
-            MessageType resp = GlobalInstances.Controller.SwitchFirewallMode(mode);
+            if (!SendChange(pwd => GlobalInstances.Controller.SwitchFirewallMode(mode, pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            {
+                // Cancelled, or the password was refused (the user has been told). The mode did not change.
+                SyncAutoLearnPollingState();
+                return;
+            }
             string usermsg = mode switch
             {
                 FirewallMode.Normal => Resources.Messages.TheFirewallIsNowOperatingAsRecommended,
@@ -398,36 +411,24 @@ namespace StrongWall
 
         private void mnuModeDisabled_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             SetMode(FirewallMode.Disabled);
             UpdateDisplay();
         }
 
         private void mnuModeNormal_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             SetMode(FirewallMode.Normal);
             UpdateDisplay();
         }
 
         private void mnuModeBlockAll_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             SetMode(FirewallMode.BlockAll);
             UpdateDisplay();
         }
 
         private void mnuAllowOutgoing_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             SetMode(FirewallMode.AllowOutgoing);
             UpdateDisplay();
         }
@@ -509,7 +510,7 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            if (!EnsureUnlockedServer())
+            if (!BeginChange(out string? password))
                 return;
 
             using var dummy = new Form();
@@ -525,10 +526,11 @@ namespace StrongWall
             }
 
             var subj = new ExecutableSubject(PathMapper.Instance.ConvertPathIgnoreErrors(ofd.FileName, PathFormat.Win32));
-            AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _));
+            AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), knownPassword: password);
         }
 
-        public void WhitelistProcesses(List<ProcessInfo> list)
+        // password: from BeginChange, called by the caller when the action started.
+        public void WhitelistProcesses(List<ProcessInfo> list, string? password)
         {
             var exceptions = new List<FirewallExceptionV3>();
             foreach (var sel in list)
@@ -567,7 +569,7 @@ namespace StrongWall
                 }
             }
 
-            AddExceptions(exceptions);
+            AddExceptions(exceptions, knownPassword: password);
         }
 
         private void mnuWhitelistByProcess_Click(object sender, EventArgs e)
@@ -575,7 +577,7 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            if (!EnsureUnlockedServer())
+            if (!BeginChange(out string? password))
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -595,15 +597,20 @@ namespace StrongWall
                     ActiveForms.Remove(pf);
                 }
             }
-            WhitelistProcesses(selection);
+            WhitelistProcesses(selection, password);
         }
 
-        internal TwMessage ApplyFirewallSettings(ServerConfiguration srvConfig, bool showUI = true)
+        // knownPassword: the password the user gave when the change started (Manage, tray actions); if there is none and
+        // the service needs it, the user is asked now.
+        internal TwMessage ApplyFirewallSettings(ServerConfiguration srvConfig, bool showUI = true, string? knownPassword = null)
         {
-            if (!EnsureUnlockedServer(showUI))
+            string? password = knownPassword;
+            if ((password is null) && !AskPasswordIfLocked(out password))
                 return TwMessageLocked.Instance;
 
-            var resp = GlobalInstances.Controller.SetServerConfig(srvConfig, GlobalInstances.ClientChangeset);
+            Guid changeset = GlobalInstances.ClientChangeset;
+            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, changeset, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out TwMessage resp))
+                return TwMessageLocked.Instance;
             switch (resp.Type)
             {
                 case MessageType.PUT_SETTINGS:
@@ -685,9 +692,6 @@ namespace StrongWall
 
         private void mnuManage_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             // The settings form should not be used with other windows at the same time
             if (ActiveForms.Count != 0)
             {
@@ -695,7 +699,12 @@ namespace StrongWall
                 return;
             }
 
-            LoadSettingsFromServer();
+            // Manage asks for the password once, when it opens, and the dialogs it opens do not ask again, however long
+            // Manage stays open. Nothing changes until OK; the password is kept only in this method, sent with each change
+            // Manage applies when it closes, and forgotten then, so opening Manage again asks again.
+            LoadSettingsFromServer(out _, force: true);
+            if (!BeginChange(out string? managePassword, alwaysAsk: true))
+                return;
 
             using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller));
             ActiveForms.Add(sf);
@@ -713,15 +722,17 @@ namespace StrongWall
                     // Without elevation the service would refuse the settings; the form only lets OK through in that
                     // case when nothing in the service configuration changed, so there is nothing to send.
                     if (sf.ServiceConfigChanged || !ChangesNeedElevation())
-                        ApplyFirewallSettings(sf.TmpConfig.Service);
+                        ApplyFirewallSettings(sf.TmpConfig.Service, knownPassword: managePassword);
 
                     // Handle password change request
                     string? newPassword = sf.NewPassword;
                     if (newPassword is not null)
                     {
                         // Pass the raw passphrase directly so the service derives PBKDF2-SHA256 (Tw370) server-side
-                        // without creating an unsalted SHA-256 hash equivalent token on the client.
-                        MessageType resp = GlobalInstances.Controller.SetPassphrase(newPassword);
+                        // without creating an unsalted SHA-256 hash equivalent token on the client. The current password
+                        // goes with it, as with every change.
+                        if (!SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), r => r == MessageType.RESPONSE_LOCKED, managePassword, out MessageType resp))
+                            return;
                         if (resp != MessageType.SET_PASSPHRASE)
                         {
                             // Only display a popup for setting the password if it did not succeed
@@ -746,6 +757,7 @@ namespace StrongWall
             finally
             {
                 ActiveForms.Remove(sf);
+                managePassword = null;
                 ApplyControllerSettings();
                 UpdateDisplay();
             }
@@ -753,9 +765,6 @@ namespace StrongWall
 
         private void mnuWhitelistByWindow_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             if (!MouseInterceptor.IsStarted)
             {
                 MouseInterceptor.Start();
@@ -809,7 +818,10 @@ namespace StrongWall
                         subj = new ExecutableSubject(exePath);
                     }
 
-                    AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _));
+                    // The change starts once the window is picked: ask here, before the exception details form.
+                    if (!BeginChange(out string? password))
+                        return;
+                    AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), knownPassword: password);
                 });
             });
         }
@@ -817,15 +829,20 @@ namespace StrongWall
         // Called when a user double-clicks on a popup to edit the most recent exception
         private void EditRecentException(object sender, AnyEventArgs e)
         {
+            if (!BeginChange(out string? password))
+                return;
+
             using var f = new ApplicationExceptionForm((FirewallExceptionV3)e.Arg!);
             if (f.ShowDialog() == DialogResult.Cancel)
                 return;
 
             // Add exceptions, along with other files that belong to this app
-            AddExceptions(f.ExceptionSettings, false);
+            AddExceptions(f.ExceptionSettings, false, password);
         }
 
-        internal void AddExceptions(List<FirewallExceptionV3> list, bool showEditUi = true)
+        // knownPassword: from BeginChange when the action started; if null and the service needs it, it is asked when the
+        // change is applied.
+        internal void AddExceptions(List<FirewallExceptionV3> list, bool showEditUi = true, string? knownPassword = null)
         {
             if (list.Count == 0)
                 // Nothing to do
@@ -851,11 +868,11 @@ namespace StrongWall
 
             if (!single)
             {
-                ApplyFirewallSettings(confCopy, true);
+                ApplyFirewallSettings(confCopy, true, knownPassword);
                 return;
             }
 
-            var resp = ApplyFirewallSettings(confCopy, false);
+            var resp = ApplyFirewallSettings(confCopy, false, knownPassword);
             switch (resp.Type)
             {
                 case MessageType.PUT_SETTINGS:
@@ -890,34 +907,95 @@ namespace StrongWall
             }
         }
 
-        internal bool EnsureUnlockedServer(bool showUi = true)
-        {
-            Locked = GlobalInstances.Controller.IsServerLocked;
-            if (!Locked)
-                return true;
+        // ----- Password model -----
+        // With a password set, the service is locked at all times except during AutoLearn. Every change carries the
+        // password and the service checks it with that change alone; it never unlocks for it, so no other program can
+        // slip a change of its own in. The password is asked when a change starts, and nothing changes before it is
+        // applied:
+        //  * Manage asks when it opens, however long it then stays open. The password is kept only in mnuManage_Click,
+        //    sent with each change Manage applies on OK, and forgotten when Manage closes; opening it again asks again.
+        //  * Tray actions ask when they start (before any picker) and send the password with the change.
+        //  * AutoLearn asks when it starts; the service then stays unlocked until AutoLearn ends, so that each Allow
+        //    does not ask again.
 
+        // Shows the password prompt. False if the user cancels.
+        private static bool AskPassword(out string? password)
+        {
+            password = null;
             using var pf = new PasswordForm();
             pf.BringToFront();
             pf.Activate();
-            if (pf.ShowDialog() == DialogResult.OK)
-            {
-                MessageType resp = GlobalInstances.Controller.TryUnlockServer(pf.Passphrase);
-                switch (resp)
-                {
-                    case MessageType.UNLOCK:
-                        this.Locked = false;
-                        return true;
-                    case MessageType.RESPONSE_ERROR:
-                        if (showUi)
-                            ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
-                        break;
-                    default:
-                        if (showUi)
-                            DefaultPopups(resp);
-                        break;
-                }
-            }
+            if (pf.ShowDialog() != DialogResult.OK)
+                return false;
 
+            password = pf.Passphrase;
+            return true;
+        }
+
+        // Asks for the password if the service needs it for a change. password stays null when it does not (no password
+        // set, or AutoLearn). False if the user cancels.
+        private bool AskPasswordIfLocked(out string? password)
+        {
+            password = null;
+            bool locked = GlobalInstances.Controller.IsServerLocked;
+            this.Locked = locked;
+            return !locked || AskPassword(out password);
+        }
+
+        /// <summary>
+        /// Called when a change starts, before any picker or form: asks for the password if the service needs it and
+        /// checks it, so that a wrong password is caught before the user picks or edits anything. The service stays
+        /// locked (outside AutoLearn); the caller sends <paramref name="password"/> with the change. password is null
+        /// when it is not needed. <paramref name="alwaysAsk"/>: ask whenever a password is set, even during AutoLearn
+        /// (Manage). False if the user cancels or the password is wrong (the user is told).
+        /// </summary>
+        internal bool BeginChange(out string? password, bool alwaysAsk = false)
+        {
+            password = null;
+            bool locked = GlobalInstances.Controller.IsServerLocked;
+            this.Locked = locked;
+            if (!locked && !(alwaysAsk && FirewallState.HasPassword))
+                return true;
+
+            if (!AskPassword(out string? typed) || (typed is null))
+                return false;
+
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed);
+            switch (resp)
+            {
+                case MessageType.UNLOCK:
+                    password = typed;
+                    // Only AutoLearn becomes unlocked by this; elsewhere the service just confirmed the password.
+                    this.Locked = GlobalInstances.Controller.IsServerLocked;
+                    return true;
+                case MessageType.RESPONSE_ERROR:
+                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    return false;
+                default:
+                    DefaultPopups(resp);
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Sends a change with <paramref name="password"/> (null when the service does not need it). If the service
+        /// refuses it as locked, because the password is wrong or the lock state changed in the meantime, the user is
+        /// asked once more. False if the user cancels or the password is refused again (the user is told).
+        /// </summary>
+        private bool SendChange<T>(Func<string?, T> send, Func<T, bool> refusedAsLocked, string? password, out T resp)
+        {
+            resp = send(password);
+            if (!refusedAsLocked(resp))
+                return true;
+
+            if (!AskPassword(out password))
+                return false;
+
+            resp = send(password);
+            if (!refusedAsLocked(resp))
+                return true;
+
+            ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
             return false;
         }
 
@@ -934,9 +1012,6 @@ namespace StrongWall
 
         private void mnuAllowLocalSubnet_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             LoadSettingsFromServer();
 
             // Copy, so that settings are not changed if they cannot be saved
@@ -949,9 +1024,6 @@ namespace StrongWall
 
         private void mnuEnableHostsBlocklist_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             LoadSettingsFromServer();
 
             // Copy, so that settings are not changed if they cannot be saved
@@ -1085,9 +1157,6 @@ namespace StrongWall
 
         private void mnuModeLearn_Click(object sender, EventArgs e)
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             Utils.SplitFirstLine(Resources.Messages.YouAreAboutToEnterLearningMode, out string firstLine, out string contentLines);
 
             var dialog = new TaskDialog
@@ -1172,6 +1241,46 @@ namespace StrongWall
             return false;
         }
 
+        // Whether an inbound request can still be offered: the application's exceptions must all be TCP/UDP ones (the
+        // kind this prompt extends) and must not already open listening on every port. Explicit blocks, unrestricted
+        // and custom-rule exceptions are left as the user made them. localNetworkOnly: whether any of them is limited
+        // to the local network, which the new rule keeps (see AutoLearnSessionQueue.CreateInboundPolicy).
+        private static bool CanOfferInbound(string appPath, out bool localNetworkOnly)
+        {
+            localNetworkOnly = false;
+            if (Utils.IsNullOrEmpty(appPath))
+                return false;
+
+            bool found = false;
+            List<FirewallExceptionV3> appExceptions = ActiveConfig.Service.ActiveProfile.AppExceptions;
+            for (int i = 0; i < appExceptions.Count; ++i)
+            {
+                if (!((appExceptions[i].Subject is ExecutableSubject exeSubj)
+                    && string.Equals(exeSubj.ExecutablePath, appPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                if (appExceptions[i].Policy is not TcpUdpPolicy tcpUdp)
+                    return false;
+                if ((tcpUdp.AllowedLocalTcpListenerPorts == "*") && (tcpUdp.AllowedLocalUdpListenerPorts == "*"))
+                    return false;
+
+                found = true;
+                localNetworkOnly |= tcpUdp.LocalNetworkOnly;
+            }
+
+            return found;
+        }
+
+        // Whether a prompt is still worth showing, given the exceptions as they are now.
+        private static bool IsAutoLearnCandidateStillOpen(AutoLearnCandidate candidate)
+        {
+            return candidate.IsInboundRequest
+                ? CanOfferInbound(candidate.AppPath, out _)
+                : !IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath);
+        }
+
         private void AutoLearnTimer_Tick(object sender, EventArgs e)
         {
             if (FirewallState.Mode != FirewallMode.Learning)
@@ -1241,10 +1350,10 @@ namespace StrongWall
                 if ((candidate is null) || Utils.IsNullOrEmpty(candidate.AppPath))
                     continue;
 
-                if (IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath))
+                if (!IsAutoLearnCandidateStillOpen(candidate))
                     continue;
 
-                if (_clientAutoLearnSeen.Add(candidate.AppPath))
+                if (_clientAutoLearnSeen.Add(candidate.PromptKey))
                 {
                     _clientAutoLearnQueue.Enqueue(candidate);
                 }
@@ -1265,7 +1374,8 @@ namespace StrongWall
                 10000,
                 (sender, args) =>
                 {
-                    if (EnsureUnlockedServer())
+                    // AutoLearn stays unlocked once unlocked here, until it ends.
+                    if ((FirewallState.Mode == FirewallMode.Learning) && BeginChange(out _))
                         UpdateDisplay();
                 });
         }
@@ -1338,7 +1448,7 @@ namespace StrongWall
             while (_clientAutoLearnQueue.Count > 0)
             {
                 AutoLearnCandidate next = _clientAutoLearnQueue.Dequeue();
-                if (IsExecutableAlreadyAllowedInActiveProfile(next.AppPath))
+                if (!IsAutoLearnCandidateStillOpen(next))
                     continue;
 
                 _autoLearnProcessingCurrent = true;
@@ -1352,7 +1462,7 @@ namespace StrongWall
             if ((sessionId != _autoLearnSessionId) || (FirewallState.Mode != FirewallMode.Learning))
                 return;
 
-            if (IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath))
+            if (!IsAutoLearnCandidateStillOpen(candidate))
             {
                 _autoLearnProcessingCurrent = false;
                 ProcessNextAutoLearnCandidate();
@@ -1421,9 +1531,6 @@ namespace StrongWall
         // remaining prompts are discarded without the "review them first?" question; their applications stay blocked.
         private void StopAutoLearnFromAlert()
         {
-            if (!EnsureUnlockedServer())
-                return;
-
             FirewallMode target = ActiveConfig.Service.StartupMode;
             if ((target != FirewallMode.Normal) && (target != FirewallMode.BlockAll) && (target != FirewallMode.AllowOutgoing))
                 target = FirewallMode.Normal;
@@ -1440,20 +1547,32 @@ namespace StrongWall
             LoadSettingsFromServer();
 
             var subj = new ExecutableSubject(candidate.AppPath);
-            List<FirewallExceptionV3> exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out DatabaseClasses.Application? knownApp);
-            if (knownApp is null)
+            List<FirewallExceptionV3> exceptions;
+            if (candidate.IsInboundRequest)
             {
-                // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
-                exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
+                // The application keeps its exception; Allow adds listening, which merges into it (same subject).
+                if (!CanOfferInbound(candidate.AppPath, out bool localNetworkOnly))
+                    return;
+                exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly)) };
+                _clientAutoLearnSeen.Add(candidate.PromptKey);
             }
-            if (exceptions.Count == 0)
-                return;
-
-            for (int i = 0; i < exceptions.Count; ++i)
+            else
             {
-                if (exceptions[i].Subject is ExecutableSubject exeSubj)
+                exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out DatabaseClasses.Application? knownApp);
+                if (knownApp is null)
                 {
-                    _clientAutoLearnSeen.Add(exeSubj.ExecutablePath);
+                    // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
+                    exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
+                }
+                if (exceptions.Count == 0)
+                    return;
+
+                for (int i = 0; i < exceptions.Count; ++i)
+                {
+                    if (exceptions[i].Subject is ExecutableSubject exeSubj)
+                    {
+                        _clientAutoLearnSeen.Add(exeSubj.ExecutablePath);
+                    }
                 }
             }
 
@@ -1550,6 +1669,9 @@ namespace StrongWall
                 {
                     AutoWhitelist();
                 }
+
+                // Posted, so that start-up finishes before the dialog is shown.
+                SyncCtx?.Post(delegate { OfferPasswordSetupIfMissing(); }, null);
             }
             else
             {
@@ -1568,6 +1690,90 @@ namespace StrongWall
             {
                 ServiceTimer.Enabled = false;
                 Tray.Visible = true;
+                SyncCtx?.Post(delegate { OfferPasswordSetupIfMissing(); }, null);
+            }
+        }
+
+        // Offered once per process (the controller restarts itself in-process after a language change), as soon as the
+        // service is reachable, whenever no password is set. Setting it needs elevation (see PasswordSetup).
+        private static bool _passwordSetupOffered;
+        private Process? _passwordSetupProcess;
+
+        private void OfferPasswordSetupIfMissing()
+        {
+            if (_passwordSetupOffered || FirewallState.HasPassword || (FirewallState.Mode == FirewallMode.Unknown))
+                return;
+            _passwordSetupOffered = true;
+
+            const int ID_SET = 100;
+            const int ID_NOT_NOW = 101;
+            bool elevated = Utils.RunningAsAdmin();
+            var dialog = new TaskDialog
+            {
+                CustomMainIcon = Resources.Icons.firewall,
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = Resources.Messages.PasswordSetupInstruction,
+                Content = Resources.Messages.PasswordSetupContent,
+                AllowDialogCancellation = true,
+                Buttons = new[]
+                {
+                    new TaskDialogButton(ID_SET, Resources.Messages.PasswordSetupDefine),
+                    new TaskDialogButton(ID_NOT_NOW, Resources.Messages.PasswordSetupNotNow)
+                },
+                DefaultButton = ID_SET
+            };
+            if (!elevated)
+            {
+                // The UAC shield tells the user that "Set password" will ask for elevation.
+                dialog.Callback = (activeDialog, args, data) =>
+                {
+                    if (args.Notification == TaskDialogNotification.Created)
+                        activeDialog.SetButtonElevationRequiredState(ID_SET, true);
+                    return false;
+                };
+            }
+
+            if (dialog.Show() != ID_SET)
+                return;
+
+            if (elevated)
+            {
+                if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
+                    return;
+                if (resp == MessageType.SET_PASSPHRASE)
+                    ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+                else
+                    DefaultPopups(resp);
+                LoadSettingsFromServer(out _, force: true);
+                UpdateDisplay();
+                return;
+            }
+
+            try
+            {
+                string language = Thread.CurrentThread.CurrentUICulture.Name;
+                string args = Utils.IsNullOrEmpty(language) ? PasswordSetup.CommandName : $"{PasswordSetup.CommandName} /language {language}";
+                Process? proc = Utils.StartProcess(AppPaths.ExecutablePath, args, true);
+                if (proc is null)
+                    return;
+
+                // Show the new state once the elevated process ends, without blocking the tray meanwhile.
+                _passwordSetupProcess?.Dispose();
+                _passwordSetupProcess = proc;
+                // Subscribe before enabling the events, so that an exit in between is not missed.
+                proc.Exited += (sender, e) => SyncCtx?.Post(delegate
+                {
+                    if (ReferenceEquals(_passwordSetupProcess, proc))
+                        _passwordSetupProcess = null;
+                    proc.Dispose();
+                    LoadSettingsFromServer(out _, force: true);
+                    UpdateDisplay();
+                }, null);
+                proc.EnableRaisingEvents = true;
+            }
+            catch (Win32Exception)
+            {
+                // The user declined the elevation prompt: same as "Not now".
             }
         }
     }

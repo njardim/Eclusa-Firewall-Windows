@@ -264,4 +264,7 @@
   <data name="lblLinkAttributions.Text" xml:space="preserve">
     <value>Благодарности</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Автообучение: спрашивать и о входящих подключениях</value>
+  </data>
 </root>

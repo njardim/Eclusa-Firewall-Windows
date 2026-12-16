@@ -161,6 +161,7 @@ namespace StrongWall
                 chkAskForExceptionDetails.Checked = TmpConfig.Controller.AskForExceptionDetails;
                 chkEnableHotkeys.Checked = TmpConfig.Controller.EnableGlobalHotkeys;
                 chkRequireAdminForChanges.Checked = TmpConfig.Service.RequireAdminForChanges;
+                chkAutoLearnAskInbound.Checked = TmpConfig.Service.AutoLearnAskInbound;
                 comboLanguages.SelectedIndex = 0;
                 for (int i = 0; i < comboLanguages.Items.Count; ++i)
                 {
@@ -372,6 +373,7 @@ namespace StrongWall
             TmpConfig.Service.LockHostsFile = chkLockHostsFile.Checked;
             TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
             TmpConfig.Service.RequireAdminForChanges = chkRequireAdminForChanges.Checked;
+            TmpConfig.Service.AutoLearnAskInbound = chkAutoLearnAskInbound.Checked;
             TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
             TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
             TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;

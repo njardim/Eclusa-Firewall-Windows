@@ -264,4 +264,7 @@
   <data name="lblLinkAttributions.Text" xml:space="preserve">
     <value>저작자 표시</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>자동 학습: 들어오는 연결도 확인</value>
+  </data>
 </root>

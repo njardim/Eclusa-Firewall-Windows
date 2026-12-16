@@ -644,6 +644,13 @@ namespace StrongWall.Tests
                 Assert.IsNotNull(db.GetApplicationByName("Visual Studio Code"));
                 Assert.IsNotNull(db.GetApplicationByName("WSL_2"));
 
+                // Edge traversal is an opt-in special exception: off unless the user turns it on.
+                var edge = db.GetApplicationByName("Edge_traversal");
+                Assert.IsNotNull(edge);
+                Assert.IsTrue(edge!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(edge.HasFlag("TWUI:Recommended"));
+                Assert.AreEqual(0, edge.Components.Count);
+
                 // Outgoing echo requests can carry data out for any program, so they are an opt-in special exception and
                 // the recommended (enabled by default) ICMP exception must not contain them.
                 var ping = db.GetApplicationByName("Outgoing_ping");
@@ -989,6 +996,151 @@ namespace StrongWall.Tests
                 IsListen = false
             });
             Assert.AreEqual("*", inbound.AllowedLocalUdpListenerPorts);
+        }
+
+        [TestMethod]
+        public void PasswordLock_OutsideAutoLearnTheServiceStaysLockedAndEachChangeIsCheckedOnItsOwn()
+        {
+            Assert.AreEqual(512_000, PasswordLock.PBKDF2_ITERATIONS);
+
+            string originalPath = PasswordLock.PasswordFilePath;
+            string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_PwdModel_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            string tempPwdFile = Path.Combine(tempDir, "pwd");
+            try
+            {
+                PasswordLock.PasswordFilePath = tempPwdFile;
+                PasswordLock.ResetRateLimit();
+
+                // No password: nothing is locked and every check passes.
+                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Normal));
+                Assert.IsTrue(PasswordLock.Verify("anything"));
+
+                // Stored with the current parameters, so that checking does not rewrite the file.
+                byte[] salt = Encoding.UTF8.GetBytes("16ByteTestSalt!!");
+                var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, PasswordLock.PBKDF2_ITERATIONS, salt, "Corr3ct horse!");
+                File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
+                PasswordLock.Locked = true;
+
+                // Checking a change's password does not unlock the service: there is no open window.
+                Assert.IsTrue(PasswordLock.Verify("Corr3ct horse!"));
+                Assert.IsTrue(PasswordLock.Locked);
+                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Normal));
+
+                Assert.IsFalse(PasswordLock.Verify("wrong"));
+                Assert.IsFalse(PasswordLock.Verify(null));
+                Assert.AreEqual(2, PasswordLock.FailedAttempts, "Wrong passwords on changes count towards the cooldown.");
+                PasswordLock.ResetRateLimit();
+
+                // Only AutoLearn stays unlocked; any other mode locks again, whatever left it unlocked.
+                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
+                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Learning));
+                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Normal));
+                Assert.IsTrue(PasswordLock.Locked);
+                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
+                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.BlockAll));
+                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
+                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Disabled));
+
+                // The pipe threads' check gives the same answer but never locks: entering AutoLearn on the service thread
+                // must not be undone by a request that arrives meanwhile and still sees the previous mode.
+                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
+                Assert.IsTrue(PasswordLock.RequiresPasswordIn(FirewallMode.Normal));
+                Assert.IsFalse(PasswordLock.RequiresPasswordIn(FirewallMode.Learning));
+                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Learning));
+            }
+            finally
+            {
+                PasswordLock.ResetRateLimit();
+                PasswordLock.PasswordFilePath = originalPath;
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
+        {
+            var config = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Disabled, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
+            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
+            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
+
+            // The password survives the pipe's JSON, and responses never echo it.
+            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.AllowOutgoing, "pw");
+            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize(request), TwMessageComError.Instance) as TwMessageModeSwitch;
+            Assert.IsNotNull(parsed);
+            Assert.AreEqual(FirewallMode.AllowOutgoing, parsed!.Mode);
+            Assert.AreEqual("pw", parsed.Authorization);
+            Assert.IsNull(parsed.CreateResponse(FirewallMode.AllowOutgoing).Authorization);
+            var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw");
+            Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
+
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.LOCK, FirewallMode.Normal, null, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.AllowOutgoing, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
+        }
+
+        [TestMethod]
+        public void ServiceFailureActions_RestartEightTimesFifteenSecondsApartThenStop()
+        {
+            var actions = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(true);
+            Assert.AreEqual(9, actions.Length);
+            for (int i = 0; i < 8; ++i)
+            {
+                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type);
+                Assert.AreEqual(15000u, actions[i].Delay);
+            }
+            // The service control manager repeats the last action for every further failure, so it must be "none".
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, actions[8].Type);
+
+            var none = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(false);
+            Assert.AreEqual(1, none.Length);
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, none[0].Type);
+        }
+
+        [TestMethod]
+        public void AutoLearnInbound_IsAskedSeparatelyAndNeverWidensAnExistingException()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsFalse(cfg.AutoLearnAskInbound, "Asking about incoming connections must be off by default.");
+            cfg.AutoLearnAskInbound = true;
+            Assert.IsTrue(SerializationHelper.Deserialize(SerializationHelper.Serialize(cfg), new ServerConfiguration()).AutoLearnAskInbound);
+
+            Assert.IsTrue(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = true, Direction = RuleDirection.In }));
+            Assert.IsTrue(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = false, Direction = RuleDirection.In }));
+            Assert.IsFalse(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = false, Direction = RuleDirection.Out }));
+
+            // One prompt per application and session, and one more for an inbound request.
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            const string app = @"C:\Apps\Server.exe";
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsFalse(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, IsListen = true, Direction = RuleDirection.In, IsInboundRequest = true }));
+            Assert.IsFalse(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, IsListen = true, Direction = RuleDirection.In, IsInboundRequest = true }));
+
+            // Allow adds listening and merges into the existing exception, keeping its connect ports.
+            TcpUdpPolicy inbound = AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: true);
+            Assert.AreEqual("*", inbound.AllowedLocalTcpListenerPorts);
+            Assert.AreEqual("*", inbound.AllowedLocalUdpListenerPorts);
+            Assert.IsNull(inbound.AllowedRemoteTcpConnectPorts);
+
+            var profile = new ServerProfileConfiguration("Default");
+            profile.AddExceptions(new[] { new FirewallExceptionV3(GlobalSubject.Instance, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443", LocalNetworkOnly = true }) });
+            profile.AddExceptions(new[] { new FirewallExceptionV3(GlobalSubject.Instance, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: true)) });
+            Assert.AreEqual(1, profile.AppExceptions.Count);
+            var merged = (TcpUdpPolicy)profile.AppExceptions[0].Policy;
+            Assert.AreEqual("443", merged.AllowedRemoteTcpConnectPorts);
+            Assert.AreEqual("*", merged.AllowedLocalTcpListenerPorts);
+            Assert.IsTrue(merged.LocalNetworkOnly, "A local-network-only exception must stay local-network-only.");
         }
     }
 }

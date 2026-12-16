@@ -150,4 +150,7 @@
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Sincronizzazione orologio</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Connessioni in ingresso attraverso NAT (attraversamento perimetrale)</value>
+  </data>
 </root>

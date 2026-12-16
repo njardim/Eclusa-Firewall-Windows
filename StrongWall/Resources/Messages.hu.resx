@@ -461,4 +461,36 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>{0} Tanuló módban észlelt alkalmazás vár a döntésére, amelyhez rendszergazdai jogok szükségesek. Az áttekintésükhöz használja az értesítési terület menüjének „Rendszergazda mód” pontját.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Védd a StrongWallt jelszóval</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Nincs beállítva jelszó, így a munkamenetedben futó bármely program módosíthatja a tűzfal szabályait, vagy kikapcsolhatja a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
+
+A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót, az egyetlen megoldás a StrongWall eltávolítása és újratelepítése, ami a beállításait is törli.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Beállítás</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Most nem</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Jelszó:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Jelszó újra:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>A jelszó nem lehet üres.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Már be van állítva jelszó. A Kezelés/beállítás menüpontban módosíthatod.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>A(z) {0} alkalmazás más számítógépektől szeretne kapcsolatokat fogadni, és blokkolva marad, amíg nem engedélyezed.</value>
+  </data>
 </root>

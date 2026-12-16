@@ -380,4 +380,36 @@ Pretende revê-las antes de mudar de modo?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>{0} aplicação(ões) detetada(s) no modo AutoLearn aguarda(m) a sua decisão, que requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação para as rever.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Proteja o StrongWall com uma palavra-passe</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Não está definida nenhuma palavra-passe, por isso qualquer programa em execução na sua sessão pode alterar as regras da firewall ou desligá-la. Com uma palavra-passe, o StrongWall pede-a antes de cada alteração.
+
+Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a única forma de recuperar é desinstalar e voltar a instalar o StrongWall, o que também apaga as suas definições.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Definir</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Agora não</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Palavra-passe:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Repetir palavra-passe:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>A palavra-passe não pode estar vazia.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>A palavra-passe foi definida. O StrongWall passa a pedi-la antes de cada alteração.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Já está definida uma palavra-passe. Pode alterá-la em Gerir.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>A aplicação {0} quer receber ligações de outros computadores e continua bloqueada até a permitir.</value>
+  </data>
 </root>

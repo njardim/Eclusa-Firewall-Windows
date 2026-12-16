@@ -264,4 +264,7 @@
   <data name="columnDetails.Text" xml:space="preserve">
     <value>Szczegóły</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Tryb uczenia: pytaj także o połączenia przychodzące</value>
+  </data>
 </root>

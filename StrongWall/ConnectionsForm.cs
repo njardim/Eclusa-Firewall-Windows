@@ -469,7 +469,8 @@ namespace StrongWall
 
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
-            if (!Controller.EnsureUnlockedServer())
+            // The password, if the service needs it, is asked when the change starts and sent with it.
+            if (!Controller.BeginChange(out string? password))
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -477,7 +478,7 @@ namespace StrongWall
             {
                 selection.Add((ProcessInfo)li.Tag);
             }
-            Controller.WhitelistProcesses(selection);
+            Controller.WhitelistProcesses(selection, password);
         }
 
         private void mnuCopyRemoteAddress_Click(object sender, EventArgs e)

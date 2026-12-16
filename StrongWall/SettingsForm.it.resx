@@ -268,4 +268,7 @@
   <data name="chkDisplayOffBlock.Text" xml:space="preserve">
     <value>Blocca Internet durante il risparmio energetico dello schermo</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Autoapprendimento: chiedi anche per le connessioni in ingresso</value>
+  </data>
 </root>

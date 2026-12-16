@@ -439,4 +439,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>Приложения, обнаруженные в режиме автообучения, ожидают вашего решения (количество: {0}), для которого нужны права администратора. Выберите «Повышение привилегий» в меню области уведомлений, чтобы просмотреть их.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Защитите StrongWall паролем</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Пароль не задан, поэтому любая программа, запущенная в вашем сеансе, может изменить правила брандмауэра или отключить его. Если пароль задан, StrongWall запрашивает его перед каждым изменением.
+
+Для его задания нужны права администратора. Если вы забудете пароль, единственный выход — удалить и заново установить StrongWall, при этом его настройки тоже будут удалены.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Задать</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Не сейчас</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Пароль:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторите пароль:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Пароль не может быть пустым.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Пароль задан. Теперь StrongWall запрашивает его перед каждым изменением.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Пароль уже задан. Изменить его можно в окне «Настройки».</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Приложение {0} хочет принимать подключения с других компьютеров и остаётся заблокированным, пока вы его не разрешите.</value>
+  </data>
 </root>

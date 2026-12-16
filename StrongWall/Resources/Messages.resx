@@ -471,4 +471,37 @@ Do you want to review them before changing the mode?</value>
     <value>{0} application(s) detected in AutoLearn mode are waiting for your decision, which requires administrator rights. Use "Elevate" in the tray menu to review them.</value>
     <comment>Param0=number of pending applications.</comment>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Protect StrongWall with a password</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>No password is set, so any program running in your session can change the firewall rules or turn the firewall off. With a password, StrongWall asks for it before every change.
+
+Setting it requires administrator rights. If you forget the password, the only way back is to uninstall and reinstall StrongWall, which also deletes its settings.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Password:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Repeat password:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>The password cannot be empty.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>The password has been set. StrongWall now asks for it before every change.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>A password is already set. You can change it in Manage.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} wants to receive connections from other computers and stays blocked until you allow it.</value>
+    <comment>Param0=application.</comment>
+  </data>
 </root>

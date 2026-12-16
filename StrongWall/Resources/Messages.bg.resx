@@ -439,4 +439,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>Приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}), което изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване, за да ги прегледате.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Защитете StrongWall с парола</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Не е зададена парола, затова всяка програма, работеща във вашата сесия, може да променя правилата на защитната стена или да я изключи. С парола StrongWall я изисква преди всяка промяна.
+
+Задаването ѝ изисква администраторски права. Ако забравите паролата, единственият начин за възстановяване е да деинсталирате и инсталирате отново StrongWall, което изтрива и настройките му.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Задаване</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Не сега</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Парола:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторете паролата:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Паролата не може да бъде празна.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Паролата е зададена. Отсега StrongWall я изисква преди всяка промяна.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Вече е зададена парола. Можете да я промените в „Настройки“.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Приложението {0} иска да приема връзки от други компютри и остава блокирано, докато не го позволите.</value>
+  </data>
 </root>

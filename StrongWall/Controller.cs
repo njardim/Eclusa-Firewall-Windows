@@ -38,9 +38,10 @@ namespace StrongWall
             return resp.Type;
         }
 
-        public TwMessage SetServerConfig(ServerConfiguration serverConfig, Guid clientChangeset)
+        // authorization: the password when the service is locked, otherwise null. See PasswordLock.AuthorizationOf.
+        public TwMessage SetServerConfig(ServerConfiguration serverConfig, Guid clientChangeset, string? authorization = null)
         {
-            return Endpoint.QueueMessage(TwMessagePutSettings.CreateRequest(clientChangeset, serverConfig)).Response;
+            return Endpoint.QueueMessage(TwMessagePutSettings.CreateRequest(clientChangeset, serverConfig, authorization)).Response;
         }
 
         public TwRequest BeginReadFwLog()
@@ -74,9 +75,9 @@ namespace StrongWall
             return Array.Empty<AutoLearnCandidate>();
         }
 
-        public MessageType SwitchFirewallMode(FirewallMode mode)
+        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization = null)
         {
-            return Endpoint.QueueMessage(TwMessageModeSwitch.CreateRequest(mode)).Response.Type;
+            return Endpoint.QueueMessage(TwMessageModeSwitch.CreateRequest(mode, authorization)).Response.Type;
         }
 
         public MessageType RequestServerStop()
@@ -96,11 +97,12 @@ namespace StrongWall
             }
         }
 
-        public MessageType SetPassphrase(string pwd)
+        public MessageType SetPassphrase(string pwd, string? authorization = null)
         {
-            return Endpoint.QueueMessage(TwMessageSetPassword.CreateRequest(pwd)).Response.Type;
+            return Endpoint.QueueMessage(TwMessageSetPassword.CreateRequest(pwd, authorization)).Response.Type;
         }
 
+        // Outside AutoLearn this only checks the password: the service stays locked. In AutoLearn it unlocks.
         public MessageType TryUnlockServer(string pwd)
         {
             return Endpoint.QueueMessage(TwMessageUnlock.CreateRequest(pwd)).Response.Type;

@@ -252,4 +252,7 @@
   <data name="btnDonate.AccessibleName" xml:space="preserve">
     <value>Donatie</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Auto leren: ook vragen bij inkomende verbindingen</value>
+  </data>
 </root>

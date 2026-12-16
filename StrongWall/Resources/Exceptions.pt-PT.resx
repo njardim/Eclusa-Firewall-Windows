@@ -91,4 +91,7 @@
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Sincronização de Hora do Windows</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Ligações de entrada através de NAT (edge traversal)</value>
+  </data>
 </root>

@@ -43,6 +43,8 @@ namespace StrongWall
                     return StrongWallDoctor.Uninstall() ? ExitCode.Success : ExitCode.GenericError;
                 case StartupCommand.Controller:
                     return StartController(cliArgs);
+                case StartupCommand.SetPassword:
+                    return PasswordSetup.RunCommand(cliArgs.SetPassword.Language.Value);
                 case StartupCommand.SelfHosted:
                     using (var srv = new StrongWallService())
                     {
@@ -230,6 +232,7 @@ namespace StrongWall
                     break;
                 case StartupCommand.Controller:
                 case StartupCommand.Update:
+                case StartupCommand.SetPassword:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Gui;
                     break;
                 case StartupCommand.SelfHosted:

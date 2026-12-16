@@ -212,5 +212,14 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("WSL_2", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incoming connections through NAT (edge traversal).
+        /// </summary>
+        internal static string Edge_traversal {
+            get {
+                return ResourceManager.GetString("Edge_traversal", resourceCulture);
+            }
+        }
     }
 }

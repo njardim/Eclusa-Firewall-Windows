@@ -459,4 +459,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。判断には管理者権限が必要です。確認するには、通知領域のメニューの「権限の昇格」を使用してください。</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>StrongWall をパスワードで保護する</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>パスワードが設定されていないため、このセッションで実行されているどのプログラムでもファイアウォールのルールを変更したり、ファイアウォールを無効にしたりできます。パスワードを設定すると、StrongWall は変更のたびにパスワードを要求します。
+
+設定には管理者権限が必要です。パスワードを忘れた場合、元に戻す方法は StrongWall をアンインストールして再インストールすることだけで、その際に設定も削除されます。</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>後で</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>パスワード:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>パスワードの再入力:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>パスワードを空にすることはできません。</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>パスワードを設定しました。今後、StrongWall は変更のたびにパスワードを要求します。</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>パスワードは既に設定されています。「プロパティ」で変更できます。</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} が他のコンピューターからの接続を受け入れようとしています。許可するまでブロックされたままです。</value>
+  </data>
 </root>

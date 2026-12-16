@@ -439,4 +439,36 @@ Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor ve bu karar yönetici hakları gerektirir. İncelemek için bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanın.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>StrongWall'ı bir parolayla koruyun</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Parola ayarlanmamış; bu nedenle oturumunuzda çalışan herhangi bir program güvenlik duvarı kurallarını değiştirebilir veya güvenlik duvarını kapatabilir. Parola ayarlandığında StrongWall her değişiklikten önce parolayı sorar.
+
+Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek çözüm StrongWall'ı kaldırıp yeniden yüklemektir; bu işlem ayarlarını da siler.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Ayarla</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Şimdi değil</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Parola:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Parolayı yineleyin:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Parola boş olamaz.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Parola ayarlandı. StrongWall artık her değişiklikten önce parolayı soracak.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Zaten bir parola ayarlı. Parolayı Yönet bölümünden değiştirebilirsiniz.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} diğer bilgisayarlardan bağlantı almak istiyor ve siz izin verene kadar engelli kalacak.</value>
+  </data>
 </root>

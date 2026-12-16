@@ -153,4 +153,7 @@
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Microsoft Store 업데이트</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>NAT를 통한 들어오는 연결(에지 통과)</value>
+  </data>
 </root>

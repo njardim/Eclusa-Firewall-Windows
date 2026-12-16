@@ -1032,6 +1032,36 @@
   <data name="&gt;&gt;chkRequireAdminForChanges.ZOrder" xml:space="preserve">
     <value>12</value>
   </data>
+  <data name="chkAutoLearnAskInbound.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
+    <value>Fill</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 162</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Size" type="System.Drawing.Size, System.Drawing">
+    <value>502, 21</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.TabIndex" type="System.Int32, mscorlib">
+    <value>46</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>AutoLearn: also ask about incoming connections</value>
+  </data>
+  <data name="&gt;&gt;chkAutoLearnAskInbound.Name" xml:space="preserve">
+    <value>chkAutoLearnAskInbound</value>
+  </data>
+  <data name="&gt;&gt;chkAutoLearnAskInbound.Type" xml:space="preserve">
+    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chkAutoLearnAskInbound.Parent" xml:space="preserve">
+    <value>tableLayoutPanel1</value>
+  </data>
+  <data name="&gt;&gt;chkAutoLearnAskInbound.ZOrder" xml:space="preserve">
+    <value>13</value>
+  </data>
   <data name="chkAutoUpdateCheck.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
   </data>
@@ -1096,10 +1126,10 @@
     <value>23, 30</value>
   </data>
   <data name="tableLayoutPanel1.RowCount" type="System.Int32, mscorlib">
-    <value>6</value>
+    <value>7</value>
   </data>
   <data name="tableLayoutPanel1.Size" type="System.Drawing.Size, System.Drawing">
-    <value>508, 162</value>
+    <value>508, 186</value>
   </data>
   <data name="tableLayoutPanel1.TabIndex" type="System.Int32, mscorlib">
     <value>86</value>
@@ -1117,7 +1147,7 @@
     <value>0</value>
   </data>
   <data name="tableLayoutPanel1.LayoutSettings" type="System.Windows.Forms.TableLayoutSettings, System.Windows.Forms">
-    <value>&lt;?xml version="1.0" encoding="utf-16"?&gt;&lt;TableLayoutSettings&gt;&lt;Controls&gt;&lt;Control Name="comboUiTheme" Row="1" RowSpan="1" Column="1" ColumnSpan="1" /&gt;&lt;Control Name="label13" Row="1" RowSpan="1" Column="0" ColumnSpan="1" /&gt;&lt;Control Name="label11" Row="0" RowSpan="1" Column="0" ColumnSpan="1" /&gt;&lt;Control Name="chkHostsBlocklist" Row="5" RowSpan="1" Column="4" ColumnSpan="1" /&gt;&lt;Control Name="chkEnableBlocklists" Row="3" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkBlockMalwarePorts" Row="4" RowSpan="1" Column="4" ColumnSpan="1" /&gt;&lt;Control Name="chkDisplayOffBlock" Row="0" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkLockHostsFile" Row="1" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkBootTimeBlock" Row="2" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="comboLanguages" Row="0" RowSpan="1" Column="1" ColumnSpan="1" /&gt;&lt;Control Name="chkEnableHotkeys" Row="4" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkAutoUpdateCheck" Row="2" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkAskForExceptionDetails" Row="3" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkRequireAdminForChanges" Row="5" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;/Controls&gt;&lt;Columns Styles="AutoSize,0,AutoSize,0,Absolute,30,Absolute,20,AutoSize,0" /&gt;&lt;Rows Styles="Percent,16.66667,Percent,16.66667,Percent,16.66667,Percent,16.66667,Percent,16.66667,Percent,16.66667" /&gt;&lt;/TableLayoutSettings&gt;</value>
+    <value>&lt;?xml version="1.0" encoding="utf-16"?&gt;&lt;TableLayoutSettings&gt;&lt;Controls&gt;&lt;Control Name="comboUiTheme" Row="1" RowSpan="1" Column="1" ColumnSpan="1" /&gt;&lt;Control Name="label13" Row="1" RowSpan="1" Column="0" ColumnSpan="1" /&gt;&lt;Control Name="label11" Row="0" RowSpan="1" Column="0" ColumnSpan="1" /&gt;&lt;Control Name="chkHostsBlocklist" Row="5" RowSpan="1" Column="4" ColumnSpan="1" /&gt;&lt;Control Name="chkEnableBlocklists" Row="3" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkBlockMalwarePorts" Row="4" RowSpan="1" Column="4" ColumnSpan="1" /&gt;&lt;Control Name="chkDisplayOffBlock" Row="0" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkLockHostsFile" Row="1" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="chkBootTimeBlock" Row="2" RowSpan="1" Column="3" ColumnSpan="2" /&gt;&lt;Control Name="comboLanguages" Row="0" RowSpan="1" Column="1" ColumnSpan="1" /&gt;&lt;Control Name="chkEnableHotkeys" Row="4" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkAutoUpdateCheck" Row="2" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkAskForExceptionDetails" Row="3" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkRequireAdminForChanges" Row="5" RowSpan="1" Column="0" ColumnSpan="2" /&gt;&lt;Control Name="chkAutoLearnAskInbound" Row="6" RowSpan="1" Column="0" ColumnSpan="5" /&gt;&lt;/Controls&gt;&lt;Columns Styles="AutoSize,0,AutoSize,0,Absolute,30,Absolute,20,AutoSize,0" /&gt;&lt;Rows Styles="Percent,14.28571,Percent,14.28571,Percent,14.28571,Percent,14.28571,Percent,14.28571,Percent,14.28571,Percent,14.28571" /&gt;&lt;/TableLayoutSettings&gt;</value>
   </data>
   <data name="label9.Location" type="System.Drawing.Point, System.Drawing">
     <value>249, 60</value>
@@ -1288,7 +1318,7 @@
     <value>5</value>
   </data>
   <data name="groupBox1.Location" type="System.Drawing.Point, System.Drawing">
-    <value>23, 200</value>
+    <value>23, 222</value>
   </data>
   <data name="groupBox1.Size" type="System.Drawing.Size, System.Drawing">
     <value>508, 125</value>

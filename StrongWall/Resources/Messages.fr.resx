@@ -442,4 +442,36 @@ Voulez-vous les examiner avant de changer de mode ?</value>
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>{0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision, qui nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification pour les examiner.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Protégez StrongWall par un mot de passe</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Aucun mot de passe n'est défini : n'importe quel programme exécuté dans votre session peut donc modifier les règles du pare-feu ou le désactiver. Avec un mot de passe, StrongWall le demande avant chaque modification.
+
+La définition du mot de passe nécessite des droits d'administrateur. Si vous l'oubliez, le seul recours est de désinstaller puis de réinstaller StrongWall, ce qui supprime aussi ses paramètres.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Définir</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Mot de passe :</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Confirmer le mot de passe :</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Le mot de passe ne peut pas être vide.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Le mot de passe a été défini. StrongWall le demande désormais avant chaque modification.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Un mot de passe est déjà défini. Vous pouvez le modifier dans Gérer.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>L'application {0} veut recevoir des connexions d'autres ordinateurs et reste bloquée jusqu'à ce que vous l'autorisiez.</value>
+  </data>
 </root>

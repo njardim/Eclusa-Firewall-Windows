@@ -168,4 +168,7 @@
   <data name="WSL_2" xml:space="preserve">
     <value>WSL 2</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Incoming connections through NAT (edge traversal)</value>
+  </data>
 </root>

@@ -264,4 +264,7 @@
   <data name="columnDetails.Text" xml:space="preserve">
     <value>Ayrıntılar</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Otomatik öğrenme: gelen bağlantıları da sor</value>
+  </data>
 </root>

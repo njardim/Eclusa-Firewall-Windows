@@ -41,6 +41,15 @@ namespace StrongWall
         [DataMember]
         public DateTime Timestamp { get; set; }
 
+        // The application already has an exception, and this asks whether it may also accept connections from other
+        // computers (Settings > General, "AutoLearn: also ask about incoming connections"). Otherwise this is the
+        // first prompt for an application without an exception.
+        [DataMember]
+        public bool IsInboundRequest { get; set; }
+
+        // AutoLearn asks once per application and session, and once more for an inbound request.
+        internal string PromptKey => IsInboundRequest ? AppPath + "\u0001in" : AppPath;
+
         [JsonConstructor]
         public AutoLearnCandidate()
         {
@@ -149,6 +158,26 @@ namespace StrongWall
             return false;
         }
 
+        // Whether a blocked attempt was about accepting connections from other computers: listening, or an inbound
+        // connection to a listening socket.
+        internal static bool IsInbound(AutoLearnCandidate candidate)
+        {
+            return candidate.IsListen || ((candidate.Direction & RuleDirection.In) != 0);
+        }
+
+        // What Allow adds to an application that already has TCP/UDP exceptions, for an inbound request: listening on
+        // any port, and nothing else (connect ports stay as they are when merged). localNetworkOnly comes from the
+        // existing exceptions, so that merging never widens a local-network-only exception to the internet.
+        internal static TcpUdpPolicy CreateInboundPolicy(bool localNetworkOnly)
+        {
+            return new TcpUdpPolicy
+            {
+                LocalNetworkOnly = localNetworkOnly,
+                AllowedLocalTcpListenerPorts = "*",
+                AllowedLocalUdpListenerPorts = "*"
+            };
+        }
+
         // The exception that AutoLearn's Allow creates for an application the database does not know. It grants only
         // what the blocked attempt needed: outbound TCP/UDP for an outbound connection, and listening only when the
         // application tried to listen or an inbound connection to it was blocked. Before, Allow also opened every
@@ -161,7 +190,7 @@ namespace StrongWall
                 AllowedRemoteUdpConnectPorts = "*"
             };
 
-            if (candidate.IsListen || ((candidate.Direction & RuleDirection.In) != 0))
+            if (IsInbound(candidate))
             {
                 policy.AllowedLocalTcpListenerPorts = "*";
                 policy.AllowedLocalUdpListenerPorts = "*";
@@ -255,13 +284,14 @@ namespace StrongWall
                 if (!_isActive)
                     return false;
 
-                if (_seenAppPaths.Contains(candidate.AppPath))
+                string key = candidate.PromptKey;
+                if (_seenAppPaths.Contains(key))
                     return false;
 
                 if (_queue.Count >= MaxPendingCandidates)
                     return false;
 
-                _seenAppPaths.Add(candidate.AppPath);
+                _seenAppPaths.Add(key);
                 _queue.Add(new PendingCandidate(candidate, ownerSessionId));
                 return true;
             }

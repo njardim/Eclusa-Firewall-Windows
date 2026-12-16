@@ -231,6 +231,12 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool RequireAdminForChanges { get; set; } = false;
 
+        // AutoLearn: also ask when an application that already has an exception tries to accept incoming connections
+        // (listen) on a port its exception does not open. Off by default: those attempts stay blocked without a prompt.
+        // Either way nothing is opened until the user allows it.
+        [DataMember(EmitDefaultValue = false)]
+        public bool AutoLearnAskInbound { get; set; } = false;
+
         [DataMember(EmitDefaultValue = false)]
         public List<ServerProfileConfiguration> Profiles { get; set; } = new List<ServerProfileConfiguration>();
 

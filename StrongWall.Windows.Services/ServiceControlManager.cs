@@ -42,50 +42,40 @@ namespace StrongWall.Windows.Services
                 throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
+        /// <summary>Number of automatic restarts after consecutive failures before the service is left stopped.</summary>
+        public const int RestartAttempts = 8;
+        /// <summary>Delay before each automatic restart, in milliseconds.</summary>
+        public const uint RestartDelayMs = 15000;
+        /// <summary>Failure-free running time after which the failure count starts again from zero, in seconds.</summary>
+        public const uint FailureCountResetSeconds = 24 * 60 * 60;
+
         /// <summary>
-        /// Sets the nominated service to restart on failure.
+        /// Sets the nominated service to restart on failure: <see cref="RestartAttempts"/> restarts, each after
+        /// <see cref="RestartDelayMs"/>, then no further action. The service control manager repeats the last action
+        /// once the list runs out, so the list ends with an explicit "do nothing"; otherwise a service that keeps
+        /// crashing would be restarted forever. Stops that report an error exit code count as failures too.
         /// </summary>
         [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
         public void SetRestartOnFailure(string serviceName, bool restartOnFailure)
         {
-            const uint delay = 1000;
-            const int MAX_ACTIONS = 2;
             int SC_ACTION_SIZE = Marshal.SizeOf<SC_ACTION>();
 
-            // Open the service
+            // Open the service. SC_ACTION_RESTART requires SERVICE_START on the handle.
             using var service = OpenService(
                 serviceName,
                 ServiceAccessRights.SERVICE_CHANGE_CONFIG |
                 ServiceAccessRights.SERVICE_START);
 
-            using var actionPtr = SafeHGlobalHandle.Alloc(SC_ACTION_SIZE * MAX_ACTIONS);
-            int actionCount;
-            if (restartOnFailure)
-            {
-                actionCount = 2;
-
-                // Set up the restart action
-                var action1 = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_RESTART, Delay = delay };
-                actionPtr.MarshalFromStruct(action1, 0);
-
-                // Set up the "do nothing" action
-                var action2 = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = delay };
-                actionPtr.MarshalFromStruct(action2, SC_ACTION_SIZE);
-            }
-            else
-            {
-                actionCount = 1;
-
-                // Set up the "do nothing" action
-                var action1 = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = delay };
-                actionPtr.MarshalFromStruct(action1);
-            }
+            SC_ACTION[] actions = BuildFailureActions(restartOnFailure);
+            using var actionPtr = SafeHGlobalHandle.Alloc(SC_ACTION_SIZE * actions.Length);
+            for (int i = 0; i < actions.Length; ++i)
+                actionPtr.MarshalFromStruct(actions[i], i * SC_ACTION_SIZE);
 
             // Set up the failure actions
             var failureActions = new SERVICE_FAILURE_ACTIONS
             {
-                dwResetPeriod = 0,
-                cActions = (uint)actionCount,
+                dwResetPeriod = restartOnFailure ? FailureCountResetSeconds : 0,
+                cActions = (uint)actions.Length,
                 lpsaActions = actionPtr.DangerousGetHandle(),
                 lpRebootMsg = null,
                 lpCommand = null
@@ -101,6 +91,31 @@ namespace StrongWall.Windows.Services
                 var err_code = Marshal.GetLastWin32Error();
                 throw new Win32Exception(err_code, $"ChangeServiceConfig2 failed with error {err_code}.");
             }
+
+            // Also treat a stop with a non-zero exit code as a failure, not only a crash. Best effort: the actions
+            // above are what matters, so a failure here is not reported.
+            var flag = new SERVICE_FAILURE_ACTIONS_FLAG { fFailureActionsOnNonCrashFailures = restartOnFailure ? 1 : 0 };
+            using var flagPtr = SafeHGlobalHandle.FromManagedStruct(flag);
+            _ = NativeMethods.ChangeServiceConfig2(
+                service,
+                ServiceConfig2InfoLevel.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+                flagPtr.DangerousGetHandle());
+        }
+
+        /// <summary>
+        /// The failure-action list written by <see cref="SetRestartOnFailure"/>: on the Nth failure the service control
+        /// manager runs element N-1, and the last element for every failure past the end of the list.
+        /// </summary>
+        public static SC_ACTION[] BuildFailureActions(bool restartOnFailure)
+        {
+            if (!restartOnFailure)
+                return new[] { new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = 0 } };
+
+            var actions = new SC_ACTION[RestartAttempts + 1];
+            for (int i = 0; i < RestartAttempts; ++i)
+                actions[i] = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_RESTART, Delay = RestartDelayMs };
+            actions[RestartAttempts] = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = 0 };
+            return actions;
         }
 
         [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]

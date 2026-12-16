@@ -264,4 +264,7 @@
   <data name="groupBox2.Text" xml:space="preserve">
     <value>Névjegy</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Tanuló mód: bejövő kapcsolatoknál is kérdezzen</value>
+  </data>
 </root>

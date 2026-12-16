@@ -153,4 +153,7 @@
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Microsoft Store güncellemeleri</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>NAT üzerinden gelen bağlantılar (uç geçişi)</value>
+  </data>
 </root>

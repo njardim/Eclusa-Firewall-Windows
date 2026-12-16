@@ -10,6 +10,18 @@ namespace StrongWall
     {
         private readonly EventLogWatcher? WFEventWatcher;
 
+        // Every change to Windows Firewall's rules and settings goes through this lock: the service thread and the event
+        // watcher both make them, and two concurrent rebuilds could each delete the other's new rule.
+        private static readonly object Sync = new();
+
+        // Whether the compatibility rules are in place (from construction until Dispose).
+        private static bool Active;
+
+        // Whether the inbound compatibility rule lets Windows Firewall accept edge traversal: unsolicited inbound traffic
+        // that reaches a program through a NAT device, such as Teredo. Off unless the user turns on the optional special
+        // exception "Incoming connections through NAT (edge traversal)". StrongWall's own filters still decide the rest.
+        private static bool AllowEdgeTraversal;
+
         // This is a list of apps that are allowed to change firewall rules
         private static readonly string[] WhitelistedApps = new string[]
         {
@@ -22,7 +34,11 @@ namespace StrongWall
 
         public WindowsFirewall()
         {
-            DisableMpsSvc();
+            lock (Sync)
+            {
+                Active = true;
+                DisableMpsSvc();
+            }
 
             try
             {
@@ -85,7 +101,27 @@ namespace StrongWall
                 e.EventRecord?.Dispose();
             }
 
-            DisableMpsSvc();
+            lock (Sync)
+            {
+                if (Active)
+                    DisableMpsSvc();
+            }
+        }
+
+        /// <summary>
+        /// Turns edge traversal on or off in the inbound compatibility rule (see <see cref="AllowEdgeTraversal"/>), and
+        /// rebuilds the rules if they are in place. Called whenever the settings are applied.
+        /// </summary>
+        internal static void SetInboundEdgeTraversal(bool allow)
+        {
+            lock (Sync)
+            {
+                if (AllowEdgeTraversal == allow)
+                    return;
+                AllowEdgeTraversal = allow;
+                if (Active)
+                    DisableMpsSvc();
+            }
         }
 
         protected override void Dispose(bool disposing)
@@ -98,7 +134,11 @@ namespace StrongWall
                 WFEventWatcher?.Dispose();
             }
 
-            RestoreMpsSvc();
+            lock (Sync)
+            {
+                Active = false;
+                RestoreMpsSvc();
+            }
             base.Dispose(disposing);
         }
 
@@ -120,7 +160,7 @@ namespace StrongWall
             rule.Profiles = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
             rule.Enabled = true;
             if ((NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN == dir) && (NET_FW_ACTION_.NET_FW_ACTION_ALLOW == action))
-                rule.EdgeTraversal = true;
+                rule.EdgeTraversal = AllowEdgeTraversal;
 
             return rule;
         }

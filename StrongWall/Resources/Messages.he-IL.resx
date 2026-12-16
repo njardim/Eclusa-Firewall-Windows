@@ -461,4 +461,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), והיא דורשת הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות כדי לבדוק אותם.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>הגנה על StrongWall באמצעות סיסמה</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>לא הוגדרה סיסמה, ולכן כל תוכנה שפועלת בהפעלה שלך יכולה לשנות את כללי חומת האש או לכבות אותה. כשמוגדרת סיסמה, StrongWall מבקש אותה לפני כל שינוי.
+
+הגדרת הסיסמה דורשת הרשאות מנהל. אם הסיסמה תישכח, הדרך היחידה לשחזור היא להסיר את StrongWall ולהתקין אותו מחדש, פעולה שמוחקת גם את ההגדרות שלו.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>הגדרה</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>לא עכשיו</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>סיסמה:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>חזרה על הסיסמה:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>הסיסמה לא יכולה להיות ריקה.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>כבר הוגדרה סיסמה. ניתן לשנות אותה בחלון ניהול.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>היישום {0} רוצה לקבל חיבורים ממחשבים אחרים ונשאר חסום עד שתינתן לו רשות.</value>
+  </data>
 </root>

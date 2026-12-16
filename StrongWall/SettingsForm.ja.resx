@@ -264,4 +264,7 @@
   <data name="label13.Text" xml:space="preserve">
     <value>UI テーマ:</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>自動学習: 受信接続についても確認する</value>
+  </data>
 </root>

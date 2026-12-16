@@ -462,4 +462,36 @@
   <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
     <value>Програми, виявлені в режимі автовивчення, очікують на ваше рішення (кількість: {0}), для якого потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень, щоб переглянути їх.</value>
   </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Захистіть StrongWall паролем</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Пароль не встановлено, тому будь-яка програма, запущена у вашому сеансі, може змінити правила брандмауера або вимкнути його. Якщо пароль встановлено, StrongWall запитує його перед кожною зміною.
+
+Для його встановлення потрібні права адміністратора. Якщо ви забудете пароль, єдиний вихід — видалити й знову встановити StrongWall, що також видалить його налаштування.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Встановити</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Пароль:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторіть пароль:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Пароль не може бути порожнім.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Пароль встановлено. Тепер StrongWall запитує його перед кожною зміною.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Пароль уже встановлено. Змінити його можна в розділі «Керування».</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Програма {0} хоче приймати підключення з інших комп'ютерів і залишається заблокованою, доки ви її не дозволите.</value>
+  </data>
 </root>

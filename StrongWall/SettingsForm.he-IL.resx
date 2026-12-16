@@ -264,4 +264,7 @@
   <data name="lblLinkAttributions.Text" xml:space="preserve">
     <value>קרדיטים</value>
   </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>למידה אוטומטית: לשאול גם על חיבורים נכנסים</value>
+  </data>
 </root>

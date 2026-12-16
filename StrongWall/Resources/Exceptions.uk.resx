@@ -156,4 +156,7 @@
   <data name="Windows_Update" xml:space="preserve">
     <value>Оновлення Windows</value>
   </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Вхідні підключення через NAT (обхід краю мережі)</value>
+  </data>
 </root>
