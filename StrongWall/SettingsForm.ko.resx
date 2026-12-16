@@ -222,9 +222,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>모든 권리 소유.</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>저작권 © 2011-2025 Károly Pados</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>제품 정보</value>
   </data>

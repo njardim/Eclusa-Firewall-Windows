@@ -3,7 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall.Tests
 {

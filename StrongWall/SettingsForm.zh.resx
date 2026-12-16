@@ -237,9 +237,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>版权所有。</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>© 2011-2015 Károly Pados</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>关于</value>
   </data>

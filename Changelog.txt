@@ -477,8 +477,7 @@ StrongWall Changelog
 ---------------------
 
 2.0.0 - Major update (11.06.2012.)
-The changes are too numerous to list in detail. An overview can be found at:
-http://tinywall.pados.hu/docs/whatsnew.html
+The changes are too numerous to list in detail.
 
 ---------------------
 

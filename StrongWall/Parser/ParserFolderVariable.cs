@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using pylorak.Windows;
+using StrongWall.Windows;
 
 namespace StrongWall.Parser
 {

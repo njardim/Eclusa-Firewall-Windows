@@ -2,8 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 
 namespace StrongWall
 {

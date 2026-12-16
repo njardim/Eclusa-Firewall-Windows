@@ -4,10 +4,10 @@ using System.Configuration.Install;
 using System.Diagnostics;
 using System.ServiceProcess;
 using TaskScheduler;
-using pylorak.Windows;
-using pylorak.Windows.Services;
-using pylorak.Windows.WFP;
-using pylorak.Windows.WFP.Interop;
+using StrongWall.Windows;
+using StrongWall.Windows.Services;
+using StrongWall.Windows.WFP;
+using StrongWall.Windows.WFP.Interop;
 using System.IO;
 
 namespace StrongWall

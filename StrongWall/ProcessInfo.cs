@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using pylorak.Windows;
+using StrongWall.Windows;
 
 namespace StrongWall
 {

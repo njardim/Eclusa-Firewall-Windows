@@ -225,9 +225,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>Tüm hakları saklıdır.</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>Copyright © 2011-2015 Károly Pados     Türkçe'ye çeviren Hakan ATEŞ (hakan.ates@msn.com)</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>Hakkında</value>
   </data>

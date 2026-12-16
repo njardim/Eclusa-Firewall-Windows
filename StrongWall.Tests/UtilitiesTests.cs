@@ -2,7 +2,7 @@ using System;
 using System.Net;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall.Tests
 {

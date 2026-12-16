@@ -1,8 +1,8 @@
-using pylorak.Utilities;
-using pylorak.Windows;
-using pylorak.Windows.Services;
-using pylorak.Windows.WFP;
-using pylorak.Windows.WFP.Interop;
+using StrongWall.Utilities;
+using StrongWall.Windows;
+using StrongWall.Windows.Services;
+using StrongWall.Windows.WFP;
+using StrongWall.Windows.WFP.Interop;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -398,7 +398,7 @@ namespace StrongWall
 
                 // Install provider
                 var provider = new FWPM_PROVIDER0();
-                provider.displayData.name = "Karoly Pados";
+                provider.displayData.name = "StrongWall";
                 provider.displayData.description = "StrongWall Provider";
                 provider.serviceName = StrongWallService.SERVICE_NAME;
                 provider.flags = FWPM_PROVIDER_FLAGS.FWPM_PROVIDER_FLAG_PERSISTENT;
@@ -958,7 +958,7 @@ namespace StrongWall
                 System.Diagnostics.Debug.Assert(!r.AppContainerSid.Equals("*"));
 
                 // Skip filter if OS is not supported
-                if (!pylorak.Windows.VersionInfo.Win81OrNewer)
+                if (!StrongWall.Windows.VersionInfo.Win81OrNewer)
                     return;
 
                 if (!LayerIsIcmpError(layer))

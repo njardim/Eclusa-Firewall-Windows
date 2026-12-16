@@ -2,7 +2,7 @@ using System;
 using System.IO.Pipes;
 using System.Security.Principal;
 using System.Threading;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall
 {
@@ -185,7 +185,7 @@ namespace StrongWall
                 try
                 {
                     if (Utils.SafeNativeMethods.GetNamedPipeClientProcessId(pipeServer.SafePipeHandle, out uint clientPid))
-                        isAdmin = pylorak.Windows.ProcessManager.IsProcessElevatedAdmin(clientPid);
+                        isAdmin = StrongWall.Windows.ProcessManager.IsProcessElevatedAdmin(clientPid);
                 }
                 catch
                 {
@@ -218,7 +218,7 @@ namespace StrongWall
 
             string clientFilePath = Utils.GetPathOfProcess(clientPid);
 
-            return clientFilePath.Equals(pylorak.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
+            return clientFilePath.Equals(StrongWall.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
 #else
             return true;
 #endif

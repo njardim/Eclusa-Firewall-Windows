@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Windows.Forms;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 using System.Collections.ObjectModel;
 
 namespace StrongWall

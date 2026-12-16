@@ -1,5 +1,5 @@
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 using System;
 using System.IO;
 using System.Net;
@@ -56,7 +56,7 @@ namespace StrongWall
                     using (var srv = new StrongWallService())
                     {
 #if !DEBUG
-                        pylorak.Windows.PathMapper.Instance.AutoUpdate = false;
+                        StrongWall.Windows.PathMapper.Instance.AutoUpdate = false;
 #endif
                         var exitCode = StartService(srv);
 
@@ -137,7 +137,7 @@ namespace StrongWall
             tw.Start(Array.Empty<string>());
             tw.StartedEvent.WaitOne();
 #else
-            pylorak.Windows.Services.ServiceBase.Run(tw);
+            StrongWall.Windows.Services.ServiceBase.Run(tw);
 #endif
             return ExitCode.Success;
         }

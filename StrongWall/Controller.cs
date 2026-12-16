@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall
 {

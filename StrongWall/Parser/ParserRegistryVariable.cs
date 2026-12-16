@@ -1,5 +1,5 @@
 ﻿using System;
-using pylorak.Windows;
+using StrongWall.Windows;
 using Microsoft.Win32;
 
 namespace StrongWall.Parser

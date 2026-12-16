@@ -99,4 +99,4 @@ StrongWall is free and open-source software licensed under the **GNU General Pub
 | DarkModeCS.cs | `StrongWall/` | BlueMystic ([Dark-Mode-Forms](https://github.com/BlueMystical/Dark-Mode-Forms)) | MIT (see `StrongWall/DarkModeCS.cs.LICENSE`) |
 | Everything else | | Károly Pados ([TinyWall](https://github.com/pylorak/TinyWall)) and StrongWall contributors | GPLv3 |
 
-Thread privilege elevation (`pylorak.Windows/PrivilegeScope.cs`) is original code under GPLv3. It replaces Microsoft's `Privilege.cs` MSDN Magazine sample, whose license forbids combination with copyleft software and was therefore incompatible with GPLv3.
+Thread privilege elevation (`StrongWall.Windows/PrivilegeScope.cs`) is original code under GPLv3. It replaces Microsoft's `Privilege.cs` MSDN Magazine sample, whose license forbids combination with copyleft software and was therefore incompatible with GPLv3.

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using pylorak.Windows;
+using StrongWall.Windows;
 using StrongWall.Parser;
 
 namespace StrongWall.DatabaseClasses

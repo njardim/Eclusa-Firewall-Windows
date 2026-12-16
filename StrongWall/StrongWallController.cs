@@ -1,6 +1,6 @@
 using Microsoft.Samples.TaskDialog;
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;

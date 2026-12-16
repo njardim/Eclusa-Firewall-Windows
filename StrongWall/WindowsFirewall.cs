@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Diagnostics.Eventing.Reader;
 using NetFwTypeLib;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall
 {

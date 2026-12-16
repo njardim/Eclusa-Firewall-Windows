@@ -1,6 +1,6 @@
 using DarkModeForms;
-using pylorak.Windows;
-using pylorak.Windows.NetStat;
+using StrongWall.Windows;
+using StrongWall.Windows.NetStat;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

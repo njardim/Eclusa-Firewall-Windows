@@ -1,4 +1,4 @@
-using pylorak.Utilities;
+using StrongWall.Utilities;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -352,12 +352,12 @@ namespace StrongWall
                 string[] candidateFiles = Directory.GetFiles(signDir, pattern, SearchOption.AllDirectories);
                 foreach (var filePath in candidateFiles)
                 {
-                    var signedStatus = pylorak.Windows.WinTrust.VerifyFileAuthenticode(filePath);
-                    if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
+                    var signedStatus = StrongWall.Windows.WinTrust.VerifyFileAuthenticode(filePath);
+                    if (signedStatus == StrongWall.Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
                     {
                         filesToSign.Add("\"" + filePath + "\"");
                     }
-                    else if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
+                    else if (signedStatus == StrongWall.Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
                     {
                         throw new InvalidOperationException(
                             $"File \"{filePath}\" has pre-existing INVALID certificate. Signing aborted.");
