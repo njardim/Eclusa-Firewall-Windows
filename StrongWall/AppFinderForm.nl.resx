@@ -144,4 +144,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Zoeken naar toepassing - StrongWall</value>
   </data>
+  <data name="btnStartDetection.Text" xml:space="preserve">
+    <value>Starten</value>
+  </data>
 </root>

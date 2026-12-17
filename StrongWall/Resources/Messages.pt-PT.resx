@@ -92,6 +92,12 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
     <value>Os campos da palavra-passe não coincidem. Verifique os dados introduzidos.</value>
   </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Definir, alterar ou remover a palavra-passe requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Esta alteração requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
+  </data>
   <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
     <value>Tem a certeza de que pretende remover todas as exceções da firewall?</value>
   </data>
@@ -228,18 +234,18 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
     <value>Não é possível obter o caminho do processo.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>A firewall está agora em modo AutoLearn filtrado e pedirá confirmação antes de adicionar novas aplicações.</value>
+    <value>A firewall está agora em modo AutoLearn: as novas aplicações continuam bloqueadas até as permitir.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Aprendizagem automática</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Tem a certeza de que pretende iniciar o modo AutoLearn filtrado?
-Enquanto o modo AutoLearn estiver ativo, o StrongWall permite temporariamente o tráfego e apresenta alertas sequenciais de confirmação ("Alerta AutoLearn do StrongWall") para cada nova aplicação que aceda à rede. Apenas as aplicações que permitir explicitamente são adicionadas de imediato à lista de exceções, e desligar o AutoLearn cancela imediatamente quaisquer alertas pendentes em fila. Tenha em atenção que não é possível aprender regras para "Exceções Especiais".
+    <value>Pretende iniciar o modo AutoLearn?
+No modo AutoLearn, o StrongWall continua a bloquear todas as aplicações que as suas exceções ainda não permitem. Quando uma aplicação bloqueada tenta aceder à rede, o StrongWall pergunta-lhe o que fazer: a aplicação só obtém acesso à rede depois de clicar em "Permitir", o que a adiciona às suas exceções. "Bloquear" mantém-na bloqueada e "Parar AutoLearn" sai de imediato do modo AutoLearn. Não é possível aprender regras para "Exceções Especiais".
 
-Antes de ativar o modo AutoLearn, certifique-se de que o seu sistema está livre de malware.
+Permita apenas aplicações que conhece e em que confia.
 
-Pretende entrar agora no modo AutoLearn?</value>
+Pretende entrar no modo AutoLearn agora?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Iniciou a desinstalação/atualização do StrongWall?</value>
@@ -348,14 +354,14 @@ O executável selecionado poderá fazer parte de {0}. Para garantir que esta apl
   <data name="AutoLearnAlertTitle" xml:space="preserve">
     <value>Alerta AutoLearn do StrongWall</value>
   </data>
-  <data name="AutoLearnAlertMessage" xml:space="preserve">
-    <value>{0} está a ligar-se a {1} ({2}, {3}, {4}, {5}).</value>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>A aplicação {0} está a tentar aceder à rede e continua bloqueada até a permitir.</value>
   </data>
   <data name="AutoLearnAlertPathLabel" xml:space="preserve">
     <value>Caminho: {0}</value>
   </data>
-  <data name="AutoLearnNoDomain" xml:space="preserve">
-    <value>sem domínio</value>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Parar AutoLearn</value>
   </data>
   <data name="AutoLearnBlockButton" xml:space="preserve">
     <value>Bloquear</value>
@@ -370,5 +376,50 @@ O executável selecionado poderá fazer parte de {0}. Para garantir que esta apl
     <value>{0} aplicação(ões) detetada(s) no modo AutoLearn ainda não foi(ram) revista(s). Se mudar de modo agora, estes pedidos são descartados e as aplicações não são adicionadas às exceções.
 
 Pretende revê-las antes de mudar de modo?</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} aplicação(ões) detetada(s) no modo AutoLearn aguarda(m) a sua decisão, que requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação para as rever.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Proteja o StrongWall com uma palavra-passe</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Não está definida nenhuma palavra-passe, por isso qualquer programa em execução na sua sessão pode alterar as regras da firewall ou desligá-la. Com uma palavra-passe, o StrongWall pede-a antes de cada alteração.
+
+Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a única forma de recuperar é desinstalar e voltar a instalar o StrongWall, o que também apaga as suas definições.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Definir</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Agora não</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Palavra-passe:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Repetir palavra-passe:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>A palavra-passe não pode estar vazia.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>A palavra-passe foi definida. O StrongWall passa a pedi-la antes de cada alteração.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Já está definida uma palavra-passe. Pode alterá-la em Gerir.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>A aplicação {0} quer receber ligações de outros computadores e continua bloqueada até a permitir.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>O AutoLearn só arranca a partir do modo Normal
+Mude primeiro a firewall para o modo Normal e só depois inicie o AutoLearn. Assim, iniciar o AutoLearn nunca altera as aplicações que podem usar a rede: só o seu Permitir o faz.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} pode executar código de outros programas
+{0} executa scripts, comandos ou bibliotecas fornecidos por outros programas. Se o deixar usar a rede, qualquer script ou malware que o use fica com o mesmo acesso. Por isso, o AutoLearn nunca oferece estes programas.
+
+Permitir mesmo assim?</value>
   </data>
 </root>

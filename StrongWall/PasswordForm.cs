@@ -12,6 +12,7 @@ namespace StrongWall
         internal PasswordForm()
         {
             InitializeComponent();
+            WindowPlacement.Remember(this, "PasswordForm");
             Utils.SetRightToLeft(this);
             try
             {

@@ -211,7 +211,7 @@
     <value>Защита паролем</value>
   </data>
   <data name="tabPage1.Text" xml:space="preserve">
-    <value>Важные</value>
+    <value>Общие</value>
   </data>
   <data name="btnImport.Text" xml:space="preserve">
     <value>Импорт</value>
@@ -231,9 +231,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>Все права защищены.</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>Авторские права © 2011 Károly Pados</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>О программе</value>
   </data>
@@ -248,5 +245,26 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Настройки фаервола StrongWall</value>
+  </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Фильтровать трафик при загрузке системы</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Изменения только администратором</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Последнее изменение</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Тема:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Блокировать интернет при энергосбережении экрана</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Благодарности</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Автообучение: спрашивать и о входящих подключениях</value>
   </data>
 </root>

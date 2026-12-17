@@ -189,4 +189,7 @@
   <data name="mnuOpenFolder.Text" xml:space="preserve">
     <value>Mappa megnyitása</value>
   </data>
+  <data name="columnHeader10.Text" xml:space="preserve">
+    <value>Szolgáltatás</value>
+  </data>
 </root>

@@ -139,7 +139,7 @@
     <value>Без ограничения</value>
   </data>
   <data name="label4.Text" xml:space="preserve">
-    <value>Вход TCP:</value>
+    <value>Вход UDP:</value>
   </data>
   <data name="btnSelectUwpApp.Text" xml:space="preserve">
     <value>Изберете UWP апл...</value>

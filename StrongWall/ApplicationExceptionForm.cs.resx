@@ -173,4 +173,28 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>Automaticky upravit cestu při aktualizaci</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>Vzor se zástupnými znaky...</value></data>
+  <data name="lblApplication.Text" xml:space="preserve">
+    <value>Aplikace:</value>
+  </data>
+  <data name="lblApplicationType.Text" xml:space="preserve">
+    <value>Typ:</value>
+  </data>
+  <data name="btnSelectUwpApp.Text" xml:space="preserve">
+    <value>Vybrat aplikaci UWP...</value>
+  </data>
+  <data name="label3.Text" xml:space="preserve">
+    <value>Přích. TCP:</value>
+  </data>
+  <data name="label4.Text" xml:space="preserve">
+    <value>Přích. UDP:</value>
+  </data>
+  <data name="label7.Text" xml:space="preserve">
+    <value>Odch. TCP:</value>
+  </data>
+  <data name="label8.Text" xml:space="preserve">
+    <value>Odch. UDP:</value>
+  </data>
+  <data name="chkInheritToChildren.Text" xml:space="preserve">
+    <value>Použít stejná pravidla na podřízené procesy</value>
+  </data>
 </root>

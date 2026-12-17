@@ -77,7 +77,16 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("Filtered_ICMP_Traffic", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Outgoing ping (ICMP echo).
+        /// </summary>
+        internal static string Outgoing_ping {
+            get {
+                return ResourceManager.GetString("Outgoing_ping", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Pingable local machine.
         /// </summary>
@@ -201,6 +210,15 @@ namespace StrongWall.Resources {
         internal static string WSL_2 {
             get {
                 return ResourceManager.GetString("WSL_2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incoming connections through NAT (edge traversal).
+        /// </summary>
+        internal static string Edge_traversal {
+            get {
+                return ResourceManager.GetString("Edge_traversal", resourceCulture);
             }
         }
     }

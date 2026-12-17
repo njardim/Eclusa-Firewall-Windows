@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ServiceProcess;
-using pylorak.Windows.Services;
+using StrongWall.Windows.Services;
 
 namespace StrongWall
 {

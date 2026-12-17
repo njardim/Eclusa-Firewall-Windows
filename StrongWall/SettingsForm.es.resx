@@ -249,4 +249,22 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Configuración del cortafuegos StrongWall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Filtrar el tráfico durante el arranque</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Cambios solo como administrador</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Última modificación</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Tema:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Bloquear Internet con la pantalla en ahorro de energía</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Auto aprendizaje: preguntar también por las conexiones entrantes</value>
+  </data>
 </root>

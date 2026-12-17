@@ -179,4 +179,13 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>Pad automatisch aanpassen bij app-updates</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>Jokerpatroon...</value></data>
+  <data name="lblApplication.Text" xml:space="preserve">
+    <value>Toepassing:</value>
+  </data>
+  <data name="btnSelectUwpApp.Text" xml:space="preserve">
+    <value>Kies een UWP-app...</value>
+  </data>
+  <data name="chkInheritToChildren.Text" xml:space="preserve">
+    <value>Dezelfde regels toepassen op onderliggende processen</value>
+  </data>
 </root>

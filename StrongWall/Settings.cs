@@ -1,4 +1,4 @@
-using pylorak.Utilities;
+using StrongWall.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -82,6 +82,25 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool EnableGlobalHotkeys = true;
 
+        // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
+        [DataMember(EmitDefaultValue = false)]
+        public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
+
+        /// <summary>
+        /// Takes the options the Manage window lets the user edit from <paramref name="edited"/> (its working copy),
+        /// keeping every window layout already stored here. The working copy was taken when Manage opened, so its
+        /// layouts are stale: the windows opened from Manage (pickers, exception editor) saved theirs here meanwhile.
+        /// </summary>
+        internal void ApplyUserOptionsFrom(ControllerSettings edited)
+        {
+            Language = edited.Language;
+            UiTheme = edited.UiTheme;
+            AskForExceptionDetails = edited.AskForExceptionDetails;
+            EnableGlobalHotkeys = edited.EnableGlobalHotkeys;
+            SettingsTabIndex = edited.SettingsTabIndex;
+            NormalizeLanguage();
+        }
+
         internal void NormalizeLanguage()
         {
             if (string.Equals(Language, "pt-BR", StringComparison.OrdinalIgnoreCase))
@@ -95,6 +114,7 @@ namespace StrongWall
             ServicesFormColumnWidths ??= new Dictionary<string, int>();
             UwpPackagesFormColumnWidths ??= new Dictionary<string, int>();
             SettingsFormAppListColumnWidths ??= new Dictionary<string, int>();
+            WindowPlacements ??= new Dictionary<string, SavedWindowPlacement>();
             NormalizeLanguage();
         }
 
@@ -138,14 +158,16 @@ namespace StrongWall
     {
         private const Pbkdf2.HashFunction PBKDF2_ALGO = Pbkdf2.HashFunction.SHA_256;
         private const int PBKDF2_SALT_LEN = 16;
-        private const int PBKDF2_ITERATIONS = 200_000;
+        // Every change carries the password and is checked on its own, so this cost is paid once per change. OWASP's
+        // 2023 figure for PBKDF2-HMAC-SHA256 is 600 000; older stored hashes are re-derived with this value on the next
+        // successful check.
+        internal const int PBKDF2_ITERATIONS = 512_000;
         private const int MAX_FREE_FAILED_ATTEMPTS = 5;
         private const int MAX_BACKOFF_SECONDS = 30;
 
         internal static string PasswordFilePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "pwd");
 
         private static readonly object _SyncRoot = new();
-        private static bool _Locked;
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
 
@@ -168,24 +190,13 @@ namespace StrongWall
             }
         }
 
-        internal static bool Locked
-        {
-            get
-            {
-                lock (_SyncRoot)
-                {
-                    return _Locked && HasPassword;
-                }
-            }
-            set
-            {
-                lock (_SyncRoot)
-                {
-                    if (value && HasPassword)
-                        _Locked = true;
-                }
-            }
-        }
+        /// <summary>
+        /// Whether the service is locked: always, when a password is set, AutoLearn included. Every change carries the
+        /// password and is checked on its own (<see cref="Verify"/>), so there is never an unlocked window another
+        /// program could use. AutoLearn's Allow carries instead the AutoLearn key, which only the controller that gave
+        /// the password holds and which authorizes nothing else (see StrongWallService.IsAuthorized).
+        /// </summary>
+        internal static bool IsLocked => HasPassword;
 
         internal static void SetPass(string password)
         {
@@ -199,7 +210,6 @@ namespace StrongWall
                     // If we have no password, delete password explicitly
                     if (File.Exists(PasswordFilePath))
                         File.Delete(PasswordFilePath);
-                    _Locked = false;
                 }
                 else
                 {
@@ -231,92 +241,96 @@ namespace StrongWall
             }
         }
 
-        internal static bool Unlock(string password)
+        /// <summary>Checks the password. Failed attempts count towards the cooldown.</summary>
+        internal static bool Verify(string? password)
         {
             lock (_SyncRoot)
             {
-                if (!HasPassword)
+                return VerifyLocked(password);
+            }
+        }
+
+        private static bool VerifyLocked(string? password)
+        {
+            if (!HasPassword)
+            {
+                _FailedAttempts = 0;
+                _CooldownUntilUtc = DateTime.MinValue;
+                return true;
+            }
+
+            if (DateTime.UtcNow < _CooldownUntilUtc)
+            {
+                return false;
+            }
+
+            if (password is null)
+            {
+                RegisterFailedAttemptLocked();
+                return false;
+            }
+
+            try
+            {
+                var storedHash = File.ReadAllText(PasswordFilePath, Encoding.UTF8).Trim();
+                bool hashNeedsUpgrade = false;
+                bool isPreHashedFormat = false;
+                Pbkdf2 hasher;
+
+                if (storedHash.StartsWith("Rfc2898-TWv370;", StringComparison.Ordinal))
                 {
-                    _Locked = false;
-                    _FailedAttempts = 0;
-                    _CooldownUntilUtc = DateTime.MinValue;
-                    return true;
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw370);
+                }
+                else if (storedHash.StartsWith("Rfc2898-TWv352;", StringComparison.Ordinal))
+                {
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw352);
+                    hashNeedsUpgrade = true;
+                    isPreHashedFormat = true;
+                }
+                else
+                {
+                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Legacy);
+                    hashNeedsUpgrade = true;
+                    isPreHashedFormat = true;
                 }
 
-                if (DateTime.UtcNow < _CooldownUntilUtc)
+                bool matched;
+                if (!isPreHashedFormat)
                 {
-                    return false;
+                    matched = hasher.IsHashOf(password);
+                }
+                else
+                {
+                    // Pre-3.7.0 clients pre-hashed the user's passphrase with unsalted SHA-256 hex before PBKDF2.
+                    string legacyClientSha256 = Hasher.HashString(password);
+                    matched = hasher.IsHashOf(legacyClientSha256);
                 }
 
-                if (password is null)
-                {
-                    RegisterFailedAttemptLocked();
-                    return false;
-                }
-
-                try
-                {
-                    var storedHash = File.ReadAllText(PasswordFilePath, Encoding.UTF8).Trim();
-                    bool hashNeedsUpgrade = false;
-                    bool isPreHashedFormat = false;
-                    Pbkdf2 hasher;
-
-                    if (storedHash.StartsWith("Rfc2898-TWv370;", StringComparison.Ordinal))
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw370);
-                    }
-                    else if (storedHash.StartsWith("Rfc2898-TWv352;", StringComparison.Ordinal))
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw352);
-                        hashNeedsUpgrade = true;
-                        isPreHashedFormat = true;
-                    }
-                    else
-                    {
-                        hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Legacy);
-                        hashNeedsUpgrade = true;
-                        isPreHashedFormat = true;
-                    }
-
-                    bool matched;
-                    if (!isPreHashedFormat)
-                    {
-                        matched = hasher.IsHashOf(password);
-                    }
-                    else
-                    {
-                        // Pre-3.7.0 clients pre-hashed the user's passphrase with unsalted SHA-256 hex before PBKDF2.
-                        string legacyClientSha256 = Hasher.HashString(password);
-                        matched = hasher.IsHashOf(legacyClientSha256);
-                    }
-
-                    if (!matched)
-                    {
-                        RegisterFailedAttemptLocked();
-                        return false;
-                    }
-
-                    _Locked = false;
-                    _FailedAttempts = 0;
-                    _CooldownUntilUtc = DateTime.MinValue;
-
-                    // Upgrade stored hash to Tw370 (or newer parameters) automatically upon successful unlock
-                    hashNeedsUpgrade = hashNeedsUpgrade ||
-                        (PBKDF2_ITERATIONS != hasher.Iterations) ||
-                        (PBKDF2_ALGO != hasher.Algorithm);
-
-                    if (hashNeedsUpgrade)
-                    {
-                        try { SetPass(password); } catch { }
-                    }
-
-                    return true;
-                }
-                catch
+                if (!matched)
                 {
                     RegisterFailedAttemptLocked();
                     return false;
                 }
+
+                _FailedAttempts = 0;
+                _CooldownUntilUtc = DateTime.MinValue;
+
+                // Upgrade stored hash to Tw370 (or newer parameters) automatically upon a successful check
+                hashNeedsUpgrade = hashNeedsUpgrade ||
+                    (PBKDF2_ITERATIONS != hasher.Iterations) ||
+                    (PBKDF2_ALGO != hasher.Algorithm);
+
+                if (hashNeedsUpgrade)
+                {
+                    try { SetPass(password); } catch { }
+                }
+
+                return true;
+            }
+            catch
+            {
+                RegisterFailedAttemptLocked();
+                return false;
             }
         }
 
@@ -332,6 +346,45 @@ namespace StrongWall
                     var fi = new FileInfo(PasswordFilePath);
                     return (fi.Length != 0);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The password a change request carries, for the service to check while it is locked; for AutoLearn's Allow,
+        /// the AutoLearn key (or the password). Requests that do not change the configuration carry none.
+        /// </summary>
+        internal static string? AuthorizationOf(TwMessage msg)
+        {
+            return msg switch
+            {
+                TwMessagePutSettings putSettings => putSettings.Authorization,
+                TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
+                TwMessageSetPassword setPassword => setPassword.Authorization,
+                TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
+                _ => null,
+            };
+        }
+
+        /// <summary>
+        /// Privileged requests the service accepts while locked, because they can only restrict access or are the
+        /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
+        /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall
+        /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
+        /// the network: the WFP filters are persistent and stay in force until uninstall removes them.
+        /// </summary>
+        internal static bool IsAllowedWhileLocked(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
+        {
+            switch (type)
+            {
+                case MessageType.LOCK:
+                    return true;
+                case MessageType.MODE_SWITCH:
+                    return (currentMode == FirewallMode.Learning)
+                        && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
+                case MessageType.STOP_SERVICE:
+                    return callerIsAdmin;
+                default:
+                    return false;
             }
         }
     }

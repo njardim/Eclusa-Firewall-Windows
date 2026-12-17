@@ -132,4 +132,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>יישומים רצים</value>
   </data>
+  <data name="columnHeader3.Text" xml:space="preserve">
+    <value>שירות</value>
+  </data>
 </root>

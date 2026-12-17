@@ -2,9 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
-using Microsoft.Samples;
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 
 namespace StrongWall
 {
@@ -38,9 +37,7 @@ namespace StrongWall
         private readonly EventLogWatcher LogWatcher;
         private readonly object _policyLock = new();
         private bool _auditPolicyModified;
-        private bool _hasSavedPacketPolicy;
         private bool _hasSavedConnectionPolicy;
-        private NativeMethods.AuditingInformationEnum _savedPacketPolicy;
         private NativeMethods.AuditingInformationEnum _savedConnectionPolicy;
 
         public delegate void NewLogEntryDelegate(FirewallLogWatcher sender, LogEntry entry);
@@ -72,8 +69,9 @@ namespace StrongWall
 
         internal FirewallLogWatcher()
         {
-            // Create event notifier
-            EventLogQuery evquery = new("Security", PathType.LogName, "*[System[(EventID=5154 or EventID=5155 or EventID=5157 or EventID=5159 or EventID=5156 or EventID=5158)]]");
+            // Create event notifier. AutoLearn blocks by default and asks only about blocked attempts, so only the
+            // blocked listen (5155) and blocked connection (5157) events are read; see EnableLoggingLocked.
+            EventLogQuery evquery = new("Security", PathType.LogName, "*[System[(EventID=5155 or EventID=5157)]]");
             LogWatcher = new EventLogWatcher(evquery) { Enabled = false };
             LogWatcher.EventRecordWritten += new EventHandler<EventRecordWrittenEventArgs>(LogWatcher_EventRecordWritten);
         }
@@ -115,10 +113,7 @@ namespace StrongWall
 
             switch (e.EventRecord.Id)
             {
-                case 5154:
                 case 5155:
-                case 5158:
-                case 5159:
                     entry.ProcessId = (uint)(ulong)e.EventRecord.Properties[0].Value;
                     entry.AppPath = (string)e.EventRecord.Properties[1].Value;
                     entry.LocalIp = (string)e.EventRecord.Properties[2].Value;
@@ -127,7 +122,6 @@ namespace StrongWall
                     entry.RemoteIp = string.Empty;
                     entry.RemotePort = 0;
                     break;
-                case 5156:
                 case 5157:
                 default:
                     entry.ProcessId = (uint)(ulong)e.EventRecord.Properties[0].Value;
@@ -215,7 +209,7 @@ namespace StrongWall
             internal static extern void AuditFree(IntPtr buffer);
         }
 
-        private static readonly Guid PACKET_LOGGING_AUDIT_SUBCAT = new("{0CCE9225-69AE-11D9-BED3-505054503030}");
+        // "Filtering Platform Connection" audit subcategory (events 5154-5159).
         private static readonly Guid CONNECTION_LOGGING_AUDIT_SUBCAT = new("{0CCE9226-69AE-11D9-BED3-505054503030}");
 
         private static bool TryQueryAuditSystemPolicy(Guid subCategoryGuid, out NativeMethods.AuditingInformationEnum auditingInfo)
@@ -289,18 +283,17 @@ namespace StrongWall
         {
             try
             {
-                Privilege.RunWithPrivilege(Privilege.Security, true, delegate (object? state)
+                PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
                     if (!_auditPolicyModified)
-                    {
-                        _hasSavedPacketPolicy = TryQueryAuditSystemPolicy(PACKET_LOGGING_AUDIT_SUBCAT, out _savedPacketPolicy);
                         _hasSavedConnectionPolicy = TryQueryAuditSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, out _savedConnectionPolicy);
-                    }
 
-                    AuditSetSystemPolicy(PACKET_LOGGING_AUDIT_SUBCAT, true, true);
-                    AuditSetSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, true, true);
+                    // Only failure auditing is needed: AutoLearn prompts come from blocked attempts. Success auditing
+                    // and the "Filtering Platform Packet Drop" subcategory (5152, one event per dropped packet) are left
+                    // alone; enabling them floods the Security log and can rotate genuine security events out of it.
+                    AuditSetSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, false, true);
                     _auditPolicyModified = true;
-                }, null);
+                });
             }
             catch { }
         }
@@ -312,12 +305,11 @@ namespace StrongWall
 
             try
             {
-                Privilege.RunWithPrivilege(Privilege.Security, true, delegate (object? state)
+                PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
-                    RestoreSavedAuditPolicy(PACKET_LOGGING_AUDIT_SUBCAT, _hasSavedPacketPolicy, _savedPacketPolicy);
                     RestoreSavedAuditPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, _hasSavedConnectionPolicy, _savedConnectionPolicy);
                     _auditPolicyModified = false;
-                }, null);
+                });
             }
             catch { }
         }

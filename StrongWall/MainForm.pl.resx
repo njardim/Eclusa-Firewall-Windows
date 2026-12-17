@@ -148,7 +148,7 @@
     <value>Zablokuj</value>
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
-    <value>Podnieś uprawnienia do administrator</value>
+    <value>Podnieś uprawnienia do administratora</value>
   </data>
   <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
     <value>Odblokuj ruch w sieci LAN</value>

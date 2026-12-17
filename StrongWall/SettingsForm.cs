@@ -1,6 +1,6 @@
 using DarkModeForms;
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -40,6 +40,9 @@ namespace StrongWall
         private readonly WmPaintFilter? ListRepaintFilter;
         private bool LoadingSettings;
         private string? m_NewPassword;
+        // Service configuration as it was when the form opened, to tell whether OK would send any change to the service.
+        private readonly byte[] m_OriginalServiceConfig;
+        private readonly bool m_OriginalRequireAdminForChanges;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private UwpPackageList AppPackageList = new();
 
@@ -101,6 +104,8 @@ namespace StrongWall
 
             TmpConfig = new ConfigContainer(service, controller);
             TmpConfig.Service.Normalize();
+            m_OriginalRequireAdminForChanges = TmpConfig.Service.RequireAdminForChanges;
+            m_OriginalServiceConfig = SerializationHelper.Serialize(TmpConfig.Service);
         }
 
         private void ListApplications_DragDrop(object sender, DragEventArgs e)
@@ -112,10 +117,13 @@ namespace StrongWall
             {
                 try
                 {
-                    list.AddRange(GlobalInstances.AppDatabase.GetExceptionsForApp(new ExecutableSubject(file), true, out _));
+                    list.AddRange(GlobalInstances.AppDatabase.GetExceptionsForApp(new ExecutableSubject(file), true, out _, this));
                 }
                 catch { }
             }
+
+            if (!Utils.ConfirmCodeRunnerExceptions(list, this))
+                return;
 
             TmpConfig.Service.ActiveProfile.AddExceptions(list);
             RebuildExceptionsList();
@@ -133,6 +141,9 @@ namespace StrongWall
         {
             get { return m_NewPassword; }
         }
+
+        // Set when OK is pressed: true if the service configuration differs from the one the form was opened with.
+        internal bool ServiceConfigChanged { get; private set; }
 
         internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions)
         {
@@ -152,6 +163,8 @@ namespace StrongWall
                 chkAutoUpdateCheck.Checked = TmpConfig.Service.AutoUpdateCheck;
                 chkAskForExceptionDetails.Checked = TmpConfig.Controller.AskForExceptionDetails;
                 chkEnableHotkeys.Checked = TmpConfig.Controller.EnableGlobalHotkeys;
+                chkRequireAdminForChanges.Checked = TmpConfig.Service.RequireAdminForChanges;
+                chkAutoLearnAskInbound.Checked = TmpConfig.Service.AutoLearnAskInbound;
                 comboLanguages.SelectedIndex = 0;
                 for (int i = 0; i < comboLanguages.Items.Count; ++i)
                 {
@@ -355,9 +368,47 @@ namespace StrongWall
 
         private void btnOK_Click(object sender, EventArgs e)
         {
+            // Copy the UI state into the configuration first, so we can tell what would be sent to the service.
+            TmpConfig.Controller.AskForExceptionDetails = chkAskForExceptionDetails.Checked;
+            TmpConfig.Controller.EnableGlobalHotkeys = chkEnableHotkeys.Checked;
+            TmpConfig.Service.AutoUpdateCheck = chkAutoUpdateCheck.Checked;
+            TmpConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
+            TmpConfig.Service.LockHostsFile = chkLockHostsFile.Checked;
+            TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
+            TmpConfig.Service.RequireAdminForChanges = chkRequireAdminForChanges.Checked;
+            TmpConfig.Service.AutoLearnAskInbound = chkAutoLearnAskInbound.Checked;
+            TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
+            TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
+            TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
+            TmpConfig.Service.ActiveProfile.DisplayOffBlock = chkDisplayOffBlock.Checked;
+
+            TmpConfig.Controller.Language = ((IdWithName)comboLanguages.SelectedItem).Id;
+            TmpConfig.Controller.UiTheme = ((IdWithName)comboUiTheme.SelectedItem).Id;
+
+            bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(m_OriginalServiceConfig, SerializationHelper.Serialize(TmpConfig.Service));
+
+            // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
+            // elevate and retry, instead of closing the form and losing the edits to a generic error.
+            // Turning the option on or off always needs an administrator; while it is on, so does any other change.
+            if (!Utils.RunningAsAdmin()
+                && ((TmpConfig.Service.RequireAdminForChanges != m_OriginalRequireAdminForChanges)
+                    || (m_OriginalRequireAdminForChanges && serviceChanged)))
+            {
+                MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
+            }
+
             // Check password input
             if (chkChangePassword.Checked)
             {
+                // The service only accepts passphrase changes from an elevated administrator.
+                // Say so here instead of letting the request fail with a generic error after saving.
+                if (!Utils.RunningAsAdmin())
+                {
+                    MessageBox.Show(this, Resources.Messages.ChangingPasswordRequiresElevation, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    return;
+                }
+
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
@@ -370,21 +421,7 @@ namespace StrongWall
             txtPassword.Clear();
             txtPasswordAgain.Clear();
 
-            // Save settings
-            TmpConfig.Controller.AskForExceptionDetails = chkAskForExceptionDetails.Checked;
-            TmpConfig.Controller.EnableGlobalHotkeys = chkEnableHotkeys.Checked;
-            TmpConfig.Service.AutoUpdateCheck = chkAutoUpdateCheck.Checked;
-            TmpConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
-            TmpConfig.Service.LockHostsFile = chkLockHostsFile.Checked;
-            TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
-            TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
-            TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
-            TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
-            TmpConfig.Service.ActiveProfile.DisplayOffBlock = chkDisplayOffBlock.Checked;
-
-            TmpConfig.Controller.Language = ((IdWithName)comboLanguages.SelectedItem).Id;
-            TmpConfig.Controller.UiTheme = ((IdWithName)comboUiTheme.SelectedItem).Id;
-
+            ServiceConfigChanged = serviceChanged;
             this.DialogResult = DialogResult.OK;
         }
 
@@ -446,7 +483,7 @@ namespace StrongWall
             newEx.RegenerateId();
             using (var f = new ApplicationExceptionForm(newEx, true))
             {
-                if (f.ShowDialog(this) == System.Windows.Forms.DialogResult.OK)
+                if (Utils.ShowModalOver(f, this) == System.Windows.Forms.DialogResult.OK)
                 {
                     // Remove old rule
                     TmpConfig.Service.ActiveProfile.AppExceptions.Remove(oldEx);
@@ -462,7 +499,7 @@ namespace StrongWall
         private void btnAppAdd_Click(object sender, EventArgs e)
         {
             using var f = new ApplicationExceptionForm(FirewallExceptionV3.Default);
-            if (f.ShowDialog(this) == DialogResult.OK)
+            if (Utils.ShowModalOver(f, this) == DialogResult.OK)
             {
                 TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
                 RebuildExceptionsList();
@@ -524,7 +561,7 @@ namespace StrongWall
         private void btnAppAutoDetect_Click(object sender, EventArgs e)
         {
             using var aff = new AppFinderForm();
-            if (aff.ShowDialog(this) == DialogResult.OK)
+            if (Utils.ShowModalOver(aff, this) == DialogResult.OK)
             {
                 TmpConfig.Service.ActiveProfile.AddExceptions(aff.SelectedExceptions);
                 RebuildExceptionsList();
@@ -601,7 +638,8 @@ namespace StrongWall
         {
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
-            if (TmpConfig.Controller.SettingsFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
             {
                 this.Location = TmpConfig.Controller.SettingsFormWindowLoc;
                 Utils.FixupFormPosition(this);
@@ -689,10 +727,14 @@ namespace StrongWall
 
         private void SettingsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            TmpConfig.Controller.SettingsFormWindowSize = this.Size;
-            TmpConfig.Controller.SettingsFormWindowLoc = this.Location;
-            ActiveConfig.Controller.SettingsFormWindowSize = this.Size;
-            ActiveConfig.Controller.SettingsFormWindowLoc = this.Location;
+            // RestoreBounds when minimized: Location is then the off-screen placeholder (-32000, -32000).
+            Rectangle bounds = (this.WindowState == FormWindowState.Normal) ? this.Bounds : this.RestoreBounds;
+            TmpConfig.Controller.SettingsFormWindowSize = bounds.Size;
+            TmpConfig.Controller.SettingsFormWindowLoc = bounds.Location;
+            ActiveConfig.Controller.SettingsFormWindowSize = bounds.Size;
+            ActiveConfig.Controller.SettingsFormWindowLoc = bounds.Location;
+            // The selected tab is remembered also when the window is closed with Cancel.
+            ActiveConfig.Controller.SettingsTabIndex = tabControl1.SelectedIndex;
 
             TmpConfig.Controller.SettingsFormAppListColumnWidths.Clear();
             ActiveConfig.Controller.SettingsFormAppListColumnWidths.Clear();

@@ -52,10 +52,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Microsoft.Samples\Microsoft.Samples.csproj" />
-    <ProjectReference Include="..\pylorak.Utilities\pylorak.Utilities.csproj" />
-    <ProjectReference Include="..\pylorak.Windows\pylorak.Windows.csproj" />
-    <ProjectReference Include="..\pylorak.Windows.Services\pylorak.Windows.Services.csproj" />
-    <ProjectReference Include="..\pylorak.Windows.WFP\pylorak.Windows.WFP.csproj" />
+    <ProjectReference Include="..\StrongWall.Utilities\StrongWall.Utilities.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows\StrongWall.Windows.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows.Services\StrongWall.Windows.Services.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows.WFP\StrongWall.Windows.WFP.csproj" />
 
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>StrongWall.Tests</_Parameter1>
@@ -715,5 +715,15 @@
     <EmbeddedResource Update="WildcardPatternForm.bg.resx">
       <DependentUpon>WildcardPatternForm.cs</DependentUpon>
     </EmbeddedResource>
+  </ItemGroup>
+  <!-- Public ECDSA P-256 update verification key (Base64 of Q.X || Q.Y), supplied by CI and build.ps1 through
+       /p:UpdatePublicKeyBase64=... and read back by UpdateChecker. Pass the same value to EVERY MSBuild invocation
+       that builds this project, including StrongWall.Tests (which rebuilds it as a ProjectReference): otherwise the
+       last build silently produces a StrongWall.exe without the key and its updater fails closed. -->
+  <ItemGroup Condition=" '$(UpdatePublicKeyBase64)' != '' ">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>StrongWall.UpdatePublicKey</_Parameter1>
+      <_Parameter2>$(UpdatePublicKeyBase64)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

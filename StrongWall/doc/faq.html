@@ -98,6 +98,11 @@
         <p>You can remove StrongWall using the "Add or Remove Programs" feature of Windows, like traditional software. Like for any security software that integrates more or less deeper with Windows, it is especially important that you do not delete StrongWall's folder by hand instead of properly uninstalling, as you might cause irreparable damage by doing so. Also avoid 3rd party uninstallers like Revo, because they lack the knowledge to remove all effects of StrongWall from your computer.</p>
       </div>
       <div class="twelvecol last">
+        <h3>How does the password work, and what if I forget it?</h3>
+        <p>When no password is set, the tray icon offers to set one each time it starts (<strong>Set password</strong> / <strong>Not now</strong>); setting it needs administrator rights. Once set, StrongWall asks for it whenever you start a change, and nothing changes until you apply it: <em>Manage</em> asks once when it opens, however long you keep it open, and asks again the next time you open it; the tray menu actions ask before you pick anything; AutoLearn asks when it starts and does not ask again for each Allow until it ends; the service stays locked for every other change meanwhile. The password goes with each change to the service, which checks it every time and never stays unlocked, so another program cannot use your password while you work.</p>
+        <p>If you forget the password, uninstall StrongWall from "Add or Remove Programs" (an administrator can always uninstall, without the password) and install it again. This also deletes StrongWall's settings and exceptions, so export them in <em>Manage</em> beforehand if you can. The password stops standard users and programs without administrator rights; it does not stop an administrator.</p>
+      </div>
+      <div class="twelvecol last">
         <h3>Can I install StrongWall over a remote connection?</h3>
         <p>No. After StrongWall is installed, it defaults to blocking network traffic, and the user has to whitelist applications manually one-by-one. If you install StrongWall over a remote connection, you will lock yourself out before getting a chance to whitelist your remote desktop application.</p>
       </div>
@@ -111,7 +116,7 @@
       </div>
       <div class="twelvecol last">
         <h3>Why is there an option to create a blocking rule if StrongWall blocks all applications by default anyway?</h3>
-        <p>If you create a blocking rule, StrongWall will block that application even in operating modes that would normally let programs pass through, such as in the "Allow outgoing" or "Auto-learning" modes.</p>
+        <p>If you create a blocking rule, StrongWall will block that application even in operating modes that would normally let programs pass through, such as in the "Allow outgoing" mode.</p>
       </div>
       <div class="twelvecol last">
         <h3>What is the "Unblock LAN traffic" option for?</h3>
@@ -123,7 +128,7 @@
       </div>
       <div class="twelvecol last">
         <h3>What does "Block internet during display power-save" do?</h3>
-        <p>If this option is activated, StrongWall will block internet-related network traffic during the time your monitor is turned off due to inactivity. Applications will not be blocked from using the local network (LAN), so services like file sharing or a media center will continue working when the monitor is off, assuming the necessary whitelisting rules are present. It is important to let the monitor turn-off (enter power-save) automatically due to inactivity, and not be turned off manually by the user, otherwise this feature won't activate. The feature also won't activate when StrongWall is in its disabled or autolearn modes.</p>
+        <p>If this option is activated, StrongWall will block internet-related network traffic during the time your monitor is turned off due to inactivity. Applications will not be blocked from using the local network (LAN), so services like file sharing or a media center will continue working when the monitor is off, assuming the necessary whitelisting rules are present. It is important to let the monitor turn-off (enter power-save) automatically due to inactivity, and not be turned off manually by the user, otherwise this feature won't activate.</p>
       </div>
       <div class="twelvecol last">
         <h3>How do I get WireShark or ProtonVPN to work with StrongWall?</h3>
@@ -157,8 +162,10 @@
       </div>
       <div class="twelvecol last">
         <h3>How do I use the autolearn mode?</h3>
-        <p>When AutoLearn mode is active, StrongWall temporarily allows network traffic and monitors new applications accessing the network. Instead of silently whitelisting everything in the background, StrongWall displays sequential, one-at-a-time FIFO <strong>StrongWall AutoLearn Alert</strong> confirmation dialogs showing the application icon, executable path, and connection details (domain, IP address, port, and protocol) with <strong>Block</strong> and <strong>Allow</strong> buttons. Clicking <strong>Allow</strong> immediately adds the application to your allowed exceptions list (visible right away in <em>Manage</em>), whereas clicking <strong>Block</strong> skips adding it. As soon as you exit AutoLearn mode, any remaining queued confirmation alerts are cancelled immediately.</p>
-        <p>Because AutoLearn temporarily permits traffic while active, make sure your computer is free of malware before turning it on, and switch back to Normal mode once you have finished confirming the applications you want to allow.</p>
+        <p>AutoLearn mode filters exactly like Normal mode: everything your exceptions do not already allow stays blocked. When a blocked application tries to access the network, StrongWall shows a <strong>StrongWall AutoLearn Alert</strong> (one at a time, oldest first) with the application's icon, name and full path. The application gets network access only after you click <strong>Allow</strong>, which adds it to your exceptions (visible right away in <em>Manage</em>). Allow opens only the program shown in the alert: other programs of the same application (updaters, helpers) are asked about separately. For an application that StrongWall's database does not know, Allow grants outbound connections only, and listening ports only if the application tried to listen; you can widen the exception later in <em>Manage</em>. <strong>Block</strong> keeps it blocked, and <strong>Stop AutoLearn</strong> leaves AutoLearn mode at once for Normal mode, which filters exactly like AutoLearn, so nothing that had access loses it and nothing else gains it. AutoLearn starts only from Normal mode, so starting it never changes which applications can use the network; from Block all, Allow outgoing or Disabled, switch to Normal first. If a password is set, starting AutoLearn asks for it straight away, and a wrong password does not start AutoLearn. When you leave AutoLearn mode, any alerts still waiting are discarded and their applications stay blocked.</p>
+        <p>An application that already has an exception is not asked about again: what its exception does not allow stays blocked. If you turn on <em>Manage &gt; General &gt; AutoLearn: also ask about incoming connections</em>, AutoLearn also asks when such an application wants to receive connections from other computers, and <strong>Allow</strong> then adds listening to its exception.</p>
+        <p>AutoLearn never asks about programs that run other programs' code, such as <code>powershell.exe</code>, <code>cmd.exe</code>, <code>wscript.exe</code>, <code>mshta.exe</code>, <code>rundll32.exe</code>, <code>regsvr32.exe</code>, <code>msiexec.exe</code>, <code>certutil.exe</code>, <code>bitsadmin.exe</code> or <code>curl.exe</code>, nor about renamed copies of them: they stay blocked. Allowing one would let every script or malware that uses it reach the network. If you really need one, add it in <em>Manage</em>, where StrongWall warns you first.</p>
+        <p>Check the path before you click <strong>Allow</strong>: a program in an unexpected folder (for example a temporary or download folder) with a familiar name is a classic sign of malware.</p>
       </div>
       <div class="twelvecol last">
         <h3>Why doesn't auto-learn learn the rules I need?</h3>

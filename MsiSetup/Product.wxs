@@ -38,7 +38,9 @@
   <?endif ?>
 
   <Product Id="*" Codepage="1250" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Manufacturer)" UpgradeCode="{B47E91C2-6A3D-4E8F-9C25-7D1A4F8E3B90}">
-    <Package InstallerVersion="301" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1250" Description="$(var.Description)" Manufacturer="$(var.Manufacturer)" />
+    <!-- 500 = Windows Installer 5.0, present on every supported OS (Windows 10 21H2+) and required for ARM64
+         packages (with a lower value candle raises it to 500 anyway and emits warning CNDL1143). -->
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1250" Description="$(var.Description)" Manufacturer="$(var.Manufacturer)" />
 
     <!-- Automatic media generation and assignment -->
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
@@ -119,7 +121,9 @@
       <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate"></Custom>
       <RemoveExistingProducts After='InstallValidate'>OLDER_UPGRADEABLE_FOUND</RemoveExistingProducts>
       <!-- InstallInitialize -->
-      <Custom Action='UninstallCustom' Before='UnpublishFeatures'>Installed</Custom>
+      <!-- Only on a real removal (uninstall, or the old product's removal during a major upgrade). "Installed" alone is
+           also true during a maintenance repair, which then ran /uninstall without ever re-running /install. -->
+      <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL")]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>
       <Custom Action='StartControllerAndDetect' After='InstallCustom'>(NOT Installed) AND (NOT OLDER_UPGRADEABLE_FOUND)</Custom>
@@ -159,17 +163,17 @@
           <Component Id="Microsoft_Samples_Lib" Guid="{4C247093-45D8-5700-B0C8-7AD9C65F88F1}" Win64="$(var.Win64)">
             <File Id="Microsoft_Samples_dll" Source="Sources\ProgramFiles\StrongWall\Microsoft.Samples.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Utilities_Lib" Guid="{853CA644-D291-5C12-9602-5FED2B76CBDE}" Win64="$(var.Win64)">
-            <File Id="pylorak_Utilities_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Utilities.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
+          <Component Id="StrongWall_Utilities_Lib" Guid="{377C9EE8-17AC-4343-9275-CB0AC84B9A0D}" Win64="$(var.Win64)">
+            <File Id="StrongWall_Utilities_dll" Source="Sources\ProgramFiles\StrongWall\StrongWall.Utilities.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_Lib" Guid="{6A3BC84A-A5EC-552C-9031-713294B710DF}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
+          <Component Id="StrongWall_Windows_Lib" Guid="{42907460-71F4-4166-A9AE-E1D76AD3F877}" Win64="$(var.Win64)">
+            <File Id="StrongWall_Windows_dll" Source="Sources\ProgramFiles\StrongWall\StrongWall.Windows.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_Services_Lib" Guid="{AA823BC3-A190-5AD1-97D0-6E48DA853583}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_Services_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.Services.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
+          <Component Id="StrongWall_Windows_Services_Lib" Guid="{960535FA-F8C0-4B37-A557-34D0091BC46E}" Win64="$(var.Win64)">
+            <File Id="StrongWall_Windows_Services_dll" Source="Sources\ProgramFiles\StrongWall\StrongWall.Windows.Services.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_WFP_Lib" Guid="{1963FE8B-8581-5C8A-88AC-49293CD0D17B}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_WFP_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.WFP.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
+          <Component Id="StrongWall_Windows_WFP_Lib" Guid="{96AA6E7E-FFB6-4D91-9739-8A0616A5167A}" Win64="$(var.Win64)">
+            <File Id="StrongWall_Windows_WFP_dll" Source="Sources\ProgramFiles\StrongWall\StrongWall.Windows.WFP.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
           <Component Id="Microsoft_Bcl_AsyncInterfaces_Lib" Guid="{E2E480DF-1518-5D93-A1B0-C0E4BE9534DD}" Win64="$(var.Win64)">
             <File Id="Microsoft_Bcl_AsyncInterfaces_dll" Source="Sources\ProgramFiles\StrongWall\Microsoft.Bcl.AsyncInterfaces.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
@@ -314,10 +318,13 @@
           <Component Id="hosts" Guid="{0F277E27-0ED5-5D34-A3E2-B831792435AE}" Win64="$(var.Win64)">
             <File Id="HostsCustom" Source="Sources\CommonAppData\StrongWall\hosts.custom" Vital="yes" KeyPath="yes" />
           </Component>
+          <!-- Wipes stale data left by a previous, already uninstalled copy, on a fresh install only. Without NOT Installed
+               the (transitive) condition stayed true during a maintenance repair/reinstall of the same product, so the
+               component was reinstalled and RemoveFiles deleted the live config, pwd and hosts.bck. -->
           <Component Id="RemoveAppDataDir" Guid="{E3A9DE64-9C37-5246-AC53-45BA5C8B8F1A}" Win64="$(var.Win64)" Transitive="yes">
             <RemoveFile Id="AppDataDirFiles" On='install' Name='*' />
             <RemoveFolder Id="AppDataDirFolder" On='install' />
-            <Condition><![CDATA[NOT OLDER_UPGRADEABLE_FOUND]]></Condition>
+            <Condition><![CDATA[(NOT Installed) AND (NOT OLDER_UPGRADEABLE_FOUND)]]></Condition>
           </Component>
         </Directory>
       </Directory>
@@ -355,10 +362,10 @@
     <!-- Dependencies groupping -->
     <ComponentGroup Id="Dependencies">
       <ComponentRef Id="Microsoft_Samples_Lib"/>
-      <ComponentRef Id="pylorak_Utilities_Lib"/>
-      <ComponentRef Id="pylorak_Windows_Lib"/>
-      <ComponentRef Id="pylorak_Windows_Services_Lib"/>
-      <ComponentRef Id="pylorak_Windows_WFP_Lib"/>
+      <ComponentRef Id="StrongWall_Utilities_Lib"/>
+      <ComponentRef Id="StrongWall_Windows_Lib"/>
+      <ComponentRef Id="StrongWall_Windows_Services_Lib"/>
+      <ComponentRef Id="StrongWall_Windows_WFP_Lib"/>
       <ComponentRef Id="Microsoft_Bcl_AsyncInterfaces_Lib"/>
       <ComponentRef Id="System_Buffers_Lib"/>
       <ComponentRef Id="System_Memory_Lib"/>

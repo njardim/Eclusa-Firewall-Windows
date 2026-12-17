@@ -132,4 +132,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Procesos - StrongWall</value>
   </data>
+  <data name="columnHeader3.Text" xml:space="preserve">
+    <value>Servicio</value>
+  </data>
 </root>

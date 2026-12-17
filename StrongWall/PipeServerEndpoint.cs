@@ -2,7 +2,7 @@ using System;
 using System.IO.Pipes;
 using System.Security.Principal;
 using System.Threading;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall
 {
@@ -78,15 +78,19 @@ namespace StrongWall
         private void PipeServerWorker()
         {
             // Explicitly grant FullControl (including CreateNewInstance) only to SYSTEM and Administrators,
-            // while granting AuthenticatedUsers only ReadWrite (which excludes CreateNewInstance).
+            // while granting INTERACTIVE logons only ReadWrite (which excludes CreateNewInstance).
+            // INTERACTIVE (S-1-5-4) is present in console and Remote Desktop logon tokens, which is where the
+            // tray controller runs (its logon task uses TASK_LOGON_INTERACTIVE_TOKEN). It is deliberately NOT
+            // AuthenticatedUsers: service accounts, batch/scheduled-task logons and network logons (e.g. SSH)
+            // have no business talking to the firewall service.
             var systemSid = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
             var adminsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-            var authenticatedSid = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
+            var interactiveSid = new SecurityIdentifier(WellKnownSidType.InteractiveSid, null);
 
             PipeSecurity ps = new();
             ps.AddAccessRule(new PipeAccessRule(systemSid, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
             ps.AddAccessRule(new PipeAccessRule(adminsSid, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
-            ps.AddAccessRule(new PipeAccessRule(authenticatedSid, PipeAccessRights.ReadWrite, System.Security.AccessControl.AccessControlType.Allow));
+            ps.AddAccessRule(new PipeAccessRule(interactiveSid, PipeAccessRights.ReadWrite, System.Security.AccessControl.AccessControlType.Allow));
 
             // Keep a spare server instance alive across iterations so the pipe name is never vacated
             // between requests (eliminating any Named Pipe squatting/hijacking window).
@@ -181,7 +185,7 @@ namespace StrongWall
                 try
                 {
                     if (Utils.SafeNativeMethods.GetNamedPipeClientProcessId(pipeServer.SafePipeHandle, out uint clientPid))
-                        isAdmin = pylorak.Windows.ProcessManager.IsProcessElevatedAdmin(clientPid);
+                        isAdmin = StrongWall.Windows.ProcessManager.IsProcessElevatedAdmin(clientPid);
                 }
                 catch
                 {
@@ -214,7 +218,7 @@ namespace StrongWall
 
             string clientFilePath = Utils.GetPathOfProcess(clientPid);
 
-            return clientFilePath.Equals(pylorak.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
+            return clientFilePath.Equals(StrongWall.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
 #else
             return true;
 #endif

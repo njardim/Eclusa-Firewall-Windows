@@ -239,7 +239,7 @@
     <value>StrongWall</value>
   </data>
   <data name="groupBox2.Text" xml:space="preserve">
-    <value>?</value>
+    <value>Informazioni</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
     <value>Aggiorna</value>
@@ -252,5 +252,23 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Impostazioni Firewall</value>
+  </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Filtra il traffico all'avvio del sistema</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Modifiche solo da amministratore</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Ultima modifica</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Tema:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Blocca Internet durante il risparmio energetico dello schermo</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Autoapprendimento: chiedi anche per le connessioni in ingresso</value>
   </data>
 </root>

@@ -142,6 +142,9 @@
   <data name="chkEnableHotkeys.Text" xml:space="preserve">
     <value>Ativar teclas de atalho globais</value>
   </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Exigir administrador para alterações</value>
+  </data>
   <data name="chkAutoUpdateCheck.Text" xml:space="preserve">
     <value>Procurar atualizações automaticamente</value>
   </data>
@@ -201,5 +204,8 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Definições da Firewall StrongWall</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>AutoLearn: perguntar também por ligações de entrada</value>
   </data>
 </root>

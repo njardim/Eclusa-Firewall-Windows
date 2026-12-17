@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtered ICMP Traffic</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Outgoing ping (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pingable local machine</value>
   </data>
@@ -164,5 +167,8 @@
   </data>
   <data name="WSL_2" xml:space="preserve">
     <value>WSL 2</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Incoming connections through NAT (edge traversal)</value>
   </data>
 </root>

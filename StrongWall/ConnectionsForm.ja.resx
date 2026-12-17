@@ -186,4 +186,10 @@
   <data name="$this.Text" xml:space="preserve">
     <value>接続 - StrongWall</value>
   </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>パスをコピー</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>フォルダーを開く</value>
+  </data>
 </root>

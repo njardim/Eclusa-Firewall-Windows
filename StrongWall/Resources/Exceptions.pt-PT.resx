@@ -64,6 +64,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Tráfego ICMP Filtrado</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Ping de saída (eco ICMP)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Responder a pedidos de ping locais</value>
   </data>
@@ -87,5 +90,8 @@
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Sincronização de Hora do Windows</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Ligações de entrada através de NAT (edge traversal)</value>
   </data>
 </root>

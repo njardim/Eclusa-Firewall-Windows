@@ -1,5 +1,5 @@
-using pylorak.Utilities;
-using pylorak.Windows;
+using StrongWall.Utilities;
+using StrongWall.Windows;
 using System;
 using System.IO;
 using System.Net;
@@ -43,6 +43,8 @@ namespace StrongWall
                     return StrongWallDoctor.Uninstall() ? ExitCode.Success : ExitCode.GenericError;
                 case StartupCommand.Controller:
                     return StartController(cliArgs);
+                case StartupCommand.SetPassword:
+                    return PasswordSetup.RunCommand(cliArgs.SetPassword.Language.Value);
                 case StartupCommand.SelfHosted:
                     using (var srv = new StrongWallService())
                     {
@@ -56,7 +58,7 @@ namespace StrongWall
                     using (var srv = new StrongWallService())
                     {
 #if !DEBUG
-                        pylorak.Windows.PathMapper.Instance.AutoUpdate = false;
+                        StrongWall.Windows.PathMapper.Instance.AutoUpdate = false;
 #endif
                         var exitCode = StartService(srv);
 
@@ -137,7 +139,7 @@ namespace StrongWall
             tw.Start(Array.Empty<string>());
             tw.StartedEvent.WaitOne();
 #else
-            pylorak.Windows.Services.ServiceBase.Run(tw);
+            StrongWall.Windows.Services.ServiceBase.Run(tw);
 #endif
             return ExitCode.Success;
         }
@@ -230,6 +232,7 @@ namespace StrongWall
                     break;
                 case StartupCommand.Controller:
                 case StartupCommand.Update:
+                case StartupCommand.SetPassword:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Gui;
                     break;
                 case StartupCommand.SelfHosted:

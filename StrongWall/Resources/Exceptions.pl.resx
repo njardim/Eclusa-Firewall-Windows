@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtrowany ruch ICMP</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Wychodzący ping (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Odpowiedź na polecenie «ping»</value>
   </data>
@@ -143,5 +146,11 @@
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Synchronizacja czasu Windows</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Aktualizacje Microsoft Store</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Połączenia przychodzące przez NAT (przechodzenie przez krawędź)</value>
   </data>
 </root>

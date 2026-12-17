@@ -45,11 +45,16 @@ namespace StrongWall.Parser
                     int tagValueStart = var.Start + var.GetOpeningTagLength();
                     int tagValueEnd = i;
                     string varStr = input.Substring(tagValueStart, tagValueEnd - tagValueStart);
-                    string newInput = input.Replace(var.GetOpeningTag() + varStr + "}", var.Resolve(varStr));
+                    string resolved = var.Resolve(varStr) ?? string.Empty;
 
-                    // Adjust i to our new string length
-                    i += newInput.Length - input.Length;
-                    input = newInput;
+                    // Replace only this occurrence (the span [var.Start, i]). A global string.Replace would also
+                    // rewrite identical tags further right while the cursor is only adjusted once, which either
+                    // skips unresolved tags or drives the cursor negative (IndexOutOfRangeException).
+                    // Enclosing tags still on the stack start before var.Start, so their offsets stay valid.
+                    input = input.Substring(0, var.Start) + resolved + input.Substring(i + 1);
+
+                    // Continue scanning right after the substituted text (the resolved value is not re-parsed).
+                    i = var.Start + resolved.Length - 1;
                 }
             }
 

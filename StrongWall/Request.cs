@@ -14,6 +14,10 @@ namespace StrongWall
         // Session of the IPC client as reported by the kernel for the pipe connection; null when unknown
         // or when the request originates inside the service itself.
         public uint? CallerSessionId { get; init; }
+
+        // True for requests that came in through the pipe from a controller, as opposed to ones the service makes itself.
+        // Only these are checked against the password lock.
+        public bool FromPipe { get; init; }
         public TwMessage Response
         {
             get

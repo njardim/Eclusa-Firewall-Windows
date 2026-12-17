@@ -1,5 +1,5 @@
 using DarkModeForms;
-using pylorak.Windows;
+using StrongWall.Windows;
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,6 +12,13 @@ using System.Windows.Forms;
 
 namespace StrongWall
 {
+    internal enum AutoLearnDecision
+    {
+        Block,
+        Allow,
+        StopAutoLearn
+    }
+
     internal sealed class AutoLearnAlertForm : Form
     {
         [SuppressUnmanagedCodeSecurity]
@@ -34,19 +41,19 @@ namespace StrongWall
         private readonly PictureBox _picAppIcon;
         private readonly Label _lblPromptMessage;
         private readonly Label _lblExecutablePath;
+        private readonly Button _btnStopAutoLearn;
         private readonly Button _btnBlock;
         private readonly Button _btnAllow;
         private readonly DarkModeCS? _darkMode;
         private Bitmap? _appIconBitmap;
-        private Action<bool>? _decisionCallback;
+        private Action<AutoLearnDecision>? _decisionCallback;
         private bool _decisionDispatched;
         private bool _dismissingSilently;
 
         internal AutoLearnAlertForm(
             AutoLearnCandidate candidate,
-            string? resolvedDomain,
             ControllerSettings controllerSettings,
-            Action<bool> decisionCallback)
+            Action<AutoLearnDecision> decisionCallback)
         {
             if (candidate is null)
                 throw new ArgumentNullException(nameof(candidate));
@@ -86,26 +93,15 @@ namespace StrongWall
             _appIconBitmap = ExtractHighResAppIcon(candidate.AppPath, iconPx);
             _picAppIcon.Image = _appIconBitmap;
 
+            // Deliberately simple: which application, and that it stays blocked until allowed. The full path is
+            // kept below because it is what tells a genuine program from a look-alike with the same file name.
             string appDisplayName = FormatApplicationDisplayName(candidate.AppPath);
-            string connectionTarget = candidate.FormatConnectionTarget(resolvedDomain);
-            string domainDisplay = !string.IsNullOrWhiteSpace(resolvedDomain)
-                ? resolvedDomain!
-                : Resources.Messages.AutoLearnNoDomain;
-            string ipDisplay = string.IsNullOrWhiteSpace(candidate.TargetIp) ? "-" : candidate.TargetIp;
-            string portDisplay = candidate.TargetPort > 0
-                ? candidate.TargetPort.ToString(CultureInfo.InvariantCulture)
-                : "*";
-            string protocolDisplay = AutoLearnCandidate.FormatProtocolName(candidate.Protocol);
-
+            // An inbound request comes from an application that already has an exception but tried to accept
+            // connections from other computers, which its exception does not allow.
             string messageText = string.Format(
                 CultureInfo.CurrentCulture,
-                Resources.Messages.AutoLearnAlertMessage,
-                appDisplayName,
-                connectionTarget,
-                domainDisplay,
-                ipDisplay,
-                portDisplay,
-                protocolDisplay);
+                candidate.IsInboundRequest ? Resources.Messages.AutoLearnAlertInboundMessage : Resources.Messages.AutoLearnAlertNetworkMessage,
+                appDisplayName);
 
             string pathText = string.Format(
                 CultureInfo.CurrentCulture,
@@ -146,7 +142,7 @@ namespace StrongWall
                 UseVisualStyleBackColor = true,
                 TabIndex = 0
             };
-            _btnBlock.Click += (_, _) => SubmitDecision(allow: false);
+            _btnBlock.Click += (_, _) => SubmitDecision(AutoLearnDecision.Block);
 
             _btnAllow = new Button
             {
@@ -159,7 +155,18 @@ namespace StrongWall
                 UseVisualStyleBackColor = true,
                 TabIndex = 1
             };
-            _btnAllow.Click += (_, _) => SubmitDecision(allow: true);
+            _btnAllow.Click += (_, _) => SubmitDecision(AutoLearnDecision.Allow);
+
+            _btnStopAutoLearn = new Button
+            {
+                Name = "btnStopAutoLearn",
+                Size = new Size(btnWidth, btnHeight),
+                Text = Resources.Messages.AutoLearnStopButton,
+                UseVisualStyleBackColor = true,
+                UseMnemonic = false,
+                TabIndex = 2
+            };
+            _btnStopAutoLearn.Click += (_, _) => SubmitDecision(AutoLearnDecision.StopAutoLearn);
 
             // Pressing Esc safely blocks/dismisses rather than allowing network access.
             CancelButton = _btnBlock;
@@ -169,6 +176,7 @@ namespace StrongWall
             Controls.Add(_lblExecutablePath);
             Controls.Add(_btnBlock);
             Controls.Add(_btnAllow);
+            Controls.Add(_btnStopAutoLearn);
 
             Utils.SetRightToLeft(this);
             ResumeLayout(performLayout: true);
@@ -183,8 +191,17 @@ namespace StrongWall
             int contentBottom = Math.Max(_picAppIcon.Bottom, _lblExecutablePath.Bottom);
             int buttonsTop = contentBottom + (int)Math.Round(18 * scale);
 
+            // Translations of "Stop AutoLearn" can be long: size that button to its text.
+            int stopWidth = Math.Max(btnWidth, _btnStopAutoLearn.GetPreferredSize(Size.Empty).Width + (int)Math.Round(16 * scale));
+            _btnStopAutoLearn.Width = stopWidth;
+
+            // Stop AutoLearn sits apart on the left, Block and Allow on the right. Widen the dialog if they would overlap.
+            int minRightEdge = pad + stopWidth + (3 * btnGap) + (2 * btnWidth);
+            rightEdge = Math.Max(rightEdge, minRightEdge);
+
             _btnAllow.Location = new Point(rightEdge - btnWidth, buttonsTop);
             _btnBlock.Location = new Point(_btnAllow.Left - btnGap - btnWidth, buttonsTop);
+            _btnStopAutoLearn.Location = new Point(pad, buttonsTop);
 
             ClientSize = new Size(rightEdge + pad, buttonsTop + btnHeight + pad);
 
@@ -198,6 +215,9 @@ namespace StrongWall
             }
 
             ActiveControl = _btnBlock;
+
+            // Reopens where the user last moved it; the first time it is centred on the screen.
+            WindowPlacement.Remember(this, "AutoLearnAlertForm");
         }
 
         internal void DismissSilently()
@@ -216,13 +236,13 @@ namespace StrongWall
             }
         }
 
-        private void SubmitDecision(bool allow)
+        private void SubmitDecision(AutoLearnDecision decision)
         {
             if (_decisionDispatched || _dismissingSilently)
                 return;
 
             _decisionDispatched = true;
-            Action<bool>? callback = _decisionCallback;
+            Action<AutoLearnDecision>? callback = _decisionCallback;
             _decisionCallback = null;
 
             try
@@ -233,7 +253,7 @@ namespace StrongWall
             {
             }
 
-            callback?.Invoke(allow);
+            callback?.Invoke(decision);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -243,10 +263,10 @@ namespace StrongWall
             if (!_decisionDispatched && !_dismissingSilently)
             {
                 _decisionDispatched = true;
-                Action<bool>? callback = _decisionCallback;
+                Action<AutoLearnDecision>? callback = _decisionCallback;
                 _decisionCallback = null;
                 // Closing the alert window via [X] or Alt+F4 defaults to Block (never silently allow).
-                callback?.Invoke(false);
+                callback?.Invoke(AutoLearnDecision.Block);
             }
         }
 

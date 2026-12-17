@@ -183,4 +183,13 @@
   <data name="$this.Text" xml:space="preserve">
     <value>חיבורי-רשת - StrongWall</value>
   </data>
+  <data name="columnHeader10.Text" xml:space="preserve">
+    <value>שירות</value>
+  </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>העתקת הנתיב</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>פתיחת התיקייה</value>
+  </data>
 </root>

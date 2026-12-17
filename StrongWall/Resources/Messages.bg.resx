@@ -289,14 +289,15 @@
     <value>Пътят до процеса не бе открит.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Апликацията сега се обучава докато позволява трафик.</value>
+    <value>Защитната стена е в режим на авто-обучение: новите приложения остават блокирани, докато не ги позволите.</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Сигурни ли сте, че искате режим на авто-обучение? По този начин StrongWall ще позволи целия трафик и запомни кои приложения са използвали мрежата. След излизане от режима, StrongWall ще добавя изкючения автоматично. Забележка: Правила не могат да бъдат добавяни за "Специални Икзлючения".
+    <value>Искате ли да стартирате режим на авто-обучение?
+В режим на авто-обучение StrongWall продължава да блокира всяко приложение, което вашите изключения все още не позволяват. Когато блокирано приложение се опита да достъпи мрежата, StrongWall ви пита какво да направи: приложението получава достъп до мрежата едва след като натиснете „Позволи“, с което се добавя към вашите изключения. „Блокирай“ го оставя блокирано, а „Спри авто-обучението“ излиза веднага от режима на авто-обучение. Правила не могат да бъдат научени за „Специални изключения“.
 
-Преди стартиране на авто-обучаващ режим, убедете се, че нямате вируси. Този режим е най-подходящ за прясно инсталирана ОС. 
+Позволявайте само приложения, които познавате и на които имате доверие.
 
-Желаете ли да влезете в режим авто-обучение?</value>
+Искате ли да влезете в режим на авто-обучение сега?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Започнахте ли деинсталация/ъпдейт на StrongWall?</value>
@@ -366,5 +367,118 @@
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Оригиналният файл трябва да съществува, за да се зададе нов шаблон.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – предупреждение в режим Авто-обучение</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Приложението {0} се опитва да достъпи мрежата и остава блокирано, докато не го позволите.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Път: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Спри авто-обучението</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Блокирай</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Позволи</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall е блокиран: приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}). Отблокирайте StrongWall, за да ги прегледате.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Приложенията, открити в режим Авто-обучение, още не са прегледани (брой: {0}). Ако смените режима сега, тези заявки ще бъдат отхвърлени и приложенията няма да бъдат добавени към изключенията.
+
+Желаете ли да ги прегледате, преди да смените режима?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Задаването, промяната или премахването на паролата изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Тази промяна изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>Авто-обучение</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Светла</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Тъмна</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Възникна проблем, който попречи на инсталирането на обновлението. Опитайте отново по-късно.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Блокиран ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Действие по подразбиране</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Сканиране на портове</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw сокет</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Черен списък</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Потребителско правило</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>от външно приложение</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}), което изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване, за да ги прегледате.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Защитете StrongWall с парола</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Не е зададена парола, затова всяка програма, работеща във вашата сесия, може да променя правилата на защитната стена или да я изключи. С парола StrongWall я изисква преди всяка промяна.
+
+Задаването ѝ изисква администраторски права. Ако забравите паролата, единственият начин за възстановяване е да деинсталирате и инсталирате отново StrongWall, което изтрива и настройките му.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Задаване</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Не сега</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Парола:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторете паролата:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Паролата не може да бъде празна.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Паролата е зададена. Отсега StrongWall я изисква преди всяка промяна.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Вече е зададена парола. Можете да я промените в „Настройки“.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Приложението {0} иска да приема връзки от други компютри и остава блокирано, докато не го позволите.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Авто-обучението се стартира само от режим „Нормален“
+Първо превключете защитната стена в режим „Нормален“ и след това стартирайте авто-обучението. Така стартирането му никога не променя кои приложения могат да използват мрежата: това прави само вашето „Позволи“.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} може да изпълнява код от други програми
+{0} изпълнява скриптове, команди или библиотеки, предоставени от други програми. Ако му позволите да използва мрежата, всеки скрипт или зловреден софтуер, който го използва, получава същия достъп. Затова авто-обучението никога не предлага тези програми.
+
+Да се позволи ли въпреки това?</value>
   </data>
 </root>

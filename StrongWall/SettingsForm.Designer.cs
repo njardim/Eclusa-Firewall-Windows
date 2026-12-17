@@ -66,6 +66,8 @@ namespace StrongWall
             this.chkBootTimeBlock = new System.Windows.Forms.CheckBox();
             this.comboLanguages = new System.Windows.Forms.ComboBox();
             this.chkEnableHotkeys = new System.Windows.Forms.CheckBox();
+            this.chkRequireAdminForChanges = new System.Windows.Forms.CheckBox();
+            this.chkAutoLearnAskInbound = new System.Windows.Forms.CheckBox();
             this.chkAutoUpdateCheck = new System.Windows.Forms.CheckBox();
             this.chkAskForExceptionDetails = new System.Windows.Forms.CheckBox();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
@@ -308,6 +310,8 @@ namespace StrongWall
             this.tableLayoutPanel1.Controls.Add(this.chkEnableHotkeys, 0, 4);
             this.tableLayoutPanel1.Controls.Add(this.chkAutoUpdateCheck, 0, 2);
             this.tableLayoutPanel1.Controls.Add(this.chkAskForExceptionDetails, 0, 3);
+            this.tableLayoutPanel1.Controls.Add(this.chkRequireAdminForChanges, 0, 5);
+            this.tableLayoutPanel1.Controls.Add(this.chkAutoLearnAskInbound, 0, 6);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
             // 
             // comboUiTheme
@@ -381,6 +385,20 @@ namespace StrongWall
             this.tableLayoutPanel1.SetColumnSpan(this.chkEnableHotkeys, 2);
             this.chkEnableHotkeys.Name = "chkEnableHotkeys";
             this.chkEnableHotkeys.UseVisualStyleBackColor = true;
+            // 
+            // chkRequireAdminForChanges
+            // 
+            resources.ApplyResources(this.chkRequireAdminForChanges, "chkRequireAdminForChanges");
+            this.tableLayoutPanel1.SetColumnSpan(this.chkRequireAdminForChanges, 2);
+            this.chkRequireAdminForChanges.Name = "chkRequireAdminForChanges";
+            this.chkRequireAdminForChanges.UseVisualStyleBackColor = true;
+            // 
+            // chkAutoLearnAskInbound
+            // 
+            resources.ApplyResources(this.chkAutoLearnAskInbound, "chkAutoLearnAskInbound");
+            this.tableLayoutPanel1.SetColumnSpan(this.chkAutoLearnAskInbound, 5);
+            this.chkAutoLearnAskInbound.Name = "chkAutoLearnAskInbound";
+            this.chkAutoLearnAskInbound.UseVisualStyleBackColor = true;
             // 
             // chkAutoUpdateCheck
             // 
@@ -665,6 +683,8 @@ namespace StrongWall
         private System.Windows.Forms.ComboBox comboLanguages;
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.CheckBox chkEnableHotkeys;
+        private System.Windows.Forms.CheckBox chkRequireAdminForChanges;
+        private System.Windows.Forms.CheckBox chkAutoLearnAskInbound;
         private System.Windows.Forms.LinkLabel lblLinkAttributions;
         private System.Windows.Forms.ColumnHeader columnType;
         private System.Windows.Forms.CheckBox chkDisplayOffBlock;

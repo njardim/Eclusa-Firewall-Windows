@@ -1,6 +1,6 @@
 using DarkModeForms;
-using pylorak.Windows;
-using pylorak.Windows.NetStat;
+using StrongWall.Windows;
+using StrongWall.Windows.NetStat;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -368,12 +368,13 @@ namespace StrongWall
 
             if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
                 this.Size = ActiveConfig.Controller.ConnFormWindowSize;
-            if (ActiveConfig.Controller.ConnFormWindowLoc.X != 0)
+            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
+            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
             {
                 this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
                 Utils.FixupFormPosition(this);
             }
-            this.WindowState = ActiveConfig.Controller.ConnFormWindowState;
+            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
             this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
             this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;
             this.chkShowBlocked.Checked = ActiveConfig.Controller.ConnFormShowBlocked;
@@ -468,7 +469,8 @@ namespace StrongWall
 
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
-            if (!Controller.EnsureUnlockedServer())
+            // The password, if the service needs it, is asked when the change starts and sent with it.
+            if (!Controller.BeginChange(out string? password))
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -476,7 +478,7 @@ namespace StrongWall
             {
                 selection.Add((ProcessInfo)li.Tag);
             }
-            Controller.WhitelistProcesses(selection);
+            Controller.WhitelistProcesses(selection, password);
         }
 
         private void mnuCopyRemoteAddress_Click(object sender, EventArgs e)

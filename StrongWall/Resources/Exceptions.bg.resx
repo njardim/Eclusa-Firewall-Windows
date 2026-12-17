@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Филтриран ICMP трафик</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Изходящ ping (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Ping локален компютър</value>
   </data>
@@ -137,5 +140,17 @@
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Часова синхронизация</value>
+  </data>
+  <data name="Windows_Network_Discovery" xml:space="preserve">
+    <value>Откриване на мрежа в Windows</value>
+  </data>
+  <data name="Windows_Remote_Assistance" xml:space="preserve">
+    <value>Отдалечена помощ на Windows</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Отдалечен работен плот на Windows</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Входящи връзки през NAT (edge traversal)</value>
   </data>
 </root>

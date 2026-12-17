@@ -225,9 +225,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>Tüm hakları saklıdır.</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>Copyright © 2011-2015 Károly Pados     Türkçe'ye çeviren Hakan ATEŞ (hakan.ates@msn.com)</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>Hakkında</value>
   </data>
@@ -242,5 +239,32 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall Firewall ayarları</value>
+  </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Açılışta trafik filtrelemeyi etkinleştir</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Değişiklikler için yönetici gerekli</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Son değişiklik</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Arayüz teması:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Ekran güç tasarrufundayken interneti engelle</value>
+  </data>
+  <data name="columnApp.Text" xml:space="preserve">
+    <value>Uygulama</value>
+  </data>
+  <data name="columnType.Text" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="columnDetails.Text" xml:space="preserve">
+    <value>Ayrıntılar</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Otomatik öğrenme: gelen bağlantıları da sor</value>
   </data>
 </root>

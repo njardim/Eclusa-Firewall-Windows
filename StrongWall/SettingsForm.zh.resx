@@ -151,7 +151,7 @@
     <value>类型</value>
   </data>
   <data name="columnDetails.Text" xml:space="preserve">
-    <value>路径</value>
+    <value>详细信息</value>
   </data>
   <data name="label4.Text" xml:space="preserve">
     <value>过滤：</value>
@@ -237,9 +237,6 @@
   <data name="label6.Text" xml:space="preserve">
     <value>版权所有。</value>
   </data>
-  <data name="label12.Text" xml:space="preserve">
-    <value>© 2011-2015 Károly Pados</value>
-  </data>
   <data name="groupBox2.Text" xml:space="preserve">
     <value>关于</value>
   </data>
@@ -254,5 +251,20 @@
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>StrongWall防火墙设置</value>
+  </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>启用开机时流量过滤</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>更改需要管理员权限</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>上次修改时间</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>界面主题：</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>自动学习：对入站连接也进行询问</value>
   </data>
 </root>

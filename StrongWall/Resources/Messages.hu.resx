@@ -301,19 +301,18 @@
     <value>Nem található a folyamat elérési útvonala.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>A tűzfal most tanul, miközben minden folyamatot átenged.</value>
+    <value>A tűzfal most tanuló módban van: az új alkalmazások blokkolva maradnak, amíg nem engedélyezed őket.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Tanuló mód</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Biztosan engedélyezed az automatikus tanuló módot?
+    <value>Szeretnéd elindítani a tanuló módot?
+Tanuló módban a StrongWall továbbra is blokkol minden olyan alkalmazást, amelyet a kivételeid még nem engedélyeznek. Ha egy blokkolt alkalmazás hozzá próbál férni a hálózathoz, a StrongWall megkérdezi, mi történjen: az alkalmazás csak azután kap hálózati hozzáférést, hogy az „Engedélyezés” gombra kattintasz, és ezzel bekerül a kivételeid közé. A „Blokkolás” blokkolva hagyja, a „Tanuló mód leállítása” pedig azonnal kilép a tanuló módból. A különleges kivételekhez nem lehet szabályokat tanulni.
 
-Az automatikus tanulás során a tűzfal átenged minden forgalmat és közben megjegyzi milyen alkalmazásokat használtál a hálózaton. Amikor kilépsz a tanuló módból, a tűzfal automatikusan létrehozza  a kivételeket. Figyelem, a különleges kivételeket nem lehet így megtaníttatni a programmal!
+Csak olyan alkalmazásokat engedélyezz, amelyeket ismersz, és amelyekben megbízol.
 
-Mielőtt bekapcsolod a tanuló módot, győződj meg róla, hogy a rendszered malware-mentes. Érdemes egy frissen telepített rendszeren futtatni ezt a funkciót, és/vagy egy alapos vírusellenőrzést is végrehajtani előtte.
-
-Engedélyezed az automatikus tanuló módot?</value>
+Szeretnél most tanuló módba lépni?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Te kezdeményezted a StrongWall eltávolítását vagy frissítését?</value>
@@ -423,5 +422,85 @@ A kiválasztott fájl a következő része lehet: {0}. Ahhoz hogy az alkalmazás
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Az eredeti fájlnak létezni kell egy új helyettesítő mintázat beállításához.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – Tanuló mód figyelmeztetés</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>A(z) {0} alkalmazás hozzá próbál férni a hálózathoz, és blokkolva marad, amíg nem engedélyezed.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Útvonal: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Tanuló mód leállítása</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokkolás</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Engedélyezés</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>A StrongWall le van zárva: {0} Tanuló módban észlelt alkalmazás vár a döntésére. Oldja fel a StrongWall zárolását az áttekintésükhöz.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} Tanuló módban észlelt alkalmazás még nincs áttekintve. Ha most módot vált, ezek a kérések elvesznek, és az alkalmazások nem kerülnek a kivételek közé.
+
+Szeretné áttekinteni őket a módváltás előtt?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>A jelszó beállításához, módosításához vagy eltávolításához rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
+  </data>
+  <data name="StrongWallIsCurrentlyLocked" xml:space="preserve">
+    <value>A StrongWall jelenleg le van zárva. Oldja fel, és próbálja újra.</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} Tanuló módban észlelt alkalmazás vár a döntésére, amelyhez rendszergazdai jogok szükségesek. Az áttekintésükhöz használja az értesítési terület menüjének „Rendszergazda mód” pontját.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Védd a StrongWallt jelszóval</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Nincs beállítva jelszó, így a munkamenetedben futó bármely program módosíthatja a tűzfal szabályait, vagy kikapcsolhatja a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
+
+A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót, az egyetlen megoldás a StrongWall eltávolítása és újratelepítése, ami a beállításait is törli.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Beállítás</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Most nem</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Jelszó:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Jelszó újra:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>A jelszó nem lehet üres.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Már be van állítva jelszó. A Kezelés/beállítás menüpontban módosíthatod.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>A(z) {0} alkalmazás más számítógépektől szeretne kapcsolatokat fogadni, és blokkolva marad, amíg nem engedélyezed.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>A Tanuló mód csak Normál módból indítható
+Először kapcsold a tűzfalat Normál módba, majd indítsd el a Tanuló módot. Így a Tanuló mód indítása soha nem változtatja meg, mely alkalmazások használhatják a hálózatot: ezt csak az Engedélyezés teszi.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>A(z) {0} más programok kódját is futtathatja
+A(z) {0} más programok által átadott parancsfájlokat, parancsokat vagy könyvtárakat futtat. Ha engedélyezed számára a hálózatot, minden parancsfájl vagy kártevő, amely használja, ugyanilyen hozzáférést kap. Ezért a Tanuló mód soha nem ajánlja fel ezeket a programokat.
+
+Mégis engedélyezed?</value>
   </data>
 </root>

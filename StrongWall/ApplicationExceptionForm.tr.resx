@@ -191,4 +191,16 @@
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve"><value>Uygulama güncellemelerinde yolu otomatik ayarla</value></data>
   <data name="linkEditWildcard.Text" xml:space="preserve"><value>Joker karakter deseni...</value></data>
+  <data name="lblApplication.Text" xml:space="preserve">
+    <value>Uygulama:</value>
+  </data>
+  <data name="lblApplicationType.Text" xml:space="preserve">
+    <value>Tür:</value>
+  </data>
+  <data name="btnSelectUwpApp.Text" xml:space="preserve">
+    <value>UWP uygulaması seç...</value>
+  </data>
+  <data name="chkInheritToChildren.Text" xml:space="preserve">
+    <value>Aynı kuralları alt işlemlere uygula</value>
+  </data>
 </root>

@@ -304,19 +304,18 @@
     <value>לא ניתן למצא את הנתיב ליישום.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>חומת-האש במצב למידה, במצב זה כל תעבורת-הרשת מאופשרת.</value>
+    <value>חומת-האש נמצאת כעת במצב למידה-אוטומטית: יישומים חדשים נשארים חסומים עד שתינתן להם רשות.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>למידה-אוטומטית</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>מצב למידה-אוטומטית: 
-במצב למידה-אוטומטית חומת-האש נותנת-רשות לכל תעבורת-הרשת, וזוכרת את היישומים שהשתמשו ברשת.
-לאחר היציאה ממצב הלמידה-האוטומטית, תתבצע הוספה של כללי-חריגה לכל יישומים אלו באופן אוטומטי.
-יש לשים לב שלא תמיד כל היישומים הנחוצים ימצאו, או ימצאו כללים מיותרים אותם ניתן לערוך לאחר-מכן.
-חשוב לוודא שהמחשב נקי מיישומים זדוניים ווירוסים, כדי שאלו לא יוספו גם הם כחריגים, בדרך-כלל למידה-אוטומטית עדיף לבצע על מחשב חדש לאחר התקנת מערכת-ההפעלה.
+    <value>להפעיל את מצב הלמידה-האוטומטית?
+במצב למידה-אוטומטית, כל יישום שכללי-החריגה עדיין אינם מתירים נשאר חסום. כאשר יישום חסום מנסה לגשת לרשת, תוצג שאלה מה לעשות: היישום מקבל גישה לרשת רק לאחר לחיצה על "מתן רשות", ואז הוא מתווסף לכללי-החריגה. "חסימה" משאירה אותו חסום, ו"עצירת למידה-אוטומטית" יוצאת מיד ממצב הלמידה-האוטומטית. לא ניתן ללמוד כללים עבור "חריגים מיוחדים".
 
-האם להפעיל מצב למידה-אוטומטית?</value>
+יש לתת רשות רק ליישומים מוכרים ומהימנים.
+
+לעבור עכשיו למצב למידה-אוטומטית?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>הפעלת עדכון/הסרה של StrongWall?</value>
@@ -390,5 +389,118 @@
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>קובץ המקור חייב להתקיים כדי להגדיר תבנית חדשה.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – התראת למידה אוטומטית</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>היישום {0} מנסה לגשת לרשת ונשאר חסום עד שתינתן לו רשות.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>נתיב: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>עצירת למידה-אוטומטית</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>חסימה</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>מתן רשות</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall נעול: יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}). יש לבטל את נעילת StrongWall כדי לבדוק אותם.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית טרם נבדקו (מספר: {0}). אם המצב ישונה עכשיו, הבקשות האלה יימחקו והיישומים לא יתווספו לחריגים.
+
+האם לבדוק אותם לפני שינוי המצב?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>הגדרה, שינוי או הסרה של הסיסמה דורשים הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>בהיר</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>כהה</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>אוטומטי</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>בעיה מנעה את התקנת העדכון. יש לנסות שוב מאוחר יותר.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>חסום ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>פעולת ברירת מחדל</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>סריקת פורטים</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>רשימת חסימה</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>כלל משתמש</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>על ידי יישום צד שלישי</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>ביטול החסימה של כל הקבצים המומלצים</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>ביטול החסימה של הקובץ שנבחר בלבד</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), והיא דורשת הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות כדי לבדוק אותם.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>הגנה על StrongWall באמצעות סיסמה</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>לא הוגדרה סיסמה, ולכן כל תוכנה שפועלת בהפעלה שלך יכולה לשנות את כללי חומת האש או לכבות אותה. כשמוגדרת סיסמה, StrongWall מבקש אותה לפני כל שינוי.
+
+הגדרת הסיסמה דורשת הרשאות מנהל. אם הסיסמה תישכח, הדרך היחידה לשחזור היא להסיר את StrongWall ולהתקין אותו מחדש, פעולה שמוחקת גם את ההגדרות שלו.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>הגדרה</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>לא עכשיו</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>סיסמה:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>חזרה על הסיסמה:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>הסיסמה לא יכולה להיות ריקה.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>כבר הוגדרה סיסמה. ניתן לשנות אותה בחלון ניהול.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>היישום {0} רוצה לקבל חיבורים ממחשבים אחרים ונשאר חסום עד שתינתן לו רשות.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>למידה אוטומטית מתחילה רק ממצב רגיל
+תחילה העבר את חומת האש למצב רגיל, ורק אז הפעל למידה אוטומטית. כך הפעלת הלמידה האוטומטית לעולם אינה משנה אילו יישומים יכולים להשתמש ברשת: רק לחיצה על „מתן רשות” עושה זאת.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} יכול להריץ קוד של תוכנות אחרות
+{0} מריץ סקריפטים, פקודות או ספריות שמספקות תוכנות אחרות. אם תתיר לו להשתמש ברשת, כל סקריפט או תוכנה זדונית שמשתמשים בו יקבלו את אותה גישה. לכן הלמידה האוטומטית לעולם אינה מציעה תוכנות אלה.
+
+להתיר בכל זאת?</value>
   </data>
 </root>

@@ -168,4 +168,7 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Hauptfenster der StrongWall</value>
   </data>
+  <data name="ofd.Filter" xml:space="preserve">
+    <value>Alle Dateien|*.*</value>
+  </data>
 </root>

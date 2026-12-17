@@ -4,10 +4,10 @@ using System.Configuration.Install;
 using System.Diagnostics;
 using System.ServiceProcess;
 using TaskScheduler;
-using pylorak.Windows;
-using pylorak.Windows.Services;
-using pylorak.Windows.WFP;
-using pylorak.Windows.WFP.Interop;
+using StrongWall.Windows;
+using StrongWall.Windows.Services;
+using StrongWall.Windows.WFP;
+using StrongWall.Windows.WFP.Interop;
 using System.IO;
 
 namespace StrongWall
@@ -147,21 +147,9 @@ namespace StrongWall
                 {
                     var twController = new Controller("StrongWallController");
 
-                    // Unlock server
-                    while (twController.IsServerLocked)
-                    {
-                        using var pf = new PasswordForm();
-                        pf.BringToFront();
-                        pf.Activate();
-                        if (pf.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                        {
-                            twController.TryUnlockServer(pf.Passphrase);
-                        }
-                        else
-                            return false;
-                    }
-
-                    // Stop server
+                    // Stop server. No password is asked: uninstalling needs an administrator, and the service accepts
+                    // a stop from an administrator even while locked, so that a forgotten password is recovered by
+                    // uninstalling and installing again (a fresh install wipes the old configuration and password).
                     twController.RequestServerStop();
                     DateTime startTs = DateTime.Now;
                     while (!IsServiceStopped() && ((DateTime.Now - startTs) < TimeSpan.FromSeconds(15)))

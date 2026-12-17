@@ -13,6 +13,18 @@ StrongWall Changelog
 - Implemented incremental WFP transaction synchronization, instant child-process rule inheritance, and optional kernel-valid Boot-Time WFP filters
 - Replaced Brazilian Portuguese (pt-BR) localization with full European Portuguese (pt-PT) translation and automatic configuration migration
 - Added MSTest automated unit/security test suite (StrongWall.Tests) and GitHub Actions CI/CD release pipeline
+- AutoLearn now blocks like Normal mode: an application stays blocked until you click Allow, which opens only that executable (a known application's other programs are asked about separately) and, for an unknown application, grants outbound access only (plus listening if it tried to listen); the prompt also offers Stop AutoLearn, which switches to Normal mode so that leaving changes no access. With a password, starting AutoLearn asks for it at once and a wrong one denies it; a wrong password is never asked a second time for the same change
+- Outgoing ping moved out of the recommended "Filtered ICMP Traffic" exception into a new optional "Outgoing ping (ICMP echo)" special exception, off by default, because echo requests can carry data out of the machine for any program; enable it in Manage > Special exceptions to use ping and tracert
+- If the default block filter cannot be installed, the rule rebuild is aborted and the previous rules stay in force, instead of committing a ruleset with a hole; other filter failures are now logged
+- Password: every change now carries the password and the service checks it with that change alone, without unlocking, so no other program can slip a change in; the 10-minute unlocked window is gone. Manage asks once when it opens; AutoLearn asks when it starts, and the service stays locked during AutoLearn too: the controller gets an AutoLearn key that only authorizes Allow for an application the service queued a prompt for. PBKDF2 raised to 512,000 iterations
+- When no password is set, the tray icon offers to set one at start-up (Set password / Not now); setting it requires administrator rights. A forgotten password is recovered by uninstalling and reinstalling
+- Uninstall no longer asks for the password: administrators can always remove StrongWall
+- New option in Manage > General: AutoLearn can also ask when an application that already has an exception tries to accept incoming connections (off by default)
+- Windows Firewall's inbound compatibility rule no longer allows edge traversal (Teredo/NAT); a new optional special exception turns it back on
+- The service is restarted up to 8 times, 15 seconds apart, if it fails (before: once)
+- AutoLearn starts only from Normal mode, so starting it never opens or closes anyone's access; from other modes StrongWall asks you to switch to Normal first
+- AutoLearn never offers programs that run other programs' code (PowerShell, cmd, Windows Script Host, mshta, rundll32, regsvr32, dllhost, msiexec, MSBuild, certutil, bitsadmin, curl and similar), including renamed copies, and the service refuses an Allow for them; Manage and the tray actions warn before allowing one
+- Boot-time filtering is now on by default for new installations; existing configurations keep their setting
 
 ---------------------
 
@@ -477,8 +489,7 @@ StrongWall Changelog
 ---------------------
 
 2.0.0 - Major update (11.06.2012.)
-The changes are too numerous to list in detail. An overview can be found at:
-http://tinywall.pados.hu/docs/whatsnew.html
+The changes are too numerous to list in detail.
 
 ---------------------
 

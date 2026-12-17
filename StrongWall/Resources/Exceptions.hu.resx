@@ -123,7 +123,34 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Szűrt ICMP Forgalom</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Kimenő ping (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pingelhető helyi gép</value>
+  </data>
+  <data name="Windows_Network_Discovery" xml:space="preserve">
+    <value>Windows hálózatfelderítés</value>
+  </data>
+  <data name="Windows_Remote_Assistance" xml:space="preserve">
+    <value>Windows Távsegítség</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Windows Távoli asztal</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store-frissítések</value>
+  </data>
+  <data name="Windows_DHCP_Client" xml:space="preserve">
+    <value>Windows DHCP-ügyfél</value>
+  </data>
+  <data name="Windows_DNS_Client" xml:space="preserve">
+    <value>Windows DNS-ügyfél</value>
+  </data>
+  <data name="Windows_Time_Sync" xml:space="preserve">
+    <value>Windows időszinkronizálás</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Bejövő kapcsolatok NAT-on keresztül (edge traversal)</value>
   </data>
 </root>

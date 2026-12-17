@@ -183,4 +183,13 @@
   <data name="$this.Text" xml:space="preserve">
     <value>인터넷 연결된 앱 - StrongWall</value>
   </data>
+  <data name="columnHeader10.Text" xml:space="preserve">
+    <value>서비스</value>
+  </data>
+  <data name="mnuCopyPath.Text" xml:space="preserve">
+    <value>경로 복사</value>
+  </data>
+  <data name="mnuOpenFolder.Text" xml:space="preserve">
+    <value>폴더 열기</value>
+  </data>
 </root>

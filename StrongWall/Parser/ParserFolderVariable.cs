@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using pylorak.Windows;
+using StrongWall.Windows;
 
 namespace StrongWall.Parser
 {
@@ -8,7 +8,7 @@ namespace StrongWall.Parser
     {
         internal const string OPENING_TAG = "{folder:";
 
-        public ParserFolderVariable(int start) : base(start) { }
+        public ParserFolderVariable(int start) : base(start, OPENING_TAG) { }
 
         internal override string Resolve(string str)
         {
@@ -18,7 +18,7 @@ namespace StrongWall.Parser
                 return str switch
                 {
                     "pf" or "pf64" => ProgramFilesx64(),
-                    "pf32" => ProgramFilesx86(),
+                    "pf32" => Utils.ProgramFilesx86(),
                     "sys32" => NativeSys32(),
                     "twpath" => AppPaths.ExecutableFolder,
                     "LocalAppData" => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -30,14 +30,6 @@ namespace StrongWall.Parser
             {
                 return str;
             }
-        }
-
-        private static string ProgramFilesx86()
-        {
-            if ((8 == IntPtr.Size) || (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"))))
-                return Environment.GetEnvironmentVariable("ProgramFiles(x86)");
-            else
-                return Environment.GetEnvironmentVariable("ProgramFiles");
         }
 
         private static string ProgramFilesx64()
@@ -56,27 +48,9 @@ namespace StrongWall.Parser
                 return Environment.GetFolderPath(Environment.SpecialFolder.System);
         }
 
-        internal static int OpeningTagLength
-        {
-            get
-            {
-                return OPENING_TAG.Length;
-            }
-        }
-
         internal static bool IsStartTag(string str, int pos)
         {
-            int tagLen = OpeningTagLength;
-            return (str.Length > pos + tagLen) && (string.CompareOrdinal(OPENING_TAG, 0, str, pos, tagLen) == 0);
-        }
-
-        internal override string GetOpeningTag()
-        {
-            return OPENING_TAG;
-        }
-        internal override int GetOpeningTagLength()
-        {
-            return OpeningTagLength;
+            return IsOpeningTagAt(OPENING_TAG, str, pos);
         }
 
     }

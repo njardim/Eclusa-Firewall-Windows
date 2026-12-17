@@ -115,6 +115,26 @@ namespace StrongWall
         }
     }
 
+    public class SetPasswordCliArgs : CliArgsBase
+    {
+        public CliArg<string> Language { get; init; } = new() { Name = "/language" };
+
+        protected override void OnParse(string[] args, bool[] keep)
+        {
+            for (int i = 0; i < args.Length; ++i)
+            {
+                string arg = args[i].ToLowerInvariant();
+
+                if (Language.Name == arg)
+                    Language.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
+                else
+                    keep[i] = true;
+            }
+
+            Language.ThrowIfRequiredAndUnassigned();
+        }
+    }
+
     public class ProfileCreatorCliArgs : CliArgsBase
     {
         public CliArg<string> ExecutablePath { get; init; } = new() { Name = "/executable-path", IsRequired = true };
@@ -295,7 +315,8 @@ namespace StrongWall
         BatchSigner,
 
         // Only the following are meant for end-users:
-        Update
+        Update,
+        SetPassword
     }
 
     public class CmdLineArgs
@@ -303,6 +324,7 @@ namespace StrongWall
         public StartupCommand Command { get; set; } = StartupCommand.Invalid;
 
         public ControllerCliArgs Controller { get; } = new();
+        public SetPasswordCliArgs SetPassword { get; } = new();
         public ProfileCreatorCliArgs ProfileCreator { get; } = new();
         public DatabaseCreatorCliArgs DatabaseCreator { get; } = new();
         public UpdateCreatorCliArgs UpdateCreator { get; } = new();
@@ -322,6 +344,7 @@ namespace StrongWall
                 Command = commandStr switch
                 {
                     "update" => StartupCommand.Update,
+                    PasswordSetup.CommandName => StartupCommand.SetPassword,
                     "service" => StartupCommand.Service,
                     "controller" => StartupCommand.Controller,
                     "selfhosted" => StartupCommand.SelfHosted,
@@ -359,6 +382,9 @@ namespace StrongWall
                     break;
                 case StartupCommand.SelfHosted:
                     Controller.Parse(ref optsOnly);
+                    break;
+                case StartupCommand.SetPassword:
+                    SetPassword.Parse(ref optsOnly);
                     break;
                 case StartupCommand.ProfileCreator:
                     ProfileCreator.Parse(ref optsOnly);

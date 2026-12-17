@@ -123,7 +123,34 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>תעבורת-רשת מסוננת מסוג ICMP</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>פינג יוצא (ICMP echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>ייעדים ברשת-המקומית העונים לפרוטוקול PING</value>
+  </data>
+  <data name="Windows_Network_Discovery" xml:space="preserve">
+    <value>גילוי רשת של Windows</value>
+  </data>
+  <data name="Windows_Remote_Assistance" xml:space="preserve">
+    <value>סיוע מרחוק של Windows</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>שולחן עבודה מרוחק של Windows</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>עדכוני Microsoft Store</value>
+  </data>
+  <data name="Windows_DHCP_Client" xml:space="preserve">
+    <value>לקוח DHCP של Windows</value>
+  </data>
+  <data name="Windows_DNS_Client" xml:space="preserve">
+    <value>לקוח DNS של Windows</value>
+  </data>
+  <data name="Windows_Time_Sync" xml:space="preserve">
+    <value>סנכרון שעה של Windows</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>חיבורים נכנסים דרך NAT ‏(edge traversal)</value>
   </data>
 </root>

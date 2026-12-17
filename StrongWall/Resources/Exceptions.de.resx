@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Gefilteter ICMP Verkehr</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Ausgehender Ping (ICMP-Echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pingbare lokale Maschine</value>
   </data>
@@ -134,5 +137,20 @@
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Windows Zeitsynchronisation</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Windows-Remotedesktop</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store-Updates</value>
+  </data>
+  <data name="Windows_DHCP_Client" xml:space="preserve">
+    <value>Windows-DHCP-Client</value>
+  </data>
+  <data name="Windows_DNS_Client" xml:space="preserve">
+    <value>Windows-DNS-Client</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Eingehende Verbindungen über NAT (Edgeausnahme)</value>
   </data>
 </root>

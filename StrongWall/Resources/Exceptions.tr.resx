@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtre edilmiş ICMP Trafiği</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Giden ping (ICMP yankı)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Pinglenebilen yerel makine</value>
   </data>
@@ -146,5 +149,11 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Windows Güncelleme</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store güncellemeleri</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>NAT üzerinden gelen bağlantılar (uç geçişi)</value>
   </data>
 </root>

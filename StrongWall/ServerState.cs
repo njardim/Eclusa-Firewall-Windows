@@ -172,12 +172,19 @@ namespace StrongWall
             }
         }
 
+        // Base64 key text as stored in files, secrets or environment variables: surrounding whitespace and a stray
+        // UTF-8 byte order mark (U+FEFF, which String.Trim() keeps) are not part of the key.
+        private static string CleanKeyText(string keyBase64)
+        {
+            return keyBase64.Replace("\uFEFF", string.Empty).Trim();
+        }
+
         public static string DerivePublicKeyFromPrivateKey(string privateKeyBase64)
         {
             if (string.IsNullOrWhiteSpace(privateKeyBase64))
                 throw new ArgumentException("Private key must not be empty.", nameof(privateKeyBase64));
 
-            byte[] raw = Convert.FromBase64String(privateKeyBase64.Trim());
+            byte[] raw = Convert.FromBase64String(CleanKeyText(privateKeyBase64));
             try
             {
                 if (raw.Length != P256_PRIVATE_KEY_RAW_BYTES)
@@ -198,7 +205,7 @@ namespace StrongWall
             if (string.IsNullOrWhiteSpace(privateKeyBase64))
                 throw new ArgumentException("Private key must not be empty.", nameof(privateKeyBase64));
 
-            byte[] raw = Convert.FromBase64String(privateKeyBase64.Trim());
+            byte[] raw = Convert.FromBase64String(CleanKeyText(privateKeyBase64));
             byte[] d = new byte[P256_COORD_BYTES];
             try
             {
@@ -238,7 +245,7 @@ namespace StrongWall
 
             try
             {
-                byte[] pubRaw = Convert.FromBase64String(publicKeyBase64.Trim());
+                byte[] pubRaw = Convert.FromBase64String(CleanKeyText(publicKeyBase64));
                 int offset = 0;
                 if ((pubRaw.Length == P256_PUBLIC_KEY_SEC1_BYTES) && (pubRaw[0] == 0x04))
                     offset = 1;

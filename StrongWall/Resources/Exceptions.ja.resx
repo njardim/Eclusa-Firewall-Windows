@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>フィルター済 ICMP トラフィック</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>送信 ping (ICMP エコー)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Ping 可能なローカルマシン</value>
   </data>
@@ -149,5 +152,8 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Windows アップデート</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>NAT 経由の受信接続 (エッジ トラバーサル)</value>
   </data>
 </root>

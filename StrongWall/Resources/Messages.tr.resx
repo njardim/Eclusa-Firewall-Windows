@@ -287,18 +287,18 @@ Sunucu kapalı olabilir yada StrongWall'ın kendine internet erişimi verdiğind
     <value>İşlemin yolu alınamadı.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Firewall artık verilen bütün trafik izinlerini kayıt altına alacak.</value>
+    <value>Güvenlik duvarı artık otomatik öğrenme modunda: yeni uygulamalar siz izin verene kadar engelli kalır.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Otomatik Öğren</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Otomatik öğrenme modunu başlatmak istediğinizden emin misiniz ?
-Otomatik öğrenme modunda StrongWall bütün trafiğe izin verecek ve hangi uygulamaların ağı kullandığını kayıt altına alacak. Öğrenme modundan çıktığınız zaman, StrongWall sizin için uygulamaları otomatik olarak kayıt edecektir. Ancak dikkat, kurallar konfigürasyona özel istisnalar içermez.
+    <value>Otomatik öğrenme modunu başlatmak istiyor musunuz?
+Otomatik öğrenme modunda StrongWall, istisnalarınızın henüz izin vermediği her uygulamayı engellemeye devam eder. Engellenen bir uygulama ağa erişmeye çalıştığında StrongWall size ne yapılacağını sorar: uygulama ancak "İzin ver" düğmesine tıkladıktan sonra ağ erişimi elde eder ve istisnalarınıza eklenir. "Engelle" uygulamayı engelli tutar, "Otomatik öğrenmeyi durdur" ise otomatik öğrenme modundan hemen çıkar. "Özel istisnalar" için kural öğrenilemez.
 
-Öğrenme moduna girmeden önce, bilgisayarınızda virüs yada zararlı yazılım olmadığından emin olmalısınız. Öğrenme modunu en iyi şekilde kullanma yöntemi, yeni kurulmuş bir Windows ve bir virüs programıyla komple taranmış bilgisayarda çalıştırmaktır.
+Yalnızca tanıdığınız ve güvendiğiniz uygulamalara izin verin.
 
-Şimdi öğrenme modunu başlatmak istiyormusunuz ?</value>
+Şimdi otomatik öğrenme moduna girmek istiyor musunuz?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall'ın kaldırılıp güncellenmesi başlasın mı?</value>
@@ -355,5 +355,130 @@ Seçili uygulama dosyası {0} nın parçası olabilir. İşi sağlama almak içi
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Yeni bir desen ayarlamak için özgün dosyanın var olması gerekir.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall Otomatik Öğrenme Uyarısı</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} ağa erişmeye çalışıyor ve siz izin verene kadar engelli kalacak.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Yol: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Otomatik öğrenmeyi durdur</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Engelle</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>İzin ver</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall kilitli: Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor. İncelemek için StrongWall kilidini açın.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Otomatik öğrenme kipinde algılanan {0} uygulama henüz incelenmedi. Kipi şimdi değiştirirseniz bu istekler atılır ve uygulamalar istisnalarınıza eklenmez.
+
+Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Parolayı ayarlamak, değiştirmek veya kaldırmak yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Bu değişiklik yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Güncellemenin yüklenmesini engelleyen bir sorun oluştu. Daha sonra yeniden deneyin.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Engellendi ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Varsayılan eylem</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Port taraması</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Ham soket</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Engelleme listesi</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Kullanıcı kuralı</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>üçüncü taraf uygulama tarafından</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Varsayılan</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Tüm uygulamalar</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Yürütülebilir dosya</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Hizmet</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP paketi</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor ve bu karar yönetici hakları gerektirir. İncelemek için bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanın.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>StrongWall'ı bir parolayla koruyun</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Parola ayarlanmamış; bu nedenle oturumunuzda çalışan herhangi bir program güvenlik duvarı kurallarını değiştirebilir veya güvenlik duvarını kapatabilir. Parola ayarlandığında StrongWall her değişiklikten önce parolayı sorar.
+
+Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek çözüm StrongWall'ı kaldırıp yeniden yüklemektir; bu işlem ayarlarını da siler.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Ayarla</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Şimdi değil</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Parola:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Parolayı yineleyin:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Parola boş olamaz.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Parola ayarlandı. StrongWall artık her değişiklikten önce parolayı soracak.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Zaten bir parola ayarlı. Parolayı Yönet bölümünden değiştirebilirsiniz.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} diğer bilgisayarlardan bağlantı almak istiyor ve siz izin verene kadar engelli kalacak.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Otomatik öğrenme yalnızca Normal moddan başlatılabilir
+Önce güvenlik duvarını Normal moda geçirin, ardından otomatik öğrenmeyi başlatın. Böylece otomatik öğrenmeyi başlatmak hangi uygulamaların ağı kullanabileceğini asla değiştirmez: bunu yalnızca İzin ver düğmesi yapar.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} başka programların kodunu çalıştırabilir
+{0}, başka programların sağladığı betikleri, komutları veya kitaplıkları çalıştırır. Ağı kullanmasına izin verirseniz, onu kullanan her betik veya kötü amaçlı yazılım aynı erişimi elde eder. Bu nedenle otomatik öğrenme bu programları hiçbir zaman önermez.
+
+Yine de izin verilsin mi?</value>
   </data>
 </root>

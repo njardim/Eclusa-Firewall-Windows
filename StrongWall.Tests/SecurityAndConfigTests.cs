@@ -1,15 +1,31 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall.Tests
 {
     [TestClass]
     public class SecurityAndConfigTests
     {
+        // Writes a configuration file in the pre-3.7.0 AES-CBC format, so the migration path can be tested.
+        // Production code only needs to READ this legacy format (to migrate it to DPAPI); the writer lives
+        // here so the shipped binary carries no way to produce new files under the hard-coded legacy key.
+        private static void WriteLegacyAesConfigFixture<T>(T obj, string filePath, string key, string iv) where T : ISerializable<T>
+        {
+            using var symmetricKey = new AesCryptoServiceProvider();
+            symmetricKey.Mode = CipherMode.CBC;
+            symmetricKey.Key = Encoding.ASCII.GetBytes(key);
+            symmetricKey.IV = Encoding.ASCII.GetBytes(iv);
+
+            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateEncryptor(), CryptoStreamMode.Write);
+            SerializationHelper.Serialize(cryptoStream, obj);
+        }
+
         [TestMethod]
         public void ControllerSettings_LegacyPtBrLanguage_AutomaticallyMigratesToPtPt()
         {
@@ -35,7 +51,43 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void PasswordLock_Tw370VerificationAndRateLimiting_EnforcesCooldownAndPreservesUnlockedState()
+        public void ControllerSettings_WindowPlacementsRoundTripAndManageOkKeepsLayouts()
+        {
+            // Window positions survive a save/load cycle, including negative coordinates (monitor left of the primary).
+            var settings = new ControllerSettings();
+            settings.WindowPlacements["ApplicationExceptionForm"] = new SavedWindowPlacement { X = -1500, Y = 0, Width = 640, Height = 480, Maximized = true };
+            var loaded = SerializationHelper.Deserialize(SerializationHelper.Serialize(settings), new ControllerSettings());
+            Assert.IsTrue(loaded.WindowPlacements.TryGetValue("ApplicationExceptionForm", out SavedWindowPlacement? p));
+            Assert.AreEqual(-1500, p!.X);
+            Assert.AreEqual(0, p.Y);
+            Assert.AreEqual(640, p.Width);
+            Assert.AreEqual(480, p.Height);
+            Assert.IsTrue(p.Maximized);
+
+            // A file written before WindowPlacements existed (or with it null) still loads with an empty map.
+            var legacy = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes("{\"Language\":\"de\",\"WindowPlacements\":null}"), new ControllerSettings());
+            Assert.IsNotNull(legacy.WindowPlacements);
+
+            // OK in Manage applies the edited options but keeps the layouts saved meanwhile by windows opened from it.
+            var active = new ControllerSettings { Language = "en" };
+            active.WindowPlacements["ProcessesPicker"] = new SavedWindowPlacement { X = 10, Y = 20, Width = 300, Height = 200 };
+            active.ProcessesFormWindowSize = new System.Drawing.Size(800, 600);
+            var edited = new ControllerSettings { Language = "pt-PT", UiTheme = "dark", EnableGlobalHotkeys = false, AskForExceptionDetails = true, SettingsTabIndex = 3 };
+            active.ApplyUserOptionsFrom(edited);
+            Assert.AreEqual("pt-PT", active.Language);
+            Assert.AreEqual("dark", active.UiTheme);
+            Assert.IsFalse(active.EnableGlobalHotkeys);
+            Assert.IsTrue(active.AskForExceptionDetails);
+            Assert.AreEqual(3, active.SettingsTabIndex);
+            Assert.IsTrue(active.WindowPlacements.ContainsKey("ProcessesPicker"));
+            Assert.AreEqual(800, active.ProcessesFormWindowSize.Width);
+
+            Assert.AreEqual(System.Windows.Forms.FormWindowState.Normal, Utils.RestorableWindowState(System.Windows.Forms.FormWindowState.Minimized));
+            Assert.AreEqual(System.Windows.Forms.FormWindowState.Maximized, Utils.RestorableWindowState(System.Windows.Forms.FormWindowState.Maximized));
+        }
+
+        [TestMethod]
+        public void PasswordLock_Tw370VerificationAndRateLimiting_EnforcesCooldownAndStaysLocked()
         {
             string originalPath = PasswordLock.PasswordFilePath;
             string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_Pwd_" + Guid.NewGuid().ToString("N"));
@@ -51,38 +103,32 @@ namespace StrongWall.Tests
                 var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, "S3cureP@ssphrase!");
                 File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
 
-                PasswordLock.Locked = true;
-                Assert.IsTrue(PasswordLock.Locked);
-
-                // Correct passphrase unlocks
-                Assert.IsTrue(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsFalse(PasswordLock.Locked);
-
-                // Adversarial check: failed Unlock call on an already-unlocked session must NOT re-lock it
-                Assert.IsFalse(PasswordLock.Unlock("WrongAttemptWhileUnlocked"));
-                Assert.IsFalse(PasswordLock.Locked);
+                // With a password the service is locked, and a correct password never unlocks it.
+                Assert.IsTrue(PasswordLock.IsLocked);
+                Assert.IsTrue(PasswordLock.Verify("S3cureP@ssphrase!"));
+                Assert.IsTrue(PasswordLock.IsLocked);
+                Assert.IsFalse(PasswordLock.Verify("WrongAttempt"));
+                Assert.IsTrue(PasswordLock.IsLocked);
 
                 PasswordLock.ResetRateLimit();
-                PasswordLock.Locked = true;
 
                 // Trigger 5 consecutive failed attempts to activate exponential backoff cooldown
                 for (int i = 0; i < 5; ++i)
                 {
-                    Assert.IsFalse(PasswordLock.Unlock("WrongPassword_" + i));
+                    Assert.IsFalse(PasswordLock.Verify("WrongPassword_" + i));
                 }
 
                 Assert.IsTrue(PasswordLock.IsInCooldown);
                 Assert.AreEqual(5, PasswordLock.FailedAttempts);
 
                 // During active cooldown, even the VALID password must be rejected
-                Assert.IsFalse(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsTrue(PasswordLock.Locked);
+                Assert.IsFalse(PasswordLock.Verify("S3cureP@ssphrase!"));
 
                 // Resetting rate limit allows valid password to succeed immediately
                 PasswordLock.ResetRateLimit();
                 Assert.IsFalse(PasswordLock.IsInCooldown);
-                Assert.IsTrue(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsFalse(PasswordLock.Locked);
+                Assert.IsTrue(PasswordLock.Verify("S3cureP@ssphrase!"));
+                Assert.IsTrue(PasswordLock.IsLocked);
 
                 // If running elevated (always true in GitHub Actions Windows CI), also verify SetPass ACL creation
                 // and transparent migration from legacy pre-hashed Tw352 format to Tw370
@@ -92,13 +138,11 @@ namespace StrongWall.Tests
                     var legacyHasher = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, legacyClientSha256);
                     File.WriteAllText(tempPwdFile, legacyHasher.ToString(Pbkdf2.StorageFormat.Tw352), Encoding.UTF8);
 
-                    PasswordLock.Locked = true;
-                    Assert.IsTrue(PasswordLock.Unlock("LegacyPass123!"));
-                    Assert.IsFalse(PasswordLock.Locked);
+                    Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
 
                     string upgradedOnDisk = File.ReadAllText(tempPwdFile, Encoding.UTF8).Trim();
                     Assert.IsTrue(upgradedOnDisk.StartsWith("Rfc2898-TWv370;SHA-256;", StringComparison.Ordinal));
-                    Assert.IsTrue(PasswordLock.Unlock("LegacyPass123!"));
+                    Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
                 }
             }
             finally
@@ -149,7 +193,7 @@ namespace StrongWall.Tests
                 // Verify transparent migration from pre-3.7.0 AES-obfuscated configuration
                 string legacyKey = Hasher.HashString(@";n~3+i=wV;eg6Q@f").Substring(0, 16);
                 const string legacyIv = @"0!.&3x=GGu%>$G&5";
-                SerializationHelper.SerializeToEncryptedFile(cfg, legacyFile, legacyKey, legacyIv);
+                WriteLegacyAesConfigFixture(cfg, legacyFile, legacyKey, legacyIv);
 
                 byte[] beforeMigration = File.ReadAllBytes(legacyFile);
                 Assert.AreNotEqual("SWDP01", Encoding.ASCII.GetString(beforeMigration, 0, Math.Min(6, beforeMigration.Length)));
@@ -165,6 +209,24 @@ namespace StrongWall.Tests
             {
                 try { Directory.Delete(tempDir, recursive: true); } catch { }
             }
+        }
+
+        [TestMethod]
+        public void ServerConfiguration_RequireAdminForChanges_DefaultsOffRoundTripsAndLoadsOldConfigsAsOff()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsFalse(cfg.RequireAdminForChanges, "The option must be off by default.");
+
+            cfg.RequireAdminForChanges = true;
+            ServerConfiguration roundTripped = SerializationHelper.Deserialize(SerializationHelper.Serialize(cfg), new ServerConfiguration());
+            Assert.IsTrue(roundTripped.RequireAdminForChanges);
+
+            // A configuration saved before the option existed has no such member and must load with it off.
+            var json = System.Text.Json.Nodes.JsonNode.Parse(SerializationHelper.Serialize(cfg))!.AsObject();
+            Assert.IsTrue(json.Remove(nameof(ServerConfiguration.RequireAdminForChanges)), "Serialized name changed; update the test.");
+            ServerConfiguration oldConfig = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes(json.ToJsonString()), new ServerConfiguration());
+            Assert.IsFalse(oldConfig.RequireAdminForChanges);
+            Assert.AreEqual("Default", oldConfig.ActiveProfileName);
         }
 
         [TestMethod]
@@ -271,6 +333,48 @@ namespace StrongWall.Tests
                 Assert.AreEqual(96, Convert.FromBase64String(privRound).Length);
                 Assert.AreEqual(pubRound, UpdateDescriptor.DerivePublicKeyFromPrivateKey(privRound));
             }
+        }
+
+        [TestMethod]
+        public void UpdateKeys_KeygenWritesNoByteOrderMarkAndParsingToleratesOne()
+        {
+            // A key file uploaded as-is into a CI secret must not carry a UTF-8 BOM ...
+            string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_Keygen_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            string pubFile = Path.Combine(tempDir, "update.pub");
+            try
+            {
+                DevelToolCli.GenerateUpdateKeyPair(pubFile, null);
+                byte[] pubBytes = File.ReadAllBytes(pubFile);
+                Assert.IsTrue(pubBytes.Length > 0);
+                Assert.AreNotEqual((byte)0xEF, pubBytes[0], "update-keygen must not write a byte order mark.");
+                Assert.AreEqual(64, Convert.FromBase64String(Encoding.ASCII.GetString(pubBytes)).Length);
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+
+            // ... and one that slipped in anyway (older keygen, editor, secret, environment variable) is ignored.
+            UpdateDescriptor.GenerateSigningKeyPair(out string publicKeyBase64, out string privateKeyBase64);
+            string privateWithBom = "﻿" + privateKeyBase64 + "\r\n";
+            Assert.AreEqual(publicKeyBase64, UpdateDescriptor.DerivePublicKeyFromPrivateKey(privateWithBom));
+
+            var descriptor = new UpdateDescriptor
+            {
+                Modules = new[]
+                {
+                    new UpdateModule
+                    {
+                        Component = "StrongWall_x64",
+                        ComponentVersion = "1.0.0",
+                        DownloadHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/StrongWall_x64.msi"
+                    },
+                }
+            };
+            descriptor.Sign(privateWithBom);
+            Assert.IsTrue(descriptor.VerifySignature("﻿" + publicKeyBase64));
         }
 
         [TestMethod]
@@ -532,6 +636,33 @@ namespace StrongWall.Tests
                 Assert.IsNotNull(db.GetApplicationByName("Microsoft Teams"));
                 Assert.IsNotNull(db.GetApplicationByName("Visual Studio Code"));
                 Assert.IsNotNull(db.GetApplicationByName("WSL_2"));
+
+                // Edge traversal is an opt-in special exception: off unless the user turns it on.
+                var edge = db.GetApplicationByName("Edge_traversal");
+                Assert.IsNotNull(edge);
+                Assert.IsTrue(edge!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(edge.HasFlag("TWUI:Recommended"));
+                Assert.AreEqual(0, edge.Components.Count);
+
+                // Outgoing echo requests can carry data out for any program, so they are an opt-in special exception and
+                // the recommended (enabled by default) ICMP exception must not contain them.
+                var ping = db.GetApplicationByName("Outgoing_ping");
+                Assert.IsNotNull(ping);
+                Assert.IsTrue(ping!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(ping.HasFlag("TWUI:Recommended"));
+                var icmp = db.GetApplicationByName("Filtered_ICMP_Traffic");
+                Assert.IsNotNull(icmp);
+                Assert.IsTrue(icmp!.HasFlag("TWUI:Recommended"));
+                foreach (var component in icmp.Components)
+                {
+                    foreach (var rule in ((RuleListPolicy)component.Policy).Rules)
+                    {
+                        bool outbound = (rule.Direction & RuleDirection.Out) != 0;
+                        bool echoRequest = (rule.IcmpTypesAndCodes == "8") || (rule.IcmpTypesAndCodes == "128");
+                        Assert.IsFalse(outbound && echoRequest, $"Recommended ICMP exception still allows '{rule.Name}'.");
+                    }
+                }
+
                 Assert.IsNull(db.GetApplicationByName("Internet Explorer"));
                 Assert.IsNull(db.GetApplicationByName("Skype"));
 
@@ -554,6 +685,32 @@ namespace StrongWall.Tests
         {
             const string selfPath = @"C:\Program Files\StrongWall\StrongWall.exe";
 
+            // AutoLearn blocks by default: only BLOCKED connection/listen attempts ask for consent. An ALLOWED event means an
+            // exception already lets the traffic through, so it never raises a prompt.
+            Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
+                new FirewallLogWatcher.LogEntry
+                {
+                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    AppPath = @"C:\Apps\Browser.exe",
+                    Protocol = Protocol.TCP,
+                    Direction = RuleDirection.Out,
+                    RemoteIp = "93.184.216.34",
+                    RemotePort = 443
+                },
+                selfPath,
+                out _));
+            Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
+                new FirewallLogWatcher.LogEntry
+                {
+                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN,
+                    AppPath = @"C:\Apps\Server.exe",
+                    Protocol = Protocol.TCP,
+                    LocalIp = "0.0.0.0",
+                    LocalPort = 8443
+                },
+                selfPath,
+                out _));
+
             // Filtered events: local socket bind (5158), loopback, unspecified remote IP, System, svchost.exe, and StrongWall itself
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
@@ -570,7 +727,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.TCP,
                     RemoteIp = "127.0.0.1",
@@ -582,7 +739,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.TCP,
                     RemoteIp = "::ffff:127.0.0.1",
@@ -594,7 +751,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\Browser.exe",
                     Protocol = Protocol.UDP,
                     RemoteIp = "::",
@@ -606,7 +763,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = "System",
                     Protocol = Protocol.TCP,
                     RemoteIp = "1.1.1.1",
@@ -618,7 +775,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Windows\System32\svchost.exe",
                     Protocol = Protocol.UDP,
                     RemoteIp = "1.1.1.1",
@@ -630,7 +787,7 @@ namespace StrongWall.Tests
             Assert.IsFalse(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = selfPath,
                     Protocol = Protocol.TCP,
                     RemoteIp = "140.82.121.4",
@@ -643,7 +800,7 @@ namespace StrongWall.Tests
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\FirstApp.exe",
                     ProcessId = 1010,
                     Protocol = Protocol.TCP,
@@ -654,14 +811,17 @@ namespace StrongWall.Tests
                 selfPath,
                 out AutoLearnCandidate? c1));
             Assert.IsNotNull(c1);
-            Assert.AreEqual("93.184.216.34:443", c1!.FormatConnectionTarget(null));
-            Assert.AreEqual("example.com:443", c1.FormatConnectionTarget("example.com"));
-            Assert.AreEqual("TCP", AutoLearnCandidate.FormatProtocolName(c1.Protocol));
+            Assert.AreEqual(@"C:\Apps\FirstApp.exe", c1!.AppPath);
+            Assert.AreEqual("93.184.216.34", c1.RemoteIp);
+            Assert.AreEqual(443, c1.RemotePort);
+            Assert.AreEqual(Protocol.TCP, c1.Protocol);
+            Assert.AreEqual(RuleDirection.Out, c1.Direction);
+            Assert.IsFalse(c1.IsListen);
 
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION,
                     AppPath = @"C:\Apps\SecondApp.exe",
                     ProcessId = 2020,
                     Protocol = Protocol.UDP,
@@ -672,12 +832,12 @@ namespace StrongWall.Tests
                 selfPath,
                 out AutoLearnCandidate? c2));
             Assert.IsNotNull(c2);
-            Assert.AreEqual("[2606:4700:4700::1111]:53", c2!.FormatConnectionTarget(null));
+            Assert.AreEqual("2606:4700:4700::1111", c2!.RemoteIp);
 
             Assert.IsTrue(AutoLearnSessionQueue.TryCreateCandidate(
                 new FirewallLogWatcher.LogEntry
                 {
-                    Event = FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN,
+                    Event = FirewallLogWatcher.EventLogEvent.BLOCKED_LISTEN,
                     AppPath = @"C:\Apps\ThirdServer.exe",
                     ProcessId = 3030,
                     Protocol = Protocol.TCP,
@@ -688,7 +848,8 @@ namespace StrongWall.Tests
                 out AutoLearnCandidate? c3));
             Assert.IsNotNull(c3);
             Assert.IsTrue(c3!.IsListen);
-            Assert.AreEqual("0.0.0.0:8443", c3.FormatConnectionTarget(null));
+            Assert.AreEqual(RuleDirection.In, c3.Direction);
+            Assert.AreEqual(8443, c3.LocalPort);
 
             var queue = new AutoLearnSessionQueue();
             Assert.IsFalse(queue.IsActive);
@@ -792,6 +953,325 @@ namespace StrongWall.Tests
             Assert.AreEqual(443, typed.Candidates[0].RemotePort);
             Assert.AreEqual(Protocol.TCP, typed.Candidates[0].Protocol);
             Assert.AreEqual(7, typed.PendingCount);
+        }
+
+        [TestMethod]
+        public void AutoLearnAllow_UnknownAppGetsOnlyTheDirectionItAskedFor()
+        {
+            // An outbound attempt is granted outbound TCP/UDP only: no listening port is opened to the network.
+            TcpUdpPolicy outbound = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Client.exe",
+                Direction = RuleDirection.Out,
+                IsListen = false
+            });
+            Assert.AreEqual("*", outbound.AllowedRemoteTcpConnectPorts);
+            Assert.AreEqual("*", outbound.AllowedRemoteUdpConnectPorts);
+            Assert.IsNull(outbound.AllowedLocalTcpListenerPorts);
+            Assert.IsNull(outbound.AllowedLocalUdpListenerPorts);
+            Assert.IsFalse(outbound.LocalNetworkOnly);
+
+            // A listen attempt, or a blocked inbound connection, also gets the listening ports.
+            TcpUdpPolicy listen = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Server.exe",
+                Direction = RuleDirection.In,
+                IsListen = true
+            });
+            Assert.AreEqual("*", listen.AllowedLocalTcpListenerPorts);
+            Assert.AreEqual("*", listen.AllowedLocalUdpListenerPorts);
+            Assert.AreEqual("*", listen.AllowedRemoteTcpConnectPorts);
+
+            TcpUdpPolicy inbound = AutoLearnSessionQueue.CreatePolicyForUnknownApp(new AutoLearnCandidate
+            {
+                AppPath = @"C:\Apps\Peer.exe",
+                Direction = RuleDirection.In,
+                IsListen = false
+            });
+            Assert.AreEqual("*", inbound.AllowedLocalUdpListenerPorts);
+        }
+
+        [TestMethod]
+        public void PasswordLock_TheServiceStaysLockedInEveryModeAndEachChangeIsCheckedOnItsOwn()
+        {
+            Assert.AreEqual(512_000, PasswordLock.PBKDF2_ITERATIONS);
+
+            string originalPath = PasswordLock.PasswordFilePath;
+            string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_PwdModel_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            string tempPwdFile = Path.Combine(tempDir, "pwd");
+            try
+            {
+                PasswordLock.PasswordFilePath = tempPwdFile;
+                PasswordLock.ResetRateLimit();
+
+                // No password: nothing is locked and every check passes.
+                Assert.IsFalse(PasswordLock.IsLocked);
+                Assert.IsTrue(PasswordLock.Verify("anything"));
+
+                // Stored with the current parameters, so that checking does not rewrite the file.
+                byte[] salt = Encoding.UTF8.GetBytes("16ByteTestSalt!!");
+                var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, PasswordLock.PBKDF2_ITERATIONS, salt, "Corr3ct horse!");
+                File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
+
+                // Checking a change's password does not unlock the service: there is no open window, in any mode.
+                Assert.IsTrue(PasswordLock.IsLocked);
+                Assert.IsTrue(PasswordLock.Verify("Corr3ct horse!"));
+                Assert.IsTrue(PasswordLock.IsLocked);
+
+                Assert.IsFalse(PasswordLock.Verify("wrong"));
+                Assert.IsFalse(PasswordLock.Verify(null));
+                Assert.AreEqual(2, PasswordLock.FailedAttempts, "Wrong passwords on changes count towards the cooldown.");
+            }
+            finally
+            {
+                PasswordLock.ResetRateLimit();
+                PasswordLock.PasswordFilePath = originalPath;
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
+        {
+            var config = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Disabled, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
+            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
+            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
+
+            // The password survives the pipe's JSON, and responses never echo it.
+            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.AllowOutgoing, "pw");
+            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize(request), TwMessageComError.Instance) as TwMessageModeSwitch;
+            Assert.IsNotNull(parsed);
+            Assert.AreEqual(FirewallMode.AllowOutgoing, parsed!.Mode);
+            Assert.AreEqual("pw", parsed.Authorization);
+            Assert.IsNull(parsed.CreateResponse(FirewallMode.AllowOutgoing).Authorization);
+            var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw");
+            Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
+
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.LOCK, FirewallMode.Normal, null, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.AllowOutgoing, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
+        }
+
+        [TestMethod]
+        public void ServiceFailureActions_RestartEightTimesFifteenSecondsApartThenStop()
+        {
+            var actions = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(true);
+            Assert.AreEqual(9, actions.Length);
+            for (int i = 0; i < 8; ++i)
+            {
+                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type);
+                Assert.AreEqual(15000u, actions[i].Delay);
+            }
+            // The service control manager repeats the last action for every further failure, so it must be "none".
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, actions[8].Type);
+
+            var none = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(false);
+            Assert.AreEqual(1, none.Length);
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, none[0].Type);
+        }
+
+        [TestMethod]
+        public void AutoLearnInbound_IsAskedSeparatelyAndNeverWidensAnExistingException()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsFalse(cfg.AutoLearnAskInbound, "Asking about incoming connections must be off by default.");
+            cfg.AutoLearnAskInbound = true;
+            Assert.IsTrue(SerializationHelper.Deserialize(SerializationHelper.Serialize(cfg), new ServerConfiguration()).AutoLearnAskInbound);
+
+            Assert.IsTrue(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = true, Direction = RuleDirection.In }));
+            Assert.IsTrue(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = false, Direction = RuleDirection.In }));
+            Assert.IsFalse(AutoLearnSessionQueue.IsInbound(new AutoLearnCandidate { IsListen = false, Direction = RuleDirection.Out }));
+
+            // One prompt per application and session, and one more for an inbound request.
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            const string app = @"C:\Apps\Server.exe";
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsFalse(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, IsListen = true, Direction = RuleDirection.In, IsInboundRequest = true }));
+            Assert.IsFalse(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, IsListen = true, Direction = RuleDirection.In, IsInboundRequest = true }));
+
+            // Allow adds listening and merges into the existing exception, keeping its connect ports.
+            TcpUdpPolicy inbound = AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: true);
+            Assert.AreEqual("*", inbound.AllowedLocalTcpListenerPorts);
+            Assert.AreEqual("*", inbound.AllowedLocalUdpListenerPorts);
+            Assert.IsNull(inbound.AllowedRemoteTcpConnectPorts);
+
+            var profile = new ServerProfileConfiguration("Default");
+            profile.AddExceptions(new[] { new FirewallExceptionV3(GlobalSubject.Instance, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443", LocalNetworkOnly = true }) });
+            profile.AddExceptions(new[] { new FirewallExceptionV3(GlobalSubject.Instance, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: true)) });
+            Assert.AreEqual(1, profile.AppExceptions.Count);
+            var merged = (TcpUdpPolicy)profile.AppExceptions[0].Policy;
+            Assert.AreEqual("443", merged.AllowedRemoteTcpConnectPorts);
+            Assert.AreEqual("*", merged.AllowedLocalTcpListenerPorts);
+            Assert.IsTrue(merged.LocalNetworkOnly, "A local-network-only exception must stay local-network-only.");
+        }
+
+        [TestMethod]
+        public void AutoLearnAllow_OpensOnlyTheQueuedProcessAndTheKeyTravelsOnlyWhereItShould()
+        {
+            const string app = @"C:\Apps\Client.exe";
+            const string other = @"C:\Apps\Updater.exe";
+            var queue = new AutoLearnSessionQueue();
+
+            FirewallExceptionV3 For(string path) => new(new ExecutableSubject(path), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" });
+            TwMessageAutoLearnAllow Allow(bool inbound, params FirewallExceptionV3[] exs) =>
+                TwMessageAutoLearnAllow.CreateRequest(app, inbound, new List<FirewallExceptionV3>(exs), "key");
+
+            // Nothing is accepted outside AutoLearn, or for an application that was never queued.
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+            queue.SetActive(true);
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsTrue(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            // Only that executable: not another program of the same application, not an empty or temporary grant, and
+            // not the inbound kind when only the outbound prompt was queued.
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app), For(other)), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false), queue));
+            FirewallExceptionV3 temporary = For(app);
+            temporary.Timer = AppExceptionTimer.For_5_Minutes;
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, temporary), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(true, For(app)), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(
+                TwMessageAutoLearnAllow.CreateRequest(app, false, new List<FirewallExceptionV3> { new(GlobalSubject.Instance, new TcpUdpPolicy(true)) }, "key"), queue));
+
+            // Leaving AutoLearn forgets what was queued.
+            queue.SetActive(false);
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            // The Allow carries the key through the pipe's JSON, with its exceptions; the answer carries neither.
+            TwMessageAutoLearnAllow request = Allow(false, For(app));
+            Assert.AreEqual("key", PasswordLock.AuthorizationOf(request));
+            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageAutoLearnAllow;
+            Assert.IsNotNull(parsed);
+            Assert.AreEqual(app, parsed!.AppPath);
+            Assert.AreEqual(1, parsed.Exceptions.Count);
+            Assert.AreEqual(app, ((ExecutableSubject)parsed.Exceptions[0].Subject).ExecutablePath);
+            Assert.AreEqual("key", parsed.Authorization);
+            Assert.IsNull(parsed.CreateResponse().Authorization);
+            Assert.AreEqual(0, parsed.CreateResponse().Exceptions.Count);
+
+            // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
+            var modeResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
+                TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").CreateResponse(FirewallMode.Learning, "k1")), TwMessageComError.Instance) as TwMessageModeSwitch;
+            Assert.AreEqual("k1", modeResp!.AutoLearnKey);
+            Assert.IsNull(modeResp.Authorization);
+            Assert.IsNull(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").AutoLearnKey);
+            var unlockResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
+                TwMessageUnlock.CreateRequest("pw").CreateResponse("k2")), TwMessageComError.Instance) as TwMessageUnlock;
+            Assert.AreEqual("k2", unlockResp!.AutoLearnKey);
+            Assert.AreEqual(string.Empty, unlockResp.Password);
+            var read = TwMessageReadAutoLearnPrompts.CreateRequest("k3");
+            Assert.AreEqual("k3", read.Authorization);
+            Assert.IsNull(read.CreateResponse(Array.Empty<AutoLearnCandidate>(), 0).Authorization);
+
+            // A privileged command that is never accepted while locked, and DATABASE_UPDATED keeps its number.
+            Assert.IsTrue((int)MessageType.AUTOLEARN_ALLOW > 2047);
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
+            Assert.AreEqual(2056, (int)MessageType.DATABASE_UPDATED);
+        }
+
+        [TestMethod]
+        public void AutoLearn_StartsOnlyFromNormal()
+        {
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.Learning));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Learning));
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Learning), "Would open the existing exceptions.");
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.AllowOutgoing, FirewallMode.Learning), "Would close applications without exceptions.");
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.Learning));
+
+            // Other switches are not affected.
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Normal));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Normal));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.BlockAll));
+        }
+
+        [TestMethod]
+        public void CodeRunnerPrograms_AreNeverAllowedByAutoLearnAndNeedConfirmationElsewhere()
+        {
+            string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            string powershell = Path.Combine(sys32, @"WindowsPowerShell\v1.0\powershell.exe");
+            string cmd = Path.Combine(sys32, "cmd.exe");
+
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(powershell));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(@"C:\WINDOWS\SYSTEM32\RUNDLL32.EXE"), "Names compare without case.");
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(@"C:\Program Files\Git\mingw64\bin\curl.exe"), "Any location.");
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(@"C:\Apps\Client.exe"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(null));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName("bad|path"));
+
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("PowerShell.EXE.MUI"));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("Cmd.Exe.MUI"));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("pwsh.dll"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownOriginalName("Client.exe"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownOriginalName(null));
+
+            // Even if a prompt for one got queued, the service refuses its Allow.
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = powershell, Direction = RuleDirection.Out }));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(TwMessageAutoLearnAllow.CreateRequest(powershell, false,
+                new List<FirewallExceptionV3> { new(new ExecutableSubject(powershell), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" }) }, "key"), queue));
+
+            // Manage warns only for an exception that lets one of them use the network, once per program.
+            var allowing = new List<FirewallExceptionV3>
+            {
+                new(new ExecutableSubject(powershell), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" }),
+                new(new ExecutableSubject(powershell.ToUpperInvariant()), new UnrestrictedPolicy()),
+                new(new ExecutableSubject(@"C:\Apps\Client.exe"), new UnrestrictedPolicy()),
+            };
+            CollectionAssert.AreEqual(new[] { "powershell.exe" }, CodeRunnerPrograms.FindAllowed(allowing).ConvertAll(n => n.ToLowerInvariant()));
+            Assert.AreEqual(0, CodeRunnerPrograms.FindAllowed(new[] { new FirewallExceptionV3(new ExecutableSubject(powershell), HardBlockPolicy.Instance) }).Count,
+                "A block needs no warning.");
+
+            // A renamed copy is recognised by the original name in its version resource. Checked on the Windows binaries
+            // themselves, so that the ".MUI" form of that name is confirmed on a real system.
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-coderunner-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                foreach (string original in new[] { cmd, powershell })
+                {
+                    if (!File.Exists(original))
+                        Assert.Inconclusive("Needs Windows: " + original);
+                    string renamed = Path.Combine(tempDir, "notepad-" + Path.GetFileNameWithoutExtension(original) + ".exe");
+                    File.Copy(original, renamed);
+                    Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(renamed));
+                    Assert.IsTrue(CodeRunnerPrograms.Is(renamed), "Renamed copy of " + original + " not recognised; OriginalFilename = "
+                        + System.Diagnostics.FileVersionInfo.GetVersionInfo(renamed).OriginalFilename);
+                }
+                Assert.IsFalse(CodeRunnerPrograms.Is(Path.Combine(tempDir, "missing.exe")));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void ServerConfiguration_BootTimeFiltering_OnByDefaultAndAnExplicitOffSurvives()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsTrue(cfg.EnableBootTimeFiltering, "Boot-time filtering must be on for new configurations.");
+
+            // A user who turned it off keeps it off: the value is written even when false.
+            cfg.EnableBootTimeFiltering = false;
+            byte[] saved = SerializationHelper.Serialize(cfg);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(saved)!.AsObject();
+            Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.EnableBootTimeFiltering)), "An explicit off must be saved.");
+            Assert.IsFalse(SerializationHelper.Deserialize(saved, new ServerConfiguration()).EnableBootTimeFiltering);
         }
     }
 }

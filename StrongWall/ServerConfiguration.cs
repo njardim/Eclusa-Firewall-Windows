@@ -219,11 +219,25 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool AutoUpdateCheck { get; set; } = true;
 
+        // Blocks non-loopback traffic from boot until the filtering engine (BFE) starts and StrongWall's own filters
+        // apply. On by default for new configurations; a saved configuration keeps its value (booleans are always written).
         [DataMember(EmitDefaultValue = false)]
-        public bool EnableBootTimeFiltering { get; set; } = false;
+        public bool EnableBootTimeFiltering { get; set; } = true;
 
         [DataMember(EmitDefaultValue = false)]
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;
+
+        // When true, the service accepts configuration changes (mode switches, settings, exceptions) only from
+        // an elevated administrator. Off by default, which keeps the inherited model: any interactive user may
+        // change the firewall unless a passphrase is set. Turning it on or off itself requires an administrator.
+        [DataMember(EmitDefaultValue = false)]
+        public bool RequireAdminForChanges { get; set; } = false;
+
+        // AutoLearn: also ask when an application that already has an exception tries to accept incoming connections
+        // (listen) on a port its exception does not open. Off by default: those attempts stay blocked without a prompt.
+        // Either way nothing is opened until the user allows it.
+        [DataMember(EmitDefaultValue = false)]
+        public bool AutoLearnAskInbound { get; set; } = false;
 
         [DataMember(EmitDefaultValue = false)]
         public List<ServerProfileConfiguration> Profiles { get; set; } = new List<ServerProfileConfiguration>();

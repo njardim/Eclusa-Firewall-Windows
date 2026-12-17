@@ -11,7 +11,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Win32.SafeHandles;
-using pylorak.Utilities;
+using StrongWall.Utilities;
 
 namespace StrongWall
 {
@@ -44,6 +44,7 @@ namespace StrongWall
     [JsonSerializable(typeof(TwMessageUnlock))]
     [JsonSerializable(typeof(TwMessageModeSwitch))]
     [JsonSerializable(typeof(TwMessageSetPassword))]
+    [JsonSerializable(typeof(TwMessageAutoLearnAllow))]
     [JsonSerializable(typeof(TwMessageSimple))]
     [JsonSerializable(typeof(TwMessageAddTempException))]
     [JsonSerializable(typeof(TwMessageQueueWildcardScan))]
@@ -290,24 +291,6 @@ namespace StrongWall
             return Deserialize<T>(cryptoStream, defInst);
         }
 
-        public static void SerializeToEncryptedFile<T>(T obj, string filePath, string key, string iv) where T : ISerializable<T>
-        {
-            // Construct encryptor
-            using var symmetricKey = new AesCryptoServiceProvider();
-            symmetricKey.Mode = CipherMode.CBC;
-            symmetricKey.Key = Encoding.ASCII.GetBytes(key);
-            symmetricKey.IV = Encoding.ASCII.GetBytes(iv);
-
-            // Encrypt
-            using var fileUpdater = new AtomicFileUpdater(filePath);
-            using (var fs = new FileStream(fileUpdater.TemporaryFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateEncryptor(), CryptoStreamMode.Write);
-                Serialize(cryptoStream, obj);
-            }
-            fileUpdater.Commit();
-        }
-
         [Obsolete("XML serializer kept around for importing pre-3.0 configs.")]
         private static readonly Type[] KnownDataContractTypes =
         {
@@ -389,7 +372,36 @@ namespace StrongWall
             public override string GetAttribute(int i)
             {
                 string val = _inner.GetAttribute(i);
-                return val is null ? null : MapNs(val);
+                if (val is null)
+                    return null;
+
+                // Like the other overloads, only namespace declarations are remapped; ordinary attribute values are
+                // user data. The (position-changing) name check runs only when the value is a legacy namespace.
+                string mapped = MapNs(val);
+                if (ReferenceEquals(mapped, val) || !IsXmlnsAttributeAt(i))
+                    return val;
+                return mapped;
+            }
+
+            // XmlReader exposes an attribute's name only by moving onto it: move, inspect, then restore the position.
+            private bool IsXmlnsAttributeAt(int i)
+            {
+                XmlNodeType startType = _inner.NodeType;
+                if ((startType != XmlNodeType.Element) && (startType != XmlNodeType.Attribute))
+                    return false;
+
+                string startName = (startType == XmlNodeType.Attribute) ? _inner.LocalName : null;
+                string startNs = (startType == XmlNodeType.Attribute) ? _inner.NamespaceURI : null;
+
+                _inner.MoveToAttribute(i);
+                bool isXmlns = IsXmlnsAttribute();
+
+                if (startType == XmlNodeType.Attribute)
+                    _inner.MoveToAttribute(startName, startNs);
+                else
+                    _inner.MoveToElement();
+
+                return isXmlns;
             }
 
             public override string GetAttribute(string name)

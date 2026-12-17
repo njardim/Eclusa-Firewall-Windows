@@ -30,9 +30,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\StrongWall\StrongWall.csproj" />
-    <ProjectReference Include="..\pylorak.Utilities\pylorak.Utilities.csproj" />
-    <ProjectReference Include="..\pylorak.Windows\pylorak.Windows.csproj" />
-    <ProjectReference Include="..\pylorak.Windows.Services\pylorak.Windows.Services.csproj" />
-    <ProjectReference Include="..\pylorak.Windows.WFP\pylorak.Windows.WFP.csproj" />
+    <ProjectReference Include="..\StrongWall.Utilities\StrongWall.Utilities.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows\StrongWall.Windows.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows.Services\StrongWall.Windows.Services.csproj" />
+    <ProjectReference Include="..\StrongWall.Windows.WFP\StrongWall.Windows.WFP.csproj" />
   </ItemGroup>
 </Project>

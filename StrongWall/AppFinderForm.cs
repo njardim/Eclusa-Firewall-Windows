@@ -1,5 +1,5 @@
 using DarkModeForms;
-using pylorak.Windows;
+using StrongWall.Windows;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -24,6 +24,7 @@ namespace StrongWall
         internal AppFinderForm()
         {
             InitializeComponent();
+            WindowPlacement.Remember(this, "AppFinderForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
             {
@@ -83,13 +84,6 @@ namespace StrongWall
                 }
 
                 _List[app].Add(resolvedSubject);
-            }
-
-            public List<DatabaseClasses.Application> GetFoundApps()
-            {
-                List<DatabaseClasses.Application> ret = new();
-                ret.AddRange(_List.Keys);
-                return ret;
             }
 
             public List<ExecutableSubject> GetFoundComponents(DatabaseClasses.Application app)

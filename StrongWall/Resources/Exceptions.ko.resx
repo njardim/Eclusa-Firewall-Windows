@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>필터링된 ICMP 트래픽</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>나가는 ping (ICMP 에코)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>핑 가능한 로컬 머신</value>
   </data>
@@ -146,5 +149,11 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Windows 업데이트</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store 업데이트</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>NAT를 통한 들어오는 연결(에지 통과)</value>
   </data>
 </root>

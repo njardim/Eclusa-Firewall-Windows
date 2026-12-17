@@ -1,4 +1,4 @@
-using pylorak.Utilities;
+using StrongWall.Utilities;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -71,13 +71,17 @@ namespace StrongWall
 
         public const string UPDATE_SIGNING_KEY_ENV_VAR = "STRONGWALL_UPDATE_SIGNING_KEY";
 
+        // Key files hold bare Base64. Encoding.UTF8 would prepend a byte order mark, which survives being uploaded
+        // as-is into a CI secret and is not removed by String.Trim(), so Convert.FromBase64String then rejects the key.
+        private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
+
         public static void GenerateUpdateKeyPair(string? publicOutPath, string? privateOutPath)
         {
             UpdateDescriptor.GenerateSigningKeyPair(out string publicKeyBase64, out string privateKeyBase64);
 
             if (!string.IsNullOrWhiteSpace(publicOutPath))
             {
-                File.WriteAllText(publicOutPath, publicKeyBase64, Encoding.UTF8);
+                File.WriteAllText(publicOutPath, publicKeyBase64, Utf8NoBom);
                 if (Utils.RunningAsAdmin())
                     FilesystemProtection.EnsureFile(publicOutPath!, UserAccess.ReadOnly);
             }
@@ -89,7 +93,7 @@ namespace StrongWall
                     FilesystemProtection.EnsureFile(privateOutPath!, UserAccess.None);
                     using var afu = new AtomicFileUpdater(privateOutPath!);
                     using (var fs = FilesystemProtection.CreateProtectedFile(afu.TemporaryFilePath, FileShare.None, UserAccess.None, System.Security.AccessControl.FileSystemRights.WriteData))
-                    using (var sw = new StreamWriter(fs, Encoding.UTF8))
+                    using (var sw = new StreamWriter(fs, Utf8NoBom))
                     {
                         sw.Write(privateKeyBase64);
                     }
@@ -97,7 +101,7 @@ namespace StrongWall
                 }
                 else
                 {
-                    File.WriteAllText(privateOutPath, privateKeyBase64, Encoding.UTF8);
+                    File.WriteAllText(privateOutPath, privateKeyBase64, Utf8NoBom);
                 }
             }
 
@@ -348,12 +352,12 @@ namespace StrongWall
                 string[] candidateFiles = Directory.GetFiles(signDir, pattern, SearchOption.AllDirectories);
                 foreach (var filePath in candidateFiles)
                 {
-                    var signedStatus = pylorak.Windows.WinTrust.VerifyFileAuthenticode(filePath);
-                    if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
+                    var signedStatus = StrongWall.Windows.WinTrust.VerifyFileAuthenticode(filePath);
+                    if (signedStatus == StrongWall.Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
                     {
                         filesToSign.Add("\"" + filePath + "\"");
                     }
-                    else if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
+                    else if (signedStatus == StrongWall.Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
                     {
                         throw new InvalidOperationException(
                             $"File \"{filePath}\" has pre-existing INVALID certificate. Signing aborted.");

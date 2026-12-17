@@ -305,18 +305,18 @@
     <value>프로세스의 경로를 확인할 수 없습니다.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>현재 방화벽은 모든 트래픽을 통과시키면서 학습하고 있습니다.</value>
+    <value>방화벽이 자동 학습 모드입니다. 새 응용 프로그램은 허용할 때까지 차단된 상태로 유지됩니다.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>자동 학습</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>자동 학습을 시작하시겠습니까?
-자동 학습 모드에서 StrongWall은 모든 트래픽을 허용하고 네트워크를 사용한 응용 프로그램을 기억합니다. 학습 모드를 종료하면 StrongWall이 자동으로 예외를 추가합니다. 그러나 설정의 "특수 예외"에 대해서는 규칙을 학습할 수 없다는 점을 알아두세요.
+    <value>자동 학습 모드를 시작하시겠습니까?
+자동 학습 모드에서 StrongWall은 예외로 아직 허용되지 않은 모든 응용 프로그램을 계속 차단합니다. 차단된 응용 프로그램이 네트워크에 접근하려고 하면 StrongWall이 어떻게 할지 묻습니다. 응용 프로그램은 '허용'을 클릭한 후에만 네트워크에 접근할 수 있으며, 이때 예외 목록에 추가됩니다. '차단'은 계속 차단하고, '자동 학습 중지'는 즉시 자동 학습 모드를 종료합니다. "특수 예외"에 대해서는 규칙을 학습할 수 없습니다.
 
-학습 모드로 진입하기 전에 시스템에 악성코드가 없는지 확인해 주세요. 새로 설치된 청정 시스템에서 학습 모드를 실행하는 것이 가장 좋습니다. 새 설치가 아니라면 이 모드를 사용하기 전에 컴퓨터에서 바이러스 검사를 수행하여 무결한 상태에서 학습 모드를 사용하는 것이 좋습니다.
+알고 있고 신뢰하는 응용 프로그램만 허용하세요.
 
-지금 학습 모드로 진입하시겠습니까?</value>
+지금 자동 학습 모드로 진입하시겠습니까?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall의 제거/업데이트를 시작했습니까?</value>
@@ -376,5 +376,130 @@
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>새 패턴을 설정하려면 원래 파일이 있어야 합니다.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall 자동 학습 알림</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0}이(가) 네트워크에 접근하려고 합니다. 허용할 때까지 차단된 상태로 유지됩니다.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>경로: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>자동 학습 중지</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>차단</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>허용</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall이 잠겨 있습니다. 자동 학습 모드에서 감지된 애플리케이션 {0}개가 결정을 기다리고 있습니다. 검토하려면 StrongWall의 잠금을 해제하세요.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>자동 학습 모드에서 감지된 애플리케이션 {0}개를 아직 검토하지 않았습니다. 지금 모드를 변경하면 이 요청은 삭제되고 애플리케이션은 예외에 추가되지 않습니다.
+
+모드를 변경하기 전에 검토하시겠습니까?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>암호를 설정, 변경 또는 제거하려면 관리자 권한이 필요합니다. 알림 영역 메뉴에서 "권한 상승"을 사용한 후 다시 시도하세요.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>이 변경에는 관리자 권한이 필요합니다. 알림 영역 메뉴에서 "권한 상승"을 사용한 후 다시 시도하세요.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>밝게</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>어둡게</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>자동</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>문제가 발생하여 업데이트를 설치하지 못했습니다. 나중에 다시 시도하세요.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>차단됨 ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>기본 동작</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>포트 스캔</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw 소켓</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>차단 목록</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>사용자 규칙</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>타사 앱에 의해</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>기본값</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>모든 애플리케이션</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>실행 파일</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>서비스</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP 패키지</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>자동 학습 모드에서 감지된 애플리케이션 {0}개가 결정을 기다리고 있으며, 결정하려면 관리자 권한이 필요합니다. 검토하려면 알림 영역 메뉴에서 "권한 상승"을 사용하세요.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>암호로 StrongWall 보호</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>암호가 설정되어 있지 않으므로 현재 세션에서 실행되는 모든 프로그램이 방화벽 규칙을 변경하거나 방화벽을 끌 수 있습니다. 암호를 설정하면 StrongWall은 변경할 때마다 암호를 요청합니다.
+
+암호를 설정하려면 관리자 권한이 필요합니다. 암호를 잊어버리면 StrongWall을 제거한 후 다시 설치하는 방법밖에 없으며, 이때 설정도 삭제됩니다.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>설정</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>나중에</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>암호:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>암호 확인:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>암호는 비워 둘 수 없습니다.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>암호가 설정되었습니다. 이제 StrongWall은 변경할 때마다 암호를 요청합니다.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>암호가 이미 설정되어 있습니다. 설정 관리에서 변경할 수 있습니다.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0}이(가) 다른 컴퓨터의 연결을 받으려고 합니다. 허용할 때까지 차단된 상태로 유지됩니다.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>자동 학습은 일반 모드에서만 시작할 수 있습니다
+먼저 방화벽을 일반 모드로 전환한 다음 자동 학습을 시작하세요. 이렇게 하면 자동 학습을 시작해도 네트워크를 사용할 수 있는 응용 프로그램이 바뀌지 않습니다. 바꾸는 것은 [허용]뿐입니다.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0}은(는) 다른 프로그램의 코드를 실행할 수 있습니다
+{0}은(는) 다른 프로그램이 제공하는 스크립트, 명령 또는 라이브러리를 실행합니다. 네트워크 사용을 허용하면 이를 사용하는 모든 스크립트나 악성 코드도 같은 액세스 권한을 얻습니다. 이 때문에 자동 학습은 이러한 프로그램을 제안하지 않습니다.
+
+그래도 허용하시겠습니까?</value>
   </data>
 </root>

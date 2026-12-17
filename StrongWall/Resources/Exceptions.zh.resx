@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>经过滤的ICMP流量</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>传出 ping（ICMP 回显）</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>可ping通的本地机器</value>
   </data>
@@ -146,5 +149,11 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Windows更新</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store 更新</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>通过 NAT 的入站连接(边缘遍历)</value>
   </data>
 </root>

@@ -290,18 +290,18 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
     <value>Nie można uzyskać ścieżki do procesu.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Zapora jest w trybie nauki, pozwalając na cały ruch sieciowy.</value>
+    <value>Zapora jest teraz w trybie uczenia: nowe aplikacje pozostają zablokowane, dopóki na nie nie zezwolisz.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>nauka</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Czy na pewno chcesz, aby rozpocząć automatyczne uczenie się?
-W tym automatycznym trybie uczenia StrongWall pozwoli na cały ruch sieciowy i zapamięta, które aplikacje korzystają z sieci. Po wyjściu z trybu nauki, StrongWall automatycznie doda wyjątki za Ciebie. Należy jednak pamiętać, że reguł zostaną nauczone się reguły dla „wyjątków specjalnych” w opcjach konfiguracji.
+    <value>Czy chcesz uruchomić tryb uczenia?
+W trybie uczenia StrongWall nadal blokuje każdą aplikację, na którą nie zezwalają jeszcze Twoje wyjątki. Gdy zablokowana aplikacja próbuje uzyskać dostęp do sieci, StrongWall pyta, co zrobić: aplikacja otrzymuje dostęp do sieci dopiero po kliknięciu „Zezwól”, co dodaje ją do Twoich wyjątków. „Blokuj” pozostawia ją zablokowaną, a „Zatrzymaj naukę” natychmiast kończy tryb uczenia. Dla „Wyjątków specjalnych” nie można uczyć się reguł.
 
-Przed wejściem w tryb uczenia się, upewnij się, że Twój system jest wolny od szkodliwego oprogramowania. Najlepiej uruchomić tryb uczenia się na świeżo zainstalowanym systemie i zaleca się sprawdzić swój komputer w poszukiwaniu wirusów przed zastosowaniem tego trybu.
+Zezwalaj tylko na aplikacje, które znasz i którym ufasz.
 
-Czy chcesz przejść do trybu uczenia się?</value>
+Czy chcesz teraz przejść do trybu uczenia?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Czy rozpocząć dezinstalację/aktualizację StrongWall?</value>
@@ -358,5 +358,130 @@ Wybrany plik wykonywalny może być częścią {0}. Aby upewnić się, że ten p
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Aby ustawić nowy wzorzec, oryginalny plik musi istnieć.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – alert trybu uczenia</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Aplikacja {0} próbuje uzyskać dostęp do sieci i pozostaje zablokowana, dopóki na nią nie zezwolisz.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Ścieżka: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Zatrzymaj naukę</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokuj</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Zezwól</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall jest zablokowany: aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}). Odblokuj StrongWall, aby je przejrzeć.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Aplikacje wykryte w trybie uczenia nie zostały jeszcze przejrzane (liczba: {0}). Jeśli zmienisz teraz tryb, te żądania zostaną odrzucone, a aplikacje nie zostaną dodane do wyjątków.
+
+Czy chcesz je przejrzeć przed zmianą trybu?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Ustawienie, zmiana lub usunięcie hasła wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Jasny</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Ciemny</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automatyczny</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Wystąpił problem, który uniemożliwił instalację aktualizacji. Spróbuj ponownie później.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Zablokowano ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Akcja domyślna</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Skanowanie portów</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Surowe gniazdo</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Lista blokowania</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Reguła użytkownika</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>przez aplikację innej firmy</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Domyślny</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Wszystkie aplikacje</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Plik wykonywalny</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Usługa</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Pakiet UWP</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}), która wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień, aby je przejrzeć.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Chroń StrongWall hasłem</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Nie ustawiono hasła, więc każdy program działający w Twojej sesji może zmienić reguły zapory lub ją wyłączyć. Gdy hasło jest ustawione, StrongWall prosi o nie przed każdą zmianą.
+
+Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jedynym wyjściem jest odinstalowanie i ponowne zainstalowanie StrongWall, co usuwa też jego ustawienia.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Ustaw</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Nie teraz</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Hasło:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Powtórz hasło:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Hasło nie może być puste.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Hasło zostało ustawione. Od teraz StrongWall prosi o nie przed każdą zmianą.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Hasło jest już ustawione. Możesz je zmienić w Opcjach.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Aplikacja {0} chce odbierać połączenia z innych komputerów i pozostaje zablokowana, dopóki na nią nie zezwolisz.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Tryb uczenia można włączyć tylko z trybu normalnego
+Najpierw przełącz zaporę w tryb normalny, a dopiero potem włącz tryb uczenia. Dzięki temu jego włączenie nigdy nie zmienia, które aplikacje mogą korzystać z sieci: robi to tylko Twoje Zezwól.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} może uruchamiać kod innych programów
+{0} uruchamia skrypty, polecenia lub biblioteki dostarczone przez inne programy. Jeśli zezwolisz mu na korzystanie z sieci, ten sam dostęp otrzyma każdy skrypt lub złośliwe oprogramowanie, które go użyje. Dlatego tryb uczenia nigdy nie proponuje tych programów.
+
+Zezwolić mimo to?</value>
   </data>
 </root>

@@ -234,4 +234,34 @@
   <data name="$this.Text" xml:space="preserve">
     <value>Správa StrongWall Firewall</value>
   </data>
+  <data name="chkBootTimeBlock.Text" xml:space="preserve">
+    <value>Filtrovat provoz při spouštění systému</value>
+  </data>
+  <data name="chkRequireAdminForChanges.Text" xml:space="preserve">
+    <value>Změny vyžadují práva správce</value>
+  </data>
+  <data name="columnLastModified.Text" xml:space="preserve">
+    <value>Naposledy změněno</value>
+  </data>
+  <data name="label13.Text" xml:space="preserve">
+    <value>Motiv:</value>
+  </data>
+  <data name="chkDisplayOffBlock.Text" xml:space="preserve">
+    <value>Blokovat internet při úsporném režimu displeje</value>
+  </data>
+  <data name="columnApp.Text" xml:space="preserve">
+    <value>Aplikace</value>
+  </data>
+  <data name="columnType.Text" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="columnDetails.Text" xml:space="preserve">
+    <value>Podrobnosti</value>
+  </data>
+  <data name="lblLinkAttributions.Text" xml:space="preserve">
+    <value>Poděkování</value>
+  </data>
+  <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
+    <value>Autotrénink: ptát se i na příchozí připojení</value>
+  </data>
 </root>

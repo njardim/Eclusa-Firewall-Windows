@@ -148,7 +148,7 @@
     <value>נעילה</value>
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
-    <value>חשיבות-גבוהה</value>
+    <value>הפעלה כמנהל</value>
   </data>
   <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
     <value>מתן-רשות לכל תעבורת-רשת מקומית LAN</value>

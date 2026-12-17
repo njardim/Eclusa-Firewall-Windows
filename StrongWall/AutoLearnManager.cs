@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Runtime.Serialization;
@@ -42,6 +41,20 @@ namespace StrongWall
         [DataMember]
         public DateTime Timestamp { get; set; }
 
+        // The application already has an exception, and this asks whether it may also accept connections from other
+        // computers (Settings > General, "AutoLearn: also ask about incoming connections"). Otherwise this is the
+        // first prompt for an application without an exception.
+        [DataMember]
+        public bool IsInboundRequest { get; set; }
+
+        // AutoLearn asks once per application and session, and once more for an inbound request.
+        internal string PromptKey => MakePromptKey(AppPath, IsInboundRequest);
+
+        internal static string MakePromptKey(string appPath, bool isInboundRequest)
+        {
+            return isInboundRequest ? appPath + "\u0001in" : appPath;
+        }
+
         [JsonConstructor]
         public AutoLearnCandidate()
         {
@@ -50,57 +63,6 @@ namespace StrongWall
         public JsonTypeInfo<AutoLearnCandidate> GetJsonTypeInfo()
         {
             return SourceGenerationContext.Default.AutoLearnCandidate;
-        }
-
-        public string TargetIp
-        {
-            get
-            {
-                if (!IsListen && !string.IsNullOrWhiteSpace(RemoteIp) && !string.Equals(RemoteIp, "::", StringComparison.Ordinal))
-                    return RemoteIp;
-                if (!string.IsNullOrWhiteSpace(LocalIp))
-                    return LocalIp;
-                return RemoteIp ?? string.Empty;
-            }
-        }
-
-        public int TargetPort
-        {
-            get
-            {
-                if (!IsListen && (RemotePort > 0))
-                    return RemotePort;
-                return LocalPort > 0 ? LocalPort : RemotePort;
-            }
-        }
-
-        public static string FormatProtocolName(Protocol protocol)
-        {
-            return Enum.IsDefined(typeof(Protocol), protocol)
-                ? protocol.ToString()
-                : ((int)protocol).ToString(CultureInfo.InvariantCulture);
-        }
-
-        public string FormatConnectionTarget(string? resolvedDomain)
-        {
-            string hostPart = !string.IsNullOrWhiteSpace(resolvedDomain)
-                ? resolvedDomain!
-                : FormatHostForEndpoint(TargetIp);
-
-            int port = TargetPort;
-            return port > 0
-                ? string.Concat(hostPart, ":", port.ToString(CultureInfo.InvariantCulture))
-                : hostPart;
-        }
-
-        private static string FormatHostForEndpoint(string ip)
-        {
-            if (string.IsNullOrWhiteSpace(ip))
-                return "0.0.0.0";
-
-            return (ip.IndexOf(':') >= 0) && !ip.StartsWith("[", StringComparison.Ordinal)
-                ? string.Concat("[", ip, "]")
-                : ip;
         }
     }
 
@@ -136,6 +98,16 @@ namespace StrongWall
         private readonly List<PendingCandidate> _queue = new();
         private readonly HashSet<string> _seenAppPaths = new(StringComparer.OrdinalIgnoreCase);
         private bool _isActive;
+
+        // Whether a prompt with this key (see AutoLearnCandidate.PromptKey) was queued since AutoLearn started. The
+        // service accepts an Allow only for such a prompt.
+        internal bool WasQueued(string promptKey)
+        {
+            lock (_sync)
+            {
+                return _isActive && _seenAppPaths.Contains(promptKey);
+            }
+        }
 
         internal bool IsActive
         {
@@ -201,6 +173,47 @@ namespace StrongWall
             return false;
         }
 
+        // Whether a blocked attempt was about accepting connections from other computers: listening, or an inbound
+        // connection to a listening socket.
+        internal static bool IsInbound(AutoLearnCandidate candidate)
+        {
+            return candidate.IsListen || ((candidate.Direction & RuleDirection.In) != 0);
+        }
+
+        // What Allow adds to an application that already has TCP/UDP exceptions, for an inbound request: listening on
+        // any port, and nothing else (connect ports stay as they are when merged). localNetworkOnly comes from the
+        // existing exceptions, so that merging never widens a local-network-only exception to the internet.
+        internal static TcpUdpPolicy CreateInboundPolicy(bool localNetworkOnly)
+        {
+            return new TcpUdpPolicy
+            {
+                LocalNetworkOnly = localNetworkOnly,
+                AllowedLocalTcpListenerPorts = "*",
+                AllowedLocalUdpListenerPorts = "*"
+            };
+        }
+
+        // The exception that AutoLearn's Allow creates for an application the database does not know. It grants only
+        // what the blocked attempt needed: outbound TCP/UDP for an outbound connection, and listening only when the
+        // application tried to listen or an inbound connection to it was blocked. Before, Allow also opened every
+        // listening port, exposing an application that only connects out to inbound connections from the network.
+        internal static TcpUdpPolicy CreatePolicyForUnknownApp(AutoLearnCandidate candidate)
+        {
+            var policy = new TcpUdpPolicy
+            {
+                AllowedRemoteTcpConnectPorts = "*",
+                AllowedRemoteUdpConnectPorts = "*"
+            };
+
+            if (IsInbound(candidate))
+            {
+                policy.AllowedLocalTcpListenerPorts = "*";
+                policy.AllowedLocalUdpListenerPorts = "*";
+            }
+
+            return policy;
+        }
+
         internal static bool TryCreateCandidate(
             FirewallLogWatcher.LogEntry? entry,
             string? selfExecutablePath,
@@ -210,16 +223,16 @@ namespace StrongWall
             if (entry is null)
                 return false;
 
-            // Ignore local socket bind notifications (5158/5159) and raw packet drops (5152);
-            // real network access generates 5156/5157 (connection) or 5154/5155 (listen) with full endpoint metadata.
+            // AutoLearn blocks like Normal mode, so a prompt is raised only for a connection (5157) or listen (5155)
+            // attempt that was BLOCKED: the application is still waiting for the user's consent. Allowed events mean
+            // an exception already lets the traffic through, so there is nothing to ask. Local bind notifications
+            // (5158/5159) and raw packet drops (5152) carry no application decision and are ignored as well.
             bool isListen;
             switch (entry.Event)
             {
-                case FirewallLogWatcher.EventLogEvent.ALLOWED_CONNECTION:
                 case FirewallLogWatcher.EventLogEvent.BLOCKED_CONNECTION:
                     isListen = false;
                     break;
-                case FirewallLogWatcher.EventLogEvent.ALLOWED_LISTEN:
                 case FirewallLogWatcher.EventLogEvent.BLOCKED_LISTEN:
                     isListen = true;
                     break;
@@ -286,13 +299,14 @@ namespace StrongWall
                 if (!_isActive)
                     return false;
 
-                if (_seenAppPaths.Contains(candidate.AppPath))
+                string key = candidate.PromptKey;
+                if (_seenAppPaths.Contains(key))
                     return false;
 
                 if (_queue.Count >= MaxPendingCandidates)
                     return false;
 
-                _seenAppPaths.Add(candidate.AppPath);
+                _seenAppPaths.Add(key);
                 _queue.Add(new PendingCandidate(candidate, ownerSessionId));
                 return true;
             }

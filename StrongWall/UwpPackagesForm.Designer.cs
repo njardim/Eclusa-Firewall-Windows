@@ -102,9 +102,6 @@
             this.Controls.Add(this.btnOK);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.Name = "UwpPackagesForm";
-            this.TopMost = true;
-            this.Activated += new System.EventHandler(this.UwpPackagesForm_Activated);
-            this.Deactivate += new System.EventHandler(this.UwpPackagesForm_Deactivate);
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.UwpPackages_FormClosing);
             this.Load += new System.EventHandler(this.UwpPackages_Load);
             this.ResumeLayout(false);

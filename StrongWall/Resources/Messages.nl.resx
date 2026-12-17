@@ -269,18 +269,18 @@ de server kan momenteel onberijkbaar zijn, of StrongWall heeft zelf geen toegang
     <value>Kan proces pad niet opzoeken.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>De firewall is nu in leermodus en laat alle netwerkverkeer door.</value>
+    <value>De firewall staat nu in de modus Auto leren: nieuwe toepassingen blijven geblokkeerd totdat u ze toestaat.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto leren</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Bent u zeker dat u automatisch leren wil inschakelen?
-Bij "automatisch leren" zal de firewall alle verkeer toestaan en onthouden welke toepassingen gebruik maakten van het netwerk. Echter speciale uitzonderingen moeten nog steeds manueel worden toegevoegd.
+    <value>Wilt u de modus Auto leren starten?
+In de modus Auto leren blijft StrongWall elke toepassing blokkeren die nog niet door uw uitzonderingen is toegestaan. Wanneer een geblokkeerde toepassing toegang tot het netwerk probeert te krijgen, vraagt StrongWall wat u wilt doen: de toepassing krijgt pas netwerktoegang nadat u op 'Toestaan' klikt, waarmee ze aan uw uitzonderingen wordt toegevoegd. 'Blokkeren' houdt ze geblokkeerd en 'Auto leren stoppen' verlaat de modus Auto leren onmiddellijk. Voor speciale uitzonderingen kunnen geen regels worden geleerd.
 
-Vooraleer u de leermodus inschakeld is het aan te raden er zeker van te zijn dat uw systeem vrij is van malware. Ideaal is het om de leermodus te gebruiken bij vers geïnstalleerde systemen. We bevelen steeds aan om uw systeem te controleren op virusen vooraleer automatisch leren te gebruiken.
+Sta alleen toepassingen toe die u kent en vertrouwt.
 
-Wil automatisch leren nu inschakelen?</value>
+Wilt u nu naar de modus Auto leren gaan?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Heeft u de desinstallatie van StrongWall opgestart?</value>
@@ -333,5 +333,157 @@ Het gekozen programma is deel van {0}. Om zeker te zijn dat dit programma zonder
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Het oorspronkelijke bestand moet bestaan om een nieuw patroon in te stellen.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall-melding (Auto leren)</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} probeert toegang te krijgen tot het netwerk en blijft geblokkeerd totdat u het toestaat.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Pad: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Auto leren stoppen</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blokkeren</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Toestaan</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall is vergrendeld: {0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing. Ontgrendel StrongWall om ze te beoordelen.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) zijn nog niet beoordeeld. Als u nu van modus wisselt, worden deze verzoeken verwijderd en worden de toepassingen niet aan uw uitzonderingen toegevoegd.
+
+Wilt u ze beoordelen voordat u van modus wisselt?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Voor het instellen, wijzigen of verwijderen van het paswoord zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Voor deze wijziging zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Licht</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Donker</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Door een probleem kon de update niet worden geïnstalleerd. Probeer het later opnieuw.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Geblokkeerd ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Standaardactie</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Poortscan</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Blokkeerlijst</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Gebruikersregel</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>door app van derden</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stoppen</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Starten</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Standaard</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Alle toepassingen</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Uitvoerbaar bestand</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP-pakket</value>
+  </data>
+  <data name="StrongWallUpdater" xml:space="preserve">
+    <value>StrongWall-updater</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>Update downloaden...</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Kan het configuratiebestand niet importeren.</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Vergrendel</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>De configuratie is gewijzigd terwijl u de voorkeuren aanpaste. Voer uw wijzigingen opnieuw uit om te voorkomen dat instellingen verloren gaan.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>Kan het pad van het uitvoerbare bestand niet bepalen. Toevoegen aan de witte lijst mislukt.</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, mogelijk gecompromitteerd</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Kan de firewallinstellingen niet toepassen door een interne fout.</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing, waarvoor beheerdersrechten nodig zijn. Gebruik 'Rechten verhogen' in het menu van het systeemvak om ze te beoordelen.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Bescherm StrongWall met een wachtwoord</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Er is geen wachtwoord ingesteld, dus elk programma dat in uw sessie draait, kan de firewallregels wijzigen of de firewall uitschakelen. Met een wachtwoord vraagt StrongWall erom vóór elke wijziging.
+
+Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, kunt u StrongWall alleen nog verwijderen en opnieuw installeren, waarbij ook de instellingen worden gewist.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Instellen</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Niet nu</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Wachtwoord:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Wachtwoord herhalen:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Het wachtwoord mag niet leeg zijn.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Het wachtwoord is ingesteld. StrongWall vraagt er nu om vóór elke wijziging.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Er is al een wachtwoord ingesteld. U kunt het wijzigen via Beheer.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} wil verbindingen van andere computers ontvangen en blijft geblokkeerd totdat u het toestaat.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Auto leren start alleen vanuit de modus Normaal
+Zet de firewall eerst in de modus Normaal en start daarna Auto leren. Zo verandert het starten van Auto leren nooit welke toepassingen het netwerk mogen gebruiken: dat doet alleen uw Toestaan.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} kan code van andere programma's uitvoeren
+{0} voert scripts, opdrachten of bibliotheken uit die andere programma's aanleveren. Als u het toestaat het netwerk te gebruiken, krijgt elk script of elke malware die het gebruikt dezelfde toegang. Daarom biedt Auto leren deze programma's nooit aan.
+
+Toch toestaan?</value>
   </data>
 </root>

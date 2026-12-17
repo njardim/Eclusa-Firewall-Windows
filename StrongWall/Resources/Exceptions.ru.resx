@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Фильтрация ICMP трафика</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Исходящий ping (эхо ICMP)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Видимость для локальных компьютеров</value>
   </data>
@@ -152,5 +155,8 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Обновления Windows </value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Входящие подключения через NAT (пограничный обход)</value>
   </data>
 </root>

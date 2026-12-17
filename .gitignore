@@ -42,17 +42,17 @@ coverage/
 /Microsoft.Samples/obj/
 /Microsoft.Samples/bin/
 
-/pylorak.Utilities/obj/
-/pylorak.Utilities/bin/
+/StrongWall.Utilities/obj/
+/StrongWall.Utilities/bin/
 
-/pylorak.Windows/obj/
-/pylorak.Windows/bin/
+/StrongWall.Windows/obj/
+/StrongWall.Windows/bin/
 
-/pylorak.Windows.Services/obj/
-/pylorak.Windows.Services/bin/
+/StrongWall.Windows.Services/obj/
+/StrongWall.Windows.Services/bin/
 
-/pylorak.Windows.WFP/bin/
-/pylorak.Windows.WFP/obj/
+/StrongWall.Windows.WFP/bin/
+/StrongWall.Windows.WFP/obj/
 
 /MsiSetup/obj/
 /MsiSetup/bin/

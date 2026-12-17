@@ -291,18 +291,18 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
     <value>Impossible de trouver le chemin du processus.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Le pare-feu est en cours d'apprentissage sans restreindre le trafic.</value>
+    <value>Le pare-feu est maintenant en mode d'auto-apprentissage : les nouvelles applications restent bloquées jusqu'à ce que vous les autorisiez.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto-apprentissage</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir démarrer l'auto-apprentissage ?
-En mode d'auto-apprentissage StrongWall va autoriser tout le trafic et se souvenir des applications ayant utilisé le réseau. Quand vous quittez le mode d'auto-apprentissage, StrongWall ajoute les exceptions automatiquement. Notez cependant que les règles pour les exceptions spéciales ne sont pas concernées.
+    <value>Voulez-vous démarrer le mode d'auto-apprentissage ?
+En mode d'auto-apprentissage, StrongWall continue de bloquer toute application qui n'est pas déjà autorisée par vos exceptions. Lorsqu'une application bloquée tente d'accéder au réseau, StrongWall vous demande quoi faire : elle n'obtient l'accès au réseau qu'après un clic sur « Autoriser », ce qui l'ajoute à vos exceptions. « Bloquer » la maintient bloquée et « Arrêter l'auto-apprentissage » quitte immédiatement ce mode. Les règles ne peuvent pas être apprises pour les « Exceptions spéciales ».
 
-Avant d'entrer en mode d'auto-apprentissage assurez-vous qu'il n'y ait pas de malware sur votre ordinateur. Il est recommandé de lancer l'auto-apprentissage après une installation récente du système et il est recommandé de vérifier qu'il n'y a pas de virus auparavant.
+N'autorisez que les applications que vous connaissez et en lesquelles vous avez confiance.
 
-Voulez-vous entrer en mode d'auto-apprentissage maintenant ?</value>
+Voulez-vous passer en mode d'auto-apprentissage maintenant ?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Souhaitez-vous désinstaller StrongWall ?</value>
@@ -379,5 +379,109 @@ L'exécutable trouvé est une partie de {0}. Afin d'être sûr que cette applica
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Le fichier d'origine doit exister pour définir un nouveau motif.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall – alerte d'auto-apprentissage</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>L'application {0} tente d'accéder au réseau et reste bloquée jusqu'à ce que vous l'autorisiez.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Chemin : {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Arrêter l'auto-apprentissage</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Bloquer</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall est verrouillé : {0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision. Déverrouillez StrongWall pour les examiner.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage n'ont pas encore été examinée(s). Si vous changez de mode maintenant, ces demandes seront abandonnées et les applications ne seront pas ajoutées à vos exceptions.
+
+Voulez-vous les examiner avant de changer de mode ?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Définir, modifier ou supprimer le mot de passe nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Cette modification nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Un problème a empêché l'installation de la mise à jour. Réessayez plus tard.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Bloqué ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Action par défaut</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Scan de ports</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Socket brut</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Liste de blocage</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Règle utilisateur</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>par une application tierce</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Paquet UWP</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision, qui nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification pour les examiner.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Protégez StrongWall par un mot de passe</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Aucun mot de passe n'est défini : n'importe quel programme exécuté dans votre session peut donc modifier les règles du pare-feu ou le désactiver. Avec un mot de passe, StrongWall le demande avant chaque modification.
+
+La définition du mot de passe nécessite des droits d'administrateur. Si vous l'oubliez, le seul recours est de désinstaller puis de réinstaller StrongWall, ce qui supprime aussi ses paramètres.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Définir</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Mot de passe :</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Confirmer le mot de passe :</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Le mot de passe ne peut pas être vide.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Le mot de passe a été défini. StrongWall le demande désormais avant chaque modification.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Un mot de passe est déjà défini. Vous pouvez le modifier dans Gérer.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>L'application {0} veut recevoir des connexions d'autres ordinateurs et reste bloquée jusqu'à ce que vous l'autorisiez.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>L'auto-apprentissage ne démarre qu'à partir du mode Normal
+Passez d'abord le pare-feu en mode Normal, puis lancez l'auto-apprentissage. Ainsi, son lancement ne modifie jamais les applications autorisées à utiliser le réseau : seul votre Autoriser le fait.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} peut exécuter le code d'autres programmes
+{0} exécute des scripts, des commandes ou des bibliothèques fournis par d'autres programmes. Si vous l'autorisez à utiliser le réseau, tout script ou logiciel malveillant qui l'utilise obtient le même accès. C'est pourquoi l'auto-apprentissage ne propose jamais ces programmes.
+
+L'autoriser quand même ?</value>
   </data>
 </root>

@@ -123,7 +123,34 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Gefilterd ICMP verkeer</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Uitgaande ping (ICMP-echo)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Ping-bare local machine</value>
+  </data>
+  <data name="Windows_Network_Discovery" xml:space="preserve">
+    <value>Windows-netwerkdetectie</value>
+  </data>
+  <data name="Windows_Remote_Assistance" xml:space="preserve">
+    <value>Windows Hulp op afstand</value>
+  </data>
+  <data name="Windows_Remote_Desktop" xml:space="preserve">
+    <value>Windows Extern bureaublad</value>
+  </data>
+  <data name="Windows_Store_Update" xml:space="preserve">
+    <value>Microsoft Store-updates</value>
+  </data>
+  <data name="Windows_DHCP_Client" xml:space="preserve">
+    <value>Windows DHCP-client</value>
+  </data>
+  <data name="Windows_DNS_Client" xml:space="preserve">
+    <value>Windows DNS-client</value>
+  </data>
+  <data name="Windows_Time_Sync" xml:space="preserve">
+    <value>Windows-tijdsynchronisatie</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Inkomende verbindingen via NAT (edge traversal)</value>
   </data>
 </root>

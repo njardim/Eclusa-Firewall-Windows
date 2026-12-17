@@ -123,6 +123,9 @@
   <data name="Filtered_ICMP_Traffic" xml:space="preserve">
     <value>Filtrar trafico ICMP</value>
   </data>
+  <data name="Outgoing_ping" xml:space="preserve">
+    <value>Ping saliente (eco ICMP)</value>
+  </data>
   <data name="Pingable_local_machine" xml:space="preserve">
     <value>Ping máquina local</value>
   </data>
@@ -149,5 +152,8 @@
   </data>
   <data name="Windows_Update" xml:space="preserve">
     <value>Actualizaciones de Windows</value>
+  </data>
+  <data name="Edge_traversal" xml:space="preserve">
+    <value>Conexiones entrantes a través de NAT (cruce seguro perimetral)</value>
   </data>
 </root>

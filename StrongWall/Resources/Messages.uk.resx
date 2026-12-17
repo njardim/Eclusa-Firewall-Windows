@@ -305,18 +305,18 @@
     <value>Не вдалося отримати шлях до процесу.</value>
   </data>
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
-    <value>Брандмауер тепер у режимі навчання та пропускає весь трафік.</value>
+    <value>Брандмауер у режимі автонавчання: нові програми залишаються заблокованими, доки ви їх не дозволите.</value>
   </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Автонавічання</value>
   </data>
   <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Ви впевнені, що хочете запустити автоматичне навчання?
-У режимі автоматичного навчання StrongWall дозволятиме весь трафік і запам’ятовуватиме, які програми використовували мережу. Коли ви вийдете з режиму навчання, StrongWall автоматично додасть винятки. Зауважте, що правила не можуть бути вивчені для «Спеціальних винятків» конфігурації.
+    <value>Увімкнути режим автонавчання?
+У режимі автонавчання StrongWall і далі блокує всі програми, які ще не дозволені вашими винятками. Коли заблокована програма намагається отримати доступ до мережі, StrongWall запитує вас, що робити: програма отримує доступ до мережі лише після того, як ви натиснете «Дозволити», і тоді її буде додано до ваших винятків. «Блокувати» залишає її заблокованою, а «Зупинити автонавчання» негайно вимикає режим автонавчання. Правила для «Спеціальних винятків» не створюються.
 
-Перед входом у режим навчання переконайтеся, що ваша система вільна від шкідливого ПЗ. Найкраще запускати режим навчання на свіжовстановлених системах. Рекомендується перевірити комп’ютер на віруси перед використанням цього режиму.
+Дозволяйте лише програми, які ви знаєте і яким довіряєте.
 
-Бажаєте увійти в режим навчання зараз?</value>
+Увімкнути режим автонавчання зараз?</value>
   </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Ви ініціювали видалення/оновлення StrongWall?</value>
@@ -393,5 +393,115 @@
   </data>
   <data name="WildcardPatternFileMissing" xml:space="preserve">
     <value>Початковий файл має існувати, щоб налаштувати новий шаблон.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>StrongWall: сповіщення автовивчення</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Програма {0} намагається отримати доступ до мережі й залишається заблокованою, доки ви її не дозволите.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Шлях: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Зупинити автонавчання</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Блокувати</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Дозволити</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>StrongWall заблоковано: програми, виявлені в режимі автовивчення, очікують на ваше рішення (кількість: {0}). Розблокуйте StrongWall, щоб переглянути їх.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Програми, виявлені в режимі автовивчення, ще не переглянуто (кількість: {0}). Якщо змінити режим зараз, ці запити буде відкинуто, а програми не буде додано до винятків.
+
+Переглянути їх перед зміною режиму?</value>
+  </data>
+  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
+    <value>Для встановлення, зміни або видалення пароля потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Для цієї зміни потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Через проблему не вдалося встановити оновлення. Спробуйте пізніше.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Заблоковано ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Дія за замовчуванням</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Сканування портів</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw-сокет</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Список блокування</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Правило користувача</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>сторонньою програмою</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Програми, виявлені в режимі автовивчення, очікують на ваше рішення (кількість: {0}), для якого потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень, щоб переглянути їх.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Захистіть StrongWall паролем</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Пароль не встановлено, тому будь-яка програма, запущена у вашому сеансі, може змінити правила брандмауера або вимкнути його. Якщо пароль встановлено, StrongWall запитує його перед кожною зміною.
+
+Для його встановлення потрібні права адміністратора. Якщо ви забудете пароль, єдиний вихід — видалити й знову встановити StrongWall, що також видалить його налаштування.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Встановити</value>
+  </data>
+  <data name="PasswordSetupNotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Пароль:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторіть пароль:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Пароль не може бути порожнім.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Пароль встановлено. Тепер StrongWall запитує його перед кожною зміною.</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Пароль уже встановлено. Змінити його можна в розділі «Керування».</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Програма {0} хоче приймати підключення з інших комп'ютерів і залишається заблокованою, доки ви її не дозволите.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Автонавчання запускається лише з нормального режиму
+Спочатку переведіть брандмауер у нормальний режим, а потім запустіть автонавчання. Так запуск автонавчання ніколи не змінює, яким програмам доступна мережа: це робить лише ваше «Дозволити».</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} може виконувати код інших програм
+{0} виконує сценарії, команди або бібліотеки, передані іншими програмами. Якщо дозволити йому доступ до мережі, такий самий доступ отримає будь-який сценарій чи шкідлива програма, що його використовує. Тому автонавчання ніколи не пропонує ці програми.
+
+Усе одно дозволити?</value>
   </data>
 </root>
