@@ -471,4 +471,14 @@ Establecerla requiere derechos de administrador. Si olvida la contraseña, la ú
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>La aplicación {0} quiere recibir conexiones de otros equipos y permanece bloqueada hasta que usted la permita.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>El Auto aprendizaje solo se inicia desde el modo Normal
+Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendizaje. Así, iniciar el Auto aprendizaje nunca cambia qué aplicaciones pueden usar la red: solo lo hace su Permitir.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} puede ejecutar código de otros programas
+{0} ejecuta scripts, comandos o bibliotecas que le proporcionan otros programas. Si le permite usar la red, cualquier script o malware que lo use obtiene el mismo acceso. Por eso el Auto aprendizaje nunca ofrece estos programas.
+
+¿Permitirlo de todos modos?</value>
+  </data>
 </root>

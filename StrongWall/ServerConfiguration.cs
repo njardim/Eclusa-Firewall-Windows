@@ -219,8 +219,10 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool AutoUpdateCheck { get; set; } = true;
 
+        // Blocks non-loopback traffic from boot until the filtering engine (BFE) starts and StrongWall's own filters
+        // apply. On by default for new configurations; a saved configuration keeps its value (booleans are always written).
         [DataMember(EmitDefaultValue = false)]
-        public bool EnableBootTimeFiltering { get; set; } = false;
+        public bool EnableBootTimeFiltering { get; set; } = true;
 
         [DataMember(EmitDefaultValue = false)]
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;

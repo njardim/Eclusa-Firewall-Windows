@@ -22,6 +22,9 @@ StrongWall Changelog
 - New option in Manage > General: AutoLearn can also ask when an application that already has an exception tries to accept incoming connections (off by default)
 - Windows Firewall's inbound compatibility rule no longer allows edge traversal (Teredo/NAT); a new optional special exception turns it back on
 - The service is restarted up to 8 times, 15 seconds apart, if it fails (before: once)
+- AutoLearn starts only from Normal mode, so starting it never opens or closes anyone's access; from other modes StrongWall asks you to switch to Normal first
+- AutoLearn never offers programs that run other programs' code (PowerShell, cmd, Windows Script Host, mshta, rundll32, regsvr32, dllhost, msiexec, MSBuild, certutil, bitsadmin, curl and similar), including renamed copies, and the service refuses an Allow for them; Manage and the tray actions warn before allowing one
+- Boot-time filtering is now on by default for new installations; existing configurations keep their setting
 
 ---------------------
 

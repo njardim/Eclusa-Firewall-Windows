@@ -991,6 +991,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to AutoLearn starts only from Normal mode [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string AutoLearnOnlyFromNormal {
+            get {
+                return ResourceManager.GetString("AutoLearnOnlyFromNormal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} application(s) detected in AutoLearn mode have not been reviewed yet. [rest of string was truncated]&quot;;.
         /// </summary>
         internal static string AutoLearnPendingBeforeModeChange {
@@ -1041,6 +1050,15 @@ namespace StrongWall.Resources {
         internal static string PasswordSetupContent {
             get {
                 return ResourceManager.GetString("PasswordSetupContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} can run code from other programs [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string CodeRunnerExceptionWarning {
+            get {
+                return ResourceManager.GetString("CodeRunnerExceptionWarning", resourceCulture);
             }
         }
         

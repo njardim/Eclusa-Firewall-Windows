@@ -491,4 +491,14 @@
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>{0} が他のコンピューターからの接続を受け入れようとしています。許可するまでブロックされたままです。</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>自動学習は標準モードからのみ開始できます
+まずファイアウォールを標準モードに切り替えてから、自動学習を開始してください。こうすることで、自動学習を開始してもネットワークを使用できるアプリケーションは変わりません。変わるのは「許可」をクリックしたときだけです。</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} は他のプログラムのコードを実行できます
+{0} は、他のプログラムから渡されたスクリプト、コマンド、ライブラリを実行します。ネットワークの使用を許可すると、これを利用するスクリプトやマルウェアもすべて同じアクセス権を得ます。このため、自動学習ではこれらのプログラムは表示されません。
+
+それでも許可しますか？</value>
+  </data>
 </root>

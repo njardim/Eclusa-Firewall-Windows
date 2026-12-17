@@ -352,6 +352,11 @@ namespace StrongWall
                 TmpExceptionSettings[0].Policy = pol;
             }
 
+            // A program that runs other programs' code gives the network to every script that uses it: warn first, and
+            // stay in the form if the user says No.
+            if (!Utils.ConfirmCodeRunnerExceptions(this.TmpExceptionSettings, this))
+                return;
+
             this.TmpExceptionSettings[0].CreationDate = DateTime.Now;
 
             this.DialogResult = System.Windows.Forms.DialogResult.OK;

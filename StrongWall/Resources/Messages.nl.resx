@@ -476,4 +476,14 @@ Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, k
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>{0} wil verbindingen van andere computers ontvangen en blijft geblokkeerd totdat u het toestaat.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Auto leren start alleen vanuit de modus Normaal
+Zet de firewall eerst in de modus Normaal en start daarna Auto leren. Zo verandert het starten van Auto leren nooit welke toepassingen het netwerk mogen gebruiken: dat doet alleen uw Toestaan.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} kan code van andere programma's uitvoeren
+{0} voert scripts, opdrachten of bibliotheken uit die andere programma's aanleveren. Als u het toestaat het netwerk te gebruiken, krijgt elk script of elke malware die het gebruikt dezelfde toegang. Daarom biedt Auto leren deze programma's nooit aan.
+
+Toch toestaan?</value>
+  </data>
 </root>

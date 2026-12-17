@@ -412,4 +412,14 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>A aplicação {0} quer receber ligações de outros computadores e continua bloqueada até a permitir.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>O AutoLearn só arranca a partir do modo Normal
+Mude primeiro a firewall para o modo Normal e só depois inicie o AutoLearn. Assim, iniciar o AutoLearn nunca altera as aplicações que podem usar a rede: só o seu Permitir o faz.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} pode executar código de outros programas
+{0} executa scripts, comandos ou bibliotecas fornecidos por outros programas. Se o deixar usar a rede, qualquer script ou malware que o use fica com o mesmo acesso. Por isso, o AutoLearn nunca oferece estes programas.
+
+Permitir mesmo assim?</value>
+  </data>
 </root>

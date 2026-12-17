@@ -493,4 +493,14 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>A(z) {0} alkalmazás más számítógépektől szeretne kapcsolatokat fogadni, és blokkolva marad, amíg nem engedélyezed.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>A Tanuló mód csak Normál módból indítható
+Először kapcsold a tűzfalat Normál módba, majd indítsd el a Tanuló módot. Így a Tanuló mód indítása soha nem változtatja meg, mely alkalmazások használhatják a hálózatot: ezt csak az Engedélyezés teszi.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>A(z) {0} más programok kódját is futtathatja
+A(z) {0} más programok által átadott parancsfájlokat, parancsokat vagy könyvtárakat futtat. Ha engedélyezed számára a hálózatot, minden parancsfájl vagy kártevő, amely használja, ugyanilyen hozzáférést kap. Ezért a Tanuló mód soha nem ajánlja fel ezeket a programokat.
+
+Mégis engedélyezed?</value>
+  </data>
 </root>

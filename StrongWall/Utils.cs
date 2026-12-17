@@ -621,6 +621,32 @@ namespace StrongWall
                 return (DialogResult)taskDialog.Show(parent);
         }
 
+        /// <summary>
+        /// Before an exception that lets a program which runs other programs' code (see CodeRunnerPrograms) use the
+        /// network: warns and asks, with No as the default. True if there is no such exception or the user confirms.
+        /// </summary>
+        internal static bool ConfirmCodeRunnerExceptions(IEnumerable<FirewallExceptionV3> exceptions, IWin32Window? parent = null)
+        {
+            List<string> names = CodeRunnerPrograms.FindAllowed(exceptions);
+            if (names.Count == 0)
+                return true;
+
+            string text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.CodeRunnerExceptionWarning, string.Join(", ", names));
+            Utils.SplitFirstLine(text, out string firstLine, out string contentLines);
+            var taskDialog = new TaskDialog
+            {
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = firstLine,
+                Content = contentLines,
+                MainIcon = TaskDialogIcon.Warning,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = (int)DialogResult.No,
+                AllowDialogCancellation = true
+            };
+            int result = (parent is null) ? taskDialog.Show() : taskDialog.Show(parent);
+            return result == (int)DialogResult.Yes;
+        }
+
         internal static Version StrongWallVersion { get; } = typeof(Utils).Assembly.GetName().Version;
 
         private readonly static object logLocker = new();

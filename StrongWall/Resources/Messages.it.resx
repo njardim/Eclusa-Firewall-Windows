@@ -474,4 +474,14 @@ Per impostarla servono i diritti di amministratore. Se dimentichi la password, l
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>L'applicazione {0} vuole ricevere connessioni da altri computer e resta bloccata finché non la consenti.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>L'autoapprendimento si avvia solo dalla modalità Normale
+Porta prima il firewall in modalità Normale, poi avvia l'autoapprendimento. In questo modo, avviarlo non cambia mai quali applicazioni possono usare la rete: lo fa solo il tuo Permetti.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} può eseguire codice di altri programmi
+{0} esegue script, comandi o librerie forniti da altri programmi. Se gli permetti di usare la rete, qualsiasi script o malware che lo usa ottiene lo stesso accesso. Per questo l'autoapprendimento non propone mai questi programmi.
+
+Permettere comunque?</value>
+  </data>
 </root>

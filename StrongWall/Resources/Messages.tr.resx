@@ -471,4 +471,14 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>{0} diğer bilgisayarlardan bağlantı almak istiyor ve siz izin verene kadar engelli kalacak.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Otomatik öğrenme yalnızca Normal moddan başlatılabilir
+Önce güvenlik duvarını Normal moda geçirin, ardından otomatik öğrenmeyi başlatın. Böylece otomatik öğrenmeyi başlatmak hangi uygulamaların ağı kullanabileceğini asla değiştirmez: bunu yalnızca İzin ver düğmesi yapar.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} başka programların kodunu çalıştırabilir
+{0}, başka programların sağladığı betikleri, komutları veya kitaplıkları çalıştırır. Ağı kullanmasına izin verirseniz, onu kullanan her betik veya kötü amaçlı yazılım aynı erişimi elde eder. Bu nedenle otomatik öğrenme bu programları hiçbir zaman önermez.
+
+Yine de izin verilsin mi?</value>
+  </data>
 </root>

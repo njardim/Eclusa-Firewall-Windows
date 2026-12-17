@@ -474,4 +474,14 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>Aplikacja {0} chce odbierać połączenia z innych komputerów i pozostaje zablokowana, dopóki na nią nie zezwolisz.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Tryb uczenia można włączyć tylko z trybu normalnego
+Najpierw przełącz zaporę w tryb normalny, a dopiero potem włącz tryb uczenia. Dzięki temu jego włączenie nigdy nie zmienia, które aplikacje mogą korzystać z sieci: robi to tylko Twoje Zezwól.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} może uruchamiać kod innych programów
+{0} uruchamia skrypty, polecenia lub biblioteki dostarczone przez inne programy. Jeśli zezwolisz mu na korzystanie z sieci, ten sam dostęp otrzyma każdy skrypt lub złośliwe oprogramowanie, które go użyje. Dlatego tryb uczenia nigdy nie proponuje tych programów.
+
+Zezwolić mimo to?</value>
+  </data>
 </root>

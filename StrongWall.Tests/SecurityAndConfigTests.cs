@@ -1182,5 +1182,96 @@ namespace StrongWall.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
             Assert.AreEqual(2056, (int)MessageType.DATABASE_UPDATED);
         }
+
+        [TestMethod]
+        public void AutoLearn_StartsOnlyFromNormal()
+        {
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.Learning));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Learning));
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Learning), "Would open the existing exceptions.");
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.AllowOutgoing, FirewallMode.Learning), "Would close applications without exceptions.");
+            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.Learning));
+
+            // Other switches are not affected.
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Normal));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Normal));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.BlockAll));
+        }
+
+        [TestMethod]
+        public void CodeRunnerPrograms_AreNeverAllowedByAutoLearnAndNeedConfirmationElsewhere()
+        {
+            string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            string powershell = Path.Combine(sys32, @"WindowsPowerShell\v1.0\powershell.exe");
+            string cmd = Path.Combine(sys32, "cmd.exe");
+
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(powershell));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(@"C:\WINDOWS\SYSTEM32\RUNDLL32.EXE"), "Names compare without case.");
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownFileName(@"C:\Program Files\Git\mingw64\bin\curl.exe"), "Any location.");
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(@"C:\Apps\Client.exe"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(null));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName("bad|path"));
+
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("PowerShell.EXE.MUI"));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("Cmd.Exe.MUI"));
+            Assert.IsTrue(CodeRunnerPrograms.IsKnownOriginalName("pwsh.dll"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownOriginalName("Client.exe"));
+            Assert.IsFalse(CodeRunnerPrograms.IsKnownOriginalName(null));
+
+            // Even if a prompt for one got queued, the service refuses its Allow.
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = powershell, Direction = RuleDirection.Out }));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(TwMessageAutoLearnAllow.CreateRequest(powershell, false,
+                new List<FirewallExceptionV3> { new(new ExecutableSubject(powershell), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" }) }, "key"), queue));
+
+            // Manage warns only for an exception that lets one of them use the network, once per program.
+            var allowing = new List<FirewallExceptionV3>
+            {
+                new(new ExecutableSubject(powershell), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" }),
+                new(new ExecutableSubject(powershell.ToUpperInvariant()), new UnrestrictedPolicy()),
+                new(new ExecutableSubject(@"C:\Apps\Client.exe"), new UnrestrictedPolicy()),
+            };
+            CollectionAssert.AreEqual(new[] { "powershell.exe" }, CodeRunnerPrograms.FindAllowed(allowing).ConvertAll(n => n.ToLowerInvariant()));
+            Assert.AreEqual(0, CodeRunnerPrograms.FindAllowed(new[] { new FirewallExceptionV3(new ExecutableSubject(powershell), HardBlockPolicy.Instance) }).Count,
+                "A block needs no warning.");
+
+            // A renamed copy is recognised by the original name in its version resource. Checked on the Windows binaries
+            // themselves, so that the ".MUI" form of that name is confirmed on a real system.
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-coderunner-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                foreach (string original in new[] { cmd, powershell })
+                {
+                    if (!File.Exists(original))
+                        Assert.Inconclusive("Needs Windows: " + original);
+                    string renamed = Path.Combine(tempDir, "notepad-" + Path.GetFileNameWithoutExtension(original) + ".exe");
+                    File.Copy(original, renamed);
+                    Assert.IsFalse(CodeRunnerPrograms.IsKnownFileName(renamed));
+                    Assert.IsTrue(CodeRunnerPrograms.Is(renamed), "Renamed copy of " + original + " not recognised; OriginalFilename = "
+                        + System.Diagnostics.FileVersionInfo.GetVersionInfo(renamed).OriginalFilename);
+                }
+                Assert.IsFalse(CodeRunnerPrograms.Is(Path.Combine(tempDir, "missing.exe")));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void ServerConfiguration_BootTimeFiltering_OnByDefaultAndAnExplicitOffSurvives()
+        {
+            var cfg = new ServerConfiguration { ActiveProfileName = "Default" };
+            Assert.IsTrue(cfg.EnableBootTimeFiltering, "Boot-time filtering must be on for new configurations.");
+
+            // A user who turned it off keeps it off: the value is written even when false.
+            cfg.EnableBootTimeFiltering = false;
+            byte[] saved = SerializationHelper.Serialize(cfg);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(saved)!.AsObject();
+            Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.EnableBootTimeFiltering)), "An explicit off must be saved.");
+            Assert.IsFalse(SerializationHelper.Deserialize(saved, new ServerConfiguration()).EnableBootTimeFiltering);
+        }
     }
 }

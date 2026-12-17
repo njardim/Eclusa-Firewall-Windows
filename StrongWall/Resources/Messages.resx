@@ -504,4 +504,15 @@ Setting it requires administrator rights. If you forget the password, the only w
     <value>{0} wants to receive connections from other computers and stays blocked until you allow it.</value>
     <comment>Param0=application.</comment>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>AutoLearn starts only from Normal mode
+Switch the firewall to Normal mode first, then start AutoLearn. This way, starting AutoLearn never changes which applications can use the network: only your Allow does.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} can run code from other programs
+{0} runs scripts, commands or libraries supplied by other programs. If you let it use the network, any script or malware that uses it gets the same access. AutoLearn never offers these programs for this reason.
+
+Allow it anyway?</value>
+    <comment>Param0=program file name(s), for example powershell.exe.</comment>
+  </data>
 </root>

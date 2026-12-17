@@ -829,14 +829,25 @@ namespace StrongWall
             return PasswordLock.Verify(authorization);
         }
 
+        // AutoLearn may be entered only from Normal (or re-entered while already in it).
+        internal static bool CanEnterLearning(FirewallMode currentMode, FirewallMode newMode)
+        {
+            return (newMode != FirewallMode.Learning)
+                || (currentMode == FirewallMode.Normal)
+                || (currentMode == FirewallMode.Learning);
+        }
+
         // An AutoLearn Allow may only open the application its prompt was about: a prompt for it (of the same kind,
-        // outbound or inbound) must have been queued in this AutoLearn session, and every exception must be a permanent
-        // one for that executable alone, with a policy.
+        // outbound or inbound) must have been queued in this AutoLearn session, every exception must be a permanent
+        // one for that executable alone, with a policy, and the program must not be one that runs other programs' code.
         internal static bool IsValidAutoLearnAllow(TwMessageAutoLearnAllow msg, AutoLearnSessionQueue queue)
         {
             if (Utils.IsNullOrEmpty(msg.AppPath) || (msg.Exceptions.Count == 0))
                 return false;
             if (!queue.WasQueued(AutoLearnCandidate.MakePromptKey(msg.AppPath, msg.IsInboundRequest)))
+                return false;
+            // Programs that run other programs' code are never queued; refuse them by name as well, whatever the queue says.
+            if (CodeRunnerPrograms.IsKnownFileName(msg.AppPath))
                 return false;
 
             for (int i = 0; i < msg.Exceptions.Count; ++i)
@@ -1957,6 +1968,16 @@ namespace StrongWall
                         bool enableLearning = (FirewallMode.Learning == newMode);
                         bool wasLearning = (VisibleState.Mode == FirewallMode.Learning);
 
+                        // AutoLearn starts only from Normal, whose rules it keeps; from Block all it would open the
+                        // existing exceptions, from Allow outgoing or Disabled it would close applications without
+                        // exceptions. Either way entering it would change access, which only an Allow may do. The
+                        // controller explains this before asking; this refuses any other client.
+                        if (!CanEnterLearning(VisibleState.Mode, newMode))
+                        {
+                            Utils.Log($"Refused to start AutoLearn from {VisibleState.Mode} mode.", Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+
                         if (!enableLearning)
                         {
                             // Immediately stop queueing and purge any pending AutoLearn prompts before switching modes.
@@ -1977,6 +1998,7 @@ namespace StrongWall
 
                         if (enableLearning && (VisibleState.Mode != FirewallMode.Learning))
                         {
+                            ClearCodeRunnerCache();
                             AutoLearnQueue.SetActive(true);
                         }
 
@@ -2047,6 +2069,13 @@ namespace StrongWall
                         if (!IsValidAutoLearnAllow(args, AutoLearnQueue))
                         {
                             Utils.Log($"Refused an AutoLearn Allow that does not match a queued prompt: {args.AppPath}", Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+                        // Checked again on the file itself, uncached: a renamed copy of a program that runs other
+                        // programs' code is refused even if the file was swapped after its prompt was queued.
+                        if (CodeRunnerPrograms.Is(args.AppPath))
+                        {
+                            Utils.Log($"Refused an AutoLearn Allow for a program that runs other programs' code: {args.AppPath}", Utils.LOG_ID_SERVICE);
                             return TwMessageError.Instance;
                         }
 
@@ -2766,6 +2795,36 @@ namespace StrongWall
             return (inheritedExceptions is not null) && (inheritedExceptions.Count > 0);
         }
 
+        // Per-path result of CodeRunnerPrograms.Is for AutoLearn events, which arrive for every blocked attempt; reading
+        // each file's version resource every time would cost too much. Cleared when AutoLearn starts and when it grows
+        // large. The AutoLearn Allow re-checks the file itself without this cache.
+        private readonly object CodeRunnerCacheLock = new();
+        private readonly Dictionary<string, bool> CodeRunnerCache = new(StringComparer.OrdinalIgnoreCase);
+
+        private bool IsCodeRunnerCached(string path)
+        {
+            lock (CodeRunnerCacheLock)
+            {
+                if (CodeRunnerCache.TryGetValue(path, out bool cached))
+                    return cached;
+            }
+
+            bool result = CodeRunnerPrograms.Is(path);
+            lock (CodeRunnerCacheLock)
+            {
+                if (CodeRunnerCache.Count >= 1024)
+                    CodeRunnerCache.Clear();
+                CodeRunnerCache[path] = result;
+            }
+            return result;
+        }
+
+        private void ClearCodeRunnerCache()
+        {
+            lock (CodeRunnerCacheLock)
+                CodeRunnerCache.Clear();
+        }
+
         private void AutoLearnLogEntry(FirewallLogWatcher.LogEntry entry)
         {
             if (!AutoLearnQueue.IsActive)
@@ -2776,6 +2835,12 @@ namespace StrongWall
             {
                 return;
             }
+
+            // Programs that run other programs' code (script hosts, shells, DLL hosts, downloaders) are never offered:
+            // allowing one would give the network to every script that uses it. They stay blocked; an exception for one
+            // can only be added in Manage, after a warning.
+            if (IsCodeRunnerCached(candidate.AppPath))
+                return;
 
             bool hasException;
             lock (InheritanceGuard)

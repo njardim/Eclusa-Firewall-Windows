@@ -471,4 +471,14 @@ Nastavení hesla vyžaduje práva správce. Pokud heslo zapomenete, jedinou cest
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>Aplikace {0} chce přijímat připojení z jiných počítačů a zůstává blokovaná, dokud ji nepovolíte.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Autotrénink lze spustit pouze z režimu Normální
+Nejprve přepněte bránu firewall do režimu Normální a teprve potom spusťte Autotrénink. Spuštění Autotréninku tak nikdy nezmění, které aplikace mohou používat síť: to dělá pouze vaše Povolit.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} může spouštět kód jiných programů
+{0} spouští skripty, příkazy nebo knihovny dodané jinými programy. Pokud mu povolíte používat síť, získá stejný přístup jakýkoli skript nebo malware, který ho použije. Proto Autotrénink tyto programy nikdy nenabízí.
+
+Přesto povolit?</value>
+  </data>
 </root>

@@ -474,4 +474,14 @@ La définition du mot de passe nécessite des droits d'administrateur. Si vous l
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>L'application {0} veut recevoir des connexions d'autres ordinateurs et reste bloquée jusqu'à ce que vous l'autorisiez.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>L'auto-apprentissage ne démarre qu'à partir du mode Normal
+Passez d'abord le pare-feu en mode Normal, puis lancez l'auto-apprentissage. Ainsi, son lancement ne modifie jamais les applications autorisées à utiliser le réseau : seul votre Autoriser le fait.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} peut exécuter le code d'autres programmes
+{0} exécute des scripts, des commandes ou des bibliothèques fournis par d'autres programmes. Si vous l'autorisez à utiliser le réseau, tout script ou logiciel malveillant qui l'utilise obtient le même accès. C'est pourquoi l'auto-apprentissage ne propose jamais ces programmes.
+
+L'autoriser quand même ?</value>
+  </data>
 </root>

@@ -845,13 +845,16 @@ namespace StrongWall
             if (f.ShowDialog() == DialogResult.Cancel)
                 return;
 
-            // Add exceptions, along with other files that belong to this app
-            AddExceptions(f.ExceptionSettings, false, password);
+            // Add exceptions, along with other files that belong to this app. The form already warned about programs
+            // that run other programs' code.
+            AddExceptions(f.ExceptionSettings, false, password, confirmedInForm: true);
         }
 
         // knownPassword: from BeginChange when the action started; if null and the service needs it, it is asked when the
         // change is applied.
-        internal void AddExceptions(List<FirewallExceptionV3> list, bool showEditUi = true, string? knownPassword = null)
+        // confirmedInForm: the caller showed the exception form, which already warned about programs that run other
+        // programs' code.
+        internal void AddExceptions(List<FirewallExceptionV3> list, bool showEditUi = true, string? knownPassword = null, bool confirmedInForm = false)
         {
             if (list.Count == 0)
                 // Nothing to do
@@ -870,7 +873,12 @@ namespace StrongWall
                 list.Clear();
                 list.AddRange(f.ExceptionSettings);
                 single = (list.Count == 1);
+                confirmedInForm = true;
             }
+
+            // Whitelisting by window, process or executable without the form: warn here instead.
+            if (!confirmedInForm && !Utils.ConfirmCodeRunnerExceptions(list))
+                return;
 
             ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
             confCopy.ActiveProfile.AddExceptions(list);
@@ -1181,6 +1189,24 @@ namespace StrongWall
 
         private void mnuModeLearn_Click(object sender, EventArgs e)
         {
+            // AutoLearn starts only from Normal, so that starting it never changes which applications can use the network
+            // (the service refuses it too). Explained here before any password is asked.
+            if ((FirewallState.Mode != FirewallMode.Normal) && (FirewallState.Mode != FirewallMode.Learning))
+            {
+                Utils.SplitFirstLine(Resources.Messages.AutoLearnOnlyFromNormal, out string onlyFirstLine, out string onlyContent);
+                var info = new TaskDialog
+                {
+                    CustomMainIcon = Resources.Icons.firewall,
+                    WindowTitle = Resources.Messages.StrongWall,
+                    MainInstruction = onlyFirstLine,
+                    Content = onlyContent,
+                    AllowDialogCancellation = true,
+                    CommonButtons = TaskDialogCommonButtons.Ok
+                };
+                info.Show();
+                return;
+            }
+
             // With a password set, the password is asked at once and is the confirmation: a wrong one denies AutoLearn
             // (SetMode). Without one, the user confirms here.
             if (!GlobalInstances.Controller.IsServerLocked)

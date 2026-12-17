@@ -122,6 +122,9 @@ namespace StrongWall
                 catch { }
             }
 
+            if (!Utils.ConfirmCodeRunnerExceptions(list, this))
+                return;
+
             TmpConfig.Service.ActiveProfile.AddExceptions(list);
             RebuildExceptionsList();
         }

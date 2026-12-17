@@ -470,4 +470,14 @@ Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort verge
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>{0} möchte Verbindungen von anderen Computern annehmen und bleibt blockiert, bis Sie dies erlauben.</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Der Lernmodus startet nur aus dem Modus Normal
+Schalten Sie die Firewall zuerst in den Modus Normal und starten Sie dann den Lernmodus. So ändert der Start des Lernmodus nie, welche Anwendungen das Netzwerk nutzen dürfen: Das tut nur Ihr Erlauben.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} kann Code anderer Programme ausführen
+{0} führt Skripte, Befehle oder Bibliotheken aus, die andere Programme bereitstellen. Wenn Sie ihm den Netzwerkzugriff erlauben, erhält jedes Skript und jede Schadsoftware, die es verwendet, denselben Zugriff. Deshalb bietet der Lernmodus diese Programme nie an.
+
+Trotzdem erlauben?</value>
+  </data>
 </root>

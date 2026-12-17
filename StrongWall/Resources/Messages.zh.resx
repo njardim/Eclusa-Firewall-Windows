@@ -472,4 +472,14 @@
   <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
     <value>{0} 想要接收来自其他计算机的连接，在您允许之前将保持被拦截状态。</value>
   </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>自动学习只能从正常模式启动
+请先将防火墙切换到正常模式，然后再启动自动学习。这样，启动自动学习永远不会改变哪些应用程序可以使用网络：只有您点击“允许”才会改变。</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} 可以运行其他程序的代码
+{0} 会运行其他程序提供的脚本、命令或库。如果允许它使用网络，任何使用它的脚本或恶意软件都会获得相同的访问权限。因此，自动学习从不提供这些程序。
+
+仍然允许吗？</value>
+  </data>
 </root>
