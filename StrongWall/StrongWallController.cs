@@ -1000,6 +1000,16 @@ namespace StrongWall
             if (!refusedAsLocked(resp))
                 return true;
 
+            // A password the user gave and the service refused denies the change: it is not asked again, the user can
+            // start the action over. Entering AutoLearn with a wrong password is refused this way.
+            if (password is not null)
+            {
+                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                return false;
+            }
+
+            // No password was needed when the change started, and the service now needs one (a password was set in
+            // the meantime): ask once.
             if (!AskPassword(out password))
                 return false;
 
@@ -1171,20 +1181,25 @@ namespace StrongWall
 
         private void mnuModeLearn_Click(object sender, EventArgs e)
         {
-            Utils.SplitFirstLine(Resources.Messages.YouAreAboutToEnterLearningMode, out string firstLine, out string contentLines);
-
-            var dialog = new TaskDialog
+            // With a password set, the password is asked at once and is the confirmation: a wrong one denies AutoLearn
+            // (SetMode). Without one, the user confirms here.
+            if (!GlobalInstances.Controller.IsServerLocked)
             {
-                CustomMainIcon = Resources.Icons.firewall,
-                WindowTitle = Resources.Messages.StrongWall,
-                MainInstruction = firstLine,
-                Content = contentLines,
-                AllowDialogCancellation = false,
-                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No
-            };
+                Utils.SplitFirstLine(Resources.Messages.YouAreAboutToEnterLearningMode, out string firstLine, out string contentLines);
 
-            if (dialog.Show() != (int)DialogResult.Yes)
-                return;
+                var dialog = new TaskDialog
+                {
+                    CustomMainIcon = Resources.Icons.firewall,
+                    WindowTitle = Resources.Messages.StrongWall,
+                    MainInstruction = firstLine,
+                    Content = contentLines,
+                    AllowDialogCancellation = false,
+                    CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No
+                };
+
+                if (dialog.Show() != (int)DialogResult.Yes)
+                    return;
+            }
 
             SetMode(FirewallMode.Learning);
             UpdateDisplay();
@@ -1573,16 +1588,13 @@ namespace StrongWall
             }, null);
         }
 
-        // "Stop AutoLearn" in the alert: leave AutoLearn at once and go back to the protected mode that was active
-        // before it (the persisted startup mode, which is never Learning or Disabled). The user asked to stop, so the
-        // remaining prompts are discarded without the "review them first?" question; their applications stay blocked.
+        // "Stop AutoLearn" in the alert: leave AutoLearn at once for Normal mode, which filters exactly like AutoLearn, so
+        // leaving changes no access: what was allowed stays allowed (including what was just allowed), everything else
+        // stays blocked. It needs no password. The user asked to stop, so the remaining prompts are discarded without
+        // the "review them first?" question; their applications stay blocked.
         private void StopAutoLearnFromAlert()
         {
-            FirewallMode target = ActiveConfig.Service.StartupMode;
-            if ((target != FirewallMode.Normal) && (target != FirewallMode.BlockAll) && (target != FirewallMode.AllowOutgoing))
-                target = FirewallMode.Normal;
-
-            SetMode(target, confirmPendingPrompts: false);
+            SetMode(FirewallMode.Normal, confirmPendingPrompts: false);
             UpdateDisplay();
         }
 
