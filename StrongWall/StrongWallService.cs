@@ -325,8 +325,7 @@ namespace StrongWall
             using var timer = new HierarchicalStopwatch("InstallRules()");
 
             #region Block internet during display power-save
-            bool displayBlockActive = ActiveConfig.Service.ActiveProfile.DisplayOffBlock && !DisplayCurrentlyOn;
-            if (displayBlockActive)
+            if (DisplayBlockActive)
             {
                 timer.NewSubTask("Adjusting rules due to display power-save");
 
@@ -500,6 +499,9 @@ namespace StrongWall
             InstallRules(rules, false, fltCatTrx);
         }
 
+        // Whether allow rules are limited to the local subnet because the display is off.
+        private bool DisplayBlockActive => ActiveConfig.Service.ActiveProfile.DisplayOffBlock && !DisplayCurrentlyOn;
+
         private void InstallFirewallRules()
         {
             using var timer = new HierarchicalStopwatch("InstallFirewallRules()");
@@ -521,6 +523,9 @@ namespace StrongWall
                 processMonitoringRequired = ChildInheritanceTemplates.Count > 0;
             }
 
+            // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
+            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
+
             timer.NewSubTask("WFP transaction sync");
             if (!WfpInfrastructureReady)
             {
@@ -541,6 +546,11 @@ namespace StrongWall
                     ExecuteFullWfpRebuild(rules);
                 }
             }
+
+            // Windows Firewall gets inbound rules for exactly what StrongWall now lets programs receive, and keeps
+            // blocking every other unsolicited inbound connection.
+            timer.NewSubTask("Windows Firewall inbound rules");
+            WindowsFirewall.SetInboundAllows(inboundAllows);
 
             // We only subscribe to events here to make sure events get generated only after
             // firewall rules have been installed at least once.
@@ -2105,8 +2115,10 @@ namespace StrongWall
                             using var fltCatTrx = FilterGrouping.CreateTransaction(false);
                             var rules = new List<RuleDef>();
                             TranslateExceptionsToRules(args.Exceptions, rules, true);
+                            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
                             InstallRules(rules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
+                            WindowsFirewall.AddInboundAllows(inboundAllows);
                             return args.CreateResponse();
                         }
                         finally
@@ -2136,8 +2148,10 @@ namespace StrongWall
                         if (dynamicRules.Count > 0)
                         {
                             using var fltCatTrx = FilterGrouping.CreateTransaction(false);
+                            var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules, DisplayBlockActive);
                             InstallRules(dynamicRules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
+                            WindowsFirewall.AddInboundAllows(inboundAllows);
                         }
 
                         return args.CreateResponse();

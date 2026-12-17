@@ -1199,6 +1199,60 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void WindowsFirewall_InboundRulesMirrorOnlyWhatStrongWallLetsProgramsReceive()
+        {
+            var id = Guid.NewGuid();
+            const string server = @"C:\Apps\Server.exe";
+            const string svchost = @"C:\Windows\System32\svchost.exe";
+            var rules = new List<RuleDef>
+            {
+                new(id, FilterGroup.User, "Full access", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1),
+                new(id, FilterGroup.User, "TCP/UDP Listen Ports", new ServiceSubject(svchost, "TermService"), RuleAction.Allow, RuleDirection.In, Protocol.TcpUdp, 1) { LocalPorts = "3389" },
+                new(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "139, 445" },
+                new(id, FilterGroup.User, "ICMP", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.ICMPv4, 1) { IcmpTypesAndCodes = "8:*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
+                new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
+                // Outbound only, or blocked: nothing to receive.
+                new(id, FilterGroup.User, "TCP/UDP Outbound Ports", new ExecutableSubject(@"C:\Apps\Client.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1),
+                new(id, FilterGroup.User, "Block", new ExecutableSubject(@"C:\Apps\Bad.exe"), RuleAction.Block, RuleDirection.InOut, Protocol.Any, 1),
+            };
+
+            const int any = WindowsFirewall.NET_FW_IP_PROTOCOL_ANY;
+            var expected = new HashSet<InboundAllow>
+            {
+                new(server, null, null, any, null, null),
+                new(svchost, "TermService", null, (int)Protocol.TCP, "3389", null),
+                new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
+                new("System", null, null, (int)Protocol.TCP, "139,445", null),
+                new(server, null, null, (int)Protocol.ICMPv4, null, null),
+                new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
+                new(null, null, null, any, null, "LocalSubnet"),
+            };
+            var actual = WindowsFirewall.CollectInboundAllows(rules);
+            Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
+
+            // While the display is off, StrongWall limits every allow rule to the local subnet; Windows Firewall does
+            // the same for a permission that covers every program.
+            var everything = new RuleDef(id, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1);
+            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything })));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, "LocalSubnet") }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything }, true)));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { rules[0] }, true)));
+
+            // A rule's name identifies what it allows, edge traversal included.
+            var tcp = new InboundAllow(svchost, "TermService", null, (int)Protocol.TCP, "3389", null);
+            var udp = tcp with { Protocol = (int)Protocol.UDP };
+            string name = WindowsFirewall.InboundRuleName(tcp, false);
+            StringAssert.StartsWith(name, "StrongWall Compat In [");
+            Assert.AreEqual("StrongWall Compat In [".Length + 17, name.Length);
+            Assert.AreEqual(name, WindowsFirewall.InboundRuleName(tcp with { }, false));
+            Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(udp, false));
+            Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(tcp, true));
+            var packageTcp = new InboundAllow(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null);
+            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(packageTcp, false), WindowsFirewall.InboundRuleName(packageTcp with { Protocol = (int)Protocol.UDP }, false), "No program path: the other fields still tell rules apart.");
+            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, "LocalSubnet"), false));
+        }
+
+        [TestMethod]
         public void CodeRunnerPrograms_AreNeverAllowedByAutoLearnAndNeedConfirmationElsewhere()
         {
             string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
