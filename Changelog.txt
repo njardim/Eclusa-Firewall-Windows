@@ -25,6 +25,7 @@ StrongWall Changelog
 - AutoLearn starts only from Normal mode, so starting it never opens or closes anyone's access; from other modes StrongWall asks you to switch to Normal first
 - AutoLearn never offers programs that run other programs' code (PowerShell, cmd, Windows Script Host, mshta, rundll32, regsvr32, dllhost, msiexec, MSBuild, certutil, bitsadmin, curl and similar), including renamed copies, and the service refuses an Allow for them; Manage and the tray actions warn before allowing one
 - Boot-time filtering is now on by default for new installations; existing configurations keep their setting
+- The recommended Windows Update exception no longer lets every svchost.exe service connect on ports 80 and 443 (which let any user use WebDAV to move files); it now allows only the update services by their service SID: Windows Update, BITS, Delivery Optimization, Update Orchestrator and Windows Update Medic, plus Network Location Awareness on port 80 for the internet connectivity check
 
 ---------------------
 

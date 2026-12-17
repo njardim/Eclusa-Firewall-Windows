@@ -663,6 +663,21 @@ namespace StrongWall.Tests
                     }
                 }
 
+                // svchost.exe hosts many services, among them WebDAV (WebClient) that any user can drive. The Windows
+                // Update exception (recommended, so on by default) allows only named services, through their service SID,
+                // never svchost.exe as a whole.
+                var windowsUpdate = db.GetApplicationByName("Windows_Update");
+                Assert.IsNotNull(windowsUpdate);
+                var updateServices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var component in windowsUpdate!.Components)
+                {
+                    Assert.IsInstanceOfType(component.Subject, typeof(ServiceSubject));
+                    updateServices.Add(((ServiceSubject)component.Subject).ServiceName);
+                }
+                foreach (string service in new[] { "wuauserv", "bits", "dosvc", "UsoSvc", "WaaSMedicSvc", "NlaSvc" })
+                    Assert.IsTrue(updateServices.Contains(service), "Windows Update exception lacks " + service);
+                Assert.IsFalse(updateServices.Contains("WebClient"), "WebDAV must not be part of the Windows Update exception.");
+
                 Assert.IsNull(db.GetApplicationByName("Internet Explorer"));
                 Assert.IsNull(db.GetApplicationByName("Skype"));
 
