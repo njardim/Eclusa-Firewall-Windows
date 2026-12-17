@@ -284,6 +284,8 @@ namespace StrongWall
         public UpdateDescriptor? Update = null;
         public FirewallMode Mode = FirewallMode.Unknown;
         public List<MessageType> ClientNotifs = new();
+        // Executables whose exception is pinned (see ExecutablePin) and blocked because their file changed since.
+        public List<string> ChangedExecutables = new();
 
         public JsonTypeInfo<ServerState> GetJsonTypeInfo()
         {

@@ -503,4 +503,7 @@
 
 להתיר בכל זאת?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall חסם את {0}: קובץ התוכנה השתנה אחרי שהתרת אותה. אם עדכנת אותה בעצמך, הוסף אותה שוב בניהול או התר אותה בלמידה האוטומטית.</value>
+  </data>
 </root>

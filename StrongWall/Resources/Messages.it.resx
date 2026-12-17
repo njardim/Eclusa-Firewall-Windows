@@ -484,4 +484,7 @@ Porta prima il firewall in modalità Normale, poi avvia l'autoapprendimento. In 
 
 Permettere comunque?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall ha bloccato {0}: il file del programma è cambiato dopo che lo hai permesso. Se lo hai aggiornato tu, aggiungilo di nuovo in Gestisci o permettilo nell'autoapprendimento.</value>
+  </data>
 </root>

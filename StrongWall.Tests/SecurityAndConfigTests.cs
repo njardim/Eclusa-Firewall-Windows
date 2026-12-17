@@ -1214,6 +1214,60 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void WindowsFirewall_InboundRulesMirrorOnlyWhatStrongWallLetsProgramsReceive()
+        {
+            var id = Guid.NewGuid();
+            const string server = @"C:\Apps\Server.exe";
+            const string svchost = @"C:\Windows\System32\svchost.exe";
+            var rules = new List<RuleDef>
+            {
+                new(id, FilterGroup.User, "Full access", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1),
+                new(id, FilterGroup.User, "TCP/UDP Listen Ports", new ServiceSubject(svchost, "TermService"), RuleAction.Allow, RuleDirection.In, Protocol.TcpUdp, 1) { LocalPorts = "3389" },
+                new(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "139, 445" },
+                new(id, FilterGroup.User, "ICMP", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.ICMPv4, 1) { IcmpTypesAndCodes = "8:*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
+                new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
+                // Outbound only, or blocked: nothing to receive.
+                new(id, FilterGroup.User, "TCP/UDP Outbound Ports", new ExecutableSubject(@"C:\Apps\Client.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1),
+                new(id, FilterGroup.User, "Block", new ExecutableSubject(@"C:\Apps\Bad.exe"), RuleAction.Block, RuleDirection.InOut, Protocol.Any, 1),
+            };
+
+            const int any = WindowsFirewall.NET_FW_IP_PROTOCOL_ANY;
+            var expected = new HashSet<InboundAllow>
+            {
+                new(server, null, null, any, null, null),
+                new(svchost, "TermService", null, (int)Protocol.TCP, "3389", null),
+                new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
+                new("System", null, null, (int)Protocol.TCP, "139,445", null),
+                new(server, null, null, (int)Protocol.ICMPv4, null, null),
+                new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
+                new(null, null, null, any, null, "LocalSubnet"),
+            };
+            var actual = WindowsFirewall.CollectInboundAllows(rules);
+            Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
+
+            // While the display is off, StrongWall limits every allow rule to the local subnet; Windows Firewall does
+            // the same for a permission that covers every program.
+            var everything = new RuleDef(id, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1);
+            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything })));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, "LocalSubnet") }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything }, true)));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { rules[0] }, true)));
+
+            // A rule's name identifies what it allows, edge traversal included.
+            var tcp = new InboundAllow(svchost, "TermService", null, (int)Protocol.TCP, "3389", null);
+            var udp = tcp with { Protocol = (int)Protocol.UDP };
+            string name = WindowsFirewall.InboundRuleName(tcp, false);
+            StringAssert.StartsWith(name, "StrongWall Compat In [");
+            Assert.AreEqual("StrongWall Compat In [".Length + 17, name.Length);
+            Assert.AreEqual(name, WindowsFirewall.InboundRuleName(tcp with { }, false));
+            Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(udp, false));
+            Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(tcp, true));
+            var packageTcp = new InboundAllow(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null);
+            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(packageTcp, false), WindowsFirewall.InboundRuleName(packageTcp with { Protocol = (int)Protocol.UDP }, false), "No program path: the other fields still tell rules apart.");
+            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, "LocalSubnet"), false));
+        }
+
+        [TestMethod]
         public void CodeRunnerPrograms_AreNeverAllowedByAutoLearnAndNeedConfirmationElsewhere()
         {
             string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
@@ -1268,6 +1322,128 @@ namespace StrongWall.Tests
                         + System.Diagnostics.FileVersionInfo.GetVersionInfo(renamed).OriginalFilename);
                 }
                 Assert.IsFalse(CodeRunnerPrograms.Is(Path.Combine(tempDir, "missing.exe")));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void ExecutablePins_PinOnlyAllowingUserWritableExecutablesAndKeepExistingPins()
+        {
+            const string userApp = @"C:\Users\alice\AppData\Local\Tool\tool.exe";
+            const string programApp = @"C:\Program Files\Tool\tool.exe";
+            var computed = new List<string>();
+            bool IsWritable(string p) => p.StartsWith(@"C:\Users\", StringComparison.OrdinalIgnoreCase);
+            ExecutablePin Compute(string p) { computed.Add(p); return new ExecutablePin { Path = p, Sha256 = "AA" }; }
+            FirewallExceptionV3 Allow(string p) => new(new ExecutableSubject(p), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" });
+
+            var user = Allow(userApp);
+            var program = Allow(programApp);
+            var block = new FirewallExceptionV3(new ExecutableSubject(userApp), HardBlockPolicy.Instance) { Pin = new ExecutablePin { Path = userApp, Sha256 = "BB" } };
+            var service = new FirewallExceptionV3(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "wuauserv"), new TcpUdpPolicy(true));
+            var list = new List<FirewallExceptionV3> { user, program, block, service };
+
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual("AA", user.Pin?.Sha256, "An allowing exception in a user folder is pinned.");
+            Assert.IsNull(program.Pin, "Program Files needs no pin.");
+            Assert.IsNull(block.Pin, "A block needs no pin.");
+            Assert.IsNull(service.Pin);
+            CollectionAssert.AreEqual(new[] { userApp }, computed);
+
+            // An existing pin for the same path is kept, even though the file may have changed: that is what it guards.
+            computed.Clear();
+            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual(0, computed.Count);
+
+            // A pin taken for another path (the exception's file was changed in Manage) is taken again.
+            user.Subject = new ExecutableSubject(@"C:\Users\alice\Downloads\other.exe");
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual(@"C:\Users\alice\Downloads\other.exe", user.Pin?.Path);
+            program.Pin = new ExecutablePin { Path = @"C:\Users\old.exe", Sha256 = "CC" };
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsNull(program.Pin, "A stale pin on a path that needs none is dropped.");
+
+            // Pins from a controller are kept only if the service already has that same pin.
+            var known = new List<FirewallExceptionV3> { user };
+            var edited = Utils.DeepClone(user);
+            var forged = Allow(userApp);
+            forged.Pin = new ExecutablePin { Path = userApp, Signer = "CN=Attacker" };
+            ExecutablePins.SanitizeIncoming(new[] { edited, forged }, known);
+            Assert.IsTrue(user.Pin!.IsSameAs(edited.Pin), "An edited exception keeps its pin.");
+            Assert.IsNull(forged.Pin, "A pin the service did not take is dropped.");
+
+            // The pin travels with the configuration, and the changed programs with the state.
+            var roundTripped = SerializationHelper.Deserialize(SerializationHelper.Serialize(user), Allow(programApp));
+            Assert.IsTrue(user.Pin.IsSameAs(roundTripped.Pin));
+            var state = new ServerState { ChangedExecutables = new List<string> { userApp } };
+            CollectionAssert.AreEqual(new[] { userApp }, SerializationHelper.Deserialize(SerializationHelper.Serialize(state), new ServerState()).ChangedExecutables);
+        }
+
+        [TestMethod]
+        public void ExecutablePins_UserFoldersAreWritableSystemFoldersAreNotAndAChangedFileNoLongerMatches()
+        {
+            string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            string kernel32 = Path.Combine(sys32, "kernel32.dll");
+            if (!File.Exists(kernel32))
+                Assert.Inconclusive("Needs Windows.");
+
+            Assert.IsFalse(ExecutablePins.IsUserWritable(kernel32), "System32 is writable only by TrustedInstaller and administrators.");
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string tool = Path.Combine(tempDir, "tool.exe");
+                File.WriteAllBytes(tool, Encoding.ASCII.GetBytes("not a signed program"));
+                Assert.IsTrue(ExecutablePins.IsUserWritable(tool), "A file in the user's temp folder can be replaced by the user.");
+
+                ExecutablePin pin = ExecutablePins.Compute(tool);
+                Assert.IsNull(pin.Signer);
+                Assert.IsNotNull(pin.Sha256, "An unsigned file is pinned by its hash.");
+                Assert.IsTrue(ExecutablePins.Matches(pin, tool));
+
+                File.WriteAllBytes(tool, Encoding.ASCII.GetBytes("a replaced program!!"));
+                Assert.IsFalse(ExecutablePins.Matches(pin, tool), "A replaced file no longer matches.");
+                File.Delete(tool);
+                Assert.IsFalse(ExecutablePins.Matches(pin, tool));
+
+                ExecutablePin missing = ExecutablePins.Compute(tool);
+                Assert.IsNull(missing.Signer);
+                Assert.IsNull(missing.Sha256, "A file missing when pinned matches nothing that appears there later.");
+                File.WriteAllBytes(tool, new byte[] { 1, 2, 3 });
+                Assert.IsFalse(ExecutablePins.Matches(missing, tool));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void ExecutablePins_ASignedFileIsPinnedToItsSignerAndATamperedCopyNoLongerMatches()
+        {
+            string signed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"dotnet\dotnet.exe");
+            if (!File.Exists(signed) || (ExecutablePins.GetValidSigner(signed) is null))
+                Assert.Inconclusive("Needs a validly signed dotnet.exe: " + signed);
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string copy = Path.Combine(tempDir, "app.exe");
+                File.Copy(signed, copy);
+                ExecutablePin pin = ExecutablePins.Compute(copy);
+                Assert.AreEqual(ExecutablePins.GetValidSigner(signed), pin.Signer, "A signed file is pinned by its signer, so signed updates keep it.");
+                Assert.IsNull(pin.Sha256);
+                Assert.IsTrue(ExecutablePins.Matches(pin, copy));
+
+                // Flip one byte inside the signed headers: the signature no longer verifies.
+                byte[] bytes = File.ReadAllBytes(copy);
+                bytes[0x300] ^= 0xFF;
+                File.WriteAllBytes(copy, bytes);
+                Assert.IsFalse(ExecutablePins.Matches(pin, copy), "A tampered copy no longer matches its signer pin.");
             }
             finally
             {

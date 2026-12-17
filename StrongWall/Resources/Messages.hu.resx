@@ -503,4 +503,7 @@ A(z) {0} más programok által átadott parancsfájlokat, parancsokat vagy köny
 
 Mégis engedélyezed?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>A StrongWall letiltotta a következőt: {0}. A program fájlja megváltozott, miután engedélyezted. Ha te frissítetted, add hozzá újra a Kezelés ablakban, vagy engedélyezd Tanuló módban.</value>
+  </data>
 </root>

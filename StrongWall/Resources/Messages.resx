@@ -515,4 +515,8 @@ Switch the firewall to Normal mode first, then start AutoLearn. This way, starti
 Allow it anyway?</value>
     <comment>Param0=program file name(s), for example powershell.exe.</comment>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall blocked {0}: the program file changed after you allowed it. If you updated it yourself, add it again in Manage or allow it in AutoLearn.</value>
+    <comment>Balloon tip. Param0=program file name(s).</comment>
+  </data>
 </root>

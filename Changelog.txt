@@ -25,6 +25,8 @@ StrongWall Changelog
 - AutoLearn starts only from Normal mode, so starting it never opens or closes anyone's access; from other modes StrongWall asks you to switch to Normal first
 - AutoLearn never offers programs that run other programs' code (PowerShell, cmd, Windows Script Host, mshta, rundll32, regsvr32, dllhost, msiexec, MSBuild, certutil, bitsadmin, curl and similar), including renamed copies, and the service refuses an Allow for them; Manage and the tray actions warn before allowing one
 - Boot-time filtering is now on by default for new installations; existing configurations keep their setting
+- Windows Firewall no longer gets an inbound rule allowing everything: StrongWall gives it inbound rules only for what StrongWall itself lets programs receive, so Windows Firewall blocks every other unsolicited inbound connection as a second barrier. Changed or deleted StrongWall rules are restored, also on Windows versions that log firewall changes under new event IDs
+- Exceptions for programs in folders a standard user can write to (user profile, AppData, Downloads, folders with weak permissions) are pinned to the allowed file: its publisher if validly signed, otherwise its SHA-256. A replaced file loses the exception (it is blocked instead) and the tray icon says so; allow it again in Manage or AutoLearn
 - The recommended Windows Update exception no longer lets every svchost.exe service connect on ports 80 and 443 (which let any user use WebDAV to move files); it now allows only the update services by their service SID: Windows Update, BITS, Delivery Optimization, Update Orchestrator and Windows Update Medic, plus Network Location Awareness on port 80 for the internet connectivity check
 
 ---------------------
