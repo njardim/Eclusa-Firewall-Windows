@@ -480,4 +480,7 @@ Schalten Sie die Firewall zuerst in den Modus Normal und starten Sie dann den Le
 
 Trotzdem erlauben?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall hat {0} blockiert: Die Programmdatei hat sich geändert, nachdem Sie sie erlaubt haben. Wenn Sie sie selbst aktualisiert haben, fügen Sie sie unter Verwalten erneut hinzu oder erlauben Sie sie im Lernmodus.</value>
+  </data>
 </root>

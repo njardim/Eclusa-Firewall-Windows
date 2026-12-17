@@ -484,4 +484,7 @@ Passez d'abord le pare-feu en mode Normal, puis lancez l'auto-apprentissage. Ain
 
 L'autoriser quand même ?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall a bloqué {0} : le fichier du programme a changé après que vous l'avez autorisé. Si vous l'avez mis à jour vous-même, ajoutez-le de nouveau dans Gérer ou autorisez-le en auto-apprentissage.</value>
+  </data>
 </root>

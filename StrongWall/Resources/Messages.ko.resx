@@ -502,4 +502,7 @@
 
 그래도 허용하시겠습니까?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall에서 {0}을(를) 차단했습니다. 허용한 후 프로그램 파일이 변경되었습니다. 직접 업데이트했다면 [관리]에서 다시 추가하거나 자동 학습에서 허용하세요.</value>
+  </data>
 </root>

@@ -486,4 +486,7 @@ Zet de firewall eerst in de modus Normaal en start daarna Auto leren. Zo verande
 
 Toch toestaan?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall heeft {0} geblokkeerd: het programmabestand is gewijzigd nadat u het toestond. Als u het zelf hebt bijgewerkt, voeg het dan opnieuw toe in Beheren of sta het toe in Auto leren.</value>
+  </data>
 </root>

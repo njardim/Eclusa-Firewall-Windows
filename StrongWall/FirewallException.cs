@@ -44,6 +44,11 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public string? WildcardPattern { get; set; }
 
+        // Set by the service, for an allowing exception whose executable lies in a folder a standard user can write to:
+        // the file the exception was granted to (see ExecutablePin). Null otherwise.
+        [DataMember(EmitDefaultValue = false)]
+        public ExecutablePin? Pin { get; set; }
+
         public FirewallExceptionV3(ExceptionSubject subject, ExceptionPolicy policy)
         {
             Timer = AppExceptionTimer.Permanent;
