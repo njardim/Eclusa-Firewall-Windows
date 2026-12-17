@@ -48,7 +48,12 @@ namespace StrongWall
         public bool IsInboundRequest { get; set; }
 
         // AutoLearn asks once per application and session, and once more for an inbound request.
-        internal string PromptKey => IsInboundRequest ? AppPath + "\u0001in" : AppPath;
+        internal string PromptKey => MakePromptKey(AppPath, IsInboundRequest);
+
+        internal static string MakePromptKey(string appPath, bool isInboundRequest)
+        {
+            return isInboundRequest ? appPath + "\u0001in" : appPath;
+        }
 
         [JsonConstructor]
         public AutoLearnCandidate()
@@ -93,6 +98,16 @@ namespace StrongWall
         private readonly List<PendingCandidate> _queue = new();
         private readonly HashSet<string> _seenAppPaths = new(StringComparer.OrdinalIgnoreCase);
         private bool _isActive;
+
+        // Whether a prompt with this key (see AutoLearnCandidate.PromptKey) was queued since AutoLearn started. The
+        // service accepts an Allow only for such a prompt.
+        internal bool WasQueued(string promptKey)
+        {
+            lock (_sync)
+            {
+                return _isActive && _seenAppPaths.Contains(promptKey);
+            }
+        }
 
         internal bool IsActive
         {

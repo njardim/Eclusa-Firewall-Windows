@@ -28,9 +28,11 @@ namespace StrongWall
         STOP_SERVICE,
         MINUTE_TIMER,
         REENUMERATE_ADDRESSES,
+        // AutoLearn's Allow for one prompt. Numbered explicitly so that DATABASE_UPDATED keeps its value.
+        AUTOLEARN_ALLOW = 2064,
 
         // Service-to-client messages
-        DATABASE_UPDATED,
+        DATABASE_UPDATED = 2056,
 
         // Service-to-service only (>4095)
         ADD_TEMPORARY_EXCEPTION = 4096,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -25,6 +26,7 @@ namespace StrongWall
                 MessageType.UNLOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageUnlock>(ref reader, SourceGenerationContext.Default.TwMessageUnlock),
                 MessageType.MODE_SWITCH => (TwMessage?)JsonSerializer.Deserialize<TwMessageModeSwitch>(ref reader, SourceGenerationContext.Default.TwMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSetPassword>(ref reader, SourceGenerationContext.Default.TwMessageSetPassword),
+                MessageType.AUTOLEARN_ALLOW => (TwMessage?)JsonSerializer.Deserialize<TwMessageAutoLearnAllow>(ref reader, SourceGenerationContext.Default.TwMessageAutoLearnAllow),
                 MessageType.REINIT => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.LOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.STOP_SERVICE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
@@ -65,6 +67,8 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageModeSwitch>(writer, typedVal, SourceGenerationContext.Default.TwMessageModeSwitch); break;
                 case TwMessageSetPassword typedVal:
                     JsonSerializer.Serialize<TwMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageSetPassword); break;
+                case TwMessageAutoLearnAllow typedVal:
+                    JsonSerializer.Serialize<TwMessageAutoLearnAllow>(writer, typedVal, SourceGenerationContext.Default.TwMessageAutoLearnAllow); break;
                 case TwMessageSimple typedVal:
                     JsonSerializer.Serialize<TwMessageSimple>(writer, typedVal, SourceGenerationContext.Default.TwMessageSimple); break;
                 case TwMessageAddTempException typedVal:
@@ -260,17 +264,22 @@ namespace StrongWall
         // user that approvals are waiting instead of staying silent.
         public int PendingCount { get; }
 
+        // In requests: the AutoLearn key, when a password is set. Without a valid key the service releases only
+        // the count, so no other program can read the prompts or take them away from the user. Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessageReadAutoLearnPrompts(AutoLearnCandidate[] candidates, int pendingCount) :
+        public TwMessageReadAutoLearnPrompts(AutoLearnCandidate[] candidates, int pendingCount, string? authorization = null) :
             base(MessageType.READ_AUTOLEARN_PROMPTS)
         {
             Candidates = candidates ?? Array.Empty<AutoLearnCandidate>();
             PendingCount = Math.Max(0, pendingCount);
+            Authorization = authorization;
         }
 
-        public static TwMessageReadAutoLearnPrompts CreateRequest()
+        public static TwMessageReadAutoLearnPrompts CreateRequest(string? autoLearnKey = null)
         {
-            return new TwMessageReadAutoLearnPrompts(Array.Empty<AutoLearnCandidate>(), 0);
+            return new TwMessageReadAutoLearnPrompts(Array.Empty<AutoLearnCandidate>(), 0, autoLearnKey);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -311,11 +320,16 @@ namespace StrongWall
     {
         public string Password { get; }
 
+        // In the response, during AutoLearn: the AutoLearn key (see TwMessageModeSwitch.AutoLearnKey), so that a
+        // controller whose key is missing or was revoked can go on answering prompts. Never in requests.
+        public string? AutoLearnKey { get; }
+
         [JsonConstructor]
-        public TwMessageUnlock(string password) :
+        public TwMessageUnlock(string password, string? autoLearnKey = null) :
             base(MessageType.UNLOCK)
         {
             Password = password;
+            AutoLearnKey = autoLearnKey;
         }
 
         public static TwMessageUnlock CreateRequest(string password)
@@ -326,9 +340,9 @@ namespace StrongWall
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageUnlock CreateResponse()
+        public TwMessageUnlock CreateResponse(string? autoLearnKey = null)
         {
-            return new TwMessageUnlock(string.Empty);
+            return new TwMessageUnlock(string.Empty, autoLearnKey);
         }
     }
 
@@ -339,12 +353,18 @@ namespace StrongWall
         // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
         public string? Authorization { get; }
 
+        // In the response to entering AutoLearn: a random key, valid until AutoLearn ends, that authorizes this
+        // controller's Allow answers (AUTOLEARN_ALLOW) and its reading of the prompts, and nothing else. The service
+        // stays locked during AutoLearn; the key replaces asking the password for every Allow. Never in requests.
+        public string? AutoLearnKey { get; }
+
         [JsonConstructor]
-        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null) :
+        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null, string? autoLearnKey = null) :
             base(MessageType.MODE_SWITCH)
         {
             Mode = mode;
             Authorization = authorization;
+            AutoLearnKey = autoLearnKey;
         }
 
         public static TwMessageModeSwitch CreateRequest(FirewallMode mode, string? authorization = null)
@@ -355,9 +375,42 @@ namespace StrongWall
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageModeSwitch CreateResponse(FirewallMode mode)
+        public TwMessageModeSwitch CreateResponse(FirewallMode mode, string? autoLearnKey = null)
         {
-            return new TwMessageModeSwitch(mode);
+            return new TwMessageModeSwitch(mode, null, autoLearnKey);
+        }
+    }
+
+    // AutoLearn's Allow for one prompt: the exceptions it grants, all for the prompt's application. The service applies
+    // them only during AutoLearn, only for an application it queued a prompt for in this AutoLearn session, and only
+    // with the AutoLearn key (or the password) when a password is set.
+    public record TwMessageAutoLearnAllow : TwMessage
+    {
+        public string AppPath { get; }
+        public bool IsInboundRequest { get; }
+        public List<FirewallExceptionV3> Exceptions { get; }
+
+        // The AutoLearn key, or the password. Never in responses.
+        public string? Authorization { get; }
+
+        [JsonConstructor]
+        public TwMessageAutoLearnAllow(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization = null) :
+            base(MessageType.AUTOLEARN_ALLOW)
+        {
+            AppPath = appPath ?? string.Empty;
+            IsInboundRequest = isInboundRequest;
+            Exceptions = exceptions ?? new List<FirewallExceptionV3>();
+            Authorization = authorization;
+        }
+
+        public static TwMessageAutoLearnAllow CreateRequest(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
+        {
+            return new TwMessageAutoLearnAllow(appPath, isInboundRequest, exceptions, authorization);
+        }
+
+        public TwMessageAutoLearnAllow CreateResponse()
+        {
+            return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, new List<FirewallExceptionV3>());
         }
     }
 

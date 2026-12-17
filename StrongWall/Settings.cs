@@ -168,7 +168,6 @@ namespace StrongWall
         internal static string PasswordFilePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "pwd");
 
         private static readonly object _SyncRoot = new();
-        private static bool _Locked;
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
 
@@ -191,24 +190,13 @@ namespace StrongWall
             }
         }
 
-        internal static bool Locked
-        {
-            get
-            {
-                lock (_SyncRoot)
-                {
-                    return _Locked && HasPassword;
-                }
-            }
-            set
-            {
-                lock (_SyncRoot)
-                {
-                    if (value && HasPassword)
-                        _Locked = true;
-                }
-            }
-        }
+        /// <summary>
+        /// Whether the service is locked: always, when a password is set, AutoLearn included. Every change carries the
+        /// password and is checked on its own (<see cref="Verify"/>), so there is never an unlocked window another
+        /// program could use. AutoLearn's Allow carries instead the AutoLearn key, which only the controller that gave
+        /// the password holds and which authorizes nothing else (see StrongWallService.IsAuthorized).
+        /// </summary>
+        internal static bool IsLocked => HasPassword;
 
         internal static void SetPass(string password)
         {
@@ -222,7 +210,6 @@ namespace StrongWall
                     // If we have no password, delete password explicitly
                     if (File.Exists(PasswordFilePath))
                         File.Delete(PasswordFilePath);
-                    _Locked = false;
                 }
                 else
                 {
@@ -254,23 +241,7 @@ namespace StrongWall
             }
         }
 
-        /// <summary>
-        /// Checks the password and unlocks the service. Only for AutoLearn, which stays unlocked until it ends: outside
-        /// AutoLearn the service never stays unlocked (see <see cref="IsLockedIn"/>), and changes are checked with
-        /// <see cref="Verify"/> instead. Failed attempts count towards the same cooldown in both.
-        /// </summary>
-        internal static bool Unlock(string password)
-        {
-            lock (_SyncRoot)
-            {
-                if (!VerifyLocked(password))
-                    return false;
-                _Locked = false;
-                return true;
-            }
-        }
-
-        /// <summary>Checks the password without changing whether the service is locked.</summary>
+        /// <summary>Checks the password. Failed attempts count towards the cooldown.</summary>
         internal static bool Verify(string? password)
         {
             lock (_SyncRoot)
@@ -283,7 +254,6 @@ namespace StrongWall
         {
             if (!HasPassword)
             {
-                _Locked = false;
                 _FailedAttempts = 0;
                 _CooldownUntilUtc = DateTime.MinValue;
                 return true;
@@ -380,42 +350,8 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Whether the service is locked while in <paramref name="mode"/>, and the rule that keeps it so: with a password
-        /// set, the service is unlocked only during AutoLearn (the password is asked when AutoLearn starts, so that each
-        /// Allow does not need it again). Outside AutoLearn it is always locked, and every change carries the password
-        /// and is checked on its own, so there is never an open window another program could use. Calling this locks
-        /// the service if it was left unlocked outside AutoLearn by any path.
-        /// </summary>
-        internal static bool IsLockedIn(FirewallMode mode)
-        {
-            lock (_SyncRoot)
-            {
-                if (!HasPassword)
-                    return false;
-                if (mode != FirewallMode.Learning)
-                    _Locked = true;
-                return _Locked;
-            }
-        }
-
-        /// <summary>
-        /// Whether a change made in <paramref name="mode"/> needs the password, by the same rule as <see cref="IsLockedIn"/>
-        /// but without changing the lock state, so that it is safe from any thread: the pipe threads use it for their
-        /// quick refusal while the service thread may be entering AutoLearn, and must not lock the service again then.
-        /// </summary>
-        internal static bool RequiresPasswordIn(FirewallMode mode)
-        {
-            lock (_SyncRoot)
-            {
-                if (!HasPassword)
-                    return false;
-                return (mode != FirewallMode.Learning) || _Locked;
-            }
-        }
-
-        /// <summary>
-        /// The password a change request carries, for the service to check while it is locked. Requests that do not
-        /// change the configuration carry none.
+        /// The password a change request carries, for the service to check while it is locked; for AutoLearn's Allow,
+        /// the AutoLearn key (or the password). Requests that do not change the configuration carry none.
         /// </summary>
         internal static string? AuthorizationOf(TwMessage msg)
         {
@@ -424,6 +360,7 @@ namespace StrongWall
                 TwMessagePutSettings putSettings => putSettings.Authorization,
                 TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
                 TwMessageSetPassword setPassword => setPassword.Authorization,
+                TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
                 _ => null,
             };
         }

@@ -58,9 +58,10 @@ namespace StrongWall
                 return Array.Empty<FirewallLogEntry>();
         }
 
-        public TwRequest BeginReadAutoLearnPrompts()
+        // autoLearnKey: see TwMessageModeSwitch.AutoLearnKey. Needed, when a password is set, to receive the prompts.
+        public TwRequest BeginReadAutoLearnPrompts(string? autoLearnKey)
         {
-            return Endpoint.QueueMessage(TwMessageReadAutoLearnPrompts.CreateRequest());
+            return Endpoint.QueueMessage(TwMessageReadAutoLearnPrompts.CreateRequest(autoLearnKey));
         }
 
         public static AutoLearnCandidate[] EndReadAutoLearnPrompts(TwMessage twResp, out int pendingCount)
@@ -77,7 +78,23 @@ namespace StrongWall
 
         public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization = null)
         {
-            return Endpoint.QueueMessage(TwMessageModeSwitch.CreateRequest(mode, authorization)).Response.Type;
+            return SwitchFirewallMode(mode, authorization, out _);
+        }
+
+        // autoLearnKey: when entering AutoLearn, the key the service issued for this controller (see
+        // TwMessageModeSwitch.AutoLearnKey); null otherwise.
+        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization, out string? autoLearnKey)
+        {
+            TwMessage resp = Endpoint.QueueMessage(TwMessageModeSwitch.CreateRequest(mode, authorization)).Response;
+            autoLearnKey = (resp as TwMessageModeSwitch)?.AutoLearnKey;
+            return resp.Type;
+        }
+
+        // AutoLearn's Allow for one prompt (see TwMessageAutoLearnAllow). authorization: the AutoLearn key, or null when
+        // no password is set.
+        public MessageType AllowAutoLearnCandidate(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
+        {
+            return Endpoint.QueueMessage(TwMessageAutoLearnAllow.CreateRequest(appPath, isInboundRequest, exceptions, authorization)).Response.Type;
         }
 
         public MessageType RequestServerStop()
@@ -105,7 +122,15 @@ namespace StrongWall
         // Outside AutoLearn this only checks the password: the service stays locked. In AutoLearn it unlocks.
         public MessageType TryUnlockServer(string pwd)
         {
-            return Endpoint.QueueMessage(TwMessageUnlock.CreateRequest(pwd)).Response.Type;
+            return TryUnlockServer(pwd, out _);
+        }
+
+        // autoLearnKey: during AutoLearn, the AutoLearn key for this controller when the password is right.
+        public MessageType TryUnlockServer(string pwd, out string? autoLearnKey)
+        {
+            TwMessage resp = Endpoint.QueueMessage(TwMessageUnlock.CreateRequest(pwd)).Response;
+            autoLearnKey = (resp as TwMessageUnlock)?.AutoLearnKey;
+            return resp.Type;
         }
 
         public MessageType LockServer()

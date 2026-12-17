@@ -32,6 +32,10 @@ namespace StrongWall
         private bool _autoLearnProcessingCurrent;
         // Highest pending-prompt count already announced while the service was locked (0 = nothing announced).
         private int _autoLearnLockedPendingNotified;
+        // The AutoLearn key the service gave this controller when it entered AutoLearn with the password (or unlocked
+        // it): it lets this controller read the prompts and send its Allow answers, and nothing else. The service stays
+        // locked during AutoLearn. Memory only; forgotten when AutoLearn ends, on Lock, or when the service refuses it.
+        private string? _autoLearnKey;
 
         // Traffic rate monitoring
         private readonly System.Threading.Timer TrafficTimer;
@@ -58,15 +62,11 @@ namespace StrongWall
             {
                 m_Locked = value;
                 FirewallState.Locked = value;
-                if (m_Locked)
-                {
-                    mnuLock.Visible = false;
-                }
-                else
-                {
-                    mnuLock.Text = Resources.Messages.Lock;
-                    mnuLock.Visible = FirewallState.HasPassword;
-                }
+
+                // With a password the service is always locked; the only thing Lock can still take away is this
+                // controller's AutoLearn key, so that answering prompts needs the password again.
+                mnuLock.Text = Resources.Messages.Lock;
+                mnuLock.Visible = FirewallState.HasPassword && (FirewallState.Mode == FirewallMode.Learning) && (_autoLearnKey is not null);
             }
         }
 
@@ -379,7 +379,14 @@ namespace StrongWall
                 StopAndClearAutoLearnClientState();
             }
 
-            if (!SendChange(pwd => GlobalInstances.Controller.SwitchFirewallMode(mode, pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            string? newAutoLearnKey = null;
+            MessageType SendModeSwitch(string? pwd)
+            {
+                MessageType r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key);
+                newAutoLearnKey = key;
+                return r;
+            }
+            if (!SendChange(SendModeSwitch, r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
             {
                 // Cancelled, or the password was refused (the user has been told). The mode did not change.
                 SyncAutoLearnPollingState();
@@ -400,6 +407,8 @@ namespace StrongWall
                 case MessageType.MODE_SWITCH:
                     FirewallState.Mode = mode;
                     SyncAutoLearnPollingState();
+                    if (mode == FirewallMode.Learning)
+                        _autoLearnKey = newAutoLearnKey;
                     ShowBalloonTip(usermsg, ToolTipIcon.Info);
                     break;
                 default:
@@ -960,12 +969,15 @@ namespace StrongWall
             if (!AskPassword(out string? typed) || (typed is null))
                 return false;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, out string? autoLearnKey);
             switch (resp)
             {
                 case MessageType.UNLOCK:
                     password = typed;
-                    // Only AutoLearn becomes unlocked by this; elsewhere the service just confirmed the password.
+                    // The service only confirmed the password and stays locked. During AutoLearn it also gave the
+                    // AutoLearn key, which this controller keeps for answering prompts.
+                    if (autoLearnKey is not null)
+                        _autoLearnKey = autoLearnKey;
                     this.Locked = GlobalInstances.Controller.IsServerLocked;
                     return true;
                 case MessageType.RESPONSE_ERROR:
@@ -1004,6 +1016,8 @@ namespace StrongWall
             MessageType lockResp = GlobalInstances.Controller.LockServer();
             if ((lockResp == MessageType.LOCK) || (lockResp == MessageType.RESPONSE_LOCKED))
             {
+                // The service revoked the AutoLearn key.
+                _autoLearnKey = null;
                 this.Locked = true;
             }
 
@@ -1204,6 +1218,7 @@ namespace StrongWall
         {
             unchecked { ++_autoLearnSessionId; }
             _autoLearnClientActive = false;
+            _autoLearnKey = null;
             _autoLearnProcessingCurrent = false;
 
             if (AutoLearnTimer != null)
@@ -1295,6 +1310,7 @@ namespace StrongWall
                 return;
 
             int sessionId = _autoLearnSessionId;
+            string? autoLearnKey = _autoLearnKey;
             _autoLearnPollInFlight = true;
 
             ThreadPool.QueueUserWorkItem(delegate
@@ -1303,7 +1319,7 @@ namespace StrongWall
                 int pendingCount = 0;
                 try
                 {
-                    TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts();
+                    TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(autoLearnKey);
                     fetched = Controller.EndReadAutoLearnPrompts(req.Response, out pendingCount);
                 }
                 catch
@@ -1321,12 +1337,20 @@ namespace StrongWall
 
                         if ((fetched.Length == 0) && (pendingCount > 0))
                         {
-                            // The service always releases a batch when prompts are pending, unless it is locked or
-                            // only accepts answers from an elevated administrator (and this controller is not one).
+                            // The service always releases a batch when prompts are pending, unless this controller has
+                            // no valid AutoLearn key (a password is set) or the service only accepts answers from an
+                            // elevated administrator (and this controller is not one).
                             if (ChangesNeedElevation())
+                            {
                                 NotifyAutoLearnPendingNeedsElevation(pendingCount);
+                            }
                             else
+                            {
+                                // The key, if any, was revoked (Lock, a new password): forget it, the password renews it.
+                                if (ReferenceEquals(_autoLearnKey, autoLearnKey))
+                                    _autoLearnKey = null;
                                 NotifyAutoLearnPendingWhileLocked(pendingCount);
+                            }
                             return;
                         }
 
@@ -1374,10 +1398,33 @@ namespace StrongWall
                 10000,
                 (sender, args) =>
                 {
-                    // AutoLearn stays unlocked once unlocked here, until it ends.
-                    if ((FirewallState.Mode == FirewallMode.Learning) && BeginChange(out _))
+                    // The password renews this controller's AutoLearn key; the prompts then arrive with the next poll.
+                    if ((FirewallState.Mode == FirewallMode.Learning) && RenewAutoLearnKey())
                         UpdateDisplay();
                 });
+        }
+
+        // Asks for the password and gets a new AutoLearn key from the service. False if the user cancels or the password
+        // is wrong (the user is told).
+        private bool RenewAutoLearnKey()
+        {
+            if (!AskPassword(out string? typed) || (typed is null))
+                return false;
+
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, out string? key);
+            if ((resp == MessageType.UNLOCK) && (key is not null))
+            {
+                _autoLearnKey = key;
+                _autoLearnLockedPendingNotified = 0;
+                return true;
+            }
+
+            if (resp == MessageType.RESPONSE_ERROR)
+                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+            else if (resp != MessageType.UNLOCK)
+                DefaultPopups(resp);
+            // UNLOCK without a key: AutoLearn ended in the meantime, so there is nothing to renew.
+            return false;
         }
 
         private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
@@ -1404,7 +1451,7 @@ namespace StrongWall
             int serverRemaining = 0;
             try
             {
-                TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts();
+                TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(_autoLearnKey);
                 serverPending = Controller.EndReadAutoLearnPrompts(req.Response, out serverRemaining);
             }
             catch
@@ -1546,6 +1593,9 @@ namespace StrongWall
 
             LoadSettingsFromServer();
 
+            // Allow opens only the process the prompt was about. For an application the database knows, that
+            // executable gets the rule its profile defines for it; the profile's other programs (updaters, helpers)
+            // stay blocked until they ask and are allowed themselves. The service refuses anything wider.
             var subj = new ExecutableSubject(candidate.AppPath);
             List<FirewallExceptionV3> exceptions;
             if (candidate.IsInboundRequest)
@@ -1554,55 +1604,50 @@ namespace StrongWall
                 if (!CanOfferInbound(candidate.AppPath, out bool localNetworkOnly))
                     return;
                 exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly)) };
-                _clientAutoLearnSeen.Add(candidate.PromptKey);
             }
             else
             {
-                exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out DatabaseClasses.Application? knownApp);
-                if (knownApp is null)
+                exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _).FindAll(ex =>
+                    (ex.Subject is ExecutableSubject exe) && string.Equals(exe.ExecutablePath, candidate.AppPath, StringComparison.OrdinalIgnoreCase));
+                if (exceptions.Count == 0)
                 {
                     // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
                     exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
                 }
-                if (exceptions.Count == 0)
-                    return;
+            }
 
-                for (int i = 0; i < exceptions.Count; ++i)
-                {
-                    if (exceptions[i].Subject is ExecutableSubject exeSubj)
+            // AutoLearn exceptions are permanent; the service accepts no other kind here.
+            for (int i = 0; i < exceptions.Count; ++i)
+                exceptions[i].Timer = AppExceptionTimer.Permanent;
+            _clientAutoLearnSeen.Add(candidate.PromptKey);
+
+            MessageType resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
+            if ((resp == MessageType.RESPONSE_LOCKED) && !ChangesNeedElevation() && RenewAutoLearnKey())
+            {
+                // The key was missing or had been revoked; the user pressed Allow, so retry once with the new one.
+                resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
+            }
+
+            switch (resp)
+            {
+                case MessageType.AUTOLEARN_ALLOW:
+                    LoadSettingsFromServer(out _, force: true);
+                    for (int i = 0; i < ActiveForms.Count; ++i)
                     {
-                        _clientAutoLearnSeen.Add(exeSubj.ExecutablePath);
+                        if (ActiveForms[i] is SettingsForm sf && !sf.IsDisposed)
+                            sf.AddLearnedExceptionsLive(exceptions.ConvertAll(Utils.DeepClone));
                     }
-                }
-            }
-
-            ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
-            confCopy.ActiveProfile.AddExceptions(exceptions);
-
-            TwMessage resp = ApplyFirewallSettings(confCopy, showUI: false);
-            if ((resp is TwMessagePutSettings putResp) && putResp.Warning)
-            {
-                // Server configuration changed concurrently; reload latest changeset and re-apply once so the user's Allow confirmation is preserved.
-                LoadSettingsFromServer(out _, force: true);
-                confCopy = Utils.DeepClone(ActiveConfig.Service);
-                confCopy.ActiveProfile.AddExceptions(exceptions);
-                resp = ApplyFirewallSettings(confCopy, showUI: false);
-            }
-
-            if ((resp.Type == MessageType.RESPONSE_ERROR) && ChangesNeedElevation())
-            {
-                // The user pressed Allow, so do not drop the decision silently.
-                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
-            }
-            else if ((resp is TwMessagePutSettings appliedResp) && !appliedResp.Warning)
-            {
-                for (int i = 0; i < ActiveForms.Count; ++i)
-                {
-                    if (ActiveForms[i] is SettingsForm sf && !sf.IsDisposed)
-                    {
-                        sf.AddLearnedExceptionsLive(exceptions.ConvertAll(Utils.DeepClone));
-                    }
-                }
+                    break;
+                case MessageType.RESPONSE_LOCKED:
+                    // Cancelled, or the password was refused (the user has been told). The application stays blocked.
+                    break;
+                case MessageType.RESPONSE_ERROR when ChangesNeedElevation():
+                    // The user pressed Allow, so do not drop the decision silently.
+                    ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                    break;
+                default:
+                    DefaultPopups(resp);
+                    break;
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -86,7 +87,7 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void PasswordLock_Tw370VerificationAndRateLimiting_EnforcesCooldownAndPreservesUnlockedState()
+        public void PasswordLock_Tw370VerificationAndRateLimiting_EnforcesCooldownAndStaysLocked()
         {
             string originalPath = PasswordLock.PasswordFilePath;
             string tempDir = Path.Combine(Path.GetTempPath(), "StrongWallTests_Pwd_" + Guid.NewGuid().ToString("N"));
@@ -102,38 +103,32 @@ namespace StrongWall.Tests
                 var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, "S3cureP@ssphrase!");
                 File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
 
-                PasswordLock.Locked = true;
-                Assert.IsTrue(PasswordLock.Locked);
-
-                // Correct passphrase unlocks
-                Assert.IsTrue(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsFalse(PasswordLock.Locked);
-
-                // Adversarial check: failed Unlock call on an already-unlocked session must NOT re-lock it
-                Assert.IsFalse(PasswordLock.Unlock("WrongAttemptWhileUnlocked"));
-                Assert.IsFalse(PasswordLock.Locked);
+                // With a password the service is locked, and a correct password never unlocks it.
+                Assert.IsTrue(PasswordLock.IsLocked);
+                Assert.IsTrue(PasswordLock.Verify("S3cureP@ssphrase!"));
+                Assert.IsTrue(PasswordLock.IsLocked);
+                Assert.IsFalse(PasswordLock.Verify("WrongAttempt"));
+                Assert.IsTrue(PasswordLock.IsLocked);
 
                 PasswordLock.ResetRateLimit();
-                PasswordLock.Locked = true;
 
                 // Trigger 5 consecutive failed attempts to activate exponential backoff cooldown
                 for (int i = 0; i < 5; ++i)
                 {
-                    Assert.IsFalse(PasswordLock.Unlock("WrongPassword_" + i));
+                    Assert.IsFalse(PasswordLock.Verify("WrongPassword_" + i));
                 }
 
                 Assert.IsTrue(PasswordLock.IsInCooldown);
                 Assert.AreEqual(5, PasswordLock.FailedAttempts);
 
                 // During active cooldown, even the VALID password must be rejected
-                Assert.IsFalse(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsTrue(PasswordLock.Locked);
+                Assert.IsFalse(PasswordLock.Verify("S3cureP@ssphrase!"));
 
                 // Resetting rate limit allows valid password to succeed immediately
                 PasswordLock.ResetRateLimit();
                 Assert.IsFalse(PasswordLock.IsInCooldown);
-                Assert.IsTrue(PasswordLock.Unlock("S3cureP@ssphrase!"));
-                Assert.IsFalse(PasswordLock.Locked);
+                Assert.IsTrue(PasswordLock.Verify("S3cureP@ssphrase!"));
+                Assert.IsTrue(PasswordLock.IsLocked);
 
                 // If running elevated (always true in GitHub Actions Windows CI), also verify SetPass ACL creation
                 // and transparent migration from legacy pre-hashed Tw352 format to Tw370
@@ -143,13 +138,11 @@ namespace StrongWall.Tests
                     var legacyHasher = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, legacyClientSha256);
                     File.WriteAllText(tempPwdFile, legacyHasher.ToString(Pbkdf2.StorageFormat.Tw352), Encoding.UTF8);
 
-                    PasswordLock.Locked = true;
-                    Assert.IsTrue(PasswordLock.Unlock("LegacyPass123!"));
-                    Assert.IsFalse(PasswordLock.Locked);
+                    Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
 
                     string upgradedOnDisk = File.ReadAllText(tempPwdFile, Encoding.UTF8).Trim();
                     Assert.IsTrue(upgradedOnDisk.StartsWith("Rfc2898-TWv370;SHA-256;", StringComparison.Ordinal));
-                    Assert.IsTrue(PasswordLock.Unlock("LegacyPass123!"));
+                    Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
                 }
             }
             finally
@@ -999,7 +992,7 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void PasswordLock_OutsideAutoLearnTheServiceStaysLockedAndEachChangeIsCheckedOnItsOwn()
+        public void PasswordLock_TheServiceStaysLockedInEveryModeAndEachChangeIsCheckedOnItsOwn()
         {
             Assert.AreEqual(512_000, PasswordLock.PBKDF2_ITERATIONS);
 
@@ -1013,41 +1006,22 @@ namespace StrongWall.Tests
                 PasswordLock.ResetRateLimit();
 
                 // No password: nothing is locked and every check passes.
-                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Normal));
+                Assert.IsFalse(PasswordLock.IsLocked);
                 Assert.IsTrue(PasswordLock.Verify("anything"));
 
                 // Stored with the current parameters, so that checking does not rewrite the file.
                 byte[] salt = Encoding.UTF8.GetBytes("16ByteTestSalt!!");
                 var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, PasswordLock.PBKDF2_ITERATIONS, salt, "Corr3ct horse!");
                 File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
-                PasswordLock.Locked = true;
 
-                // Checking a change's password does not unlock the service: there is no open window.
+                // Checking a change's password does not unlock the service: there is no open window, in any mode.
+                Assert.IsTrue(PasswordLock.IsLocked);
                 Assert.IsTrue(PasswordLock.Verify("Corr3ct horse!"));
-                Assert.IsTrue(PasswordLock.Locked);
-                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Normal));
+                Assert.IsTrue(PasswordLock.IsLocked);
 
                 Assert.IsFalse(PasswordLock.Verify("wrong"));
                 Assert.IsFalse(PasswordLock.Verify(null));
                 Assert.AreEqual(2, PasswordLock.FailedAttempts, "Wrong passwords on changes count towards the cooldown.");
-                PasswordLock.ResetRateLimit();
-
-                // Only AutoLearn stays unlocked; any other mode locks again, whatever left it unlocked.
-                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
-                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Learning));
-                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Normal));
-                Assert.IsTrue(PasswordLock.Locked);
-                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
-                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.BlockAll));
-                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
-                Assert.IsTrue(PasswordLock.IsLockedIn(FirewallMode.Disabled));
-
-                // The pipe threads' check gives the same answer but never locks: entering AutoLearn on the service thread
-                // must not be undone by a request that arrives meanwhile and still sees the previous mode.
-                Assert.IsTrue(PasswordLock.Unlock("Corr3ct horse!"));
-                Assert.IsTrue(PasswordLock.RequiresPasswordIn(FirewallMode.Normal));
-                Assert.IsFalse(PasswordLock.RequiresPasswordIn(FirewallMode.Learning));
-                Assert.IsFalse(PasswordLock.IsLockedIn(FirewallMode.Learning));
             }
             finally
             {
@@ -1141,6 +1115,72 @@ namespace StrongWall.Tests
             Assert.AreEqual("443", merged.AllowedRemoteTcpConnectPorts);
             Assert.AreEqual("*", merged.AllowedLocalTcpListenerPorts);
             Assert.IsTrue(merged.LocalNetworkOnly, "A local-network-only exception must stay local-network-only.");
+        }
+
+        [TestMethod]
+        public void AutoLearnAllow_OpensOnlyTheQueuedProcessAndTheKeyTravelsOnlyWhereItShould()
+        {
+            const string app = @"C:\Apps\Client.exe";
+            const string other = @"C:\Apps\Updater.exe";
+            var queue = new AutoLearnSessionQueue();
+
+            FirewallExceptionV3 For(string path) => new(new ExecutableSubject(path), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" });
+            TwMessageAutoLearnAllow Allow(bool inbound, params FirewallExceptionV3[] exs) =>
+                TwMessageAutoLearnAllow.CreateRequest(app, inbound, new List<FirewallExceptionV3>(exs), "key");
+
+            // Nothing is accepted outside AutoLearn, or for an application that was never queued.
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+            queue.SetActive(true);
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = app, Direction = RuleDirection.Out }));
+            Assert.IsTrue(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            // Only that executable: not another program of the same application, not an empty or temporary grant, and
+            // not the inbound kind when only the outbound prompt was queued.
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app), For(other)), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false), queue));
+            FirewallExceptionV3 temporary = For(app);
+            temporary.Timer = AppExceptionTimer.For_5_Minutes;
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, temporary), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(true, For(app)), queue));
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(
+                TwMessageAutoLearnAllow.CreateRequest(app, false, new List<FirewallExceptionV3> { new(GlobalSubject.Instance, new TcpUdpPolicy(true)) }, "key"), queue));
+
+            // Leaving AutoLearn forgets what was queued.
+            queue.SetActive(false);
+            Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
+
+            // The Allow carries the key through the pipe's JSON, with its exceptions; the answer carries neither.
+            TwMessageAutoLearnAllow request = Allow(false, For(app));
+            Assert.AreEqual("key", PasswordLock.AuthorizationOf(request));
+            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageAutoLearnAllow;
+            Assert.IsNotNull(parsed);
+            Assert.AreEqual(app, parsed!.AppPath);
+            Assert.AreEqual(1, parsed.Exceptions.Count);
+            Assert.AreEqual(app, ((ExecutableSubject)parsed.Exceptions[0].Subject).ExecutablePath);
+            Assert.AreEqual("key", parsed.Authorization);
+            Assert.IsNull(parsed.CreateResponse().Authorization);
+            Assert.AreEqual(0, parsed.CreateResponse().Exceptions.Count);
+
+            // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
+            var modeResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
+                TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").CreateResponse(FirewallMode.Learning, "k1")), TwMessageComError.Instance) as TwMessageModeSwitch;
+            Assert.AreEqual("k1", modeResp!.AutoLearnKey);
+            Assert.IsNull(modeResp.Authorization);
+            Assert.IsNull(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").AutoLearnKey);
+            var unlockResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
+                TwMessageUnlock.CreateRequest("pw").CreateResponse("k2")), TwMessageComError.Instance) as TwMessageUnlock;
+            Assert.AreEqual("k2", unlockResp!.AutoLearnKey);
+            Assert.AreEqual(string.Empty, unlockResp.Password);
+            var read = TwMessageReadAutoLearnPrompts.CreateRequest("k3");
+            Assert.AreEqual("k3", read.Authorization);
+            Assert.IsNull(read.CreateResponse(Array.Empty<AutoLearnCandidate>(), 0).Authorization);
+
+            // A privileged command that is never accepted while locked, and DATABASE_UPDATED keeps its number.
+            Assert.IsTrue((int)MessageType.AUTOLEARN_ALLOW > 2047);
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
+            Assert.AreEqual(2056, (int)MessageType.DATABASE_UPDATED);
         }
     }
 }
