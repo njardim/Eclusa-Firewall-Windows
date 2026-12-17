@@ -1063,6 +1063,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to StrongWall blocked {0}: the program file changed after you allowed it. [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string PinnedExecutableChanged {
+            get {
+                return ResourceManager.GetString("PinnedExecutableChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Set password.
         /// </summary>
         internal static string PasswordSetupDefine {

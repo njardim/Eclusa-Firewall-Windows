@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -490,10 +491,28 @@ namespace StrongWall
             }
             FirewallState.ClientNotifs.Clear();
 
+            NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
+
             if (updated)
                 UpdateDisplay();
 
             return updated;
+        }
+
+        // Programs the service blocks because their file changed after their exception was granted (see ExecutablePin):
+        // told once per program, again only if it becomes blocked again after being resolved.
+        private readonly HashSet<string> _notifiedChangedExecutables = new(StringComparer.OrdinalIgnoreCase);
+
+        private void NotifyChangedExecutables(List<string> changed)
+        {
+            List<string> fresh = changed.FindAll(p => !_notifiedChangedExecutables.Contains(p));
+            _notifiedChangedExecutables.IntersectWith(changed);
+            _notifiedChangedExecutables.UnionWith(fresh);
+            if (fresh.Count == 0)
+                return;
+
+            string names = string.Join(", ", fresh.ConvertAll(p => Path.GetFileName(p)));
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PinnedExecutableChanged, names), ToolTipIcon.Warning, 10000);
         }
 
         private void TrayMenu_Opening(object sender, CancelEventArgs e)

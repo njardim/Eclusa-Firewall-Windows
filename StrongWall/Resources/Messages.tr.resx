@@ -481,4 +481,7 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
 
 Yine de izin verilsin mi?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall {0} programını engelledi: izin verdikten sonra program dosyası değişti. Güncellemeyi siz yaptıysanız, Yönet bölümünde yeniden ekleyin veya otomatik öğrenmede izin verin.</value>
+  </data>
 </root>

@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Management;
 using System.Net;
 using System.Text;
@@ -73,6 +74,29 @@ namespace StrongWall
         // Contains all executables with an active user-configurable exception.
         // Used to avoid auto-creating firewall rules for executables that already have a user-defined rule.
         private readonly HashSet<string> UserSubjectExes = new(StringComparer.OrdinalIgnoreCase);
+
+        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths and PinChangedPaths, which the folder
+        // watchers' threads also touch; the rest is used on the service thread only.
+        private sealed class PinCheck
+        {
+            public ExecutablePin Pin = new();
+            public long Length;
+            public DateTime LastWriteUtc;
+            public DateTime CreationUtc;
+            public bool Matches;
+            public DateTime CheckedAt;
+        }
+        // Full re-check of pinned files and of folder permissions; in between, a file whose size and times are unchanged
+        // and that no watcher reported keeps its last result.
+        private static readonly TimeSpan PinRecheckInterval = TimeSpan.FromMinutes(30);
+        private readonly object PinLock = new();
+        private readonly Dictionary<string, PinCheck> PinChecks = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> PinnedPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> PinChangedPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, FileSystemWatcher> PinWatchers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, bool> UserWritableCache = new(StringComparer.OrdinalIgnoreCase);
+        private DateTime UserWritableCacheTime = DateTime.MinValue;
+        private int PinReloadPending;
 
         // A list of all exceptions with enabled child inheritance, indexed by their executable.
         // Used for fast lookup of "If processes of this executable have child inheritance, give me all its templates".
@@ -502,11 +526,241 @@ namespace StrongWall
         // Whether allow rules are limited to the local subnet because the display is off.
         private bool DisplayBlockActive => ActiveConfig.Service.ActiveProfile.DisplayOffBlock && !DisplayCurrentlyOn;
 
+        private bool IsUserWritableCached(string path)
+        {
+            // Permissions rarely change; re-read them every PinRecheckInterval.
+            if (DateTime.UtcNow - UserWritableCacheTime > PinRecheckInterval)
+            {
+                UserWritableCache.Clear();
+                UserWritableCacheTime = DateTime.UtcNow;
+            }
+            if (!UserWritableCache.TryGetValue(path, out bool writable))
+            {
+                writable = ExecutablePins.IsUserWritable(path);
+                UserWritableCache[path] = writable;
+            }
+            return writable;
+        }
+
+        // Whether the file at the path is still the pinned one. The result is reused while the file's size and times are
+        // unchanged, no folder watcher reported a change and it is younger than PinRecheckInterval; a file can be given
+        // back its old size and times, which the watcher or the next full check then catches.
+        private bool PinMatches(ExecutablePin pin, string path)
+        {
+            var fi = new FileInfo(path);
+            bool exists;
+            long length = -1;
+            DateTime lastWrite = DateTime.MinValue, creation = DateTime.MinValue;
+            try
+            {
+                exists = fi.Exists;
+                if (exists)
+                {
+                    length = fi.Length;
+                    lastWrite = fi.LastWriteTimeUtc;
+                    creation = fi.CreationTimeUtc;
+                }
+            }
+            catch
+            {
+                exists = false;
+            }
+
+            lock (PinLock)
+            {
+                if (PinChecks.TryGetValue(path, out PinCheck? check)
+                    && check.Pin.IsSameAs(pin)
+                    && (check.Length == length) && (check.LastWriteUtc == lastWrite) && (check.CreationUtc == creation)
+                    && (DateTime.UtcNow - check.CheckedAt < PinRecheckInterval))
+                {
+                    return check.Matches;
+                }
+            }
+
+            bool matches = exists && ExecutablePins.Matches(pin, path);
+            lock (PinLock)
+            {
+                PinChecks[path] = new PinCheck
+                {
+                    Pin = pin,
+                    Length = length,
+                    LastWriteUtc = lastWrite,
+                    CreationUtc = creation,
+                    Matches = matches,
+                    CheckedAt = DateTime.UtcNow
+                };
+            }
+            return matches;
+        }
+
+        // Watches the folders of pinned executables, so that a replaced file loses its exception within moments instead
+        // of at the next periodic check. Without a kernel driver a short window remains between the replacement and the
+        // rule reload; the watcher keeps it as short as user mode allows.
+        private void SyncPinWatchers(HashSet<string> pinnedPaths)
+        {
+            var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string p in pinnedPaths)
+            {
+                string? dir = Path.GetDirectoryName(p);
+                if (!Utils.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    folders.Add(dir);
+            }
+
+            lock (PinLock)
+            {
+                PinnedPaths.Clear();
+                PinnedPaths.UnionWith(pinnedPaths);
+            }
+
+            foreach (string dir in new List<string>(PinWatchers.Keys))
+            {
+                if (!folders.Contains(dir))
+                {
+                    PinWatchers[dir].Dispose();
+                    PinWatchers.Remove(dir);
+                }
+            }
+
+            foreach (string dir in folders)
+            {
+                if (PinWatchers.ContainsKey(dir) || (PinWatchers.Count >= 256))
+                    continue;
+                try
+                {
+                    var w = new FileSystemWatcher(dir)
+                    {
+                        IncludeSubdirectories = false,
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
+                            | NotifyFilters.CreationTime | NotifyFilters.Security,
+                        InternalBufferSize = 16 * 1024
+                    };
+                    w.Changed += PinnedFolderChanged;
+                    w.Created += PinnedFolderChanged;
+                    w.Deleted += PinnedFolderChanged;
+                    w.Renamed += PinnedFolderChanged;
+                    w.Error += PinnedFolderError;
+                    w.EnableRaisingEvents = true;
+                    PinWatchers.Add(dir, w);
+                }
+                catch (Exception e)
+                {
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                }
+            }
+        }
+
+        private void PinnedFolderChanged(object sender, FileSystemEventArgs e)
+        {
+            bool relevant;
+            lock (PinLock)
+            {
+                string? oldPath = (e as RenamedEventArgs)?.OldFullPath;
+                relevant = PinnedPaths.Contains(e.FullPath) || ((oldPath is not null) && PinnedPaths.Contains(oldPath));
+                if (relevant)
+                {
+                    PinChecks.Remove(e.FullPath);
+                    if (oldPath is not null)
+                        PinChecks.Remove(oldPath);
+                }
+            }
+            if (relevant)
+                RequestPinReload();
+        }
+
+        private void PinnedFolderError(object sender, ErrorEventArgs e)
+        {
+            // Events were lost: check every pinned file again.
+            lock (PinLock)
+                PinChecks.Clear();
+            RequestPinReload();
+        }
+
+        private void RequestPinReload()
+        {
+            if (Interlocked.Exchange(ref PinReloadPending, 1) != 0)
+                return;
+            try
+            {
+                if (!Q.TryAdd(new TwRequest(TwMessageSimple.CreateRequest(MessageType.RELOAD_WFP_FILTERS))))
+                    Interlocked.Exchange(ref PinReloadPending, 0);
+            }
+            catch (InvalidOperationException)
+            {
+                // The service is stopping.
+            }
+        }
+
+        // A file is changed if one exists at the path and is not the pinned one. A missing file is not: it cannot
+        // connect, the exception stays as it is (an uninstalled program is not reported), and a file that appears there
+        // later is checked like any replacement.
+        private bool PinChanged(ExecutablePin pin, string path)
+        {
+            return File.Exists(path) && !PinMatches(pin, path);
+        }
+
+        // Minute timer: true if a pinned file's state differs from what the installed rules assume.
+        private bool PinnedFilesChanged()
+        {
+            foreach (var ex in ActiveConfig.Service.ActiveProfile.AppExceptions)
+            {
+                if ((ex.Pin is null) || (ex.Subject is not ExecutableSubject exe))
+                    continue;
+                bool changedBefore;
+                lock (PinLock)
+                    changedBefore = PinChangedPaths.Contains(exe.ExecutablePath);
+                if (PinChanged(ex.Pin, exe.ExecutablePath) != changedBefore)
+                    return true;
+            }
+            return false;
+        }
+
+        // After the user allows a program again whose file changed (Manage or AutoLearn), the profile can hold both the
+        // new exception, pinned to the file now there, and the old one, still pinned to the previous file, when their
+        // policies could not be merged. The old one would keep the program blocked; it is superseded and removed. Also
+        // checks every pinned file once, outside the rule-building locks.
+        private bool RemoveSupersededPinnedExceptions()
+        {
+            var list = ActiveConfig.Service.ActiveProfile.AppExceptions;
+            var current = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var ex in list)
+            {
+                if ((ex.Pin is not null) && (ex.Subject is ExecutableSubject exe) && PinMatches(ex.Pin, exe.ExecutablePath))
+                    current.Add(exe.ExecutablePath);
+            }
+            if (current.Count == 0)
+                return false;
+
+            int removed = list.RemoveAll(ex => (ex.Pin is not null) && (ex.Subject is ExecutableSubject exe)
+                && current.Contains(exe.ExecutablePath) && PinChanged(ex.Pin, exe.ExecutablePath));
+            if (removed > 0)
+                Utils.Log($"Removed {removed} exception(s) superseded after their program was allowed again.", Utils.LOG_ID_SERVICE);
+            return removed > 0;
+        }
+
         private void InstallFirewallRules()
         {
             using var timer = new HierarchicalStopwatch("InstallFirewallRules()");
             LastRuleReloadTime = DateTime.Now;
             PathMapper.Instance.RebuildCache();
+
+            // Pin allowing exceptions for executables in user-writable folders to the file there now (new exceptions, and
+            // ones from before pins existed); an exception whose file changed since keeps its pin and is blocked below.
+            try
+            {
+                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, IsUserWritableCached, ExecutablePins.Compute);
+                pinsChanged |= RemoveSupersededPinnedExceptions();
+                if (pinsChanged)
+                {
+                    GlobalInstances.ServerChangeset = Guid.NewGuid();
+                    SaveServerConfig();
+                }
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
+            lock (PinLock)
+                PinChangedPaths.Clear();
 
             var rules = new List<RuleDef>();
             bool processMonitoringRequired = false;
@@ -525,6 +779,36 @@ namespace StrongWall
 
             // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
             var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
+
+            // Publish which pinned programs are blocked because their file changed, and watch the pinned folders.
+            var pinnedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var ex in ActiveConfig.Service.ActiveProfile.AppExceptions)
+            {
+                if ((ex.Pin is not null) && (ex.Subject is ExecutableSubject pinnedExe))
+                    pinnedPaths.Add(pinnedExe.ExecutablePath);
+            }
+            List<string> changedPaths;
+            lock (PinLock)
+                changedPaths = new List<string>(PinChangedPaths);
+            changedPaths.Sort(StringComparer.OrdinalIgnoreCase);
+            if (!changedPaths.SequenceEqual(VisibleState.ChangedExecutables, StringComparer.OrdinalIgnoreCase))
+            {
+                foreach (string p in changedPaths)
+                {
+                    if (!VisibleState.ChangedExecutables.Contains(p, StringComparer.OrdinalIgnoreCase))
+                        Utils.Log($"Blocked {p}: the file changed since its exception was granted.", Utils.LOG_ID_SERVICE);
+                }
+                VisibleState.ChangedExecutables = changedPaths;
+                GlobalInstances.ServerChangeset = Guid.NewGuid();
+            }
+            try
+            {
+                SyncPinWatchers(pinnedPaths);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
 
             timer.NewSubTask("WFP transaction sync");
             if (!WfpInfrastructureReady)
@@ -2050,6 +2334,13 @@ namespace StrongWall
 
                             try
                             {
+                                // Pins are the service's to take: keep only those the current configuration already has.
+                                var currentExceptions = new List<FirewallExceptionV3>();
+                                foreach (var profile in ActiveConfig.Service.Profiles)
+                                    currentExceptions.AddRange(profile.AppExceptions);
+                                foreach (var profile in args.Config.Profiles)
+                                    ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
+
                                 GlobalInstances.ServerChangeset = Guid.NewGuid();
                                 ActiveConfig.Service = args.Config;
                                 SaveServerConfig();
@@ -2091,6 +2382,9 @@ namespace StrongWall
 
                         try
                         {
+                            // The service pins the file itself when it installs the rules.
+                            foreach (var ex in args.Exceptions)
+                                ex.Pin = null;
                             ActiveConfig.Service.ActiveProfile.AddExceptions(args.Exceptions);
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             SaveServerConfig();
@@ -2185,6 +2479,7 @@ namespace StrongWall
                 case MessageType.RELOAD_WFP_FILTERS:
                     {
                         var args = (TwMessageSimple)req;
+                        Interlocked.Exchange(ref PinReloadPending, 0);
                         InstallFirewallRules();
                         return args.CreateResponse();
                     }
@@ -2288,6 +2583,17 @@ namespace StrongWall
                         if (DateTime.Now - LastRuleReloadTime > TimeSpan.FromMinutes(30))
                         {
                             rule_reload_needed = true;
+                        }
+
+                        // A pinned file that changed (or changed back) without the folder watcher noticing.
+                        try
+                        {
+                            if (!rule_reload_needed && PinnedFilesChanged())
+                                rule_reload_needed = true;
+                        }
+                        catch (Exception e)
+                        {
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
                         }
 
                         if (save_needed)
@@ -2661,6 +2967,31 @@ namespace StrongWall
 
         private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules, bool areTemporaryException)
         {
+            // A pinned exception whose file changed since it was granted is turned into a block of that path: in Normal
+            // mode this changes nothing, in Allow outgoing it stops the replaced program too. It does not count as an
+            // exception (AutoLearn may ask about the program again) and passes nothing to child processes.
+            var effective = new List<FirewallExceptionV3>();
+            var pinBlocked = new HashSet<FirewallExceptionV3>();
+            foreach (FirewallExceptionV3 ex in inExceptions)
+            {
+                if ((ex.Pin is not null) && (ex.Subject is ExecutableSubject pinnedExe) && PinChanged(ex.Pin, pinnedExe.ExecutablePath))
+                {
+                    lock (PinLock)
+                        PinChangedPaths.Add(pinnedExe.ExecutablePath);
+                    var block = new FirewallExceptionV3(ex.Subject, HardBlockPolicy.Instance)
+                    {
+                        Id = ex.Id,
+                        Timer = ex.Timer,
+                        CreationDate = ex.CreationDate
+                    };
+                    effective.Add(block);
+                    pinBlocked.Add(block);
+                    continue;
+                }
+                effective.Add(ex);
+            }
+            inExceptions = effective;
+
             // Preprocessing
             if (!areTemporaryException)
             {
@@ -2669,6 +3000,9 @@ namespace StrongWall
                 {
                     foreach (FirewallExceptionV3 ex in inExceptions)
                     {
+                        if (pinBlocked.Contains(ex))
+                            continue;
+
                         if (ex.Subject is ExecutableSubject exeSubj)
                         {
                             string exePath = exeSubj.ExecutablePath;
@@ -2971,6 +3305,10 @@ namespace StrongWall
             }
 
             AutoLearnQueue.SetActive(false);
+
+            foreach (var watcher in PinWatchers.Values)
+                watcher.Dispose();
+            PinWatchers.Clear();
 
             RuleReloadEventMerger.Dispose();
             LocalSubnetFilterConditions.Dispose();
