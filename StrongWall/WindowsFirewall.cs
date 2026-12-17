@@ -352,7 +352,7 @@ namespace StrongWall
                 const int ALL_PROFILES = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
                 InboundAllow spec = wanted.Spec;
                 if ((rule.Direction != wanted.Direction) || (rule.Action != NET_FW_ACTION_.NET_FW_ACTION_ALLOW) || !rule.Enabled
-                    || (rule.Profiles != ALL_PROFILES) || !string.Equals(rule.Grouping, "StrongWall", StringComparison.Ordinal)
+                    || ((rule.Profiles & ALL_PROFILES) != ALL_PROFILES) || !string.Equals(rule.Grouping, "StrongWall", StringComparison.Ordinal)
                     || (rule.Protocol != spec.Protocol))
                     return false;
                 if ((wanted.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN) && (rule.EdgeTraversal != AllowEdgeTraversal))
