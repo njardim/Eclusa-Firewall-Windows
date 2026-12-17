@@ -481,4 +481,7 @@ Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendiza
 
 ¿Permitirlo de todos modos?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall bloqueó {0}: el archivo del programa cambió después de que lo permitiera. Si lo actualizó usted, vuelva a añadirlo en Administrar o permítalo en el Auto aprendizaje.</value>
+  </data>
 </root>

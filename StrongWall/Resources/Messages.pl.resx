@@ -484,4 +484,7 @@ Najpierw przełącz zaporę w tryb normalny, a dopiero potem włącz tryb uczeni
 
 Zezwolić mimo to?</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall zablokował {0}: plik programu zmienił się po tym, jak na niego zezwolono. Jeśli to Ty go zaktualizowałeś, dodaj go ponownie w oknie Zarządzaj lub zezwól na niego w trybie uczenia.</value>
+  </data>
 </root>

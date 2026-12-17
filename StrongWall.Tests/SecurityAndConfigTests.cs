@@ -1261,6 +1261,128 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void ExecutablePins_PinOnlyAllowingUserWritableExecutablesAndKeepExistingPins()
+        {
+            const string userApp = @"C:\Users\alice\AppData\Local\Tool\tool.exe";
+            const string programApp = @"C:\Program Files\Tool\tool.exe";
+            var computed = new List<string>();
+            bool IsWritable(string p) => p.StartsWith(@"C:\Users\", StringComparison.OrdinalIgnoreCase);
+            ExecutablePin Compute(string p) { computed.Add(p); return new ExecutablePin { Path = p, Sha256 = "AA" }; }
+            FirewallExceptionV3 Allow(string p) => new(new ExecutableSubject(p), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" });
+
+            var user = Allow(userApp);
+            var program = Allow(programApp);
+            var block = new FirewallExceptionV3(new ExecutableSubject(userApp), HardBlockPolicy.Instance) { Pin = new ExecutablePin { Path = userApp, Sha256 = "BB" } };
+            var service = new FirewallExceptionV3(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "wuauserv"), new TcpUdpPolicy(true));
+            var list = new List<FirewallExceptionV3> { user, program, block, service };
+
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual("AA", user.Pin?.Sha256, "An allowing exception in a user folder is pinned.");
+            Assert.IsNull(program.Pin, "Program Files needs no pin.");
+            Assert.IsNull(block.Pin, "A block needs no pin.");
+            Assert.IsNull(service.Pin);
+            CollectionAssert.AreEqual(new[] { userApp }, computed);
+
+            // An existing pin for the same path is kept, even though the file may have changed: that is what it guards.
+            computed.Clear();
+            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual(0, computed.Count);
+
+            // A pin taken for another path (the exception's file was changed in Manage) is taken again.
+            user.Subject = new ExecutableSubject(@"C:\Users\alice\Downloads\other.exe");
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.AreEqual(@"C:\Users\alice\Downloads\other.exe", user.Pin?.Path);
+            program.Pin = new ExecutablePin { Path = @"C:\Users\old.exe", Sha256 = "CC" };
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsNull(program.Pin, "A stale pin on a path that needs none is dropped.");
+
+            // Pins from a controller are kept only if the service already has that same pin.
+            var known = new List<FirewallExceptionV3> { user };
+            var edited = Utils.DeepClone(user);
+            var forged = Allow(userApp);
+            forged.Pin = new ExecutablePin { Path = userApp, Signer = "CN=Attacker" };
+            ExecutablePins.SanitizeIncoming(new[] { edited, forged }, known);
+            Assert.IsTrue(user.Pin!.IsSameAs(edited.Pin), "An edited exception keeps its pin.");
+            Assert.IsNull(forged.Pin, "A pin the service did not take is dropped.");
+
+            // The pin travels with the configuration, and the changed programs with the state.
+            var roundTripped = SerializationHelper.Deserialize(SerializationHelper.Serialize(user), Allow(programApp));
+            Assert.IsTrue(user.Pin.IsSameAs(roundTripped.Pin));
+            var state = new ServerState { ChangedExecutables = new List<string> { userApp } };
+            CollectionAssert.AreEqual(new[] { userApp }, SerializationHelper.Deserialize(SerializationHelper.Serialize(state), new ServerState()).ChangedExecutables);
+        }
+
+        [TestMethod]
+        public void ExecutablePins_UserFoldersAreWritableSystemFoldersAreNotAndAChangedFileNoLongerMatches()
+        {
+            string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            string kernel32 = Path.Combine(sys32, "kernel32.dll");
+            if (!File.Exists(kernel32))
+                Assert.Inconclusive("Needs Windows.");
+
+            Assert.IsFalse(ExecutablePins.IsUserWritable(kernel32), "System32 is writable only by TrustedInstaller and administrators.");
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string tool = Path.Combine(tempDir, "tool.exe");
+                File.WriteAllBytes(tool, Encoding.ASCII.GetBytes("not a signed program"));
+                Assert.IsTrue(ExecutablePins.IsUserWritable(tool), "A file in the user's temp folder can be replaced by the user.");
+
+                ExecutablePin pin = ExecutablePins.Compute(tool);
+                Assert.IsNull(pin.Signer);
+                Assert.IsNotNull(pin.Sha256, "An unsigned file is pinned by its hash.");
+                Assert.IsTrue(ExecutablePins.Matches(pin, tool));
+
+                File.WriteAllBytes(tool, Encoding.ASCII.GetBytes("a replaced program!!"));
+                Assert.IsFalse(ExecutablePins.Matches(pin, tool), "A replaced file no longer matches.");
+                File.Delete(tool);
+                Assert.IsFalse(ExecutablePins.Matches(pin, tool));
+
+                ExecutablePin missing = ExecutablePins.Compute(tool);
+                Assert.IsNull(missing.Signer);
+                Assert.IsNull(missing.Sha256, "A file missing when pinned matches nothing that appears there later.");
+                File.WriteAllBytes(tool, new byte[] { 1, 2, 3 });
+                Assert.IsFalse(ExecutablePins.Matches(missing, tool));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void ExecutablePins_ASignedFileIsPinnedToItsSignerAndATamperedCopyNoLongerMatches()
+        {
+            string signed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"dotnet\dotnet.exe");
+            if (!File.Exists(signed) || (ExecutablePins.GetValidSigner(signed) is null))
+                Assert.Inconclusive("Needs a validly signed dotnet.exe: " + signed);
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string copy = Path.Combine(tempDir, "app.exe");
+                File.Copy(signed, copy);
+                ExecutablePin pin = ExecutablePins.Compute(copy);
+                Assert.AreEqual(ExecutablePins.GetValidSigner(signed), pin.Signer, "A signed file is pinned by its signer, so signed updates keep it.");
+                Assert.IsNull(pin.Sha256);
+                Assert.IsTrue(ExecutablePins.Matches(pin, copy));
+
+                // Flip one byte inside the signed headers: the signature no longer verifies.
+                byte[] bytes = File.ReadAllBytes(copy);
+                bytes[0x300] ^= 0xFF;
+                File.WriteAllBytes(copy, bytes);
+                Assert.IsFalse(ExecutablePins.Matches(pin, copy), "A tampered copy no longer matches its signer pin.");
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
         public void ServerConfiguration_BootTimeFiltering_OnByDefaultAndAnExplicitOffSurvives()
         {
             var cfg = new ServerConfiguration { ActiveProfileName = "Default" };

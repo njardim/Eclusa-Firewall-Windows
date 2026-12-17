@@ -501,4 +501,7 @@
 
 それでも許可しますか？</value>
   </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>StrongWall は {0} をブロックしました。許可した後にプログラム ファイルが変更されています。自分で更新した場合は、[管理] でもう一度追加するか、自動学習で許可してください。</value>
+  </data>
 </root>
