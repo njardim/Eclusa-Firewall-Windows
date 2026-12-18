@@ -526,4 +526,31 @@ Windows 업데이트는 계속 허용되는 배달 최적화를 통해 다운로
 
 WSL 2에는 별도의 특수 예외가 있습니다. 이 컴퓨터의 연결을 공유하거나 네트워크가 필요한 가상 머신을 사용하는 경우에만 켜세요.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows 방화벽(두 번째 방어벽): 활성</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows 방화벽(두 번째 방어벽): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows 방화벽이 더 이상 StrongWall의 두 번째 방어벽으로 작동하지 않습니다. {0} StrongWall 자체는 설정대로 계속 차단합니다.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>설정을 읽을 수 없습니다.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Windows Defender 방화벽 서비스가 중지되었습니다.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>하나 이상의 네트워크 프로필에서 꺼져 있습니다.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>하나 이상의 네트워크 프로필에서 기본적으로 차단하지 않습니다.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>그룹 정책이 설정을 관리하므로 StrongWall의 규칙이 적용되지 않을 수 있습니다.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>StrongWall 규칙 {0}개를 거부했습니다. 해당 프로그램은 계속 차단됩니다.</value>
+  </data>
 </root>

@@ -507,4 +507,31 @@ Windows 更新通过传递优化下载，传递优化仍然允许。仅当您信
 
 WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需要网络的虚拟机时才启用此选项。</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows 防火墙（第二道屏障）：已启用</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows 防火墙（第二道屏障）：{0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows 防火墙已不再作为 StrongWall 的第二道屏障工作。{0} StrongWall 本身仍按配置进行阻止。</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>无法读取其设置。</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Windows Defender 防火墙服务已停止。</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>它在一个或多个网络配置文件中已关闭。</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>它在一个或多个网络配置文件中默认不阻止。</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>组策略控制其设置，因此 StrongWall 的规则可能不会生效。</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>它拒绝了 StrongWall 的 {0} 条规则；相关程序仍被阻止。</value>
+  </data>
 </root>

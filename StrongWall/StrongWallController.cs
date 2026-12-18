@@ -495,6 +495,7 @@ namespace StrongWall
 
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
+            NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
 
             if (updated)
                 UpdateDisplay();
@@ -534,6 +535,52 @@ namespace StrongWall
                 names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
             }
             ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, string.Join(", ", names)), ToolTipIcon.Info, 10000);
+        }
+
+        // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only
+        // if it comes back after being resolved. The number of rejected rules is not part of the key, so a count that
+        // changes does not repeat the notice.
+        private readonly HashSet<string> _notifiedFirewallProblems = new(StringComparer.Ordinal);
+
+        private void NotifyWindowsFirewallProblems(List<string> problems)
+        {
+            var current = new HashSet<string>(problems.ConvertAll(p => p.StartsWith(WindowsFirewall.PROBLEM_RULES_REJECTED, StringComparison.Ordinal) ? WindowsFirewall.PROBLEM_RULES_REJECTED : p), StringComparer.Ordinal);
+            bool fresh = !current.IsSubsetOf(_notifiedFirewallProblems);
+            _notifiedFirewallProblems.IntersectWith(current);
+            _notifiedFirewallProblems.UnionWith(current);
+            if (!fresh)
+                return;
+
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.SecondBarrierProblemNotice, string.Join(" ", DescribeWindowsFirewallProblems(problems))), ToolTipIcon.Warning, 10000);
+        }
+
+        /// <summary>One sentence per kind of Windows Firewall problem the service reports (WindowsFirewall.PROBLEM_* codes).</summary>
+        internal static List<string> DescribeWindowsFirewallProblems(IEnumerable<string> codes)
+        {
+            var lines = new List<string>();
+            var kinds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string code in codes)
+            {
+                int sep = code.IndexOf(':');
+                string kind = (sep < 0) ? code : code.Substring(0, sep);
+                string arg = (sep < 0) ? string.Empty : code.Substring(sep + 1);
+                if (!kinds.Add(kind))
+                    continue;
+
+                string? text = kind switch
+                {
+                    WindowsFirewall.PROBLEM_UNAVAILABLE => Resources.Messages.FwProblemUnavailable,
+                    WindowsFirewall.PROBLEM_SERVICE_STOPPED => Resources.Messages.FwProblemServiceStopped,
+                    WindowsFirewall.PROBLEM_PROFILE_OFF => Resources.Messages.FwProblemProfileOff,
+                    WindowsFirewall.PROBLEM_NOT_BLOCKING => Resources.Messages.FwProblemNotBlocking,
+                    WindowsFirewall.PROBLEM_POLICY_OVERRIDE => Resources.Messages.FwProblemPolicyOverride,
+                    WindowsFirewall.PROBLEM_RULES_REJECTED => string.Format(CultureInfo.CurrentCulture, Resources.Messages.FwProblemRulesRejected, arg),
+                    _ => null,
+                };
+                if (text is not null)
+                    lines.Add(text);
+            }
+            return lines;
         }
 
         private void TrayMenu_Opening(object sender, CancelEventArgs e)
@@ -755,7 +802,10 @@ namespace StrongWall
             if (!BeginChange(out string? managePassword))
                 return;
 
-            using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller));
+            using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
+            {
+                WindowsFirewallProblems = new List<string>(FirewallState.WindowsFirewallProblems ?? new List<string>()),
+            };
             ActiveForms.Add(sf);
             try
             {

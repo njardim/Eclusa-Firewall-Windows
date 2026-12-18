@@ -527,4 +527,31 @@ Szűrés nélkül halad át az a forgalom, amelyet ez a számítógép másoknak
 
 A WSL 2-nek saját speciális kivétele van. Csak akkor kapcsold be, ha megosztod a számítógép kapcsolatát, vagy hálózatot igénylő virtuális gépeket használsz.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows tűzfal (második védvonal): aktív</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows tűzfal (második védvonal): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>A Windows tűzfal már nem működik a StrongWall második védvonalaként. {0} Maga a StrongWall továbbra is a beállítások szerint blokkol.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>A beállításai nem olvashatók.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>A Windows Defender tűzfal szolgáltatás le van állítva.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Egy vagy több hálózati profilban ki van kapcsolva.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Egy vagy több hálózati profilban alapértelmezés szerint nem blokkol.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>A beállításait csoportházirend szabályozza, ezért előfordulhat, hogy a StrongWall szabályai nem érvényesülnek.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Elutasította a StrongWall {0} szabályát; az érintett programok blokkolva maradnak.</value>
+  </data>
 </root>

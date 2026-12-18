@@ -506,4 +506,31 @@ StrongWall приема промени само след като бъде за�
 
 WSL 2 има собствено специално изключение. Включете тази опция само ако споделяте връзката на този компютър или използвате виртуални машини, които се нуждаят от мрежата.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Защитна стена на Windows (втора бариера): активна</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Защитна стена на Windows (втора бариера): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Защитната стена на Windows вече не работи като втора бариера на StrongWall. {0} Самият StrongWall продължава да блокира според настройките.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Настройките ѝ не могат да бъдат прочетени.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Услугата „Защитна стена на Windows Defender“ е спряна.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Тя е изключена за един или повече мрежови профила.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Тя не блокира по подразбиране за един или повече мрежови профила.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Груповите правила управляват настройките ѝ, така че правилата на StrongWall може да не се прилагат.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Тя отхвърли {0} от правилата на StrongWall; програмите, които те обхващат, остават блокирани.</value>
+  </data>
 </root>

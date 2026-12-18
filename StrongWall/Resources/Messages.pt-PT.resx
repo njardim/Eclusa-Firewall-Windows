@@ -446,4 +446,31 @@ O tráfego que este computador encaminha para outros deixa de ser filtrado: disp
 
 O WSL 2 tem a sua própria exceção especial. Ligue esta opção só se partilhar a ligação deste computador ou usar máquinas virtuais que precisem da rede.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Firewall do Windows (segunda barreira): ativa</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Firewall do Windows (segunda barreira): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>A Firewall do Windows deixou de funcionar como segunda barreira do StrongWall. {0} O próprio StrongWall continua a bloquear conforme configurado.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Não é possível ler as suas definições.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>O serviço Firewall do Windows Defender está parado.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Está desligada num ou mais perfis de rede.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Não bloqueia por omissão num ou mais perfis de rede.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>A Política de Grupo controla as suas definições, pelo que as regras do StrongWall podem não ser aplicadas.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Rejeitou {0} regras do StrongWall; os programas que elas abrangem continuam bloqueados.</value>
+  </data>
 </root>

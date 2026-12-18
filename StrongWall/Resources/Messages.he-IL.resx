@@ -526,4 +526,31 @@ StrongWall מקבל שינויים רק אחרי שהוגדרה סיסמה, כד
 
 ל-WSL 2 יש חריג מיוחד משלו. הפעל אפשרות זו רק אם אתה משתף את החיבור של מחשב זה או משתמש במחשבים וירטואליים שזקוקים לרשת.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>חומת האש של Windows (מחסום שני): פעילה</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>חומת האש של Windows (מחסום שני): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>חומת האש של Windows כבר אינה פועלת כמחסום השני של StrongWall. {0} StrongWall עצמו ממשיך לחסום לפי ההגדרות.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>לא ניתן לקרוא את ההגדרות שלה.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>השירות חומת האש של Windows Defender מופסק.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>היא כבויה בפרופיל רשת אחד או יותר.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>היא אינה חוסמת כברירת מחדל בפרופיל רשת אחד או יותר.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>מדיניות קבוצתית שולטת בהגדרות שלה, ולכן ייתכן שהכללים של StrongWall לא יחולו.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>היא דחתה {0} מהכללים של StrongWall; התוכניות שהם מכסים נשארות חסומות.</value>
+  </data>
 </root>

@@ -525,4 +525,31 @@ Windows Update は配信の最適化を通じてダウンロードし、配信�
 
 WSL 2 には専用の特殊例外があります。このコンピューターの接続を共有する場合、またはネットワークを必要とする仮想マシンを使用する場合にのみ有効にしてください。</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows ファイアウォール (第 2 の防壁): 有効</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows ファイアウォール (第 2 の防壁): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows ファイアウォールが StrongWall の第 2 の防壁として機能しなくなりました。{0} StrongWall 自体は引き続き設定どおりにブロックします。</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>設定を読み取れません。</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Windows Defender ファイアウォール サービスが停止しています。</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>1 つ以上のネットワーク プロファイルで無効になっています。</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>1 つ以上のネットワーク プロファイルで既定でブロックしていません。</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>グループ ポリシーが設定を管理しているため、StrongWall の規則が適用されない可能性があります。</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>StrongWall の規則のうち {0} 件を拒否しました。対象のプログラムはブロックされたままです。</value>
+  </data>
 </root>

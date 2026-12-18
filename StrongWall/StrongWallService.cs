@@ -799,6 +799,8 @@ namespace StrongWall
 
             // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
             var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
+            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules, DisplayBlockActive);
+            AddWslInterfaceAllows(inboundAllows, outboundAllows);
 
             // Publish which pinned programs are blocked because their file changed, and watch the pinned folders.
             var pinnedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -851,10 +853,10 @@ namespace StrongWall
                 }
             }
 
-            // Windows Firewall gets inbound rules for exactly what StrongWall now lets programs receive, and keeps
-            // blocking every other unsolicited inbound connection.
-            timer.NewSubTask("Windows Firewall inbound rules");
-            WindowsFirewall.SetInboundAllows(inboundAllows);
+            // Windows Firewall gets rules for exactly what StrongWall now lets programs receive and send, and keeps
+            // blocking everything else in both directions.
+            timer.NewSubTask("Windows Firewall rules");
+            WindowsFirewall.SetAllows(inboundAllows, outboundAllows);
 
             // We only subscribe to events here to make sure events get generated only after
             // firewall rules have been installed at least once.
@@ -1651,6 +1653,21 @@ namespace StrongWall
         // Windows 11 22H2 and later with WSL 2.0 or later. Looked up by exact alias, without enumerating adapters (see the
         // note in ReenumerateAdresses about GetAllNetworkInterfaces).
         private static readonly string[] WslInterfaceAliases = { "vEthernet (WSL)", "vEthernet (WSL (Hyper-V firewall))" };
+
+        // With the WSL 2 special exception StrongWall lets every program talk to and from WSL 2's adapter (see
+        // InstallWsl2Filters); Windows Firewall gets the same, limited to that adapter.
+        private void AddWslInterfaceAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
+        {
+            bool permit = (VisibleState.Mode != FirewallMode.BlockAll) && (VisibleState.Mode != FirewallMode.Disabled)
+                && ActiveConfig.Service.ActiveProfile.HasSpecialException("WSL_2");
+            if (!permit)
+                return;
+            foreach (string ifAlias in GetWslInterfaceAliases())
+            {
+                inbound.Add(new InboundAllow(null, null, null, WindowsFirewall.NET_FW_IP_PROTOCOL_ANY, null, null, ifAlias));
+                outbound.Add(new OutboundAllow(null, null, null, WindowsFirewall.NET_FW_IP_PROTOCOL_ANY, null, null, ifAlias));
+            }
+        }
 
         private static List<string> GetWslInterfaceAliases()
         {
@@ -2567,9 +2584,10 @@ namespace StrongWall
                             var rules = new List<RuleDef>();
                             TranslateExceptionsToRules(args.Exceptions, rules, true);
                             var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
+                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules, DisplayBlockActive);
                             InstallRules(rules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
-                            WindowsFirewall.AddInboundAllows(inboundAllows);
+                            WindowsFirewall.AddAllows(inboundAllows, outboundAllows);
                             return args.CreateResponse();
                         }
                         finally
@@ -2600,9 +2618,10 @@ namespace StrongWall
                         {
                             using var fltCatTrx = FilterGrouping.CreateTransaction(false);
                             var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules, DisplayBlockActive);
+                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(dynamicRules, DisplayBlockActive);
                             InstallRules(dynamicRules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
-                            WindowsFirewall.AddInboundAllows(inboundAllows);
+                            WindowsFirewall.AddAllows(inboundAllows, outboundAllows);
                         }
 
                         return args.CreateResponse();
@@ -2610,6 +2629,14 @@ namespace StrongWall
                 case MessageType.GET_SETTINGS:
                     {
                         var args = (TwMessageGetSettings)req;
+
+                        // A change in what is wrong with Windows Firewall (the second barrier) is a change of state.
+                        List<string> firewallProblems = WindowsFirewall.GetProblems();
+                        if (!new HashSet<string>(firewallProblems).SetEquals(VisibleState.WindowsFirewallProblems))
+                        {
+                            VisibleState.WindowsFirewallProblems = firewallProblems;
+                            GlobalInstances.ServerChangeset = Guid.NewGuid();
+                        }
 
                         // If our changeset is different from the client's, send new settings
                         if (args.Changeset != GlobalInstances.ServerChangeset)

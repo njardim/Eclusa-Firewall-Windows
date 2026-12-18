@@ -506,4 +506,31 @@ StrongWall принимает изменения только после тог�
 
 Для WSL 2 есть отдельное специальное исключение. Включайте этот параметр, только если вы раздаёте подключение этого компьютера или используете виртуальные машины, которым нужна сеть.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Брандмауэр Windows (второй барьер): активен</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Брандмауэр Windows (второй барьер): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Брандмауэр Windows больше не работает как второй барьер StrongWall. {0} Сам StrongWall по-прежнему блокирует согласно настройкам.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Не удаётся прочитать его настройки.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Служба «Брандмауэр Защитника Windows» остановлена.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Он отключён для одного или нескольких сетевых профилей.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Он не блокирует по умолчанию для одного или нескольких сетевых профилей.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Его настройками управляет групповая политика, поэтому правила StrongWall могут не применяться.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Он отклонил правил StrongWall: {0}; затронутые программы остаются заблокированными.</value>
+  </data>
 </root>
