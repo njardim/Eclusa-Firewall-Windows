@@ -33,6 +33,10 @@ namespace StrongWall
         private static readonly Guid STRONGWALL_PROVIDER_KEY = new("{9C4F72E1-5B8A-4D3E-8F19-3A7C6E2D9B45}");
         private static readonly Guid DEFAULT_MODE_RULE_ID = new("{4F7D8C11-9D31-42B7-8F5D-0E2A3B4C5D6E}");
         private static readonly Guid MALWARE_PORTS_RULE_ID = new("{8C19A6D4-2B8F-49E3-B1C0-7A5E9D3F1C2B}");
+        internal static readonly Guid SELF_UPDATE_RULE_ID = new("{5E2D7B14-9C3A-4F61-8D0E-B7A2C94F1E36}");
+        // BUILTIN\Administrators: enabled in LocalSystem's token and in elevated administrator tokens, deny-only in the
+        // filtered token UAC gives a non-elevated administrator, and absent for standard users.
+        internal const string ADMINISTRATORS_GROUP_SID = "S-1-5-32-544";
 
         private readonly struct InstalledWfpFilter
         {
@@ -213,7 +217,11 @@ namespace StrongWall
                     }
                 }
 
-                // Initialize the collection with our own binary
+                // StrongWall's own update connection (update descriptor, database, hosts list, installer). It only
+                // matches StrongWall.exe processes whose token holds the Administrators group enabled: the service
+                // (LocalSystem) and an elevated "StrongWall.exe update". The controller runs as the user without it, so
+                // code injected into a StrongWall.exe that a standard user or a non-elevated program starts (for example
+                // through the CLR's APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
                 var userExceptions = new List<FirewallExceptionV3>
                     {
                         new(
@@ -223,6 +231,9 @@ namespace StrongWall
                                 AllowedRemoteTcpConnectPorts = "443"
                             }
                         )
+                        {
+                            Id = SELF_UPDATE_RULE_ID
+                        }
                     };
 
                 // Collect all special exceptions
@@ -236,6 +247,11 @@ namespace StrongWall
                 userExceptions.AddRange(ActiveConfig.Service.ActiveProfile.AppExceptions);
 
                 TranslateExceptionsToRules(userExceptions, rules, false);
+                foreach (RuleDef r in rules)
+                {
+                    if (r.ExceptionId == SELF_UPDATE_RULE_ID)
+                        r.LocalUserSid = ADMINISTRATORS_GROUP_SID;
+                }
             }
         }
 
@@ -1095,6 +1111,14 @@ namespace StrongWall
 
         // Whether a request from a controller needs the password: with a password set the service is always locked,
         // AutoLearn included, so every change needs it, other than the few PasswordLock.IsAllowedWhileLocked lets through.
+        // No password set: the change cannot be authorized at all (see PasswordLock.IsAllowedWithoutPassword).
+        private static bool IsRefusedWithoutPassword(TwMessage msg, FirewallMode currentMode, bool callerIsAdmin)
+        {
+            return ((int)msg.Type > 2047)
+                && !PasswordLock.HasPassword
+                && !PasswordLock.IsAllowedWithoutPassword(msg.Type, currentMode, (msg as TwMessageModeSwitch)?.Mode, callerIsAdmin);
+        }
+
         private static bool NeedsPassword(TwMessage msg, FirewallMode currentMode, bool callerIsAdmin)
         {
             return ((int)msg.Type > 2047)
@@ -1109,6 +1133,8 @@ namespace StrongWall
         private bool IsAuthorized(TwRequest request)
         {
             TwMessage msg = request.Request;
+            if (IsRefusedWithoutPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
+                return false;
             if (!NeedsPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
                 return true;
 
@@ -1401,6 +1427,14 @@ namespace StrongWall
                     else
                         return;
                 }
+            }
+
+            // Process token: the ICMP error layers carry no user, so a rule limited to a group installs nothing there.
+            if (!Utils.IsNullOrEmpty(r.LocalUserSid))
+            {
+                if (LayerIsIcmpError(layer))
+                    return;
+                conditions.Add(new UserIdFilterCondition(r.LocalUserSid, RemoteOrLocal.Local));
             }
 
             // Remote IP address
@@ -2543,6 +2577,10 @@ namespace StrongWall
                             return TwMessageError.Instance;
 
                         var args = (TwMessageSetPassword)req;
+                        // The password is mandatory: it can be changed, not removed (an empty one would leave no way to
+                        // authorize any change).
+                        if (string.IsNullOrEmpty(args.Password))
+                            return TwMessageError.Instance;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
@@ -3270,9 +3308,11 @@ namespace StrongWall
                 // LOCK stays open to everyone because it can only restrict access.
                 return TwMessageError.Instance;
             }
-            // Quick refusal of a change that needs the password and carries none. The password itself is checked on the
-            // service thread (IsAuthorized), against the state at the moment the change is applied.
-            if (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null))
+            // Quick refusal of a change that needs the password and carries none, or that no password can authorize because
+            // none is set. The password itself is checked on the service thread (IsAuthorized), against the state at the
+            // moment the change is applied.
+            if (IsRefusedWithoutPassword(reqMsg, VisibleState.Mode, callerIsAdmin)
+                || (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null)))
             {
                 return TwMessageLocked.Instance;
             }

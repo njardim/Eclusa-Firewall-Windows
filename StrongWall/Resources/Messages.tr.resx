@@ -443,7 +443,7 @@ Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
     <value>StrongWall'ı bir parolayla koruyun</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Parola ayarlanmamış; bu nedenle oturumunuzda çalışan herhangi bir program güvenlik duvarı kurallarını değiştirebilir veya güvenlik duvarını kapatabilir. Parola ayarlandığında StrongWall her değişiklikten önce parolayı sorar.
+    <value>Parola ayarlanana kadar StrongWall hiçbir değişikliği kabul etmez: izin verilmeyen her şeyi engellemeye devam eder ve hiçbir program kuralları değiştiremez veya güvenlik duvarını kapatamaz. Parola ayarlandığında StrongWall her değişiklikten önce onu sorar.
 
 Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek çözüm StrongWall'ı kaldırıp yeniden yüklemektir; bu işlem ayarlarını da siler.</value>
   </data>
@@ -451,7 +451,7 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
     <value>Ayarla</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Şimdi değil</value>
+    <value>İptal</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Parola:</value>
@@ -492,5 +492,11 @@ Yine de izin verilsin mi?</value>
 BITS (Arka Plan Akıllı Aktarım Hizmeti), kendisinden isteyen her program için dosyaları arka planda aktarır. Kötü amaçlı yazılımlar, ağa kendileri bağlanmadan başka kötü amaçlı yazılımlar indirmek veya dışarıya veri göndermek için onu kullanır; bu nedenle StrongWall bir aktarımın arkasında hangi programın olduğunu göremez.
 
 Windows Update, izin verilmeye devam eden Teslim İyileştirme üzerinden indirir. BITS'i yalnızca güvendiğiniz bir programın buna ihtiyacı varsa açın.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Önce bir parola ayarlayın
+StrongWall, başka bir programın sizin adınıza değişiklik yapamaması için değişiklikleri yalnızca bir parola ayarlandıktan sonra kabul eder. O zamana kadar izin verilmeyen her şeyi engellemeye devam eder.
+
+Parolayı ayarlayın, ardından değişikliği yeniden yapın.</value>
   </data>
 </root>

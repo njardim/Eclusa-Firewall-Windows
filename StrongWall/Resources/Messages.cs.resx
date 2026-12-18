@@ -443,15 +443,15 @@ Chcete je před změnou režimu zkontrolovat?</value>
     <value>Chraňte StrongWall heslem</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Není nastaveno žádné heslo, takže jakýkoli program spuštěný ve vaší relaci může měnit pravidla brány firewall nebo ji vypnout. S heslem si ho StrongWall vyžádá před každou změnou.
+    <value>StrongWall nepřijme žádné změny, dokud není nastaveno heslo: dál blokuje vše, co není povoleno, a žádný program nemůže měnit pravidla ani vypnout bránu firewall. S heslem si ho StrongWall vyžádá před každou změnou.
 
-Nastavení hesla vyžaduje práva správce. Pokud heslo zapomenete, jedinou cestou zpět je StrongWall odinstalovat a znovu nainstalovat, čímž se smažou i jeho nastavení.</value>
+Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedinou možností je StrongWall odinstalovat a znovu nainstalovat, čímž se smažou i jeho nastavení.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Nastavit</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Teď ne</value>
+    <value>Zrušit</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Heslo:</value>
@@ -492,5 +492,11 @@ Přesto povolit?</value>
 BITS (Inteligentní služba přenosu na pozadí) přenáší soubory na pozadí pro jakýkoli program, který o to požádá. Malware ji používá ke stahování dalšího malwaru nebo k odesílání dat ven, aniž by se sám připojil k síti, takže StrongWall nevidí, který program za přenosem stojí.
 
 Windows Update stahuje přes Optimalizaci doručení, která zůstává povolená. BITS zapněte, jen pokud ji potřebuje program, kterému důvěřujete.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Nejprve nastavte heslo
+StrongWall přijímá změny až po nastavení hesla, aby je žádný jiný program nemohl provést vaším jménem. Do té doby dál blokuje vše, co není povoleno.
+
+Nastavte heslo a potom změnu zopakujte.</value>
   </data>
 </root>

@@ -465,7 +465,7 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
     <value>Védd a StrongWallt jelszóval</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Nincs beállítva jelszó, így a munkamenetedben futó bármely program módosíthatja a tűzfal szabályait, vagy kikapcsolhatja a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
+    <value>A StrongWall semmilyen módosítást nem fogad el, amíg nincs beállítva jelszó: továbbra is letilt mindent, ami nincs engedélyezve, és egyetlen program sem módosíthatja a szabályokat vagy kapcsolhatja ki a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
 
 A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót, az egyetlen megoldás a StrongWall eltávolítása és újratelepítése, ami a beállításait is törli.</value>
   </data>
@@ -473,7 +473,7 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
     <value>Beállítás</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Most nem</value>
+    <value>Mégse</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Jelszó:</value>
@@ -514,5 +514,11 @@ Mégis engedélyezed?</value>
 A BITS (Háttérben futó intelligens átviteli szolgáltatás) a háttérben visz át fájlokat bármely program kérésére. A kártevők arra használják, hogy további kártevőket töltsenek le vagy adatokat küldjenek ki anélkül, hogy maguk csatlakoznának a hálózathoz, ezért a StrongWall nem látja, melyik program áll egy átvitel mögött.
 
 A Windows Update a Kézbesítésoptimalizáláson keresztül tölt le, amely továbbra is engedélyezett. Csak akkor kapcsold be a BITS-et, ha egy megbízható programnak szüksége van rá.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Előbb állíts be egy jelszót
+A StrongWall csak jelszó beállítása után fogad el módosításokat, hogy más program ne végezhessen módosításokat a nevedben. Addig továbbra is letilt mindent, ami nincs engedélyezve.
+
+Állítsd be a jelszót, majd végezd el újra a módosítást.</value>
   </data>
 </root>

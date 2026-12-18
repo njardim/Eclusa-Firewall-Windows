@@ -1579,5 +1579,52 @@ namespace StrongWall.Tests
             // A new configuration is current and has nothing to upgrade.
             Assert.AreEqual(ServerConfiguration.CurrentConfigVersion, new ServerConfiguration().ConfigVersion);
         }
+        [TestMethod]
+        public void PasswordLock_WithoutAPasswordOnlyRequestsThatCannotOpenAccessPass()
+        {
+            // Setting the first password and stopping the service: administrators only.
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.LOCK, FirewallMode.Normal, null, false));
+
+            // Nothing that could open access, not even for an administrator.
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.PUT_SETTINGS, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Learning, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.AllowOutgoing, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Disabled, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Normal, true));
+
+            // Mode switches that can only restrict.
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.AllowOutgoing, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, null, false));
+        }
+
+        [TestMethod]
+        public void SelfUpdateRule_MatchesOnlyTheAdministratorsGroupAndSurvivesRuleCopies()
+        {
+            // BUILTIN\Administrators: enabled for LocalSystem and elevated administrators, deny-only or absent otherwise.
+            Assert.AreEqual("S-1-5-32-544", StrongWallServer.ADMINISTRATORS_GROUP_SID);
+            Assert.AreEqual(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null).Value,
+                StrongWallServer.ADMINISTRATORS_GROUP_SID);
+
+            var rule = new RuleDef(StrongWallServer.SELF_UPDATE_RULE_ID, FilterGroup.User, "TCP/UDP Outbound Ports",
+                new ExecutableSubject(@"C:\Program Files\StrongWall\StrongWall.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 0)
+            {
+                RemotePorts = "443",
+                LocalUserSid = StrongWallServer.ADMINISTRATORS_GROUP_SID
+            };
+            Assert.AreEqual(StrongWallServer.ADMINISTRATORS_GROUP_SID, rule.ShallowCopy().LocalUserSid);
+
+            // The WFP condition the rule becomes: the process token must hold the group (FWPM_CONDITION_ALE_USER_ID).
+            using var condition = new StrongWall.Windows.WFP.UserIdFilterCondition(StrongWallServer.ADMINISTRATORS_GROUP_SID, StrongWall.Windows.WFP.RemoteOrLocal.Local);
+            Assert.AreEqual(StrongWall.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+        }
     }
 }

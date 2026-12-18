@@ -475,7 +475,7 @@ Do you want to review them before changing the mode?</value>
     <value>Protect StrongWall with a password</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>No password is set, so any program running in your session can change the firewall rules or turn the firewall off. With a password, StrongWall asks for it before every change.
+    <value>StrongWall accepts no changes until a password is set: it keeps blocking everything that is not allowed, and no program can change the rules or turn the firewall off. With a password, StrongWall asks for it before every change.
 
 Setting it requires administrator rights. If you forget the password, the only way back is to uninstall and reinstall StrongWall, which also deletes its settings.</value>
   </data>
@@ -483,7 +483,7 @@ Setting it requires administrator rights. If you forget the password, the only w
     <value>Set password</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Not now</value>
+    <value>Cancel</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Password:</value>
@@ -529,5 +529,12 @@ BITS (Background Intelligent Transfer Service) transfers files in the background
 
 Windows Update downloads through Delivery Optimization, which stays allowed. Turn BITS on only if a program you trust needs it.</value>
     <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Set a password first
+StrongWall accepts changes only once a password is set, so that no other program can make them in your name. Until then it keeps blocking everything that is not allowed.
+
+Set the password, then make the change again.</value>
+    <comment>Dialog. First line is the title, the rest the content.</comment>
   </data>
 </root>

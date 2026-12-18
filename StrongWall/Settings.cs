@@ -366,6 +366,36 @@ namespace StrongWall
         }
 
         /// <summary>
+        /// Whether a privileged change passes while no password is set. The password is what tells the user's changes from
+        /// another program's, so without one nothing that could open access is accepted: only setting the password and
+        /// stopping the service (administrators), locking, and mode switches that can only restrict.
+        /// </summary>
+        internal static bool IsAllowedWithoutPassword(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
+        {
+            switch (type)
+            {
+                case MessageType.LOCK:
+                    return true;
+                case MessageType.SET_PASSPHRASE:
+                case MessageType.STOP_SERVICE:
+                    return callerIsAdmin;
+                case MessageType.MODE_SWITCH:
+                    return IsRestrictingModeSwitch(currentMode, requestedMode);
+                default:
+                    return false;
+            }
+        }
+
+        // A switch that cannot give any program more access than it has: to Block all from anything, or to Normal from a
+        // mode that allows more than Normal does.
+        internal static bool IsRestrictingModeSwitch(FirewallMode currentMode, FirewallMode? requestedMode)
+        {
+            return (requestedMode == FirewallMode.BlockAll)
+                || ((requestedMode == FirewallMode.Normal)
+                    && ((currentMode == FirewallMode.Disabled) || (currentMode == FirewallMode.AllowOutgoing) || (currentMode == FirewallMode.Learning) || (currentMode == FirewallMode.Normal)));
+        }
+
+        /// <summary>
         /// Privileged requests the service accepts while locked, because they can only restrict access or are the
         /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
         /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall

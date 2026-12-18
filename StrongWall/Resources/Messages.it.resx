@@ -447,15 +447,15 @@ Vuoi esaminarle prima di cambiare modalità?</value>
     <value>Proteggi StrongWall con una password</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Non è impostata alcuna password, quindi qualsiasi programma in esecuzione nella tua sessione può modificare le regole del firewall o disattivarlo. Con una password, StrongWall la chiede prima di ogni modifica.
+    <value>StrongWall non accetta modifiche finché non viene impostata una password: continua a bloccare tutto ciò che non è consentito e nessun programma può modificare le regole o disattivare il firewall. Con una password, StrongWall la chiede prima di ogni modifica.
 
-Per impostarla servono i diritti di amministratore. Se dimentichi la password, l'unico modo per rimediare è disinstallare e reinstallare StrongWall, operazione che elimina anche le sue impostazioni.</value>
+Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unico modo per rimediare è disinstallare e reinstallare StrongWall, cosa che elimina anche le sue impostazioni.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Imposta</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Non ora</value>
+    <value>Annulla</value>
   </data>
   <data name="PasswordSetupConfirmLabel" xml:space="preserve">
     <value>Ripeti password:</value>
@@ -493,5 +493,11 @@ Permettere comunque?</value>
 BITS (Servizio trasferimento intelligente in background) trasferisce file in background per qualsiasi programma che glielo chieda. Il malware lo usa per scaricare altro malware o inviare dati all'esterno senza connettersi direttamente alla rete, quindi StrongWall non può vedere quale programma si trova dietro un trasferimento.
 
 Windows Update scarica tramite Ottimizzazione recapito, che resta consentita. Attiva BITS solo se ne ha bisogno un programma di cui ti fidi.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Imposta prima una password
+StrongWall accetta modifiche solo dopo che è stata impostata una password, così che nessun altro programma possa farle a tuo nome. Fino ad allora continua a bloccare tutto ciò che non è consentito.
+
+Imposta la password, quindi ripeti la modifica.</value>
   </data>
 </root>

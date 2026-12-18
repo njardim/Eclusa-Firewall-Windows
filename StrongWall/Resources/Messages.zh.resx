@@ -445,15 +445,15 @@
     <value>使用密码保护 StrongWall</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>尚未设置密码，因此在您的会话中运行的任何程序都可以更改防火墙规则或关闭防火墙。设置密码后，StrongWall 会在每次更改前要求输入密码。
+    <value>在设置密码之前，StrongWall 不接受任何更改：它会继续阻止所有未被允许的内容，任何程序都无法更改规则或关闭防火墙。设置密码后，StrongWall 会在每次更改前要求输入密码。
 
-设置密码需要管理员权限。如果忘记密码，唯一的恢复办法是卸载并重新安装 StrongWall，这也会删除其设置。</value>
+设置密码需要管理员权限。如果忘记密码，唯一的办法是卸载并重新安装 StrongWall，这也会删除其设置。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>设置</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>以后再说</value>
+    <value>取消</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>密码：</value>
@@ -494,5 +494,11 @@
 BITS（后台智能传送服务）会为任何请求它的程序在后台传输文件。恶意软件会利用它下载更多恶意软件或向外发送数据，而无需自己连接网络，因此 StrongWall 无法看到每次传输背后是哪个程序。
 
 Windows 更新通过传递优化下载，传递优化仍然允许。仅当您信任的程序需要 BITS 时才启用它。</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>请先设置密码
+为防止其他程序以您的名义进行更改，StrongWall 只在设置密码后才接受更改。在此之前，它会继续阻止所有未被允许的内容。
+
+请设置密码，然后重新进行更改。</value>
   </data>
 </root>

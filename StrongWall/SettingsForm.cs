@@ -415,6 +415,13 @@ namespace StrongWall
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                     return;
                 }
+
+                // The password is mandatory: it can be changed, not removed (the service refuses an empty one).
+                if (string.IsNullOrEmpty(txtPassword.Text))
+                {
+                    MessageBox.Show(this, Resources.Messages.PasswordCannotBeEmpty, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    return;
+                }
             }
 
             // Set password and wipe UI text box buffers immediately

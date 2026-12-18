@@ -442,15 +442,15 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
     <value>StrongWall mit einem Passwort schützen</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Es ist kein Passwort festgelegt. Daher kann jedes Programm in Ihrer Sitzung die Firewall-Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt StrongWall vor jeder Änderung danach.
+    <value>StrongWall nimmt keine Änderungen an, solange kein Passwort festgelegt ist: Es blockiert weiterhin alles, was nicht erlaubt ist, und kein Programm kann die Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt StrongWall vor jeder Änderung danach.
 
-Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort vergessen, hilft nur, StrongWall zu deinstallieren und neu zu installieren; dabei werden auch seine Einstellungen gelöscht.</value>
+Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort vergessen, hilft nur, StrongWall zu deinstallieren und neu zu installieren; dabei werden auch die Einstellungen gelöscht.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Festlegen</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Jetzt nicht</value>
+    <value>Abbrechen</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Passwort:</value>
@@ -491,5 +491,11 @@ Trotzdem erlauben?</value>
 BITS (Intelligenter Hintergrundübertragungsdienst) überträgt Dateien im Hintergrund für jedes Programm, das ihn darum bittet. Schadsoftware nutzt ihn, um weitere Schadsoftware herunterzuladen oder Daten nach außen zu senden, ohne selbst eine Netzwerkverbindung aufzubauen. Daher kann StrongWall nicht erkennen, welches Programm hinter einer Übertragung steckt.
 
 Windows Update lädt über die Übermittlungsoptimierung herunter, die weiterhin erlaubt ist. Schalten Sie BITS nur ein, wenn ein Programm, dem Sie vertrauen, ihn benötigt.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Legen Sie zuerst ein Passwort fest
+StrongWall nimmt Änderungen erst an, wenn ein Passwort festgelegt ist, damit kein anderes Programm sie in Ihrem Namen vornehmen kann. Bis dahin blockiert es weiterhin alles, was nicht erlaubt ist.
+
+Legen Sie das Passwort fest und nehmen Sie die Änderung dann erneut vor.</value>
   </data>
 </root>
