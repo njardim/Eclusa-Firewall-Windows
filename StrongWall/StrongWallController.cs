@@ -1217,14 +1217,6 @@ namespace StrongWall
             }
         }
 
-        private void AutoWhitelist()
-        {
-            // Copy, so that settings are not changed if they cannot be saved
-            ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
-            confCopy.ActiveProfile.AddExceptions(GlobalInstances.AppDatabase.FastSearchMachineForKnownApps());
-            ApplyFirewallSettings(confCopy);
-        }
-
         private void mnuModeLearn_Click(object sender, EventArgs e)
         {
             // AutoLearn starts only from Normal, so that starting it never changes which applications can use the network
@@ -1785,11 +1777,6 @@ namespace StrongWall
             if ((FirewallState.Mode != FirewallMode.Unknown) || (!StartupOpts.Controller.Startup.Value))
             {
                 Tray.Visible = true;
-
-                if (StartupOpts.Controller.AutoWhitelist.Value)
-                {
-                    AutoWhitelist();
-                }
 
                 // Posted, so that start-up finishes before the dialog is shown.
                 SyncCtx?.Post(delegate { OfferPasswordSetupIfMissing(); }, null);

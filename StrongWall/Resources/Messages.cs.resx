@@ -308,14 +308,14 @@ Můžete použít jedno nebo více čísel v rozmezí 1-65535 oddělených čár
     <value>Zrušit přidání do whitelistu</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Související soubory nalezeny
-Zvolený spustitelný soubor by mohl být součástí {0}. Pro zajištění bezchybné činnosti aplikace je doporučeno odblokovat některé další soubory.</value>
+    <value>Nalezeny související soubory
+Vybraný spustitelný soubor může být součástí {0}, která používá i níže uvedené programy. Odblokuje se pouze vybraný soubor, pokud nezvolíte i ostatní.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Zobrazit/skrýt příbuzné spustitelné soubory.</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Odblokovat všechny doporučené programy.</value>
+    <value>Odblokovat i související soubory</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Odblokovat pouze zvolený soubor</value>

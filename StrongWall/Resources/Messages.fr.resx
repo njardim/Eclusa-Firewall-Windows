@@ -316,15 +316,15 @@ Vous pouvez utiliser une plage de 1 à 65535, séparés par une virgule. Un ast�
     <value>Annuler la liste blanche</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Fichiers connexes trouvés.
-L'exécutable trouvé est une partie de {0}. Afin d'être sûr que cette application peut être utilisée sans limitations il est recommandé de débloquer aussi d'autres fichiers.</value>
+    <value>Fichiers associés trouvés
+L'exécutable sélectionné fait peut-être partie de {0}, qui utilise aussi les programmes listés ci-dessous. Seul le fichier sélectionné est débloqué, sauf si vous choisissez aussi les autres.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Afficher/Masquer les exécutables liés</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Déverrouiller tous les fichiers recommandés</value>
+    <value>Débloquer aussi les fichiers associés</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Déverrouiller seulement les fichiers sélectionnés</value>

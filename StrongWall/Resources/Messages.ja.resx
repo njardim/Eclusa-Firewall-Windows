@@ -330,15 +330,15 @@
     <value>ホワイトリストへの追加を中止</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>関連ファイルを検出
-選択された実行ファイルは {0} の一部です。このアプリケーションを制限なしで使用するために、関連のあるいくつかのファイルを一括でブロック解除することをお勧めします</value>
+    <value>関連ファイルが見つかりました
+選択した実行可能ファイルは {0} の一部である可能性があり、{0} は下に示すプログラムも使用します。他のファイルも選択しない限り、選択したファイルだけがブロック解除されます。</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>実行形式に関連するファイルを表示/隠す</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>すべての推奨ファイルのブロックを解除</value>
+    <value>関連ファイルもブロック解除する</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>選択されたファイルのみブロック解除</value>

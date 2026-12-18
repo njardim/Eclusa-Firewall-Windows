@@ -330,15 +330,15 @@
     <value>Скасувати додавання до білого списку</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Знайдено пов’язані файли
-Вибраний виконуваний файл може бути частиною {0}. Щоб забезпечити роботу цієї програми без обмежень, рекомендується також розблокувати деякі інші файли.</value>
+    <value>Знайдено пов'язані файли
+Вибраний виконуваний файл може бути частиною {0}, яка також використовує наведені нижче програми. Розблоковується лише вибраний файл, якщо ви не виберете також інші.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Показати/сховати пов’язані виконувані файли</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Розблокувати всі рекомендовані файли</value>
+    <value>Розблокувати також пов'язані файли</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Розблокувати лише вибраний файл</value>

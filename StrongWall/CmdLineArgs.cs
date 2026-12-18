@@ -93,7 +93,9 @@ namespace StrongWall
 
     public class ControllerCliArgs : CliArgsBase
     {
-        public CliArg<bool> AutoWhitelist { get; init; } = new() { Name = "/autowhitelist" };
+        // /autowhitelist used to add an exception for every known application found on the disk, with nobody choosing
+        // them. It is still accepted, so that an old shortcut or script does not fail, and does nothing.
+        private const string RETIRED_AUTOWHITELIST = "/autowhitelist";
         public CliArg<bool> Startup { get; init; } = new() { Name = "/startup" };
 
         protected override void OnParse(string[] args, bool[] keep)
@@ -102,15 +104,14 @@ namespace StrongWall
             {
                 string arg = args[i].ToLowerInvariant();
 
-                if (AutoWhitelist.Name == arg)
-                    AutoWhitelist.Value = true;
+                if (RETIRED_AUTOWHITELIST == arg)
+                    continue;
                 else if (Startup.Name == arg)
                     Startup.Value = true;
                 else
                     keep[i] = true;
             }
 
-            AutoWhitelist.ThrowIfRequiredAndUnassigned();
             Startup.ThrowIfRequiredAndUnassigned();
         }
     }

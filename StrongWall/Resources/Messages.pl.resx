@@ -314,14 +314,14 @@ Możesz użyć jednego lub więcej numerów w zakresie 1-65535, rozdzielając je
     <value>Anulowanie białej listy</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Znaleziono pliki powiązane
-Wybrany plik wykonywalny może być częścią {0}. Aby upewnić się, że ten program może być stosowany bez ograniczeń, zaleca się, aby również odblokować kilka innych plików.</value>
+    <value>Znaleziono powiązane pliki
+Wybrany plik wykonywalny może być częścią {0}, który używa także programów wymienionych poniżej. Odblokowany zostanie tylko wybrany plik, chyba że wybierzesz również pozostałe.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Pokaż/ukryj powiązane pliki</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Odblokuj wszystkie zalecane pliki</value>
+    <value>Odblokuj także powiązane pliki</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Odblokuj tylko zaznaczone pliki</value>

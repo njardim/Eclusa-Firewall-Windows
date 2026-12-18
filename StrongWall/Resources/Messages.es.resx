@@ -311,14 +311,14 @@ Se pueden utilizar uno o más números entre 1-65535, separados por comas. El as
     <value>Cancelar permitir</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Archivos relacionados encontrados.
-El ejecutable seleccionado podría ser parte de {0}. Para asegurarse que esta aplicación puede utilizarse sin limitaciones, es recomendable desbloquear otros archivos también.</value>
+    <value>Se encontraron archivos relacionados
+El ejecutable seleccionado puede formar parte de {0}, que también usa los programas indicados abajo. Solo se desbloquea el archivo seleccionado, a menos que elija también los demás.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Mostrar/ocultar ejecutables relacionados</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Desbloquear todos los archivos recomendados</value>
+    <value>Desbloquear también los archivos relacionados</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Desbloquear solo los archivos seleccionados</value>

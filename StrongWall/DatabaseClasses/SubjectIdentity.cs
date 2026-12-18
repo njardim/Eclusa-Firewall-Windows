@@ -19,7 +19,7 @@ namespace StrongWall.DatabaseClasses
         [DataMember(EmitDefaultValue = false)]
         public ExceptionSubject Subject { get; set; } = GlobalSubject.Instance;
         [DataMember(EmitDefaultValue = false)]
-        public ExceptionPolicy Policy { get; set; } = new TcpUdpPolicy(true);
+        public ExceptionPolicy Policy { get; set; } = TcpUdpPolicy.OutboundOnly();
 
         // List of locations that specify where to search for this file.
         // Any string that can be resolved by RecursiveParser is valid.

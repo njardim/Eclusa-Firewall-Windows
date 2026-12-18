@@ -33,6 +33,7 @@ StrongWall Changelog
 - Network discovery and Microsoft Store updates are no longer on by default; LLMNR and mDNS moved out of the DNS client exception into a new optional special exception. Existing configurations have network discovery and Microsoft Store updates turned off once, and the tray icon says so
 - Network discovery's WSD rule is limited to the two Function Discovery services instead of every svchost.exe; Microsoft Store updates no longer allow two programs to reach any port; the VPN exceptions apply only to the Windows components that carry VPN traffic, and outgoing ping only to ping, tracert and pathping
 - Bundled application profiles (Firefox, Chrome, Teams, Steam, WinSCP) no longer listen on every port
+- Explicit consent: the installer no longer allows every known application it finds on the disk (/autowhitelist is ignored); allowing an unknown application from the tray icon, Manage or drag and drop lets it connect out only (listening is chosen in Manage); the "related files" prompt now unblocks only the selected file unless the user also picks the others; Manage > Detect ticks nothing by itself
 
 ---------------------
 

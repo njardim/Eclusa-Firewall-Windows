@@ -148,6 +148,14 @@ namespace StrongWall
             this(unrestricted: false)
         { }
 
+        // What an application the user allows gets by default: it connects out to any address and port, and receives
+        // nothing it did not ask for (answers to its own connections always come back). Listening is a separate,
+        // explicit choice.
+        public static TcpUdpPolicy OutboundOnly()
+        {
+            return new TcpUdpPolicy() { AllowedRemoteTcpConnectPorts = "*", AllowedRemoteUdpConnectPorts = "*" };
+        }
+
         public TcpUdpPolicy(bool unrestricted)
         {
             if (unrestricted)

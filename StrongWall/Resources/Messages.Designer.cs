@@ -730,7 +730,7 @@ namespace StrongWall.Resources {
         
         /// <summary>
         ///   Looks up a localized string similar to Related files found
-        ///The selected executable could be part of {0}. To ensure that this application can be used without limitations, it is recommended to also unblock some other files..
+        ///The selected executable may be part of {0}, which also uses the programs listed below. Only the selected file is unblocked unless you also choose the others..
         /// </summary>
         internal static string UnblockApp {
             get {
@@ -757,7 +757,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Unblock all recommended files.
+        ///   Looks up a localized string similar to Also unblock the related files.
         /// </summary>
         internal static string UnblockAppUnblockAllRecommended {
             get {

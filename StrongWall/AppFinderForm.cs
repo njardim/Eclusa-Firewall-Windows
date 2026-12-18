@@ -260,7 +260,8 @@ namespace StrongWall
             {
                 ImageKey = app.Name,
                 Tag = app,
-                Checked = app.HasFlag("TWUI:Recommended")
+                // Nothing is allowed unless the user ticks it, whatever a database update says.
+                Checked = false
             };
 
             list.Items.Add(li);

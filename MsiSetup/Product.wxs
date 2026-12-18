@@ -109,7 +109,6 @@
     <CustomAction Id='InstallCustom' FileKey='StrongWallEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
     <CustomAction Id='InstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='rollback' Impersonate='no' />
     <CustomAction Id='UninstallCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='deferred' Impersonate='no' />
-    <CustomAction Id='StartControllerAndDetect' FileKey='StrongWallEXE' ExeCommand='/autowhitelist' Return='asyncNoWait' Execute='commit' />
     <CustomAction Id='StartController' FileKey='StrongWallEXE' ExeCommand='' Return='asyncNoWait' Execute='commit' />
 
     <!-- Sequencing -->
@@ -126,8 +125,8 @@
       <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL")]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>
-      <Custom Action='StartControllerAndDetect' After='InstallCustom'>(NOT Installed) AND (NOT OLDER_UPGRADEABLE_FOUND)</Custom>
-      <Custom Action='StartController' After='InstallCustom'>(NOT Installed) AND OLDER_UPGRADEABLE_FOUND</Custom>
+      <!-- A new installation allows nothing by itself: applications are allowed one by one, by the user. -->
+      <Custom Action='StartController' After='InstallCustom'>NOT Installed</Custom>
       <!-- InstallFinalize -->
     </InstallExecuteSequence>
 

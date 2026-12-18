@@ -312,13 +312,13 @@ Virgülle ayrılmış 1-65535 aralığında bir yada daha fazla sayı kullanabil
   </data>
   <data name="UnblockApp" xml:space="preserve">
     <value>İlgili dosyalar bulundu
-Seçili uygulama dosyası {0} nın parçası olabilir. İşi sağlama almak için bu uygulama sınırlama olmaksızın kullanılabilir.</value>
+Seçilen yürütülebilir dosya, aşağıda listelenen programları da kullanan {0} uygulamasının parçası olabilir. Diğerlerini de seçmediğiniz sürece yalnızca seçilen dosyanın engeli kaldırılır.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>İlgili uygulama dosyalarını Göster/Gizle</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Bütün tavsiye edilen dosyaların engelini kaldır</value>
+    <value>İlgili dosyaların da engelini kaldır</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Sadece seçili dosyanın engelini kaldır</value>

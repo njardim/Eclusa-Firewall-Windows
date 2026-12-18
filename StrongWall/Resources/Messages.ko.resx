@@ -330,15 +330,15 @@
     <value>허용 취소</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>관련된 파일 발견됨.
-선택한 실행 파일은 {0}의 일부일 수 있습니다. 이 응용 프로그램을 제한없이 사용하려면, 다른 파일들도 차단 해제하시길 권장합니다.</value>
+    <value>관련 파일을 찾았습니다
+선택한 실행 파일은 {0}의 일부일 수 있으며, {0}은(는) 아래에 나열된 프로그램도 사용합니다. 다른 파일도 선택하지 않는 한 선택한 파일만 차단 해제됩니다.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>관련된 실행 파일 표시/숨김</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>모든 권장된 파일 차단 해제</value>
+    <value>관련 파일도 차단 해제</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>선택한 파일만 차단 해제</value>
