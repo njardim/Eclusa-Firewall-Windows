@@ -156,4 +156,10 @@
   <data name="Edge_traversal" xml:space="preserve">
     <value>NAT를 통한 들어오는 연결(에지 통과)</value>
   </data>
+  <data name="BITS" xml:space="preserve">
+    <value>백그라운드 지능형 전송 서비스(BITS)</value>
+  </data>
+  <data name="LLMNR_mDNS" xml:space="preserve">
+    <value>로컬 네트워크 이름 확인(LLMNR, mDNS)</value>
+  </data>
 </root>

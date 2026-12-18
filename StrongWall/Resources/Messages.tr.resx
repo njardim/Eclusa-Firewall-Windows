@@ -484,4 +484,13 @@ Yine de izin verilsin mi?</value>
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall {0} programını engelledi: izin verdikten sonra program dosyası değişti. Güncellemeyi siz yaptıysanız, Yönet bölümünde yeniden ekleyin veya otomatik öğrenmede izin verin.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall, Windows'un çalışması için gerekmeyen şu özel istisnaları kapattı: {0}. Bunları yeniden kullanmak için Yönet bölümündeki Özel istisnalar sekmesinden açın.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS açılsın mı?
+BITS (Arka Plan Akıllı Aktarım Hizmeti), kendisinden isteyen her program için dosyaları arka planda aktarır. Kötü amaçlı yazılımlar, ağa kendileri bağlanmadan başka kötü amaçlı yazılımlar indirmek veya dışarıya veri göndermek için onu kullanır; bu nedenle StrongWall bir aktarımın arkasında hangi programın olduğunu göremez.
+
+Windows Update, izin verilmeye devam eden Teslim İyileştirme üzerinden indirir. BITS'i yalnızca güvendiğiniz bir programın buna ihtiyacı varsa açın.</value>
+  </data>
 </root>

@@ -207,7 +207,15 @@ namespace StrongWall
     [DataContract(Namespace = "StrongWall")]
     public sealed class ServerConfiguration : ISerializable<ServerConfiguration>
     {
-        public int ConfigVersion { get; set; } = 1;
+        // 2: the special exceptions that are not needed for Windows to work stopped being on by default (see
+        // UpgradeToCurrentVersion). Every saved configuration carries the number, so a missing one means a new configuration.
+        public const int CurrentConfigVersion = 2;
+
+        // Special exceptions that version 1 turned on by default although Windows works without them. A version 1
+        // configuration has them because they were defaults, not because the user chose them.
+        private static readonly string[] RetiredDefaultSpecialExceptions = { "Windows_Network_Discovery", "Windows_Store_Update" };
+
+        public int ConfigVersion { get; set; } = CurrentConfigVersion;
 
         // Machine settings
         [DataMember(EmitDefaultValue = false)]
@@ -311,6 +319,26 @@ namespace StrongWall
             {
                 profile.Normalize();
             }
+        }
+
+        // Brings an older configuration up to CurrentConfigVersion. Returns the special exceptions it turned off, so that
+        // the user can be told; empty when nothing changed.
+        public List<string> UpgradeToCurrentVersion()
+        {
+            var retired = new List<string>();
+            if (ConfigVersion < 2)
+            {
+                foreach (ServerProfileConfiguration profile in Profiles)
+                {
+                    foreach (string name in RetiredDefaultSpecialExceptions)
+                    {
+                        if ((profile.SpecialExceptions.RemoveAll(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase)) > 0) && !retired.Contains(name))
+                            retired.Add(name);
+                    }
+                }
+            }
+            ConfigVersion = CurrentConfigVersion;
+            return retired;
         }
 
         public JsonTypeInfo<ServerConfiguration> GetJsonTypeInfo()

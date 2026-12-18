@@ -1142,5 +1142,23 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("AutoLearnAlertInboundMessage", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to StrongWall turned off these special exceptions, which Windows does not need to work: {0}. To use them again, turn them on in Manage, Special Exceptions.
+        /// </summary>
+        internal static string RetiredSpecialExceptionsNotice {
+            get {
+                return ResourceManager.GetString("RetiredSpecialExceptionsNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on BITS?.
+        /// </summary>
+        internal static string BitsSpecialExceptionWarning {
+            get {
+                return ResourceManager.GetString("BitsSpecialExceptionWarning", resourceCulture);
+            }
+        }
     }
 }

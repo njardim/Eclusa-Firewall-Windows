@@ -30,18 +30,6 @@
           }
         ]
       }
-    },
-    {
-      "Subject": {
-        "SubjectType": 3,
-        "ServiceName": "lmhosts",
-        "ExecutablePath": "{folder:sys32}\\svchost.exe"
-      },
-      "Policy": {
-        "PolicyType": 3,
-        "LocalNetworkOnly": false,
-        "AllowedRemoteUdpConnectPorts": "67"
-      }
     }
   ],
   "Flags": {

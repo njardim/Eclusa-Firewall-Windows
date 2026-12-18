@@ -1952,6 +1952,18 @@ namespace StrongWall
             using var timer = new HierarchicalStopwatch("InitFirewall()");
             LoadDatabase();
             ActiveConfig.Service = LoadServerConfig();
+            bool upgraded = (ActiveConfig.Service.ConfigVersion < ServerConfiguration.CurrentConfigVersion);
+            List<string> retired = ActiveConfig.Service.UpgradeToCurrentVersion();
+            if (retired.Count > 0)
+            {
+                Utils.Log($"Turned off special exceptions that are no longer on by default: {string.Join(", ", retired)}.", Utils.LOG_ID_SERVICE);
+                VisibleState.RetiredSpecialExceptions = retired;
+            }
+            if (upgraded)
+            {
+                try { SaveServerConfig(); }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+            }
             VisibleState.Mode = ActiveConfig.Service.StartupMode;
             AutoLearnQueue.SetActive(VisibleState.Mode == FirewallMode.Learning);
             SyncLogWatcherWithMode();
@@ -2342,6 +2354,9 @@ namespace StrongWall
                                     ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
 
                                 GlobalInstances.ServerChangeset = Guid.NewGuid();
+                                // The version is the service's: a controller of an older version must not make the next start
+                                // upgrade (and so undo choices in) a configuration that is already current.
+                                args.Config.ConfigVersion = ServerConfiguration.CurrentConfigVersion;
                                 ActiveConfig.Service = args.Config;
                                 SaveServerConfig();
                                 ReapplySettings();

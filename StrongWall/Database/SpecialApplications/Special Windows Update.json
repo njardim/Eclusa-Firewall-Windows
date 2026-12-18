@@ -10,18 +10,6 @@
       "Policy": {
         "PolicyType": 3,
         "LocalNetworkOnly": false,
-        "AllowedRemoteTcpConnectPorts": "*"
-      }
-    },
-    {
-      "Subject": {
-        "SubjectType": 3,
-        "ServiceName": "bits",
-        "ExecutablePath": "{folder:sys32}\\svchost.exe"
-      },
-      "Policy": {
-        "PolicyType": 3,
-        "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "80,443"
       }
     },

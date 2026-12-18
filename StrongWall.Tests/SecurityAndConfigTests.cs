@@ -674,9 +674,66 @@ namespace StrongWall.Tests
                     Assert.IsInstanceOfType(component.Subject, typeof(ServiceSubject));
                     updateServices.Add(((ServiceSubject)component.Subject).ServiceName);
                 }
-                foreach (string service in new[] { "wuauserv", "bits", "dosvc", "UsoSvc", "WaaSMedicSvc", "NlaSvc" })
+                foreach (string service in new[] { "wuauserv", "dosvc", "UsoSvc", "WaaSMedicSvc", "NlaSvc" })
                     Assert.IsTrue(updateServices.Contains(service), "Windows Update exception lacks " + service);
                 Assert.IsFalse(updateServices.Contains("WebClient"), "WebDAV must not be part of the Windows Update exception.");
+
+                // BITS transfers files for any program that asks, so it is not part of Windows Update but an opt-in of its own.
+                Assert.IsFalse(updateServices.Contains("bits"), "BITS must not be part of the Windows Update exception.");
+                var bits = db.GetApplicationByName("BITS");
+                Assert.IsNotNull(bits);
+                Assert.IsTrue(bits!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(bits.HasFlag("TWUI:Recommended"));
+
+                // Blocked by default: what is on by default is only what Windows needs to work, each part limited to its
+                // own program or service and to the ports it uses.
+                foreach (string optional in new[] { "Windows_Network_Discovery", "Windows_Store_Update", "LLMNR_mDNS" })
+                {
+                    var app = db.GetApplicationByName(optional);
+                    Assert.IsNotNull(app, optional);
+                    Assert.IsFalse(app!.HasFlag("TWUI:Recommended"), optional + " must not be on by default.");
+                }
+                foreach (var app in db.KnownApplications)
+                {
+                    if (!app.HasFlag("TWUI:Recommended"))
+                        continue;
+                    foreach (var component in app.Components)
+                    {
+                        if (app.Name != "Filtered_ICMP_Traffic")
+                            Assert.IsNotInstanceOfType(component.Subject, typeof(GlobalSubject), $"{app.Name} is on by default for every program.");
+                        if (component.Subject is ExecutableSubject exe && !(component.Subject is ServiceSubject))
+                            Assert.IsFalse(exe.ExecutablePath.EndsWith("svchost.exe", StringComparison.OrdinalIgnoreCase), $"{app.Name} is on by default for every svchost service.");
+                        if (component.Policy is TcpUdpPolicy tcpUdp)
+                        {
+                            Assert.AreNotEqual("*", tcpUdp.AllowedRemoteTcpConnectPorts, $"{app.Name} reaches every TCP port.");
+                            Assert.AreNotEqual("*", tcpUdp.AllowedRemoteUdpConnectPorts, $"{app.Name} reaches every UDP port.");
+                            Assert.IsTrue(string.IsNullOrEmpty(tcpUdp.AllowedLocalTcpListenerPorts) && string.IsNullOrEmpty(tcpUdp.AllowedLocalUdpListenerPorts), $"{app.Name} listens by default.");
+                        }
+                        else if (component.Policy is RuleListPolicy ruleList)
+                        {
+                            foreach (var rule in ruleList.Rules)
+                                Assert.AreNotEqual("*", rule.RemotePorts ?? string.Empty, $"{app.Name} rule '{rule.Name}' reaches every port.");
+                        }
+                    }
+                }
+                var dns = db.GetApplicationByName("Windows_DNS_Client");
+                foreach (var component in dns!.Components)
+                {
+                    foreach (var rule in ((RuleListPolicy)component.Policy).Rules)
+                        Assert.IsTrue(rule.LocalPorts is null || (rule.LocalPorts != "5353" && rule.LocalPorts != "5355"), "LLMNR and mDNS must not be part of the DNS client exception.");
+                }
+
+                // An allowed application only connects out: listening on every port is never part of a bundled profile.
+                foreach (var app in db.KnownApplications)
+                {
+                    if (app.HasFlag("TWUI:Special"))
+                        continue;
+                    foreach (var component in app.Components)
+                    {
+                        if (component.Policy is TcpUdpPolicy tcpUdp)
+                            Assert.IsFalse(tcpUdp.AllowedLocalTcpListenerPorts == "*" || tcpUdp.AllowedLocalUdpListenerPorts == "*", $"Profile '{app.Name}' listens on every port.");
+                    }
+                }
 
                 Assert.IsNull(db.GetApplicationByName("Internet Explorer"));
                 Assert.IsNull(db.GetApplicationByName("Skype"));
@@ -1463,6 +1520,33 @@ namespace StrongWall.Tests
             var json = System.Text.Json.Nodes.JsonNode.Parse(saved)!.AsObject();
             Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.EnableBootTimeFiltering)), "An explicit off must be saved.");
             Assert.IsFalse(SerializationHelper.Deserialize(saved, new ServerConfiguration()).EnableBootTimeFiltering);
+        }
+
+        [TestMethod]
+        public void ServerConfiguration_Upgrade_TurnsOffFormerDefaultsOnceAndKeepsLaterChoices()
+        {
+            // A version 1 configuration, as every earlier version saved it: the version is always written.
+            var old = new ServerConfiguration { ActiveProfileName = "Default", ConfigVersion = 1 };
+            old.ActiveProfile.SpecialExceptions.AddRange(new[] { "Windows_Update", "Windows_Network_Discovery", "windows_store_update", "VPN_PPTP" });
+            byte[] saved = SerializationHelper.Serialize(old);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(saved)!.AsObject();
+            Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.ConfigVersion)), "The version must always be saved.");
+
+            ServerConfiguration loaded = SerializationHelper.Deserialize(saved, new ServerConfiguration());
+            List<string> retired = loaded.UpgradeToCurrentVersion();
+            CollectionAssert.AreEquivalent(new[] { "Windows_Network_Discovery", "Windows_Store_Update" }, retired);
+            CollectionAssert.AreEquivalent(new[] { "Windows_Update", "VPN_PPTP" }, loaded.ActiveProfile.SpecialExceptions,
+                "Only the former defaults go; what the user turned on stays.");
+            Assert.AreEqual(ServerConfiguration.CurrentConfigVersion, loaded.ConfigVersion);
+
+            // Turned on again by the user after the upgrade: stays on.
+            loaded.ActiveProfile.SpecialExceptions.Add("Windows_Network_Discovery");
+            ServerConfiguration again = SerializationHelper.Deserialize(SerializationHelper.Serialize(loaded), new ServerConfiguration());
+            Assert.AreEqual(0, again.UpgradeToCurrentVersion().Count);
+            CollectionAssert.Contains(again.ActiveProfile.SpecialExceptions, "Windows_Network_Discovery");
+
+            // A new configuration is current and has nothing to upgrade.
+            Assert.AreEqual(ServerConfiguration.CurrentConfigVersion, new ServerConfiguration().ConfigVersion);
         }
     }
 }

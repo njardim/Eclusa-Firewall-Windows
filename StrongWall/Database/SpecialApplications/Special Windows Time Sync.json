@@ -3,7 +3,8 @@
   "Components": [
     {
       "Subject": {
-        "SubjectType": 2,
+        "SubjectType": 3,
+        "ServiceName": "W32Time",
         "ExecutablePath": "{folder:sys32}\\svchost.exe"
       },
       "Policy": {

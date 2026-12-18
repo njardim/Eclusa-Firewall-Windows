@@ -492,6 +492,7 @@ namespace StrongWall
             FirewallState.ClientNotifs.Clear();
 
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
+            NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
 
             if (updated)
                 UpdateDisplay();
@@ -513,6 +514,24 @@ namespace StrongWall
 
             string names = string.Join(", ", fresh.ConvertAll(p => Path.GetFileName(p)));
             ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PinnedExecutableChanged, names), ToolTipIcon.Warning, 10000);
+        }
+
+        // Special exceptions the service turned off while upgrading the configuration: told once per controller session.
+        private bool _retiredSpecialExceptionsNotified;
+
+        private void NotifyRetiredSpecialExceptions(List<string> retired)
+        {
+            if (_retiredSpecialExceptionsNotified || (retired.Count == 0))
+                return;
+            _retiredSpecialExceptionsNotified = true;
+
+            var names = new List<string>();
+            foreach (string id in retired)
+            {
+                string? name = GlobalInstances.AppDatabase.GetApplicationByName(id)?.LocalizedName;
+                names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
+            }
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, string.Join(", ", names)), ToolTipIcon.Info, 10000);
         }
 
         private void TrayMenu_Opening(object sender, CancelEventArgs e)

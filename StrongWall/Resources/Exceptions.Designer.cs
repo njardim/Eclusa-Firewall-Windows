@@ -221,5 +221,23 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("Edge_traversal", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Background Intelligent Transfer Service (BITS).
+        /// </summary>
+        internal static string BITS {
+            get {
+                return ResourceManager.GetString("BITS", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local network name resolution (LLMNR, mDNS).
+        /// </summary>
+        internal static string LLMNR_mDNS {
+            get {
+                return ResourceManager.GetString("LLMNR_mDNS", resourceCulture);
+            }
+        }
     }
 }

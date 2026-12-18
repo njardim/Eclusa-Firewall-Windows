@@ -506,4 +506,13 @@
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall חסם את {0}: קובץ התוכנה השתנה אחרי שהתרת אותה. אם עדכנת אותה בעצמך, הוסף אותה שוב בניהול או התר אותה בלמידה האוטומטית.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall כיבה את החריגים המיוחדים הבאים, ש-Windows לא צריך כדי לפעול: {0}. כדי להשתמש בהם שוב, הפעל אותם בניהול, חריגים מיוחדים.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>להפעיל את BITS?
+BITS (שירות העברה חכמה ברקע) מעביר קבצים ברקע עבור כל תוכנה שמבקשת זאת. תוכנות זדוניות משתמשות בו כדי להוריד תוכנות זדוניות נוספות או לשלוח נתונים החוצה בלי להתחבר בעצמן לרשת, ולכן StrongWall לא יכול לראות איזו תוכנה עומדת מאחורי כל העברה.
+
+Windows Update מוריד באמצעות אופטימיזציית מסירה, שנשארת מותרת. הפעל את BITS רק אם תוכנה שאתה סומך עליה זקוקה לו.</value>
+  </data>
 </root>

@@ -3,7 +3,8 @@
   "Components": [
     {
       "Subject": {
-        "SubjectType": 1
+        "SubjectType": 2,
+        "ExecutablePath": "System"
       },
       "Policy": {
         "PolicyType": 4,

@@ -9,7 +9,7 @@
       "Policy": {
         "PolicyType": 3,
         "LocalNetworkOnly": false,
-        "AllowedRemoteTcpConnectPorts": "*"
+        "AllowedRemoteTcpConnectPorts": "443"
       },
       "CertificateSubjects": [
         "CN=Microsoft Windows Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
@@ -23,7 +23,7 @@
       "Policy": {
         "PolicyType": 3,
         "LocalNetworkOnly": false,
-        "AllowedRemoteTcpConnectPorts": "*"
+        "AllowedRemoteTcpConnectPorts": "443"
       },
       "CertificateSubjects": [
         "CN=Microsoft Windows Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
@@ -37,7 +37,7 @@
       "Policy": {
         "PolicyType": 3,
         "LocalNetworkOnly": false,
-        "AllowedRemoteTcpConnectPorts": "*"
+        "AllowedRemoteTcpConnectPorts": "443"
       },
       "CertificateSubjects": [
         "CN=Microsoft Windows Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
@@ -45,6 +45,7 @@
     }
   ],
   "Flags": {
-    "TWUI:SPECIAL": null
+    "TWUI:SPECIAL": null,
+    "TWUI:RECOMMENDED": null
   }
 }

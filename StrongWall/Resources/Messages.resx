@@ -519,4 +519,15 @@ Allow it anyway?</value>
     <value>StrongWall blocked {0}: the program file changed after you allowed it. If you updated it yourself, add it again in Manage or allow it in AutoLearn.</value>
     <comment>Balloon tip. Param0=program file name(s).</comment>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall turned off these special exceptions, which Windows does not need to work: {0}. To use them again, turn them on in Manage, Special Exceptions.</value>
+    <comment>Balloon tip. Param0=comma-separated names of special exceptions.</comment>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>Turn on BITS?
+BITS (Background Intelligent Transfer Service) transfers files in the background for any program that asks it to. Malware uses it to download more malware or send data out without connecting to the network itself, so StrongWall cannot see which program is behind a transfer.
+
+Windows Update downloads through Delivery Optimization, which stays allowed. Turn BITS on only if a program you trust needs it.</value>
+    <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
 </root>

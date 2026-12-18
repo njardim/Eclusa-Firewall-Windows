@@ -3,7 +3,9 @@
   "Components": [
     {
       "Subject": {
-        "SubjectType": 1
+        "SubjectType": 3,
+        "ServiceName": "IKEEXT",
+        "ExecutablePath": "{folder:sys32}\\svchost.exe"
       },
       "Policy": {
         "PolicyType": 4,
@@ -21,7 +23,18 @@
             "RemotePorts": "4500",
             "Protocol": 17,
             "Direction": 3
-          },
+          }
+        ]
+      }
+    },
+    {
+      "Subject": {
+        "SubjectType": 2,
+        "ExecutablePath": "System"
+      },
+      "Policy": {
+        "PolicyType": 4,
+        "Rules": [
           {
             "Name": "LT2P/IPSec Traffic",
             "Action": 1,

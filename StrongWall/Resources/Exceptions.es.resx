@@ -156,4 +156,10 @@
   <data name="Edge_traversal" xml:space="preserve">
     <value>Conexiones entrantes a través de NAT (cruce seguro perimetral)</value>
   </data>
+  <data name="BITS" xml:space="preserve">
+    <value>Servicio de transferencia inteligente en segundo plano (BITS)</value>
+  </data>
+  <data name="LLMNR_mDNS" xml:space="preserve">
+    <value>Resolución de nombres en la red local (LLMNR, mDNS)</value>
+  </data>
 </root>
