@@ -70,13 +70,6 @@
             "IcmpTypesAndCodes": "135,136",
             "Protocol": 58,
             "Direction": 3
-          },
-          {
-            "Name": "ICMPv6 (inverse neighbour discovery)",
-            "Action": 1,
-            "IcmpTypesAndCodes": "141,142",
-            "Protocol": 58,
-            "Direction": 3
           }
         ]
       }

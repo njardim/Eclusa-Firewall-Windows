@@ -11,8 +11,8 @@
         "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedRemoteUdpConnectPorts": "*",
-        "AllowedLocalTcpListenerPorts": "*",
-        "AllowedLocalUdpListenerPorts": "*"
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
       },
       "SearchPaths": [
         "{reg:SOFTWARE\\Wow6432Node\\Mozilla\\Mozilla Firefox\\{reg:SOFTWARE\\Wow6432Node\\Mozilla\\Mozilla Firefox:CurrentVersion}\\Main:Install Directory}",

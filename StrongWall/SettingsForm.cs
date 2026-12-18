@@ -1,4 +1,5 @@
 using DarkModeForms;
+using Microsoft.Samples.TaskDialog;
 using StrongWall.Utilities;
 using StrongWall.Windows;
 using System;
@@ -438,6 +439,11 @@ namespace StrongWall
 
             CheckedListBox clb = (CheckedListBox)sender;
             IdWithName item = (IdWithName)clb.Items[e.Index];
+            if ((e.NewValue == CheckState.Checked) && string.Equals(item.Id, "BITS", StringComparison.OrdinalIgnoreCase) && !ConfirmBits())
+            {
+                e.NewValue = CheckState.Unchecked;
+                return;
+            }
             if (e.NewValue == CheckState.Checked)
             {
                 TmpConfig.Service.ActiveProfile.SpecialExceptions.Add(item.Id);
@@ -446,6 +452,22 @@ namespace StrongWall
             {
                 TmpConfig.Service.ActiveProfile.SpecialExceptions.Remove(item.Id);
             }
+        }
+
+        // BITS transfers files for any program that asks, so the program behind a transfer is invisible to the firewall.
+        private bool ConfirmBits()
+        {
+            Utils.SplitFirstLine(Resources.Messages.BitsSpecialExceptionWarning, out string firstLine, out string content);
+            var dialog = new TaskDialog
+            {
+                CustomMainIcon = Resources.Icons.firewall,
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = firstLine,
+                Content = content,
+                AllowDialogCancellation = true,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No
+            };
+            return dialog.Show(this) == (int)DialogResult.Yes;
         }
 
         private void listOptionalGlobalProfiles_ItemCheck(object sender, ItemCheckEventArgs e)

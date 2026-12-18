@@ -287,6 +287,10 @@ namespace StrongWall
         // Executables whose exception is pinned (see ExecutablePin) and blocked because their file changed since.
         public List<string> ChangedExecutables = new();
 
+        // Special exceptions this service start turned off while upgrading the configuration (see
+        // ServerConfiguration.UpgradeToCurrentVersion), so that the controller can tell the user once.
+        public List<string> RetiredSpecialExceptions = new();
+
         public JsonTypeInfo<ServerState> GetJsonTypeInfo()
         {
             return SourceGenerationContext.Default.ServerState;

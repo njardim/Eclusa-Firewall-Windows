@@ -485,4 +485,13 @@
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall 已阻止 {0}：在您允许之后，该程序文件已被更改。如果是您自己更新的，请在“管理”中重新添加，或在自动学习中允许它。</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall 已关闭以下 Windows 运行不需要的特殊例外：{0}。如需再次使用，请在“管理”的“特殊例外”中启用它们。</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>要启用 BITS 吗?
+BITS（后台智能传送服务）会为任何请求它的程序在后台传输文件。恶意软件会利用它下载更多恶意软件或向外发送数据，而无需自己连接网络，因此 StrongWall 无法看到每次传输背后是哪个程序。
+
+Windows 更新通过传递优化下载，传递优化仍然允许。仅当您信任的程序需要 BITS 时才启用它。</value>
+  </data>
 </root>

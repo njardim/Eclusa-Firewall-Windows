@@ -504,4 +504,13 @@
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall は {0} をブロックしました。許可した後にプログラム ファイルが変更されています。自分で更新した場合は、[管理] でもう一度追加するか、自動学習で許可してください。</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall は、Windows の動作に必要のない次の特殊例外を無効にしました: {0}。再び使用するには、[管理] の [特殊例外] で有効にしてください。</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS を有効にしますか?
+BITS (バックグラウンド インテリジェント転送サービス) は、依頼したどのプログラムのためにもバックグラウンドでファイルを転送します。マルウェアはこれを使って、自分でネットワークに接続することなく別のマルウェアをダウンロードしたりデータを外部に送信したりするため、StrongWall はどのプログラムが転送を行っているかを確認できません。
+
+Windows Update は配信の最適化を通じてダウンロードし、配信の最適化は引き続き許可されます。BITS は、信頼できるプログラムが必要とする場合にのみ有効にしてください。</value>
+  </data>
 </root>

@@ -156,4 +156,10 @@
   <data name="Edge_traversal" xml:space="preserve">
     <value>NAT 経由の受信接続 (エッジ トラバーサル)</value>
   </data>
+  <data name="BITS" xml:space="preserve">
+    <value>バックグラウンド インテリジェント転送サービス (BITS)</value>
+  </data>
+  <data name="LLMNR_mDNS" xml:space="preserve">
+    <value>ローカル ネットワークの名前解決 (LLMNR、mDNS)</value>
+  </data>
 </root>

@@ -1,0 +1,52 @@
+{
+  "Name": "LLMNR_mDNS",
+  "Components": [
+    {
+      "Subject": {
+        "SubjectType": 3,
+        "ServiceName": "Dnscache",
+        "ExecutablePath": "{folder:sys32}\\svchost.exe"
+      },
+      "Policy": {
+        "PolicyType": 4,
+        "Rules": [
+          {
+            "Name": "LLMNR-UDP",
+            "Action": 1,
+            "RemotePorts": "5355",
+            "RemoteAddresses": "LocalSubnet",
+            "Protocol": 17,
+            "Direction": 2
+          },
+          {
+            "Name": "LLMNR-UDP",
+            "Action": 1,
+            "LocalPorts": "5355",
+            "RemoteAddresses": "LocalSubnet",
+            "Protocol": 17,
+            "Direction": 1
+          },
+          {
+            "Name": "mDNS",
+            "Action": 1,
+            "LocalPorts": "5353",
+            "RemoteAddresses": "LocalSubnet",
+            "Protocol": 17,
+            "Direction": 1
+          },
+          {
+            "Name": "mDNS",
+            "Action": 1,
+            "RemotePorts": "5353",
+            "RemoteAddresses": "LocalSubnet",
+            "Protocol": 17,
+            "Direction": 2
+          }
+        ]
+      }
+    }
+  ],
+  "Flags": {
+    "TWUI:SPECIAL": null
+  }
+}

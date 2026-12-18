@@ -506,4 +506,13 @@ Mégis engedélyezed?</value>
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>A StrongWall letiltotta a következőt: {0}. A program fájlja megváltozott, miután engedélyezted. Ha te frissítetted, add hozzá újra a Kezelés ablakban, vagy engedélyezd Tanuló módban.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>A StrongWall kikapcsolta ezeket a speciális kivételeket, amelyekre a Windows működéséhez nincs szükség: {0}. Ha újra használni szeretnéd őket, kapcsold be őket a Kezelés ablak Speciális kivételek lapján.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>Bekapcsolod a BITS-et?
+A BITS (Háttérben futó intelligens átviteli szolgáltatás) a háttérben visz át fájlokat bármely program kérésére. A kártevők arra használják, hogy további kártevőket töltsenek le vagy adatokat küldjenek ki anélkül, hogy maguk csatlakoznának a hálózathoz, ezért a StrongWall nem látja, melyik program áll egy átvitel mögött.
+
+A Windows Update a Kézbesítésoptimalizáláson keresztül tölt le, amely továbbra is engedélyezett. Csak akkor kapcsold be a BITS-et, ha egy megbízható programnak szüksége van rá.</value>
+  </data>
 </root>

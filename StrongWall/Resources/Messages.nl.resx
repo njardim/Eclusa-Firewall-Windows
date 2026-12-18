@@ -489,4 +489,13 @@ Toch toestaan?</value>
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall heeft {0} geblokkeerd: het programmabestand is gewijzigd nadat u het toestond. Als u het zelf hebt bijgewerkt, voeg het dan opnieuw toe in Beheren of sta het toe in Auto leren.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall heeft deze speciale uitzonderingen uitgeschakeld, die Windows niet nodig heeft om te werken: {0}. Schakel ze in via Beheren, Speciale uitzonderingen om ze weer te gebruiken.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS inschakelen?
+BITS (Intelligente achtergrondoverdrachtservice) draagt op de achtergrond bestanden over voor elk programma dat erom vraagt. Malware gebruikt het om meer malware te downloaden of gegevens naar buiten te sturen zonder zelf verbinding met het netwerk te maken, waardoor StrongWall niet kan zien welk programma achter een overdracht zit.
+
+Windows Update downloadt via Leveringsoptimalisatie, die toegestaan blijft. Schakel BITS alleen in als een programma dat u vertrouwt het nodig heeft.</value>
+  </data>
 </root>

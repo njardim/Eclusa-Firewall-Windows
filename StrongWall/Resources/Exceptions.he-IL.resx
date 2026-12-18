@@ -153,4 +153,10 @@
   <data name="Edge_traversal" xml:space="preserve">
     <value>חיבורים נכנסים דרך NAT ‏(edge traversal)</value>
   </data>
+  <data name="BITS" xml:space="preserve">
+    <value>שירות העברה חכמה ברקע (BITS)</value>
+  </data>
+  <data name="LLMNR_mDNS" xml:space="preserve">
+    <value>פענוח שמות ברשת המקומית (LLMNR, mDNS)</value>
+  </data>
 </root>

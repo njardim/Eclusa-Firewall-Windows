@@ -487,4 +487,13 @@ Permettere comunque?</value>
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall ha bloccato {0}: il file del programma è cambiato dopo che lo hai permesso. Se lo hai aggiornato tu, aggiungilo di nuovo in Gestisci o permettilo nell'autoapprendimento.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall ha disattivato queste eccezioni speciali, di cui Windows non ha bisogno per funzionare: {0}. Per usarle di nuovo, attivale in Gestisci, Eccezioni speciali.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>Attivare BITS?
+BITS (Servizio trasferimento intelligente in background) trasferisce file in background per qualsiasi programma che glielo chieda. Il malware lo usa per scaricare altro malware o inviare dati all'esterno senza connettersi direttamente alla rete, quindi StrongWall non può vedere quale programma si trova dietro un trasferimento.
+
+Windows Update scarica tramite Ottimizzazione recapito, che resta consentita. Attiva BITS solo se ne ha bisogno un programma di cui ti fidi.</value>
+  </data>
 </root>

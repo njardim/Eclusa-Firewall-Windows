@@ -11,8 +11,8 @@
         "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedRemoteUdpConnectPorts": "*",
-        "AllowedLocalTcpListenerPorts": "*",
-        "AllowedLocalUdpListenerPorts": "*"
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
       },
       "SearchPaths": [
         "{reg:SOFTWARE\\Wow6432Node\\Valve\\Steam:InstallPath}",
@@ -36,8 +36,8 @@
         "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedRemoteUdpConnectPorts": "*",
-        "AllowedLocalTcpListenerPorts": "*",
-        "AllowedLocalUdpListenerPorts": "*"
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
       },
       "SearchPaths": [
         "{reg:SOFTWARE\\Wow6432Node\\Valve\\Steam:InstallPath}",
@@ -61,8 +61,8 @@
         "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedRemoteUdpConnectPorts": "*",
-        "AllowedLocalTcpListenerPorts": "*",
-        "AllowedLocalUdpListenerPorts": "*"
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
       },
       "SearchPaths": [
         "{NoTrailingSlash:{reg:SOFTWARE\\Wow6432Node\\Valve\\Steam:InstallPath}}\\bin\\cef\\cef.win64",

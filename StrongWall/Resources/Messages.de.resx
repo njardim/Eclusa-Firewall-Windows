@@ -483,4 +483,13 @@ Trotzdem erlauben?</value>
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall hat {0} blockiert: Die Programmdatei hat sich geändert, nachdem Sie sie erlaubt haben. Wenn Sie sie selbst aktualisiert haben, fügen Sie sie unter Verwalten erneut hinzu oder erlauben Sie sie im Lernmodus.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall hat diese speziellen Ausnahmen ausgeschaltet, die Windows zum Funktionieren nicht benötigt: {0}. Um sie wieder zu verwenden, schalten Sie sie unter Verwalten, Spezielle Ausnahmen ein.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS einschalten?
+BITS (Intelligenter Hintergrundübertragungsdienst) überträgt Dateien im Hintergrund für jedes Programm, das ihn darum bittet. Schadsoftware nutzt ihn, um weitere Schadsoftware herunterzuladen oder Daten nach außen zu senden, ohne selbst eine Netzwerkverbindung aufzubauen. Daher kann StrongWall nicht erkennen, welches Programm hinter einer Übertragung steckt.
+
+Windows Update lädt über die Übermittlungsoptimierung herunter, die weiterhin erlaubt ist. Schalten Sie BITS nur ein, wenn ein Programm, dem Sie vertrauen, ihn benötigt.</value>
+  </data>
 </root>

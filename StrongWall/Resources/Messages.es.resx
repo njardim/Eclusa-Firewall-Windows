@@ -484,4 +484,13 @@ Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendiza
   <data name="PinnedExecutableChanged" xml:space="preserve">
     <value>StrongWall bloqueó {0}: el archivo del programa cambió después de que lo permitiera. Si lo actualizó usted, vuelva a añadirlo en Administrar o permítalo en el Auto aprendizaje.</value>
   </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>StrongWall desactivó estas excepciones especiales, que Windows no necesita para funcionar: {0}. Para volver a usarlas, actívelas en Administrar, Excepciones especiales.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>¿Activar BITS?
+BITS (Servicio de transferencia inteligente en segundo plano) transfiere archivos en segundo plano para cualquier programa que se lo pida. El malware lo usa para descargar más malware o enviar datos al exterior sin conectarse él mismo a la red, por lo que StrongWall no puede ver qué programa está detrás de cada transferencia.
+
+Windows Update descarga mediante la Optimización de distribución, que sigue permitida. Active BITS solo si lo necesita un programa de su confianza.</value>
+  </data>
 </root>

@@ -11,8 +11,8 @@
         "LocalNetworkOnly": false,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedRemoteUdpConnectPorts": "*",
-        "AllowedLocalTcpListenerPorts": "*",
-        "AllowedLocalUdpListenerPorts": "*"
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
       },
       "SearchPaths": [
         "{folder:LocalAppData}\\Google\\Chrome\\Application",
