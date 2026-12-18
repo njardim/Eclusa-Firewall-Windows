@@ -208,6 +208,9 @@ namespace StrongWall
             }
 
 
+            // Put WSL's Hyper-V firewall defaults back if StrongWall set them to Block.
+            HyperVFirewall.RestoreDefaults(Utils.LOG_ID_INSTALLER);
+
             try
             {
                 // Disable automatic start of controller

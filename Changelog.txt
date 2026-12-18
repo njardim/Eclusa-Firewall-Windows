@@ -35,6 +35,8 @@ StrongWall Changelog
 - Bundled application profiles (Firefox, Chrome, Teams, Steam, WinSCP) no longer listen on every port
 - The password is mandatory: until one is set, StrongWall accepts no change that could open access (only locking, Block all, returning to Normal from a more open mode, and an administrator stopping the service or setting the password); the start-up dialog only offers to set it, and every change offers it again
 - StrongWall's built-in HTTPS exception for updates now matches only the service and elevated StrongWall.exe processes, not a StrongWall.exe started by a standard user or a non-elevated program
+- Forwarded traffic (Mobile hotspot, Internet Connection Sharing, virtual machine and container NAT) is blocked by default, also during boot; a new optional special exception allows it after a confirmation. The WSL 2 exception allows only WSL 2's own adapter, and now also recognises the adapter of WSL 2.0 and later
+- On Windows 11 22H2 and later, WSL 2 is also blocked in the Hyper-V firewall unless its special exception is on; uninstall puts Windows' defaults back
 - Explicit consent: the installer no longer allows every known application it finds on the disk (/autowhitelist is ignored); allowing an unknown application from the tray icon, Manage or drag and drop lets it connect out only (listening is chosen in Manage); the "related files" prompt now unblocks only the selected file unless the user also picks the others; Manage > Detect ticks nothing by itself
 
 ---------------------

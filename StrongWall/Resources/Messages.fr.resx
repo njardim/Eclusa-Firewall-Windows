@@ -502,4 +502,10 @@ StrongWall n'accepte de modifications qu'une fois un mot de passe défini, afin 
 
 Définissez le mot de passe, puis refaites la modification.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Autoriser le trafic transféré ?
+Le trafic que cet ordinateur achemine pour d'autres passera sans filtrage : les appareils connectés à son point d'accès mobile ou au partage de connexion Internet, ainsi que les machines virtuelles Hyper-V et les conteneurs derrière son NAT. StrongWall ne peut pas voir quel programme l'envoie, et aucune de vos exceptions ne s'y applique.
+
+WSL 2 a sa propre exception spéciale. N'activez cette option que si vous partagez la connexion de cet ordinateur ou utilisez des machines virtuelles qui ont besoin du réseau.</value>
+  </data>
 </root>

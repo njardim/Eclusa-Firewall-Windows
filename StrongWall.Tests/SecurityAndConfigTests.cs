@@ -644,6 +644,13 @@ namespace StrongWall.Tests
                 Assert.IsFalse(edge.HasFlag("TWUI:Recommended"));
                 Assert.AreEqual(0, edge.Components.Count);
 
+                // Forwarded traffic is an opt-in special exception handled by the service (no rules of its own).
+                var forwarding = db.GetApplicationByName(StrongWallServer.IP_FORWARDING_EXCEPTION);
+                Assert.IsNotNull(forwarding);
+                Assert.IsTrue(forwarding!.HasFlag("TWUI:Special"));
+                Assert.IsFalse(forwarding.HasFlag("TWUI:Recommended"));
+                Assert.AreEqual(0, forwarding.Components.Count);
+
                 // Outgoing echo requests can carry data out for any program, so they are an opt-in special exception and
                 // the recommended (enabled by default) ICMP exception must not contain them.
                 var ping = db.GetApplicationByName("Outgoing_ping");
@@ -1625,6 +1632,32 @@ namespace StrongWall.Tests
             // The WFP condition the rule becomes: the process token must hold the group (FWPM_CONDITION_ALE_USER_ID).
             using var condition = new StrongWall.Windows.WFP.UserIdFilterCondition(StrongWallServer.ADMINISTRATORS_GROUP_SID, StrongWall.Windows.WFP.RemoteOrLocal.Local);
             Assert.AreEqual(StrongWall.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+        }
+        [TestMethod]
+        public void ForwardedTraffic_IsBlockedUnlessASpecialExceptionAllowsItAndBlockAllAlwaysBlocksIt()
+        {
+            // Nothing forwarded passes by default, in Normal, AutoLearn and Allow outgoing alike.
+            foreach (var mode in new[] { FirewallMode.Normal, FirewallMode.Learning, FirewallMode.AllowOutgoing })
+            {
+                Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(mode, false, false), mode.ToString());
+                Assert.AreEqual(StrongWallServer.ForwardingPolicy.WslOnly, StrongWallServer.GetForwardingPolicy(mode, false, true), mode.ToString());
+                Assert.AreEqual(StrongWallServer.ForwardingPolicy.Allowed, StrongWallServer.GetForwardingPolicy(mode, true, true), mode.ToString());
+            }
+            Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(FirewallMode.BlockAll, true, true));
+            Assert.AreEqual(StrongWallServer.ForwardingPolicy.NotFiltered, StrongWallServer.GetForwardingPolicy(FirewallMode.Disabled, false, false));
+
+            // WSL 2 in the Hyper-V firewall follows the WSL 2 special exception.
+            Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, false));
+            Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Learning, false));
+            Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, true));
+            Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.BlockAll, true));
+            Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Disabled, false));
+
+            string block = HyperVFirewall.BuildScript(true);
+            StringAssert.Contains(block, "Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block");
+            StringAssert.Contains(HyperVFirewall.BuildScript(false), "-DefaultInboundAction NotConfigured -DefaultOutboundAction NotConfigured");
+            // The script travels inside a double-quoted -Command argument.
+            Assert.IsFalse(block.Contains("\""));
         }
     }
 }

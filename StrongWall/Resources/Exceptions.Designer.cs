@@ -239,5 +239,14 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("LLMNR_mDNS", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looks up a localized string similar to Forwarded traffic (Mobile hotspot, connection sharing, virtual machines)..
+        /// </summary>
+        internal static string IP_forwarding {
+            get {
+                return ResourceManager.GetString("IP_forwarding", resourceCulture);
+            }
+        }
     }
 }

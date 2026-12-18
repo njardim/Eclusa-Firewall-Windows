@@ -1169,5 +1169,14 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("PasswordRequiredForChange", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looks up a localized string similar to Allow forwarded traffic?....
+        /// </summary>
+        internal static string ForwardingSpecialExceptionWarning {
+            get {
+                return ResourceManager.GetString("ForwardingSpecialExceptionWarning", resourceCulture);
+            }
+        }
     }
 }

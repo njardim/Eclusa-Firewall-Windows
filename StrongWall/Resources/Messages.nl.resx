@@ -504,4 +504,10 @@ StrongWall accepteert pas wijzigingen als er een wachtwoord is ingesteld, zodat 
 
 Stel het wachtwoord in en voer de wijziging daarna opnieuw uit.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Doorgestuurd verkeer toestaan?
+Het verkeer dat deze computer voor anderen doorstuurt, gaat dan ongefilterd door: apparaten die verbonden zijn met de mobiele hotspot of met Gedeelde internetverbinding, en virtuele Hyper-V-machines en containers achter de NAT. StrongWall kan niet zien welk programma het verstuurt, en geen van uw uitzonderingen is erop van toepassing.
+
+WSL 2 heeft een eigen speciale uitzondering. Schakel dit alleen in als u de verbinding van deze computer deelt of virtuele machines gebruikt die het netwerk nodig hebben.</value>
+  </data>
 </root>

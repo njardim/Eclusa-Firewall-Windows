@@ -440,4 +440,10 @@ O StrongWall só aceita alterações depois de definida uma palavra-passe, para 
 
 Defina a palavra-passe e depois repita a alteração.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Permitir o tráfego encaminhado?
+O tráfego que este computador encaminha para outros deixa de ser filtrado: dispositivos ligados ao seu hotspot móvel ou à Partilha de Ligação à Internet, e máquinas virtuais Hyper-V e contentores por trás da sua NAT. O StrongWall não consegue ver que programa o envia, e nenhuma das suas exceções se aplica a ele.
+
+O WSL 2 tem a sua própria exceção especial. Ligue esta opção só se partilhar a ligação deste computador ou usar máquinas virtuais que precisem da rede.</value>
+  </data>
 </root>

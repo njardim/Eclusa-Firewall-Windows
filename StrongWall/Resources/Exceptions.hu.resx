@@ -159,4 +159,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Névfeloldás a helyi hálózaton (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Továbbított forgalom (mobil hotspot, kapcsolatmegosztás, virtuális gépek)</value>
+  </data>
 </root>

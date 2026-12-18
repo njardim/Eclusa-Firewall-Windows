@@ -162,4 +162,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>ローカル ネットワークの名前解決 (LLMNR、mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>転送トラフィック (モバイル ホットスポット、接続の共有、仮想マシン)</value>
+  </data>
 </root>

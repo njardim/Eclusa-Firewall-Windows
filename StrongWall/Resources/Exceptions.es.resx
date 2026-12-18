@@ -162,4 +162,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Resolución de nombres en la red local (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Tráfico reenviado (punto de acceso móvil, conexión compartida, máquinas virtuales)</value>
+  </data>
 </root>

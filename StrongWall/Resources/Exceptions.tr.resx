@@ -162,4 +162,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Yerel ağda ad çözümleme (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>İletilen trafik (mobil etkin nokta, bağlantı paylaşımı, sanal makineler)</value>
+  </data>
 </root>

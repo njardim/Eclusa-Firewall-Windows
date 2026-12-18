@@ -758,6 +758,15 @@ namespace StrongWall.Windows.WFP
         private readonly SafeHGlobalHandle NativeMem;
 
         public LocalInterfaceCondition(string ifAlias)
+            : this(ifAlias, false)
+        {
+        }
+
+        /// <param name="forwardInterface">
+        /// False: FWPM_CONDITION_IP_LOCAL_INTERFACE (at the forwarding layers, the interface the packet arrived on).
+        /// True: FWPM_CONDITION_IP_FORWARD_INTERFACE, the interface a forwarded packet is sent out on (forwarding layers only).
+        /// </param>
+        public LocalInterfaceCondition(string ifAlias, bool forwardInterface)
         {
             int err = NativeMethods.ConvertInterfaceAliasToLuid(ifAlias, out ulong luid);
             if (0 != err)
@@ -766,7 +775,7 @@ namespace StrongWall.Windows.WFP
             NativeMem = SafeHGlobalHandle.FromStruct(luid);
 
             _nativeStruct.matchType = FieldMatchType.FWP_MATCH_EQUAL;
-            _nativeStruct.fieldKey = ConditionKeys.FWPM_CONDITION_IP_LOCAL_INTERFACE;
+            _nativeStruct.fieldKey = forwardInterface ? ConditionKeys.FWPM_CONDITION_IP_FORWARD_INTERFACE : ConditionKeys.FWPM_CONDITION_IP_LOCAL_INTERFACE;
             _nativeStruct.conditionValue.type = Interop.FWP_DATA_TYPE.FWP_UINT64;
             _nativeStruct.conditionValue.value.uint64 = NativeMem.DangerousGetHandle();
         }

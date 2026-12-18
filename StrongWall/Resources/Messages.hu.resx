@@ -521,4 +521,10 @@ A StrongWall csak jelszó beállítása után fogad el módosításokat, hogy m�
 
 Állítsd be a jelszót, majd végezd el újra a módosítást.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Engedélyezed a továbbított forgalmat?
+Szűrés nélkül halad át az a forgalom, amelyet ez a számítógép másoknak továbbít: a mobil hotspotjára vagy az internetkapcsolat-megosztására csatlakozó eszközök, valamint a NAT mögötti Hyper-V virtuális gépek és tárolók forgalma. A StrongWall nem látja, melyik program küldi, és egyik kivételed sem vonatkozik rá.
+
+A WSL 2-nek saját speciális kivétele van. Csak akkor kapcsold be, ha megosztod a számítógép kapcsolatát, vagy hálózatot igénylő virtuális gépeket használsz.</value>
+  </data>
 </root>

@@ -501,4 +501,10 @@ Windows 更新通过传递优化下载，传递优化仍然允许。仅当您信
 
 请设置密码，然后重新进行更改。</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>允许转发的流量?
+此电脑为其他设备转发的流量将不经过滤直接通过：连接到其移动热点或 Internet 连接共享的设备，以及位于其 NAT 后面的 Hyper-V 虚拟机和容器。StrongWall 无法看到是哪个程序发送的，你的任何例外也不适用于它。
+
+WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需要网络的虚拟机时才启用此选项。</value>
+  </data>
 </root>

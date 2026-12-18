@@ -502,4 +502,10 @@ StrongWall przyjmuje zmiany dopiero po ustawieniu hasła, aby żaden inny progra
 
 Ustaw hasło, a następnie ponów zmianę.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Zezwolić na ruch przekazywany?
+Ruch, który ten komputer przekazuje dla innych, będzie przechodził bez filtrowania: urządzenia połączone z jego hotspotem mobilnym lub udostępnionym połączeniem internetowym oraz maszyny wirtualne Hyper-V i kontenery za jego NAT. StrongWall nie widzi, który program go wysyła, i nie dotyczy go żaden z Twoich wyjątków.
+
+WSL 2 ma własny wyjątek specjalny. Włącz tę opcję tylko wtedy, gdy udostępniasz połączenie tego komputera lub używasz maszyn wirtualnych, które potrzebują sieci.</value>
+  </data>
 </root>

@@ -159,4 +159,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Разрешаване на имена в локалната мрежа (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Пренасочван трафик (мобилна гореща точка, споделяне на връзката, виртуални машини)</value>
+  </data>
 </root>

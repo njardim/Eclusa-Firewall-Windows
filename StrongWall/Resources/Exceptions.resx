@@ -177,4 +177,8 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Local network name resolution (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Forwarded traffic (Mobile hotspot, connection sharing, virtual machines)</value>
+    <comment>Special exception name.</comment>
+  </data>
 </root>

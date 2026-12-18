@@ -165,4 +165,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Разрешение имён в локальной сети (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Пересылаемый трафик (мобильный хот-спот, общий доступ к подключению, виртуальные машины)</value>
+  </data>
 </root>
