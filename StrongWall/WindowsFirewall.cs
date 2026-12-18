@@ -27,6 +27,13 @@ namespace StrongWall
     {
         // Windows Firewall's protocol number for "any protocol".
         internal const int NET_FW_IP_PROTOCOL_ANY = 256;
+
+        // Windows Firewall's form of StrongWall's local network (RuleDef.LOCALSUBNET_ID, see ReenumerateAdresses): the
+        // subnets of the active interfaces, which Windows Firewall's LocalSubnet keyword follows as networks change, and
+        // the fixed ranges StrongWall adds to them: limited broadcast, IPv4 and IPv6 link-local, link-local and
+        // administratively scoped multicast. Without these, LocalSubnet alone would block the broadcasts and multicasts
+        // that name resolution, file sharing and discovery send.
+        internal const string LOCAL_NETWORK_ADDRESSES = "LocalSubnet,255.255.255.255,169.254.0.0/16,224.0.0.0/24,239.0.0.0/8,fe80::/10,ff02::/16";
         private readonly EventLogWatcher? WFEventWatcher;
 
         // Checks StrongWall's rules in Windows Firewall shortly after a change by someone else, and every few minutes in
@@ -189,9 +196,12 @@ namespace StrongWall
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;
                 string? package = Utils.IsNullOrEmpty(r.AppContainerSid) ? null : r.AppContainerSid;
-                bool everyProgram = (app is null) && (service is null) && (package is null);
-                string? remote = (everyProgram && (localSubnetOnly || string.Equals(r.RemoteAddresses, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase)))
-                    ? "LocalSubnet"
+                // A permission limited to the local network (an exception's "local network only", the local subnet
+                // exception, or every rule while the display is off) is limited the same way in Windows Firewall. Other
+                // address limits (gateway, DNS servers, single addresses) are not mirrored: the rule is broader there,
+                // and StrongWall's own filter still applies them.
+                string? remote = (localSubnetOnly || string.Equals(r.RemoteAddresses, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase))
+                    ? LOCAL_NETWORK_ADDRESSES
                     : null;
 
                 string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
@@ -478,6 +488,68 @@ namespace StrongWall
             return (application, packageSid, ports);
         }
 
+        /// <summary>
+        /// An address list in one canonical form, to compare what StrongWall gave Windows Firewall with what Windows Firewall
+        /// returns, which may write it differently: items in any order, keywords in any case, a subnet as a prefix length
+        /// or as a mask, a single address with or without "/32". Null for no limit ("*" or empty).
+        /// </summary>
+        internal static string? NormalizeAddressList(string? list)
+        {
+            if (string.IsNullOrEmpty(list) || (list!.Trim() == "*"))
+                return null;
+            var items = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string raw in list.Split(','))
+            {
+                string token = raw.Trim();
+                if (token.Length != 0)
+                    items.Add(NormalizeAddressToken(token));
+            }
+            return (items.Count == 0) ? null : string.Join(",", items);
+        }
+
+        private static string NormalizeAddressToken(string token)
+        {
+            int slash = token.IndexOf('/');
+            string addressPart = (slash < 0) ? token : token.Substring(0, slash);
+            // Keywords (LocalSubnet, DNS...) and ranges are compared without case.
+            if ((addressPart.IndexOf('.') < 0) && (addressPart.IndexOf(':') < 0))
+                return token.ToLowerInvariant();
+            if (!System.Net.IPAddress.TryParse(addressPart, out System.Net.IPAddress? address))
+                return token.ToLowerInvariant();
+
+            int bits = (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ? 32 : 128;
+            int prefix = bits;
+            if (slash >= 0)
+            {
+                string maskPart = token.Substring(slash + 1);
+                if (int.TryParse(maskPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int length))
+                    prefix = length;
+                else if (!System.Net.IPAddress.TryParse(maskPart, out System.Net.IPAddress? mask) || !TryGetPrefixLength(mask, out prefix))
+                    return token.ToLowerInvariant();
+            }
+            return address.ToString().ToLowerInvariant() + "/" + prefix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static bool TryGetPrefixLength(System.Net.IPAddress mask, out int prefix)
+        {
+            prefix = 0;
+            bool ended = false;
+            foreach (byte b in mask.GetAddressBytes())
+            {
+                for (int bit = 7; bit >= 0; --bit)
+                {
+                    bool set = (b & (1 << bit)) != 0;
+                    if (set && ended)
+                        return false;   // not a contiguous mask
+                    if (set)
+                        ++prefix;
+                    else
+                        ended = true;
+                }
+            }
+            return true;
+        }
+
         internal static bool IsValidPortList(string ports)
         {
             foreach (string item in ports.Split(','))
@@ -531,7 +603,7 @@ namespace StrongWall
                     return false;
                 if (!string.Equals(Norm(rule.ApplicationName, false), Norm(spec.Application, false), StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(Norm(rule.serviceName, false), Norm(spec.ServiceName, false), StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(Norm(rule.RemoteAddresses, true), Norm(spec.RemoteAddresses, true), StringComparison.OrdinalIgnoreCase))
+                    || !string.Equals(NormalizeAddressList(rule.RemoteAddresses), NormalizeAddressList(spec.RemoteAddresses), StringComparison.Ordinal))
                     return false;
                 if ((spec.Protocol == (int)Protocol.TCP) || (spec.Protocol == (int)Protocol.UDP))
                 {

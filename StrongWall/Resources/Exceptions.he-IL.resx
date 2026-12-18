@@ -136,7 +136,7 @@
     <value>סיוע מרחוק של Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>שולחן עבודה מרוחק של Windows</value>
+    <value>שולחן עבודה מרוחק של Windows (רשת מקומית)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>עדכוני Microsoft Store</value>

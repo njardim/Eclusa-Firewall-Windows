@@ -136,7 +136,7 @@
     <value>Windows Hulp op afstand</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Windows Extern bureaublad</value>
+    <value>Windows Extern bureaublad (lokaal netwerk)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Microsoft Store-updates</value>

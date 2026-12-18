@@ -142,7 +142,7 @@
     <value>Windows 원격 지원</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Windows 원격 데스크톱</value>
+    <value>Windows 원격 데스크톱 (로컬 네트워크)</value>
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Windows 시간 동기화</value>

@@ -148,7 +148,7 @@
     <value>Отдалечена помощ на Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Отдалечен работен плот на Windows</value>
+    <value>Отдалечен работен плот на Windows (локална мрежа)</value>
   </data>
   <data name="Edge_traversal" xml:space="preserve">
     <value>Входящи връзки през NAT (edge traversal)</value>

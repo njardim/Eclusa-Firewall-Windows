@@ -730,6 +730,22 @@ namespace StrongWall.Tests
                         Assert.IsTrue(rule.LocalPorts is null || (rule.LocalPorts != "5353" && rule.LocalPorts != "5355"), "LLMNR and mDNS must not be part of the DNS client exception.");
                 }
 
+                // Remote Desktop and file sharing are off by default, and once turned on they accept connections only from
+                // the local network (remote access goes through a VPN); the Remote Desktop client may still connect out.
+                foreach (string remoteAccess in new[] { "Windows_Remote_Desktop", "File_and_Printer_Sharing" })
+                {
+                    var app = db.GetApplicationByName(remoteAccess);
+                    Assert.IsNotNull(app, remoteAccess);
+                    Assert.IsFalse(app!.HasFlag("TWUI:Recommended"), remoteAccess + " must not be on by default.");
+                    foreach (var component in app.Components)
+                    {
+                        var tcpUdp = (TcpUdpPolicy)component.Policy;
+                        bool listens = !string.IsNullOrEmpty(tcpUdp.AllowedLocalTcpListenerPorts) || !string.IsNullOrEmpty(tcpUdp.AllowedLocalUdpListenerPorts);
+                        if (listens)
+                            Assert.IsTrue(tcpUdp.LocalNetworkOnly, $"{remoteAccess}: {((ExecutableSubject)component.Subject).ExecutablePath} accepts connections from outside the local network.");
+                    }
+                }
+
                 // An allowed application only connects out: listening on every port is never part of a bundled profile.
                 foreach (var app in db.KnownApplications)
                 {
@@ -1305,17 +1321,25 @@ namespace StrongWall.Tests
                 new("System", null, null, (int)Protocol.TCP, "139,445", null),
                 new(server, null, null, (int)Protocol.ICMPv4, null, null),
                 new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
-                new(null, null, null, any, null, "LocalSubnet"),
+                new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectInboundAllows(rules);
             Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
 
-            // While the display is off, StrongWall limits every allow rule to the local subnet; Windows Firewall does
-            // the same for a permission that covers every program.
+            // While the display is off, StrongWall limits every allow rule to the local network; Windows Firewall does the
+            // same.
             var everything = new RuleDef(id, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1);
             CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything })));
-            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, "LocalSubnet") }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything }, true)));
-            CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { rules[0] }, true)));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything }, true)));
+            CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { rules[0] }, true)));
+
+            // An exception limited to the local network (file sharing, for one) is limited the same way in Windows
+            // Firewall, so the second barrier does not accept from anywhere what StrongWall accepts only from the local
+            // network.
+            var smb = new RuleDef(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "445", RemoteAddresses = RuleDef.LOCALSUBNET_ID };
+            CollectionAssert.AreEqual(new[] { new InboundAllow("System", null, null, (int)Protocol.TCP, "445", WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { smb })));
+            var smbClient = new RuleDef(id, FilterGroup.User, "TCP Outbound Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "445", RemoteAddresses = RuleDef.LOCALSUBNET_ID };
+            CollectionAssert.AreEqual(new[] { new OutboundAllow("System", null, null, (int)Protocol.TCP, "445", WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { smbClient })));
 
             // A rule's name identifies what it allows, edge traversal included.
             var tcp = new InboundAllow(svchost, "TermService", null, (int)Protocol.TCP, "3389", null);
@@ -1328,7 +1352,7 @@ namespace StrongWall.Tests
             Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(tcp, true));
             var packageTcp = new InboundAllow(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null);
             Assert.AreNotEqual(WindowsFirewall.InboundRuleName(packageTcp, false), WindowsFirewall.InboundRuleName(packageTcp with { Protocol = (int)Protocol.UDP }, false), "No program path: the other fields still tell rules apart.");
-            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, "LocalSubnet"), false));
+            Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES), false));
         }
 
         [TestMethod]
@@ -1358,7 +1382,7 @@ namespace StrongWall.Tests
                 new(svchost, "Dnscache", null, (int)Protocol.UDP, "53", null),
                 new(browser, null, null, (int)Protocol.TCP, "80,443", null),
                 new(null, null, "S-1-15-2-1", (int)Protocol.UDP, null, null),
-                new(null, null, null, any, null, "LocalSubnet"),
+                new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectOutboundAllows(rules);
             Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
@@ -1367,7 +1391,7 @@ namespace StrongWall.Tests
             // local subnet.
             var allowOutbound = new RuleDef(id, FilterGroup.DefaultAction, "Allow outbound", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.Out, Protocol.Any, 1);
             CollectionAssert.AreEqual(new[] { new OutboundAllow(null, null, null, any, null, null) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { allowOutbound })));
-            CollectionAssert.AreEqual(new[] { new OutboundAllow(null, null, null, any, null, "LocalSubnet") }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { allowOutbound }, true)));
+            CollectionAssert.AreEqual(new[] { new OutboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { allowOutbound }, true)));
             Assert.AreEqual(0, WindowsFirewall.CollectInboundAllows(new[] { allowOutbound }).Count);
             Assert.AreEqual(0, WindowsFirewall.CollectOutboundAllows(new[] { rules[5] }).Count, "A listen permission lets nothing out.");
 
@@ -1424,6 +1448,15 @@ namespace StrongWall.Tests
             Assert.IsFalse(WindowsFirewall.IsValidPortList("80-"));
             Assert.IsFalse(WindowsFirewall.IsValidPortList("1-2-3"));
             Assert.IsFalse(WindowsFirewall.IsValidPortList("http"));
+
+            // Address lists compare the same however Windows Firewall writes them back: order, case, mask or prefix.
+            Assert.AreEqual(WindowsFirewall.NormalizeAddressList(WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
+                WindowsFirewall.NormalizeAddressList("FF02::/16, fe80::/10,239.0.0.0/255.0.0.0,224.0.0.0/255.255.255.0,169.254.0.0/255.255.0.0,255.255.255.255/255.255.255.255,localsubnet"));
+            Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList(WindowsFirewall.LOCAL_NETWORK_ADDRESSES), WindowsFirewall.NormalizeAddressList("LocalSubnet"));
+            Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList("10.0.0.0/8"), WindowsFirewall.NormalizeAddressList("10.0.0.0/16"));
+            Assert.IsNull(WindowsFirewall.NormalizeAddressList("*"));
+            Assert.IsNull(WindowsFirewall.NormalizeAddressList(null));
+            Assert.AreEqual("10.0.0.0/255.0.255.0", WindowsFirewall.NormalizeAddressList("10.0.0.0/255.0.255.0"), "A mask with gaps is kept as written.");
 
             // The default actions found before StrongWall set Block are saved and read back exactly; anything that is not a
             // block (0) or allow (1) action is ignored rather than written back to Windows Firewall.

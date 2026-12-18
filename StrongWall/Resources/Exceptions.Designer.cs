@@ -169,7 +169,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Windows Remote Desktop.
+        ///   Looks up a localized string similar to Windows Remote Desktop (local network).
         /// </summary>
         internal static string Windows_Remote_Desktop {
             get {
