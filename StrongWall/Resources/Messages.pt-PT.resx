@@ -259,13 +259,13 @@ Pode indicar um ou mais números no intervalo de 1 a 65535, separados por vírgu
   </data>
   <data name="UnblockApp" xml:space="preserve">
     <value>Ficheiros relacionados encontrados
-O executável selecionado poderá fazer parte de {0}. Para garantir que esta aplicação funciona sem limitações, recomenda-se desbloquear também outros ficheiros associados.</value>
+O executável selecionado pode fazer parte de {0}, que também usa os programas indicados abaixo. Só o ficheiro selecionado é desbloqueado, a menos que escolha também os outros.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Mostrar/ocultar executáveis relacionados</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Desbloquear todos os ficheiros recomendados</value>
+    <value>Desbloquear também os ficheiros relacionados</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Desbloquear apenas o ficheiro selecionado</value>

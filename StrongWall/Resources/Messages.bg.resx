@@ -309,13 +309,14 @@
     <value>Отмени добавка в бял списък</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Открити са относими файлове. Избраният файл може да част от {0}. За да сте сигурни, че приложението работи нормално, препоръчва се да отблокирате и някои други файлове. </value>
+    <value>Открити са свързани файлове
+Избраният изпълним файл може да е част от {0}, което използва и програмите, изброени по-долу. Отблокира се само избраният файл, освен ако не изберете и останалите.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Покажи/скрий свъразните приложения</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Отблокирай всички препоръчани файлове</value>
+    <value>Отблокиране и на свързаните файлове</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Отблокирай само избраните файлове</value>

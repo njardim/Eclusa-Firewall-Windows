@@ -326,15 +326,15 @@ Szeretnél most tanuló módba lépni?</value>
     <value>Kizáró-listázás megszakítása</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Kapcsolódó fájlok találhatóak
-A kiválasztott fájl a következő része lehet: {0}. Ahhoz hogy az alkalmazás korlátozások nélkül működhessen, ajánlott a többi fájlt is feloldani.</value>
+    <value>Kapcsolódó fájlok találhatók
+A kiválasztott futtatható fájl a(z) {0} része lehet, amely az alább felsorolt programokat is használja. Csak a kiválasztott fájl tiltása oldódik fel, hacsak nem választod a többit is.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Kapcsolódó fájlok mutatása/rejtése</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Minden javasolt fájl feloldása</value>
+    <value>A kapcsolódó fájlok tiltásának feloldása is</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Csak a kiválasztott fájlok feloldása</value>

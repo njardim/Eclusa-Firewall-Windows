@@ -316,16 +316,14 @@ Vuoi entrare ora in modalità di autoapprendimento?</value>
     <value>Cancella Whitelist</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>File correlati trovati.
-L'eseguibile selezionato potrebbe essere parte di {0}. Per garantire che questa applicazione può essere utilizzata senza limitazioni, è consigliabile sbloccare anche altri file.
-
- </value>
+    <value>Trovati file correlati
+L'eseguibile selezionato potrebbe far parte di {0}, che usa anche i programmi elencati sotto. Viene sbloccato solo il file selezionato, a meno che tu non scelga anche gli altri.</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Mostra/nascondi processi correlati</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>Sblocca tutti i file raccomandati</value>
+    <value>Sblocca anche i file correlati</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Sblocca solo i file selezionati</value>

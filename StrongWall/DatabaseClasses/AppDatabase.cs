@@ -55,28 +55,6 @@ namespace StrongWall.DatabaseClasses
             return null;
         }
 
-        public List<FirewallExceptionV3> FastSearchMachineForKnownApps()
-        {
-            var ret = new List<FirewallExceptionV3>();
-
-            foreach (DatabaseClasses.Application app in KnownApplications)
-            {
-                if (app.HasFlag("TWUI:Special"))
-                    continue;
-
-                foreach (SubjectIdentity id in app.Components)
-                {
-                    List<ExceptionSubject> subjects = id.SearchForFile();
-                    foreach (var subject in subjects)
-                    {
-                        ret.Add(id.InstantiateException(subject));
-                    }
-                }
-            }
-
-            return ret;
-        }
-
         internal Application? TryGetApp(ExecutableSubject fromSubject, out FirewallExceptionV3? fwex, bool matchSpecial)
         {
             foreach (var app in KnownApplications)
@@ -105,9 +83,10 @@ namespace StrongWall.DatabaseClasses
             app = null;
             var exceptions = new List<FirewallExceptionV3>();
 
+            // An application the database does not know connects out only; listening is asked for explicitly (Manage).
             if (fromSubject is AppContainerSubject)
             {
-                exceptions.Add(new FirewallExceptionV3(fromSubject, new TcpUdpPolicy(true)));
+                exceptions.Add(new FirewallExceptionV3(fromSubject, TcpUdpPolicy.OutboundOnly()));
                 return exceptions;
             }
             else if (fromSubject is ExecutableSubject exeSubject)
@@ -116,7 +95,7 @@ namespace StrongWall.DatabaseClasses
                 app = TryGetApp(exeSubject, out FirewallExceptionV3? _, false);
                 if (app == null)
                 {
-                    exceptions.Add(new FirewallExceptionV3(exeSubject, new TcpUdpPolicy(true)));
+                    exceptions.Add(new FirewallExceptionV3(exeSubject, TcpUdpPolicy.OutboundOnly()));
                     return exceptions;
                 }
 
@@ -153,7 +132,8 @@ namespace StrongWall.DatabaseClasses
                         WindowTitle = Resources.Messages.StrongWall,
                         MainInstruction = firstLine,
                         Content = contentLines,
-                        DefaultButton = 1,
+                        // Only what the user picked, unless they choose the related programs too.
+                        DefaultButton = 102,
                         ExpandedControlText = Resources.Messages.UnblockAppShowRelated,
                         ExpandFooterArea = true,
                         AllowDialogCancellation = false,
@@ -163,7 +143,7 @@ namespace StrongWall.DatabaseClasses
                     var button1 = new TaskDialogButton(101, Resources.Messages.UnblockAppUnblockAllRecommended);
                     var button2 = new TaskDialogButton(102, Resources.Messages.UnblockAppUnblockOnlySelected);
                     var button3 = new TaskDialogButton(103, Resources.Messages.UnblockAppCancel);
-                    dialog.Buttons = new TaskDialogButton[] { button1, button2, button3 };
+                    dialog.Buttons = new TaskDialogButton[] { button2, button1, button3 };
 
                     string fileListStr = string.Empty;
                     foreach (FirewallExceptionV3 fwex in exceptions)

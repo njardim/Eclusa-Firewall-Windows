@@ -294,15 +294,15 @@ U kan nummers gebruiken van 1 t.e.m. 65535, gescheiden door comma's. Een sterret
     <value>Annuleer whitelisting</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>Verwante bestanden gevonden
-Het gekozen programma is deel van {0}. Om zeker te zijn dat dit programma zonder beperkingen kan gebruikt worden, is het eveneens aangeraden om sommige bijkomende bestanden te deblokkeren.</value>
+    <value>Gerelateerde bestanden gevonden
+Het geselecteerde uitvoerbare bestand maakt mogelijk deel uit van {0}, dat ook de hieronder vermelde programma's gebruikt. Alleen het geselecteerde bestand wordt gedeblokkeerd, tenzij u ook de andere kiest.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>Toon/verberg verwante programma's</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>deblokkeer alle aanbevolen bestanden</value>
+    <value>Ook de gerelateerde bestanden deblokkeren</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>Deblokker enkel de geselecteerde bestanden</value>

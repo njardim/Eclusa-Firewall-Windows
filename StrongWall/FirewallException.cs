@@ -21,7 +21,7 @@ namespace StrongWall
     [DataContract(Namespace = "StrongWall")]
     public class FirewallExceptionV3 : ISerializable<FirewallExceptionV3>
     {
-        public static FirewallExceptionV3 Default { get; } = new FirewallExceptionV3(InvalidSubject.Instance, new TcpUdpPolicy(true));
+        public static FirewallExceptionV3 Default { get; } = new FirewallExceptionV3(InvalidSubject.Instance, TcpUdpPolicy.OutboundOnly());
 
         [DataMember(EmitDefaultValue = false)]
         public Guid Id { get; set; }

@@ -313,13 +313,14 @@
     <value>取消设置白名单</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>已找到相关文件。选中的可执行文件可以作为{0}的一部分。要确保该应用程序的无限制使用，建议同时对其他文件取消拦截。</value>
+    <value>找到相关文件
+所选的可执行文件可能属于 {0}，该应用还会使用下面列出的程序。除非您也选择其他文件，否则只会解除阻止所选文件。</value>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
     <value>显示/隐藏相关的可执行文件</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>对所有建议的文件取消拦截</value>
+    <value>同时解除阻止相关文件</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>只对选中的文件取消拦截</value>

@@ -331,9 +331,8 @@
     <value>ביטול רשימת היישומים-המותרים</value>
   </data>
   <data name="UnblockApp" xml:space="preserve">
-    <value>קבצי ההרצה שנבחרו יכולים להיות חלק מ {0}, 
-וייתכן שחשובים לפעילותו התקינה של היישום.
-לפי שיקול דעתך, ניתן לבטל גם את חסימתם של קבצים אלו..</value>
+    <value>נמצאו קבצים קשורים
+קובץ ההפעלה שנבחר עשוי להיות חלק מ-{0}, שמשתמש גם בתוכנות המפורטות למטה. רק הקובץ שנבחר ישוחרר מחסימה, אלא אם תבחר גם באחרים.</value>
     <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
   </data>
   <data name="UnblockAppShowRelated" xml:space="preserve">
@@ -453,7 +452,7 @@
     <value>על ידי יישום צד שלישי</value>
   </data>
   <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
-    <value>ביטול החסימה של כל הקבצים המומלצים</value>
+    <value>שחרר מחסימה גם את הקבצים הקשורים</value>
   </data>
   <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
     <value>ביטול החסימה של הקובץ שנבחר בלבד</value>

@@ -1523,6 +1523,37 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
+        public void ExplicitConsent_AnAllowedUnknownApplicationOnlyConnectsOutAndNothingIsAllowedByItself()
+        {
+            static void AssertOutboundOnly(ExceptionPolicy policy, string what)
+            {
+                Assert.IsInstanceOfType(policy, typeof(TcpUdpPolicy), what);
+                var p = (TcpUdpPolicy)policy;
+                Assert.AreEqual("*", p.AllowedRemoteTcpConnectPorts, what);
+                Assert.AreEqual("*", p.AllowedRemoteUdpConnectPorts, what);
+                Assert.IsTrue(string.IsNullOrEmpty(p.AllowedLocalTcpListenerPorts) && string.IsNullOrEmpty(p.AllowedLocalUdpListenerPorts), what + " must not listen.");
+            }
+
+            // Tray, Manage and drag-and-drop: an application the database does not know.
+            var db = new DatabaseClasses.AppDatabase();
+            List<FirewallExceptionV3> unknown = db.GetExceptionsForApp(new ExecutableSubject(@"C:\Tools\unknown-app.exe"), false, out DatabaseClasses.Application? app);
+            Assert.IsNull(app);
+            Assert.AreEqual(1, unknown.Count);
+            AssertOutboundOnly(unknown[0].Policy, "Unknown executable");
+
+            // Manage > Add application starts from the same default, and so does a database entry without a policy.
+            AssertOutboundOnly(FirewallExceptionV3.Default.Policy, "Manage default");
+            AssertOutboundOnly(new DatabaseClasses.SubjectIdentity(GlobalSubject.Instance).Policy, "Database default");
+
+            // /autowhitelist no longer allows anything: it is accepted and ignored.
+            string[] args = { "/autowhitelist", "/startup" };
+            var cli = new ControllerCliArgs();
+            cli.Parse(ref args);
+            Assert.IsTrue(cli.Startup.Value);
+            Assert.AreEqual(0, args.Length, "The retired switch must be consumed, not passed on.");
+        }
+
+        [TestMethod]
         public void ServerConfiguration_Upgrade_TurnsOffFormerDefaultsOnceAndKeepsLaterChoices()
         {
             // A version 1 configuration, as every earlier version saved it: the version is always written.
