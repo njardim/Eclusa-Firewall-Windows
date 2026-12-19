@@ -1045,7 +1045,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No password is set, so any program running in your session can change the firewa [rest of string was truncated]&amp;quot;;.
+        ///   Looks up a localized string similar to StrongWall accepts no changes until a password is set [rest of string was truncated].
         /// </summary>
         internal static string PasswordSetupContent {
             get {
@@ -1081,7 +1081,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not now.
+        ///   Looks up a localized string similar to Cancel.
         /// </summary>
         internal static string PasswordSetupNotNow {
             get {
@@ -1158,6 +1158,15 @@ namespace StrongWall.Resources {
         internal static string BitsSpecialExceptionWarning {
             get {
                 return ResourceManager.GetString("BitsSpecialExceptionWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set a password first.
+        /// </summary>
+        internal static string PasswordRequiredForChange {
+            get {
+                return ResourceManager.GetString("PasswordRequiredForChange", resourceCulture);
             }
         }
     }

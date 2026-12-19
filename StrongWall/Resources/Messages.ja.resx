@@ -463,15 +463,15 @@
     <value>StrongWall をパスワードで保護する</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>パスワードが設定されていないため、このセッションで実行されているどのプログラムでもファイアウォールのルールを変更したり、ファイアウォールを無効にしたりできます。パスワードを設定すると、StrongWall は変更のたびにパスワードを要求します。
+    <value>パスワードが設定されるまで、StrongWall は変更を一切受け付けません。許可されていないものはすべて引き続きブロックされ、どのプログラムもルールを変更したりファイアウォールを無効にしたりできません。パスワードを設定すると、StrongWall は変更のたびにパスワードを求めます。
 
-設定には管理者権限が必要です。パスワードを忘れた場合、元に戻す方法は StrongWall をアンインストールして再インストールすることだけで、その際に設定も削除されます。</value>
+設定には管理者権限が必要です。パスワードを忘れた場合は、StrongWall をアンインストールして再インストールするしかなく、その際に設定も削除されます。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>設定</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>後で</value>
+    <value>キャンセル</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>パスワード:</value>
@@ -512,5 +512,11 @@
 BITS (バックグラウンド インテリジェント転送サービス) は、依頼したどのプログラムのためにもバックグラウンドでファイルを転送します。マルウェアはこれを使って、自分でネットワークに接続することなく別のマルウェアをダウンロードしたりデータを外部に送信したりするため、StrongWall はどのプログラムが転送を行っているかを確認できません。
 
 Windows Update は配信の最適化を通じてダウンロードし、配信の最適化は引き続き許可されます。BITS は、信頼できるプログラムが必要とする場合にのみ有効にしてください。</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>先にパスワードを設定してください
+他のプログラムがあなたに代わって変更できないように、StrongWall はパスワードが設定された後にのみ変更を受け付けます。それまでは、許可されていないものはすべて引き続きブロックされます。
+
+パスワードを設定してから、もう一度変更してください。</value>
   </data>
 </root>

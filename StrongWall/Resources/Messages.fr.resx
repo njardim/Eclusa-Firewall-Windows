@@ -446,15 +446,15 @@ Voulez-vous les examiner avant de changer de mode ?</value>
     <value>Protégez StrongWall par un mot de passe</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Aucun mot de passe n'est défini : n'importe quel programme exécuté dans votre session peut donc modifier les règles du pare-feu ou le désactiver. Avec un mot de passe, StrongWall le demande avant chaque modification.
+    <value>StrongWall n'accepte aucune modification tant qu'aucun mot de passe n'est défini : il continue de bloquer tout ce qui n'est pas autorisé, et aucun programme ne peut modifier les règles ni désactiver le pare-feu. Avec un mot de passe, StrongWall le demande avant chaque modification.
 
-La définition du mot de passe nécessite des droits d'administrateur. Si vous l'oubliez, le seul recours est de désinstaller puis de réinstaller StrongWall, ce qui supprime aussi ses paramètres.</value>
+Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de passe, la seule solution est de désinstaller puis de réinstaller StrongWall, ce qui supprime aussi ses paramètres.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Définir</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Pas maintenant</value>
+    <value>Annuler</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Mot de passe :</value>
@@ -495,5 +495,11 @@ L'autoriser quand même ?</value>
 BITS (Service de transfert intelligent en arrière-plan) transfère des fichiers en arrière-plan pour tout programme qui le lui demande. Les logiciels malveillants s'en servent pour télécharger d'autres logiciels malveillants ou envoyer des données à l'extérieur sans se connecter eux-mêmes au réseau : StrongWall ne peut donc pas voir quel programme se cache derrière un transfert.
 
 Windows Update télécharge via l'Optimisation de la distribution, qui reste autorisée. N'activez BITS que si un programme de confiance en a besoin.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Définissez d'abord un mot de passe
+StrongWall n'accepte de modifications qu'une fois un mot de passe défini, afin qu'aucun autre programme ne puisse les faire en votre nom. D'ici là, il continue de bloquer tout ce qui n'est pas autorisé.
+
+Définissez le mot de passe, puis refaites la modification.</value>
   </data>
 </root>

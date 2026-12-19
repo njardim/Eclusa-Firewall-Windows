@@ -443,15 +443,15 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
     <value>Proteja StrongWall con una contraseña</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>No hay ninguna contraseña establecida, así que cualquier programa que se ejecute en su sesión puede cambiar las reglas del cortafuegos o desactivarlo. Con una contraseña, StrongWall la pide antes de cada cambio.
+    <value>StrongWall no acepta ningún cambio hasta que se establezca una contraseña: sigue bloqueando todo lo que no está permitido y ningún programa puede cambiar las reglas ni desactivar el cortafuegos. Con una contraseña, StrongWall la pide antes de cada cambio.
 
-Establecerla requiere derechos de administrador. Si olvida la contraseña, la única forma de recuperarlo es desinstalar y volver a instalar StrongWall, lo que también borra su configuración.</value>
+Establecerla requiere derechos de administrador. Si olvida la contraseña, la única forma de recuperarla es desinstalar y volver a instalar StrongWall, lo que también borra su configuración.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Establecer</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Ahora no</value>
+    <value>Cancelar</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Contraseña:</value>
@@ -492,5 +492,11 @@ Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendiza
 BITS (Servicio de transferencia inteligente en segundo plano) transfiere archivos en segundo plano para cualquier programa que se lo pida. El malware lo usa para descargar más malware o enviar datos al exterior sin conectarse él mismo a la red, por lo que StrongWall no puede ver qué programa está detrás de cada transferencia.
 
 Windows Update descarga mediante la Optimización de distribución, que sigue permitida. Active BITS solo si lo necesita un programa de su confianza.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Establezca primero una contraseña
+StrongWall solo acepta cambios una vez establecida una contraseña, para que ningún otro programa pueda hacerlos en su nombre. Hasta entonces sigue bloqueando todo lo que no está permitido.
+
+Establezca la contraseña y luego repita el cambio.</value>
   </data>
 </root>

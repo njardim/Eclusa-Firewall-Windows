@@ -448,15 +448,15 @@ Wilt u ze beoordelen voordat u van modus wisselt?</value>
     <value>Bescherm StrongWall met een wachtwoord</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Er is geen wachtwoord ingesteld, dus elk programma dat in uw sessie draait, kan de firewallregels wijzigen of de firewall uitschakelen. Met een wachtwoord vraagt StrongWall erom vóór elke wijziging.
+    <value>StrongWall accepteert geen wijzigingen zolang er geen wachtwoord is ingesteld: het blijft alles blokkeren wat niet is toegestaan, en geen enkel programma kan de regels wijzigen of de firewall uitschakelen. Met een wachtwoord vraagt StrongWall erom vóór elke wijziging.
 
-Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, kunt u StrongWall alleen nog verwijderen en opnieuw installeren, waarbij ook de instellingen worden gewist.</value>
+Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, kunt u alleen StrongWall verwijderen en opnieuw installeren, waarbij ook de instellingen worden gewist.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Instellen</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Niet nu</value>
+    <value>Annuleren</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Wachtwoord:</value>
@@ -497,5 +497,11 @@ Toch toestaan?</value>
 BITS (Intelligente achtergrondoverdrachtservice) draagt op de achtergrond bestanden over voor elk programma dat erom vraagt. Malware gebruikt het om meer malware te downloaden of gegevens naar buiten te sturen zonder zelf verbinding met het netwerk te maken, waardoor StrongWall niet kan zien welk programma achter een overdracht zit.
 
 Windows Update downloadt via Leveringsoptimalisatie, die toegestaan blijft. Schakel BITS alleen in als een programma dat u vertrouwt het nodig heeft.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Stel eerst een wachtwoord in
+StrongWall accepteert pas wijzigingen als er een wachtwoord is ingesteld, zodat geen ander programma ze namens u kan doen. Tot die tijd blijft het alles blokkeren wat niet is toegestaan.
+
+Stel het wachtwoord in en voer de wijziging daarna opnieuw uit.</value>
   </data>
 </root>

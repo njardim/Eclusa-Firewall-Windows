@@ -384,7 +384,7 @@ Pretende revê-las antes de mudar de modo?</value>
     <value>Proteja o StrongWall com uma palavra-passe</value>
   </data>
   <data name="PasswordSetupContent" xml:space="preserve">
-    <value>Não está definida nenhuma palavra-passe, por isso qualquer programa em execução na sua sessão pode alterar as regras da firewall ou desligá-la. Com uma palavra-passe, o StrongWall pede-a antes de cada alteração.
+    <value>O StrongWall não aceita nenhuma alteração enquanto não for definida uma palavra-passe: continua a bloquear tudo o que não está autorizado, e nenhum programa consegue alterar as regras nem desligar a firewall. Com uma palavra-passe, o StrongWall pede-a antes de cada alteração.
 
 Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a única forma de recuperar é desinstalar e voltar a instalar o StrongWall, o que também apaga as suas definições.</value>
   </data>
@@ -392,7 +392,7 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
     <value>Definir</value>
   </data>
   <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Agora não</value>
+    <value>Cancelar</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Palavra-passe:</value>
@@ -433,5 +433,11 @@ Permitir mesmo assim?</value>
 O BITS (Serviço de Transferência Inteligente em Segundo Plano) transfere ficheiros em segundo plano para qualquer programa que lho peça. O malware usa-o para descarregar mais malware ou enviar dados para fora sem se ligar ele próprio à rede, por isso o StrongWall não consegue ver que programa está por trás de cada transferência.
 
 O Windows Update descarrega através da Otimização da Entrega, que continua permitida. Ligue o BITS só se um programa em que confia precisar dele.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Defina primeiro uma palavra-passe
+O StrongWall só aceita alterações depois de definida uma palavra-passe, para que nenhum outro programa as possa fazer em seu nome. Até lá, continua a bloquear tudo o que não está autorizado.
+
+Defina a palavra-passe e depois repita a alteração.</value>
   </data>
 </root>

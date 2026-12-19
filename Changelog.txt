@@ -17,7 +17,7 @@ StrongWall Changelog
 - Outgoing ping moved out of the recommended "Filtered ICMP Traffic" exception into a new optional "Outgoing ping (ICMP echo)" special exception, off by default, because echo requests can carry data out of the machine for any program; enable it in Manage > Special exceptions to use ping and tracert
 - If the default block filter cannot be installed, the rule rebuild is aborted and the previous rules stay in force, instead of committing a ruleset with a hole; other filter failures are now logged
 - Password: every change now carries the password and the service checks it with that change alone, without unlocking, so no other program can slip a change in; the 10-minute unlocked window is gone. Manage asks once when it opens; AutoLearn asks when it starts, and the service stays locked during AutoLearn too: the controller gets an AutoLearn key that only authorizes Allow for an application the service queued a prompt for. PBKDF2 raised to 512,000 iterations
-- When no password is set, the tray icon offers to set one at start-up (Set password / Not now); setting it requires administrator rights. A forgotten password is recovered by uninstalling and reinstalling
+- When no password is set, the tray icon asks to set one at start-up; setting it requires administrator rights. A forgotten password is recovered by uninstalling and reinstalling
 - Uninstall no longer asks for the password: administrators can always remove StrongWall
 - New option in Manage > General: AutoLearn can also ask when an application that already has an exception tries to accept incoming connections (off by default)
 - Windows Firewall's inbound compatibility rule no longer allows edge traversal (Teredo/NAT); a new optional special exception turns it back on
@@ -33,6 +33,8 @@ StrongWall Changelog
 - Network discovery and Microsoft Store updates are no longer on by default; LLMNR and mDNS moved out of the DNS client exception into a new optional special exception. Existing configurations have network discovery and Microsoft Store updates turned off once, and the tray icon says so
 - Network discovery's WSD rule is limited to the two Function Discovery services instead of every svchost.exe; Microsoft Store updates no longer allow two programs to reach any port; the VPN exceptions apply only to the Windows components that carry VPN traffic, and outgoing ping only to ping, tracert and pathping
 - Bundled application profiles (Firefox, Chrome, Teams, Steam, WinSCP) no longer listen on every port
+- The password is mandatory: until one is set, StrongWall accepts no change that could open access (only locking, Block all, returning to Normal from a more open mode, and an administrator stopping the service or setting the password); the start-up dialog only offers to set it, and every change offers it again
+- StrongWall's built-in HTTPS exception for updates now matches only the service and elevated StrongWall.exe processes, not a StrongWall.exe started by a standard user or a non-elevated program
 - Explicit consent: the installer no longer allows every known application it finds on the disk (/autowhitelist is ignored); allowing an unknown application from the tray icon, Manage or drag and drop lets it connect out only (listening is chosen in Manage); the "related files" prompt now unblocks only the selected file unless the user also picks the others; Manage > Detect ticks nothing by itself
 
 ---------------------

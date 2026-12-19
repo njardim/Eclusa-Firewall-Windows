@@ -56,6 +56,10 @@ namespace StrongWall
         public FilterGroup Category;
         [JsonIgnore]
         public bool RawSocketPermit;
+        // When set, the rule only matches connections whose process token holds this group (or user) SID enabled.
+        // Used to limit StrongWall's own update connection to the service and to elevated administrators.
+        [JsonIgnore]
+        public string? LocalUserSid;
 
         public RuleDef()
         { }
@@ -80,6 +84,7 @@ namespace StrongWall
                 Weight = this.Weight,
                 Category = this.Category,
                 RawSocketPermit = this.RawSocketPermit,
+                LocalUserSid = this.LocalUserSid,
             };
             return copy;
         }
