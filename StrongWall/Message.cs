@@ -488,7 +488,8 @@ namespace StrongWall
 #pragma warning restore IDE0079 // Remove unnecessary suppression
         public TwMessageApplyDatabaseUpdate CreateResponse()
         {
-            return new TwMessageApplyDatabaseUpdate(null);
+            // Named: a bare null would also fit the record's copy constructor.
+            return new TwMessageApplyDatabaseUpdate(authorization: null);
         }
     }
 
