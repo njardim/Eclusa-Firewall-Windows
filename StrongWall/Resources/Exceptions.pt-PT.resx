@@ -83,7 +83,7 @@
     <value>Assistência Remota do Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Ambiente de Trabalho Remoto do Windows</value>
+    <value>Ambiente de Trabalho Remoto do Windows (rede local)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Atualizações da Microsoft Store</value>

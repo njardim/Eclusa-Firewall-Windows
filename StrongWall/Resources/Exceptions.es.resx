@@ -142,7 +142,7 @@
     <value>Asistencia remota de Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Escritorio remoto de Windows</value>
+    <value>Escritorio remoto de Windows (red local)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Actualizaciones de Windows Store</value>

@@ -506,4 +506,31 @@ Il traffico che questo computer instrada per altri passerà senza filtri: i disp
 
 WSL 2 ha una propria eccezione speciale. Attiva questa opzione solo se condividi la connessione di questo computer o usi macchine virtuali che hanno bisogno della rete.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows Firewall (seconda barriera): attivo</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows Firewall (seconda barriera): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows Firewall non funziona più come seconda barriera di StrongWall. {0} StrongWall continua comunque a bloccare secondo la configurazione.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Non è possibile leggere le sue impostazioni.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Il servizio Windows Defender Firewall è arrestato.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>È disattivato per uno o più profili di rete.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Non blocca per impostazione predefinita per uno o più profili di rete.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>I Criteri di gruppo controllano le sue impostazioni, quindi le regole di StrongWall potrebbero non essere applicate.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Ha rifiutato {0} regole di StrongWall; i programmi interessati restano bloccati.</value>
+  </data>
 </root>

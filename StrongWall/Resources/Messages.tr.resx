@@ -505,4 +505,31 @@ Bu bilgisayarın başkaları için yönlendirdiği trafik filtrelenmeden geçer:
 
 WSL 2'nin kendi özel istisnası vardır. Bunu yalnızca bu bilgisayarın bağlantısını paylaşıyorsanız veya ağa ihtiyaç duyan sanal makineler kullanıyorsanız açın.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows Güvenlik Duvarı (ikinci bariyer): etkin</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows Güvenlik Duvarı (ikinci bariyer): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows Güvenlik Duvarı artık StrongWall'un ikinci bariyeri olarak çalışmıyor. {0} StrongWall'un kendisi yapılandırıldığı şekilde engellemeye devam ediyor.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Ayarları okunamıyor.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Windows Defender Güvenlik Duvarı hizmeti durdurulmuş.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Bir veya daha fazla ağ profilinde kapalı.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Bir veya daha fazla ağ profilinde varsayılan olarak engellemiyor.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Ayarlarını Grup İlkesi denetliyor, bu nedenle StrongWall'un kuralları uygulanmayabilir.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>StrongWall'un {0} kuralını reddetti; kapsadıkları programlar engelli kalıyor.</value>
+  </data>
 </root>

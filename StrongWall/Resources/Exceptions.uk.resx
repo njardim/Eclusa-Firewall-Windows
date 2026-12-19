@@ -145,7 +145,7 @@
     <value>Віддалена допомога Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Віддалений робочий стіл Windows</value>
+    <value>Віддалений робочий стіл Windows (локальна мережа)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Оновлення Microsoft Store</value>

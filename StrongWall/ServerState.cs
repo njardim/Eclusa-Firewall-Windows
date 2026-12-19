@@ -291,6 +291,10 @@ namespace StrongWall
         // ServerConfiguration.UpgradeToCurrentVersion), so that the controller can tell the user once.
         public List<string> RetiredSpecialExceptions = new();
 
+        // What is wrong with Windows Firewall as StrongWall's second barrier (WindowsFirewall.PROBLEM_* codes); empty when
+        // it blocks in both directions with StrongWall's rules in place.
+        public List<string> WindowsFirewallProblems = new();
+
         public JsonTypeInfo<ServerState> GetJsonTypeInfo()
         {
             return SourceGenerationContext.Default.ServerState;

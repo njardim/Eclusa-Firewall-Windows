@@ -11,13 +11,29 @@ namespace StrongWall
     /// One inbound permission StrongWall grants, as a Windows Firewall rule: which program (or service, or app package)
     /// may accept connections, on which protocol and local ports. Remote addresses and ports are left to StrongWall's
     /// own filters, except that a permission for every program limited to the local subnet stays limited to it.
+    /// <paramref name="InterfaceAlias"/>: the permission covers only that network interface (WSL 2's adapter).
     /// </summary>
-    internal sealed record InboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? LocalPorts, string? RemoteAddresses);
+    internal sealed record InboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? LocalPorts, string? RemoteAddresses, string? InterfaceAlias = null);
+
+    /// <summary>
+    /// One outbound permission StrongWall grants, as a Windows Firewall rule: which program (or service, or app package)
+    /// may connect, on which protocol and remote ports. Like <see cref="InboundAllow"/>, a rule may be broader than
+    /// StrongWall's own filter (remote addresses, ICMP types and the process token are left to StrongWall), never
+    /// narrower, so that Windows Firewall never blocks what StrongWall allows.
+    /// </summary>
+    internal sealed record OutboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? RemotePorts, string? RemoteAddresses, string? InterfaceAlias = null);
 
     class WindowsFirewall : Disposable
     {
         // Windows Firewall's protocol number for "any protocol".
         internal const int NET_FW_IP_PROTOCOL_ANY = 256;
+
+        // Windows Firewall's form of StrongWall's local network (RuleDef.LOCALSUBNET_ID, see ReenumerateAdresses): the
+        // subnets of the active interfaces, which Windows Firewall's LocalSubnet keyword follows as networks change, and
+        // the fixed ranges StrongWall adds to them: limited broadcast, IPv4 and IPv6 link-local, link-local and
+        // administratively scoped multicast. Without these, LocalSubnet alone would block the broadcasts and multicasts
+        // that name resolution, file sharing and discovery send.
+        internal const string LOCAL_NETWORK_ADDRESSES = "LocalSubnet,255.255.255.255,169.254.0.0/16,224.0.0.0/24,239.0.0.0/8,fe80::/10,ff02::/16";
         private readonly EventLogWatcher? WFEventWatcher;
 
         // Checks StrongWall's rules in Windows Firewall shortly after a change by someone else, and every few minutes in
@@ -31,18 +47,30 @@ namespace StrongWall
         // watcher both make them, and two concurrent rebuilds could each delete the other's new rule.
         private static readonly object Sync = new();
 
-        // Whether the compatibility rules are in place (from construction until Dispose).
+        // Whether the rules are in place (from construction until Dispose).
         private static bool Active;
 
-        // The inbound permissions StrongWall grants, mirrored as Windows Firewall rules (see SetInboundAllows), so that
-        // Windows Firewall keeps blocking every other unsolicited inbound connection as a second barrier. Null until the
-        // service first installs its rules: until then the rules of the previous run are left in place.
+        // The permissions StrongWall grants, mirrored as Windows Firewall rules (see SetAllows), so that Windows Firewall
+        // keeps blocking everything else, inbound and outbound, as a second barrier. Null until the service first installs
+        // its rules: until then the rules of the previous run are left in place and the defaults are not changed.
         private static HashSet<InboundAllow>? DesiredInbound;
+        private static HashSet<OutboundAllow>? DesiredOutbound;
 
-        // Whether the inbound compatibility rules let Windows Firewall accept edge traversal: unsolicited inbound traffic
-        // that reaches a program through a NAT device, such as Teredo. Off unless the user turns on the optional special
-        // exception "Incoming connections through NAT (edge traversal)". StrongWall's own filters still decide the rest.
+        // Whether the inbound rules let Windows Firewall accept edge traversal: unsolicited inbound traffic that reaches a
+        // program through a NAT device, such as Teredo. Off unless the user turns on the optional special exception
+        // "Incoming connections through NAT (edge traversal)". StrongWall's own filters still decide the rest.
         private static bool AllowEdgeTraversal;
+
+        // What is wrong with the second barrier at the last check (PROBLEM_*), for the controller to show. Logged only when
+        // it changes.
+        private static List<string> CurrentProblems = new();
+
+        internal const string PROBLEM_UNAVAILABLE = "Unavailable";            // Windows Firewall's settings cannot be read
+        internal const string PROBLEM_SERVICE_STOPPED = "ServiceStopped";     // the Windows Defender Firewall service
+        internal const string PROBLEM_PROFILE_OFF = "ProfileOff";             // ProfileOff:Domain|Private|Public
+        internal const string PROBLEM_NOT_BLOCKING = "NotBlocking";           // NotBlocking:Domain|Private|Public
+        internal const string PROBLEM_POLICY_OVERRIDE = "PolicyOverride";     // Group Policy decides Windows Firewall's settings
+        internal const string PROBLEM_RULES_REJECTED = "RulesRejected";       // RulesRejected:<count>
 
         // This is a list of apps that are allowed to change firewall rules
         private static readonly string[] WhitelistedApps = new string[]
@@ -141,80 +169,104 @@ namespace StrongWall
         internal static HashSet<InboundAllow> CollectInboundAllows(IEnumerable<RuleDef> rules, bool localSubnetOnly = false)
         {
             var result = new HashSet<InboundAllow>();
+            foreach (var p in CollectPermissions(rules, RuleDirection.In, localSubnetOnly))
+                result.Add(new InboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote));
+            return result;
+        }
+
+        /// <summary>
+        /// The outbound permissions in StrongWall's rules: allow rules with an outbound direction, built the same way as
+        /// <see cref="CollectInboundAllows"/> with remote ports in place of local ports.
+        /// </summary>
+        internal static HashSet<OutboundAllow> CollectOutboundAllows(IEnumerable<RuleDef> rules, bool localSubnetOnly = false)
+        {
+            var result = new HashSet<OutboundAllow>();
+            foreach (var p in CollectPermissions(rules, RuleDirection.Out, localSubnetOnly))
+                result.Add(new OutboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote));
+            return result;
+        }
+
+        private static IEnumerable<(string? App, string? Service, string? Package, int Protocol, string? Ports, string? Remote)> CollectPermissions(IEnumerable<RuleDef> rules, RuleDirection direction, bool localSubnetOnly)
+        {
             foreach (RuleDef r in rules)
             {
-                if ((r.Action != RuleAction.Allow) || ((r.Direction & RuleDirection.In) == 0))
+                if ((r.Action != RuleAction.Allow) || ((r.Direction & direction) == 0))
                     continue;
 
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;
                 string? package = Utils.IsNullOrEmpty(r.AppContainerSid) ? null : r.AppContainerSid;
-                bool everyProgram = (app is null) && (service is null) && (package is null);
-                string? remote = (everyProgram && (localSubnetOnly || string.Equals(r.RemoteAddresses, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase)))
-                    ? "LocalSubnet"
+                // A permission limited to the local network (an exception's "local network only", the local subnet
+                // exception, or every rule while the display is off) is limited the same way in Windows Firewall. Other
+                // address limits (gateway, DNS servers, single addresses) are not mirrored: the rule is broader there,
+                // and StrongWall's own filter still applies them.
+                string? remote = (localSubnetOnly || string.Equals(r.RemoteAddresses, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase))
+                    ? LOCAL_NETWORK_ADDRESSES
                     : null;
 
-                string? ports = r.LocalPorts?.Replace(" ", string.Empty);
+                string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
                 if (Utils.IsNullOrEmpty(ports) || (ports == "*"))
                     ports = null;
 
                 switch (r.Protocol)
                 {
                     case Protocol.TcpUdp:
-                        result.Add(new InboundAllow(app, service, package, (int)Protocol.TCP, ports, remote));
-                        result.Add(new InboundAllow(app, service, package, (int)Protocol.UDP, ports, remote));
+                        yield return (app, service, package, (int)Protocol.TCP, ports, remote);
+                        yield return (app, service, package, (int)Protocol.UDP, ports, remote);
                         break;
                     case Protocol.TCP:
                     case Protocol.UDP:
-                        result.Add(new InboundAllow(app, service, package, (int)r.Protocol, ports, remote));
+                        yield return (app, service, package, (int)r.Protocol, ports, remote);
                         break;
                     case Protocol.Any:
-                        result.Add(new InboundAllow(app, service, package, NET_FW_IP_PROTOCOL_ANY, null, remote));
+                        yield return (app, service, package, NET_FW_IP_PROTOCOL_ANY, null, remote);
                         break;
                     default:
-                        result.Add(new InboundAllow(app, service, package, (int)r.Protocol, null, remote));
+                        yield return (app, service, package, (int)r.Protocol, null, remote);
                         break;
                 }
             }
-            return result;
         }
 
         /// <summary>
-        /// Replaces the mirrored inbound permissions with the full set from StrongWall's current rules. Windows Firewall's
-        /// rules are rebuilt only if the set changed.
+        /// Replaces the mirrored permissions with the full sets from StrongWall's current rules. Windows Firewall's rules
+        /// are rebuilt only if a set changed.
         /// </summary>
-        internal static void SetInboundAllows(HashSet<InboundAllow> allows)
+        internal static void SetAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
         {
             lock (Sync)
             {
-                if ((DesiredInbound is not null) && DesiredInbound.SetEquals(allows))
+                if ((DesiredInbound is not null) && DesiredInbound.SetEquals(inbound)
+                    && (DesiredOutbound is not null) && DesiredOutbound.SetEquals(outbound))
                     return;
-                DesiredInbound = new HashSet<InboundAllow>(allows);
-                RejectedInbound.Clear();
+                DesiredInbound = new HashSet<InboundAllow>(inbound);
+                DesiredOutbound = new HashSet<OutboundAllow>(outbound);
                 if (Active)
                     DisableMpsSvc();
             }
         }
 
         /// <summary>
-        /// Adds inbound permissions granted on the fly (child processes inheriting an exception, wildcard matches) until
-        /// the next full rule installation replaces the set.
+        /// Adds permissions granted on the fly (child processes inheriting an exception, wildcard matches, temporary
+        /// exceptions) until the next full rule installation replaces the sets.
         /// </summary>
-        internal static void AddInboundAllows(HashSet<InboundAllow> allows)
+        internal static void AddAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
         {
             lock (Sync)
             {
-                if ((DesiredInbound is null) || DesiredInbound.IsSupersetOf(allows))
+                if ((DesiredInbound is null) || (DesiredOutbound is null)
+                    || (DesiredInbound.IsSupersetOf(inbound) && DesiredOutbound.IsSupersetOf(outbound)))
                     return;
-                DesiredInbound.UnionWith(allows);
+                DesiredInbound.UnionWith(inbound);
+                DesiredOutbound.UnionWith(outbound);
                 if (Active)
                     DisableMpsSvc();
             }
         }
 
         /// <summary>
-        /// Turns edge traversal on or off in the inbound compatibility rules (see <see cref="AllowEdgeTraversal"/>), and
-        /// rebuilds the rules if they are in place. Called whenever the settings are applied.
+        /// Turns edge traversal on or off in the inbound rules (see <see cref="AllowEdgeTraversal"/>), and rebuilds the
+        /// rules if they are in place. Called whenever the settings are applied.
         /// </summary>
         internal static void SetInboundEdgeTraversal(bool allow)
         {
@@ -226,6 +278,13 @@ namespace StrongWall
                 if (Active)
                     DisableMpsSvc();
             }
+        }
+
+        /// <summary>What is wrong with Windows Firewall as the second barrier at the last check (codes: PROBLEM_*).</summary>
+        internal static List<string> GetProblems()
+        {
+            lock (Sync)
+                return new List<string>(CurrentProblems);
         }
 
         protected override void Dispose(bool disposing)
@@ -248,31 +307,75 @@ namespace StrongWall
             base.Dispose(disposing);
         }
 
+        /// <summary>
+        /// Uninstall: removes StrongWall's rules and puts back the default actions, in case the service was not running to
+        /// do it when it stopped. What is already undone stays undone.
+        /// </summary>
+        internal static void RemoveAfterUninstall()
+        {
+            lock (Sync)
+            {
+                if (!Active)
+                    RestoreMpsSvc();
+            }
+        }
+
         private static INetFwPolicy2 GetFwPolicy2()
         {
             Type tNetFwPolicy2 = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
             return (INetFwPolicy2)Activator.CreateInstance(tNetFwPolicy2);
         }
 
-        private static INetFwRule CreateInboundRule(string name, InboundAllow allow)
+        private static readonly NET_FW_PROFILE_TYPE2_[] AllProfiles =
         {
-            INetFwRule rule = CreateFwRule(name, NET_FW_ACTION_.NET_FW_ACTION_ALLOW, NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN);
-            rule.Protocol = allow.Protocol;
-            if (allow.LocalPorts is not null)
-                rule.LocalPorts = allow.LocalPorts;
-            if (allow.Application is not null)
-                rule.ApplicationName = allow.Application;
-            if (allow.ServiceName is not null)
-                rule.serviceName = allow.ServiceName;
-            if (allow.PackageSid is not null)
+            NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN,
+            NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE,
+            NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC
+        };
+
+        internal static string ProfileName(NET_FW_PROFILE_TYPE2_ profile)
+        {
+            return profile switch
+            {
+                NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN => "Domain",
+                NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE => "Private",
+                _ => "Public",
+            };
+        }
+
+        // The rule StrongWall wants in Windows Firewall, in either direction. Ports are local ports inbound and remote
+        // ports outbound.
+        private sealed record RuleSpec(NET_FW_RULE_DIRECTION_ Direction, string? Application, string? ServiceName, string? PackageSid, int Protocol, string? Ports, string? RemoteAddresses, string? InterfaceAlias);
+
+        private static RuleSpec SpecOf(InboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.LocalPorts, a.RemoteAddresses, a.InterfaceAlias);
+        private static RuleSpec SpecOf(OutboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.RemotePorts, a.RemoteAddresses, a.InterfaceAlias);
+
+        private static INetFwRule CreateRule(string name, RuleSpec spec)
+        {
+            INetFwRule rule = CreateFwRule(name, NET_FW_ACTION_.NET_FW_ACTION_ALLOW, spec.Direction);
+            rule.Protocol = spec.Protocol;
+            if (spec.Ports is not null)
+            {
+                if (spec.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN)
+                    rule.LocalPorts = spec.Ports;
+                else
+                    rule.RemotePorts = spec.Ports;
+            }
+            if (spec.Application is not null)
+                rule.ApplicationName = spec.Application;
+            if (spec.ServiceName is not null)
+                rule.serviceName = spec.ServiceName;
+            if (spec.PackageSid is not null)
             {
                 // Without the package condition the rule would apply to every program.
                 if (rule is not INetFwRule3 rule3)
                     throw new NotSupportedException("Windows Firewall cannot limit a rule to an app package.");
-                rule3.LocalAppPackageId = allow.PackageSid;
+                rule3.LocalAppPackageId = spec.PackageSid;
             }
-            if (allow.RemoteAddresses is not null)
-                rule.RemoteAddresses = allow.RemoteAddresses;
+            if (spec.RemoteAddresses is not null)
+                rule.RemoteAddresses = spec.RemoteAddresses;
+            if (spec.InterfaceAlias is not null)
+                rule.Interfaces = new object[] { spec.InterfaceAlias };
             return rule;
         }
 
@@ -305,31 +408,42 @@ namespace StrongWall
 
         // The name prefix of StrongWall's rules in Windows Firewall. Rules from earlier versions also start with it.
         private const string RULE_PREFIX = "StrongWall Compat";
-        private const string OUTBOUND_RULE_NAME = RULE_PREFIX + " Out";
 
-        // Allows everything: the outbound rule, what Disabled mode mirrors inbound, and the inbound fallback when Windows
-        // Firewall rejects one of the inbound permissions.
-        private static readonly InboundAllow AllowAll = new(null, null, null, NET_FW_IP_PROTOCOL_ANY, null, null);
-
-        // Inbound permissions Windows Firewall rejected since the set last changed. They are not tried again on every
-        // check (which would fill the log); the inbound fallback stands in for them.
-        private static readonly HashSet<InboundAllow> RejectedInbound = new();
-
-        private sealed record WantedRule(string Name, NET_FW_RULE_DIRECTION_ Direction, InboundAllow Spec);
+        private sealed record WantedRule(string Name, RuleSpec Spec);
 
         // A rule's name identifies what it allows, so that a rule still wanted is kept as it is rather than recreated.
         internal static string InboundRuleName(InboundAllow allow, bool edgeTraversal)
         {
-            // A string array: on .NET Framework, string.Join over objects returns "" when the first one is null.
-            string key = string.Join("\u001f", new[]
+            var parts = new List<string>
             {
                 allow.Application ?? string.Empty, allow.ServiceName ?? string.Empty, allow.PackageSid ?? string.Empty,
                 allow.Protocol.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 allow.LocalPorts ?? string.Empty, allow.RemoteAddresses ?? string.Empty, edgeTraversal ? "edge" : "noedge"
-            });
+            };
+            // Only when set, so that the names of the rules without it stay what earlier versions gave them.
+            if (allow.InterfaceAlias is not null)
+                parts.Add("if:" + allow.InterfaceAlias);
+            return HashedRuleName(RULE_PREFIX + " In [", parts);
+        }
+
+        internal static string OutboundRuleName(OutboundAllow allow)
+        {
+            var parts = new List<string>
+            {
+                allow.Application ?? string.Empty, allow.ServiceName ?? string.Empty, allow.PackageSid ?? string.Empty,
+                allow.Protocol.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                allow.RemotePorts ?? string.Empty, allow.RemoteAddresses ?? string.Empty, allow.InterfaceAlias ?? string.Empty
+            };
+            return HashedRuleName(RULE_PREFIX + " Out [", parts);
+        }
+
+        private static string HashedRuleName(string prefix, List<string> parts)
+        {
+            // A string array: on .NET Framework, string.Join over objects returns "" when the first one is null.
+            string key = string.Join("\u001f", parts.ToArray());
             using var sha = System.Security.Cryptography.SHA256.Create();
             byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key));
-            var sb = new System.Text.StringBuilder(RULE_PREFIX + " In [", RULE_PREFIX.Length + 22);
+            var sb = new System.Text.StringBuilder(prefix, prefix.Length + 17);
             for (int i = 0; i < 8; ++i)
                 sb.Append(hash[i].ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
             sb.Append(']');
@@ -343,6 +457,135 @@ namespace StrongWall
             return value!.Replace(" ", string.Empty);
         }
 
+        /// <summary>
+        /// Checks a rule's values before they are offered to Windows Firewall, which rejects malformed ones. A port list
+        /// Windows Firewall would not take is left out (the rule is then broader, never narrower, than StrongWall's
+        /// filter). A program path that is not absolute, or a package SID that does not parse, cannot be represented at
+        /// all: the rule is not added (null), so Windows Firewall keeps blocking that program, and the caller reports it.
+        /// </summary>
+        internal static (string? Application, string? PackageSid, string? Ports)? ValidateRuleValues(string? application, string? packageSid, int protocol, string? ports)
+        {
+            if (application is not null)
+            {
+                bool absolute;
+                try { absolute = Path.IsPathRooted(application) && (application.IndexOfAny(Path.GetInvalidPathChars()) < 0); }
+                catch (ArgumentException) { absolute = false; }
+                // "System" is Windows Firewall's name for the kernel (SMB, NetBIOS).
+                if (!absolute && !string.Equals(application, "System", StringComparison.OrdinalIgnoreCase))
+                    return null;
+            }
+            if (packageSid is not null)
+            {
+                try { _ = new System.Security.Principal.SecurityIdentifier(packageSid); }
+                catch (ArgumentException) { return null; }
+            }
+            if (ports is not null)
+            {
+                bool portsAllowed = (protocol == (int)Protocol.TCP) || (protocol == (int)Protocol.UDP);
+                if (!portsAllowed || !IsValidPortList(ports))
+                    ports = null;
+            }
+            return (application, packageSid, ports);
+        }
+
+        /// <summary>
+        /// An address list in one canonical form, to compare what StrongWall gave Windows Firewall with what Windows Firewall
+        /// returns, which may write it differently: items in any order, keywords in any case, a subnet as a prefix length
+        /// or as a mask, a single address with or without "/32". Null for no limit ("*" or empty).
+        /// </summary>
+        internal static string? NormalizeAddressList(string? list)
+        {
+            if (string.IsNullOrEmpty(list) || (list!.Trim() == "*"))
+                return null;
+            var items = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string raw in list.Split(','))
+            {
+                string token = raw.Trim();
+                if (token.Length != 0)
+                    items.Add(NormalizeAddressToken(token));
+            }
+            return (items.Count == 0) ? null : string.Join(",", items);
+        }
+
+        private static string NormalizeAddressToken(string token)
+        {
+            int slash = token.IndexOf('/');
+            string addressPart = (slash < 0) ? token : token.Substring(0, slash);
+            // Keywords (LocalSubnet, DNS...) and ranges are compared without case.
+            if ((addressPart.IndexOf('.') < 0) && (addressPart.IndexOf(':') < 0))
+                return token.ToLowerInvariant();
+            if (!System.Net.IPAddress.TryParse(addressPart, out System.Net.IPAddress? address))
+                return token.ToLowerInvariant();
+
+            int bits = (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ? 32 : 128;
+            int prefix = bits;
+            if (slash >= 0)
+            {
+                string maskPart = token.Substring(slash + 1);
+                if (int.TryParse(maskPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int length))
+                    prefix = length;
+                else if (!System.Net.IPAddress.TryParse(maskPart, out System.Net.IPAddress? mask) || !TryGetPrefixLength(mask, out prefix))
+                    return token.ToLowerInvariant();
+            }
+            return address.ToString().ToLowerInvariant() + "/" + prefix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static bool TryGetPrefixLength(System.Net.IPAddress mask, out int prefix)
+        {
+            prefix = 0;
+            bool ended = false;
+            foreach (byte b in mask.GetAddressBytes())
+            {
+                for (int bit = 7; bit >= 0; --bit)
+                {
+                    bool set = (b & (1 << bit)) != 0;
+                    if (set && ended)
+                        return false;   // not a contiguous mask
+                    if (set)
+                        ++prefix;
+                    else
+                        ended = true;
+                }
+            }
+            return true;
+        }
+
+        internal static bool IsValidPortList(string ports)
+        {
+            foreach (string item in ports.Split(','))
+            {
+                string[] range = item.Split('-');
+                if (range.Length > 2)
+                    return false;
+                int low = -1;
+                for (int i = 0; i < range.Length; ++i)
+                {
+                    if (!int.TryParse(range[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port)
+                        || (port > 65535) || (port < low))
+                        return false;
+                    low = port;
+                }
+            }
+            return true;
+        }
+
+        private static string? InterfaceOf(INetFwRule rule)
+        {
+            try
+            {
+                object? interfaces = rule.Interfaces;
+                if (interfaces is null)
+                    return null;
+                if (interfaces is object[] list && (list.Length == 1) && (list[0] is string alias))
+                    return alias;
+                return "\u0000";   // something StrongWall never sets: it does not match
+            }
+            catch
+            {
+                return "\u0000";
+            }
+        }
+
         // Whether a rule in Windows Firewall still allows exactly what StrongWall wants, and nothing more: a rule changed
         // by someone else is replaced.
         private static bool RuleMatches(INetFwRule rule, WantedRule wanted)
@@ -350,19 +593,25 @@ namespace StrongWall
             try
             {
                 const int ALL_PROFILES = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
-                InboundAllow spec = wanted.Spec;
-                if ((rule.Direction != wanted.Direction) || (rule.Action != NET_FW_ACTION_.NET_FW_ACTION_ALLOW) || !rule.Enabled
+                RuleSpec spec = wanted.Spec;
+                bool inbound = spec.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
+                if ((rule.Direction != spec.Direction) || (rule.Action != NET_FW_ACTION_.NET_FW_ACTION_ALLOW) || !rule.Enabled
                     || ((rule.Profiles & ALL_PROFILES) != ALL_PROFILES) || !string.Equals(rule.Grouping, "StrongWall", StringComparison.Ordinal)
                     || (rule.Protocol != spec.Protocol))
                     return false;
-                if ((wanted.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN) && (rule.EdgeTraversal != AllowEdgeTraversal))
+                if (inbound && (rule.EdgeTraversal != AllowEdgeTraversal))
                     return false;
                 if (!string.Equals(Norm(rule.ApplicationName, false), Norm(spec.Application, false), StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(Norm(rule.serviceName, false), Norm(spec.ServiceName, false), StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(Norm(rule.RemoteAddresses, true), Norm(spec.RemoteAddresses, true), StringComparison.OrdinalIgnoreCase))
+                    || !string.Equals(NormalizeAddressList(rule.RemoteAddresses), NormalizeAddressList(spec.RemoteAddresses), StringComparison.Ordinal))
                     return false;
-                if (((spec.Protocol == (int)Protocol.TCP) || (spec.Protocol == (int)Protocol.UDP))
-                    && !string.Equals(Norm(rule.LocalPorts, true), Norm(spec.LocalPorts, true), StringComparison.OrdinalIgnoreCase))
+                if ((spec.Protocol == (int)Protocol.TCP) || (spec.Protocol == (int)Protocol.UDP))
+                {
+                    if (!string.Equals(Norm(rule.LocalPorts, true), inbound ? Norm(spec.Ports, true) : null, StringComparison.OrdinalIgnoreCase)
+                        || !string.Equals(Norm(rule.RemotePorts, true), inbound ? null : Norm(spec.Ports, true), StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (!string.Equals(InterfaceOf(rule), spec.InterfaceAlias, StringComparison.OrdinalIgnoreCase))
                     return false;
                 string? package = (rule is INetFwRule3 rule3) ? rule3.LocalAppPackageId : null;
                 return string.Equals(Norm(package, false), Norm(spec.PackageSid, false), StringComparison.OrdinalIgnoreCase);
@@ -373,52 +622,152 @@ namespace StrongWall
             }
         }
 
-        private static INetFwRule CreateRule(WantedRule wanted)
+        // Where the default actions found before StrongWall set them to Block are kept ("Inbound.Domain=0" lines, the value
+        // a NET_FW_ACTION_) until they are put back. Written once: after a crash the file still holds the values from
+        // before StrongWall, and a missing file means StrongWall changed nothing.
+        internal static string SavedDefaultsPath => Path.Combine(AppPaths.AppDataPath, "wdf-default-actions");
+
+        internal static string FormatDefaults(IDictionary<string, int> actions)
         {
-            if (wanted.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT)
-                return CreateFwRule(wanted.Name, NET_FW_ACTION_.NET_FW_ACTION_ALLOW, NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT);
-            return CreateInboundRule(wanted.Name, wanted.Spec);
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in actions)
+                sb.Append(kv.Key).Append('=').Append(kv.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+            return sb.ToString();
         }
 
-        // Brings StrongWall's Windows Firewall rules in line with what it allows: one outbound rule allowing everything
-        // (StrongWall filters outbound traffic itself) and, inbound, one rule per permission StrongWall grants, so that
-        // Windows Firewall keeps blocking every other unsolicited inbound connection. Rules that are still wanted and
-        // unchanged are kept; new rules are added before the rules they replace are removed, so no permission is missing in
-        // between. If Windows Firewall rejects a permission, an inbound rule allowing everything is added in its place, as
-        // before mirroring, rather than break the program. Changing nothing when nothing differs also means our own changes
-        // cannot set off an endless loop through the event watcher.
-        private static void DisableMpsSvc()
+        internal static Dictionary<string, int> ParseDefaults(string text)
+        {
+            var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string line in text.Split('\n'))
+            {
+                int eq = line.IndexOf('=');
+                if (eq <= 0)
+                    continue;
+                if (int.TryParse(line.Substring(eq + 1).Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int action)
+                    && ((action == (int)NET_FW_ACTION_.NET_FW_ACTION_BLOCK) || (action == (int)NET_FW_ACTION_.NET_FW_ACTION_ALLOW)))
+                    result[line.Substring(0, eq).Trim()] = action;
+            }
+            return result;
+        }
+
+        // Windows Firewall blocks what no rule allows, in both directions, like StrongWall: the rules above allow what
+        // StrongWall allows. The previous defaults are saved first, so that stopping or uninstalling StrongWall puts them
+        // back (Windows' own default lets every program connect out).
+        private static void EnsureBlockByDefault(INetFwPolicy2 pol)
+        {
+            if (!File.Exists(SavedDefaultsPath))
+            {
+                var saved = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var profile in AllProfiles)
+                {
+                    saved["Inbound." + ProfileName(profile)] = (int)pol.DefaultInboundAction[profile];
+                    saved["Outbound." + ProfileName(profile)] = (int)pol.DefaultOutboundAction[profile];
+                }
+                File.WriteAllText(SavedDefaultsPath, FormatDefaults(saved));
+            }
+            foreach (var profile in AllProfiles)
+            {
+                if (pol.DefaultInboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)
+                    pol.DefaultInboundAction[profile] = NET_FW_ACTION_.NET_FW_ACTION_BLOCK;
+                if (pol.DefaultOutboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)
+                    pol.DefaultOutboundAction[profile] = NET_FW_ACTION_.NET_FW_ACTION_BLOCK;
+            }
+        }
+
+        private static void RestoreDefaults(INetFwPolicy2 pol)
+        {
+            if (!File.Exists(SavedDefaultsPath))
+                return;
+            var saved = ParseDefaults(File.ReadAllText(SavedDefaultsPath));
+            foreach (var profile in AllProfiles)
+            {
+                if (saved.TryGetValue("Outbound." + ProfileName(profile), out int outbound) && (pol.DefaultOutboundAction[profile] != (NET_FW_ACTION_)outbound))
+                    pol.DefaultOutboundAction[profile] = (NET_FW_ACTION_)outbound;
+                if (saved.TryGetValue("Inbound." + ProfileName(profile), out int inbound) && (pol.DefaultInboundAction[profile] != (NET_FW_ACTION_)inbound))
+                    pol.DefaultInboundAction[profile] = (NET_FW_ACTION_)inbound;
+            }
+            File.Delete(SavedDefaultsPath);
+        }
+
+        private static bool IsMpsSvcRunning()
         {
             try
             {
+                using var sc = new System.ServiceProcess.ServiceController("MpsSvc");
+                return sc.Status == System.ServiceProcess.ServiceControllerStatus.Running;
+            }
+            catch
+            {
+                return true;    // cannot tell: the policy calls below report what fails
+            }
+        }
+
+        private static bool HasProblem(string prefix) => CurrentProblems.Exists(p => p.StartsWith(prefix, StringComparison.Ordinal));
+
+        private static void SetProblems(List<string> problems)
+        {
+            if (new HashSet<string>(problems).SetEquals(CurrentProblems))
+                return;
+            foreach (string p in problems)
+            {
+                if (!CurrentProblems.Contains(p))
+                    Utils.Log($"Windows Firewall, StrongWall's second barrier: {p}.", Utils.LOG_ID_SERVICE);
+            }
+            if ((problems.Count == 0) && (CurrentProblems.Count > 0))
+                Utils.Log("Windows Firewall, StrongWall's second barrier: no problems left.", Utils.LOG_ID_SERVICE);
+            CurrentProblems = problems;
+        }
+
+        // Brings StrongWall's Windows Firewall rules in line with what it allows: one rule per permission StrongWall grants,
+        // in each direction, and Block as the default for both, so that Windows Firewall keeps blocking everything else as
+        // a second barrier. Rules that are still wanted and unchanged are kept; new rules are added before the rules they
+        // replace are removed, so no permission is missing in between. A rule Windows Firewall rejects is not replaced by
+        // anything broader: that program stays blocked by Windows Firewall, the rule is tried again at every check and the
+        // problem is reported. Changing nothing when nothing differs also means our own changes cannot set off an endless
+        // loop through the event watcher.
+        private static void DisableMpsSvc()
+        {
+            var problems = new List<string>();
+            try
+            {
+                if (!IsMpsSvcRunning())
+                {
+                    problems.Add(PROBLEM_SERVICE_STOPPED);
+                    return;
+                }
+
                 INetFwPolicy2 fwPolicy2 = GetFwPolicy2();
 
                 // Disable Windows Firewall notifications
                 MpsNotificationsDisable(fwPolicy2, true);
 
-                var wanted = new Dictionary<string, WantedRule>(StringComparer.Ordinal)
+                bool replace = (DesiredInbound is not null) && (DesiredOutbound is not null);
+                var wanted = new Dictionary<string, WantedRule>(StringComparer.Ordinal);
+                int rejected = 0;
+                // Each rejected rule is logged when the problem appears, not again at every check while it lasts.
+                bool logRejections = !HasProblem(PROBLEM_RULES_REJECTED);
+                void Want(RuleSpec spec, string name)
                 {
-                    [OUTBOUND_RULE_NAME] = new WantedRule(OUTBOUND_RULE_NAME, NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT, AllowAll)
-                };
-                string fallbackName = InboundRuleName(AllowAll, AllowEdgeTraversal);
-                bool replaceInbound = DesiredInbound is not null;
-                if (replaceInbound)
+                    if (TryWant(spec, name, wanted))
+                        return;
+                    ++rejected;
+                    if (logRejections)
+                        Utils.Log($"The {DirectionName(spec)} rule for {SubjectName(spec)} cannot be given to Windows Firewall (not an absolute path or a valid app package SID); Windows Firewall keeps blocking it.", Utils.LOG_ID_SERVICE);
+                }
+                if (replace)
                 {
                     foreach (InboundAllow allow in DesiredInbound!)
-                    {
-                        InboundAllow spec = RejectedInbound.Contains(allow) ? AllowAll : allow;
-                        string name = InboundRuleName(spec, AllowEdgeTraversal);
-                        wanted[name] = new WantedRule(name, NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, spec);
-                    }
+                        Want(SpecOf(allow), InboundRuleName(allow, AllowEdgeTraversal));
+                    foreach (OutboundAllow allow in DesiredOutbound!)
+                        Want(SpecOf(allow), OutboundRuleName(allow));
                 }
 
                 // Sort the existing rules into those to keep and those to remove. Until the service has told us its
-                // inbound permissions, inbound rules of the previous run stay, so that a restart of the service does not
-                // cut connections they allow.
+                // permissions, the rules of the previous run stay, so that a restart of the service does not cut
+                // connections they allow.
                 INetFwRules rules = fwPolicy2.Rules;
                 var present = new HashSet<string>(StringComparer.Ordinal);
                 var keep = new HashSet<string>(StringComparer.Ordinal);
-                var keepInbound = new HashSet<string>(StringComparer.Ordinal);
                 var remove = new List<string>();
                 foreach (INetFwRule rule in rules)
                 {
@@ -428,6 +777,11 @@ namespace StrongWall
                         continue;
 
                     bool duplicate = !present.Add(ruleName);
+                    if (!replace)
+                    {
+                        keep.Add(ruleName);
+                        continue;
+                    }
                     if (wanted.TryGetValue(ruleName, out WantedRule? w))
                     {
                         if (!duplicate && RuleMatches(rule, w))
@@ -437,40 +791,26 @@ namespace StrongWall
                         }
                         Utils.Log($"The Windows Firewall rule '{ruleName}' was changed outside StrongWall; restoring it.", Utils.LOG_ID_SERVICE);
                     }
-                    if (!replaceInbound && !wanted.ContainsKey(ruleName))
-                    {
-                        bool inbound;
-                        try { inbound = rule.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN; } catch { inbound = false; }
-                        if (inbound)
-                        {
-                            keepInbound.Add(ruleName);
-                            continue;
-                        }
-                    }
                     remove.Add(ruleName);
                 }
-                // Removing a name may remove every rule with that name (earlier versions gave their inbound and outbound
-                // rules the same name). Names of inbound rules that must stay are not removed; a kept rule whose name is
-                // removed is added again afterwards.
-                remove.RemoveAll(keepInbound.Contains);
+                // Removing a name may remove every rule with that name; a kept rule whose name is removed is added again.
                 foreach (string name in remove)
                     keep.Remove(name);
 
-                bool allowAll = false;
                 void Add(WantedRule w)
                 {
                     try
                     {
-                        rules.Add(CreateRule(w));
+                        rules.Add(CreateRule(w.Name, w.Spec));
                     }
                     catch (Exception e)
                     {
-                        if ((w.Direction != NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN) || (w.Spec == AllowAll))
-                            throw;
-                        RejectedInbound.Add(w.Spec);
-                        Utils.Log($"Windows Firewall rejected the inbound rule for {w.Spec.Application ?? w.Spec.ServiceName ?? w.Spec.PackageSid ?? "*"}; allowing all inbound traffic in Windows Firewall instead. For details see next log entry.", Utils.LOG_ID_SERVICE);
-                        Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                        allowAll = true;
+                        ++rejected;
+                        if (logRejections)
+                        {
+                            Utils.Log($"Windows Firewall rejected the {DirectionName(w.Spec)} rule for {SubjectName(w.Spec)}; Windows Firewall keeps blocking it. For details see next log entry.", Utils.LOG_ID_SERVICE);
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                        }
                     }
                 }
 
@@ -493,13 +833,58 @@ namespace StrongWall
                 foreach (WantedRule w in addAfterRemoval)
                     Add(w);
 
-                if (allowAll && !wanted.ContainsKey(fallbackName))
-                    rules.Add(CreateRule(new WantedRule(fallbackName, NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, AllowAll)));
+                // Block by default only once StrongWall's own permissions are in place.
+                if (replace)
+                {
+                    try
+                    {
+                        EnsureBlockByDefault(fwPolicy2);
+                    }
+                    catch (Exception e)
+                    {
+                        // Reported below as NotBlocking; logged once.
+                        if (!HasProblem(PROBLEM_NOT_BLOCKING))
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    }
+                }
+
+                foreach (var profile in AllProfiles)
+                {
+                    if (!fwPolicy2.FirewallEnabled[profile])
+                        problems.Add(PROBLEM_PROFILE_OFF + ":" + ProfileName(profile));
+                    else if (replace && ((fwPolicy2.DefaultOutboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)
+                        || (fwPolicy2.DefaultInboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)))
+                        problems.Add(PROBLEM_NOT_BLOCKING + ":" + ProfileName(profile));
+                }
+                if (fwPolicy2.LocalPolicyModifyState == NET_FW_MODIFY_STATE_.NET_FW_MODIFY_STATE_GP_OVERRIDE)
+                    problems.Add(PROBLEM_POLICY_OVERRIDE);
+                if (rejected > 0)
+                    problems.Add(PROBLEM_RULES_REJECTED + ":" + rejected.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             catch (Exception e)
             {
-                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                if (!HasProblem(PROBLEM_UNAVAILABLE))
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                problems.Clear();
+                problems.Add(PROBLEM_UNAVAILABLE);
             }
+            finally
+            {
+                SetProblems(problems);
+            }
+        }
+
+        private static string DirectionName(RuleSpec spec) => (spec.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN) ? "inbound" : "outbound";
+
+        private static string SubjectName(RuleSpec spec) => spec.Application ?? spec.ServiceName ?? spec.PackageSid ?? spec.InterfaceAlias ?? "every program";
+
+        private static bool TryWant(RuleSpec spec, string name, Dictionary<string, WantedRule> wanted)
+        {
+            var valid = ValidateRuleValues(spec.Application, spec.PackageSid, spec.Protocol, spec.Ports);
+            if (valid is null)
+                return false;
+            wanted[name] = new WantedRule(name, spec with { Application = valid.Value.Application, PackageSid = valid.Value.PackageSid, Ports = valid.Value.Ports });
+            return true;
         }
 
         private static void RestoreMpsSvc()
@@ -510,6 +895,10 @@ namespace StrongWall
 
                 // Enable Windows Firewall notifications
                 MpsNotificationsDisable(fwPolicy2, false);
+
+                // The defaults first, so that no moment is left where Windows Firewall blocks by default without our rules.
+                try { RestoreDefaults(fwPolicy2); }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 
                 // Remove earlier rules
                 INetFwRules rules = fwPolicy2.Rules;

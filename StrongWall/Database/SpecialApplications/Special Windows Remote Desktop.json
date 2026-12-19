@@ -8,7 +8,7 @@
       },
       "Policy": {
         "PolicyType": 3,
-        "LocalNetworkOnly": false,
+        "LocalNetworkOnly": true,
         "AllowedRemoteTcpConnectPorts": "*",
         "AllowedLocalTcpListenerPorts": "*"
       }
@@ -21,7 +21,7 @@
       },
       "Policy": {
         "PolicyType": 3,
-        "LocalNetworkOnly": false,
+        "LocalNetworkOnly": true,
         "AllowedLocalTcpListenerPorts": "3389",
         "AllowedLocalUdpListenerPorts": "3389"
       }
@@ -45,7 +45,7 @@
       },
       "Policy": {
         "PolicyType": 3,
-        "LocalNetworkOnly": false,
+        "LocalNetworkOnly": true,
         "AllowedLocalTcpListenerPorts": "3387,3389,3392",
         "AllowedLocalUdpListenerPorts": "3389"
       }

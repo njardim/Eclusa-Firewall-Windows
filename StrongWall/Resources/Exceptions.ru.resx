@@ -145,7 +145,7 @@
     <value>Удаленный помощник Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Удаленный рабочий стол Windows </value>
+    <value>Удаленный рабочий стол Windows (локальная сеть)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Обновления магазина Windows</value>

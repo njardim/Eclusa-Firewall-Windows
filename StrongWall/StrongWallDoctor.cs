@@ -208,6 +208,10 @@ namespace StrongWall
             }
 
 
+            // Remove StrongWall's Windows Firewall rules and put its default actions back, if the service did not.
+            try { WindowsFirewall.RemoveAfterUninstall(); }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_INSTALLER); }
+
             // Put WSL's Hyper-V firewall defaults back if StrongWall set them to Block.
             HyperVFirewall.RestoreDefaults(Utils.LOG_ID_INSTALLER);
 

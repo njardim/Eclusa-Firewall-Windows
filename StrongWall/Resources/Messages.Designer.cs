@@ -1178,5 +1178,86 @@ namespace StrongWall.Resources {
                 return ResourceManager.GetString("ForwardingSpecialExceptionWarning", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Firewall (second barrier): active.
+        /// </summary>
+        internal static string SecondBarrierActive {
+            get {
+                return ResourceManager.GetString("SecondBarrierActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Firewall (second barrier): {0}.
+        /// </summary>
+        internal static string SecondBarrierProblems {
+            get {
+                return ResourceManager.GetString("SecondBarrierProblems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Firewall no longer works as StrongWall's second barrier. {0} StrongWall itself still blocks as configured.
+        /// </summary>
+        internal static string SecondBarrierProblemNotice {
+            get {
+                return ResourceManager.GetString("SecondBarrierProblemNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Its settings cannot be read.
+        /// </summary>
+        internal static string FwProblemUnavailable {
+            get {
+                return ResourceManager.GetString("FwProblemUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Windows Defender Firewall service is stopped.
+        /// </summary>
+        internal static string FwProblemServiceStopped {
+            get {
+                return ResourceManager.GetString("FwProblemServiceStopped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It is turned off for one or more network profiles.
+        /// </summary>
+        internal static string FwProblemProfileOff {
+            get {
+                return ResourceManager.GetString("FwProblemProfileOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It does not block by default for one or more network profiles.
+        /// </summary>
+        internal static string FwProblemNotBlocking {
+            get {
+                return ResourceManager.GetString("FwProblemNotBlocking", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group Policy controls its settings, so StrongWall's rules may not apply.
+        /// </summary>
+        internal static string FwProblemPolicyOverride {
+            get {
+                return ResourceManager.GetString("FwProblemPolicyOverride", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It rejected {0} of StrongWall's rules; the programs they cover stay blocked.
+        /// </summary>
+        internal static string FwProblemRulesRejected {
+            get {
+                return ResourceManager.GetString("FwProblemRulesRejected", resourceCulture);
+            }
+        }
     }
 }

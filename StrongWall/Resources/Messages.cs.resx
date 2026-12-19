@@ -505,4 +505,31 @@ Provoz, který tento počítač směruje pro jiné, projde bez filtrování: za�
 
 WSL 2 má vlastní speciální výjimku. Tuto možnost zapněte, jen pokud sdílíte připojení tohoto počítače nebo používáte virtuální počítače, které potřebují síť.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Brána firewall systému Windows (druhá bariéra): aktivní</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Brána firewall systému Windows (druhá bariéra): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Brána firewall systému Windows už nefunguje jako druhá bariéra StrongWallu. {0} Samotný StrongWall dál blokuje podle nastavení.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Její nastavení nelze přečíst.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Služba Brána firewall v programu Windows Defender je zastavená.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Je vypnutá pro jeden nebo více síťových profilů.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Ve výchozím nastavení neblokuje pro jeden nebo více síťových profilů.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Její nastavení řídí zásady skupiny, takže pravidla StrongWallu se nemusí uplatnit.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Odmítla {0} pravidel StrongWallu; programy, na které se vztahují, zůstávají blokované.</value>
+  </data>
 </root>

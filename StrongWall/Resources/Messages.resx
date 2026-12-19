@@ -544,4 +544,40 @@ The traffic this computer routes for others will pass without filtering: devices
 WSL 2 has its own special exception. Turn this on only if you share this computer's connection or use virtual machines that need the network.</value>
     <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows Firewall (second barrier): active</value>
+    <comment>Status line at the bottom of Manage when Windows Firewall works as StrongWall's second barrier.</comment>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows Firewall (second barrier): {0}</value>
+    <comment>Status line at the bottom of Manage. Param0=one or more sentences describing the problems.</comment>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows Firewall no longer works as StrongWall's second barrier. {0} StrongWall itself still blocks as configured.</value>
+    <comment>Tray notification. Param0=one or more sentences describing the problems.</comment>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Its settings cannot be read.</value>
+    <comment>Windows Firewall problem; the subject is Windows Firewall.</comment>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>The Windows Defender Firewall service is stopped.</value>
+    <comment>Windows Firewall problem.</comment>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>It is turned off for one or more network profiles.</value>
+    <comment>Windows Firewall problem; the subject is Windows Firewall.</comment>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>It does not block by default for one or more network profiles.</value>
+    <comment>Windows Firewall problem; the subject is Windows Firewall.</comment>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Group Policy controls its settings, so StrongWall's rules may not apply.</value>
+    <comment>Windows Firewall problem; the subject is Windows Firewall.</comment>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>It rejected {0} of StrongWall's rules; the programs they cover stay blocked.</value>
+    <comment>Windows Firewall problem; the subject is Windows Firewall. Param0=number of rules.</comment>
+  </data>
 </root>

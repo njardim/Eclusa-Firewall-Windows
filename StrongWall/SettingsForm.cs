@@ -46,6 +46,12 @@ namespace StrongWall
         private readonly bool m_OriginalRequireAdminForChanges;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private UwpPackageList AppPackageList = new();
+        private Label? lblSecondBarrier;
+        private ToolTip? SecondBarrierToolTip;
+
+        // Windows Firewall problems the service reported when Manage opened (WindowsFirewall.PROBLEM_* codes), for the
+        // status line at the bottom of the window. Set before the form is shown.
+        internal List<string> WindowsFirewallProblems { get; set; } = new();
 
         internal SettingsForm(ServerConfiguration service, ControllerSettings controller)
         {
@@ -673,8 +679,39 @@ namespace StrongWall
             }
         }
 
+        // Status line beside OK/Cancel: whether Windows Firewall is in place as the second barrier, with the details in a
+        // tooltip. Placed from the buttons' actual bounds, so it follows the form's DPI scaling and right-to-left layout.
+        private void ShowSecondBarrierStatus()
+        {
+            List<string> details = StrongWallController.DescribeWindowsFirewallProblems(WindowsFirewallProblems);
+            int left = tabControl1.Left;
+            int right = Math.Min(btnOK.Left, btnCancel.Left) - tabControl1.Left;   // same gap before the buttons as at the edge
+            if (right <= left)
+                return;
+
+            lblSecondBarrier = new Label
+            {
+                AutoSize = false,
+                AutoEllipsis = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                Bounds = new Rectangle(left, btnOK.Top, right - left, btnOK.Height),
+                Text = (details.Count == 0)
+                    ? Resources.Messages.SecondBarrierActive
+                    : string.Format(CultureInfo.CurrentCulture, Resources.Messages.SecondBarrierProblems, string.Join(" ", details)),
+            };
+            Controls.Add(lblSecondBarrier);   // the dark theme styles controls as they are added, so colour it afterwards
+            if (details.Count != 0)
+            {
+                lblSecondBarrier.ForeColor = (DarkMode is null) ? Color.Firebrick : Color.LightSalmon;
+                SecondBarrierToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
+                SecondBarrierToolTip.SetToolTip(lblSecondBarrier, string.Join(Environment.NewLine, details));
+            }
+        }
+
         private void SettingsForm_Load(object sender, EventArgs e)
         {
+            ShowSecondBarrierStatus();
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).

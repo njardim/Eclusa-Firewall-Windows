@@ -142,7 +142,7 @@
     <value>Windows远程辅助</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Windows远程桌面</value>
+    <value>Windows远程桌面（本地网络）</value>
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Windows时间同步</value>

@@ -142,7 +142,7 @@
     <value>Assistance à distance Windows</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Bureau distant Windows</value>
+    <value>Bureau distant Windows (réseau local)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Mise à jour de Windows Store</value>

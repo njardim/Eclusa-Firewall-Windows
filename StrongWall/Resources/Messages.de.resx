@@ -504,4 +504,31 @@ Der Datenverkehr, den dieser Computer für andere weiterleitet, passiert dann un
 
 WSL 2 hat eine eigene spezielle Ausnahme. Schalten Sie dies nur ein, wenn Sie die Verbindung dieses Computers freigeben oder virtuelle Computer verwenden, die das Netzwerk benötigen.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows-Firewall (zweite Barriere): aktiv</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows-Firewall (zweite Barriere): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Die Windows-Firewall arbeitet nicht mehr als zweite Barriere von StrongWall. {0} StrongWall selbst blockiert weiterhin wie konfiguriert.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Ihre Einstellungen können nicht gelesen werden.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Der Dienst Windows Defender Firewall ist beendet.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Sie ist für ein oder mehrere Netzwerkprofile deaktiviert.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Sie blockiert für ein oder mehrere Netzwerkprofile nicht standardmäßig.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Gruppenrichtlinien steuern ihre Einstellungen, daher werden die Regeln von StrongWall möglicherweise nicht angewendet.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Sie hat {0} Regeln von StrongWall abgelehnt; die betroffenen Programme bleiben blockiert.</value>
+  </data>
 </root>

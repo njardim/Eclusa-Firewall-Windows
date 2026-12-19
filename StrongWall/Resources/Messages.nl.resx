@@ -510,4 +510,31 @@ Het verkeer dat deze computer voor anderen doorstuurt, gaat dan ongefilterd door
 
 WSL 2 heeft een eigen speciale uitzondering. Schakel dit alleen in als u de verbinding van deze computer deelt of virtuele machines gebruikt die het netwerk nodig hebben.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows Firewall (tweede barrière): actief</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows Firewall (tweede barrière): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows Firewall werkt niet meer als tweede barrière van StrongWall. {0} StrongWall zelf blokkeert nog steeds volgens de configuratie.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>De instellingen kunnen niet worden gelezen.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>De service Windows Defender Firewall is gestopt.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Deze is uitgeschakeld voor een of meer netwerkprofielen.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Deze blokkeert standaard niet voor een of meer netwerkprofielen.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Groepsbeleid bepaalt de instellingen, dus de regels van StrongWall worden mogelijk niet toegepast.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Deze heeft {0} regels van StrongWall geweigerd; de betrokken programma's blijven geblokkeerd.</value>
+  </data>
 </root>

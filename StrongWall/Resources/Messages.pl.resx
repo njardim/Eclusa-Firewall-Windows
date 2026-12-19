@@ -508,4 +508,31 @@ Ruch, który ten komputer przekazuje dla innych, będzie przechodził bez filtro
 
 WSL 2 ma własny wyjątek specjalny. Włącz tę opcję tylko wtedy, gdy udostępniasz połączenie tego komputera lub używasz maszyn wirtualnych, które potrzebują sieci.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Zapora systemu Windows (druga bariera): aktywna</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Zapora systemu Windows (druga bariera): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Zapora systemu Windows przestała działać jako druga bariera StrongWall. {0} Sam StrongWall nadal blokuje zgodnie z konfiguracją.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Nie można odczytać jej ustawień.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Usługa Zapora Windows Defender jest zatrzymana.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Jest wyłączona dla co najmniej jednego profilu sieciowego.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Nie blokuje domyślnie dla co najmniej jednego profilu sieciowego.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Jej ustawieniami zarządzają zasady grupy, więc reguły StrongWall mogą nie być stosowane.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Odrzuciła {0} reguł StrongWall; objęte nimi programy pozostają zablokowane.</value>
+  </data>
 </root>

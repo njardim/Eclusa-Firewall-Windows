@@ -142,7 +142,7 @@
     <value>Windows リモートアシスタンス</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Windows リモートデスクトップ</value>
+    <value>Windows リモートデスクトップ (ローカル ネットワーク)</value>
   </data>
   <data name="Windows_Store_Update" xml:space="preserve">
     <value>Windows ストア アップデート</value>

@@ -508,4 +508,31 @@ Le trafic que cet ordinateur achemine pour d'autres passera sans filtrage : les 
 
 WSL 2 a sa propre exception spéciale. N'activez cette option que si vous partagez la connexion de cet ordinateur ou utilisez des machines virtuelles qui ont besoin du réseau.</value>
   </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Pare-feu Windows (seconde barrière) : actif</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Pare-feu Windows (seconde barrière) : {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Le Pare-feu Windows ne fonctionne plus comme seconde barrière de StrongWall. {0} StrongWall continue lui-même de bloquer selon sa configuration.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Ses paramètres ne peuvent pas être lus.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Le service Pare-feu Windows Defender est arrêté.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Il est désactivé pour un ou plusieurs profils réseau.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Il ne bloque pas par défaut pour un ou plusieurs profils réseau.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>La stratégie de groupe contrôle ses paramètres ; les règles de StrongWall peuvent ne pas s'appliquer.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Il a rejeté {0} règles de StrongWall ; les programmes concernés restent bloqués.</value>
+  </data>
 </root>

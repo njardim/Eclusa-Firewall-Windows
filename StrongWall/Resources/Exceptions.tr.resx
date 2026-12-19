@@ -142,7 +142,7 @@
     <value>Windows uzaktan yardım</value>
   </data>
   <data name="Windows_Remote_Desktop" xml:space="preserve">
-    <value>Windows uzaktan masaüstü</value>
+    <value>Windows uzaktan masaüstü (yerel ağ)</value>
   </data>
   <data name="Windows_Time_Sync" xml:space="preserve">
     <value>Windows tarih senkronizasyonu</value>
