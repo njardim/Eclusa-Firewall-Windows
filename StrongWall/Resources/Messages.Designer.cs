@@ -1162,6 +1162,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Programs started by these programs no longer get the network through their exception: {0}. A program that needs the network now needs its own exception..
+        /// </summary>
+        internal static string ChildInheritanceRetiredNotice {
+            get {
+                return ResourceManager.GetString("ChildInheritanceRetiredNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Turn on BITS?.
         /// </summary>
         internal static string BitsSpecialExceptionWarning {

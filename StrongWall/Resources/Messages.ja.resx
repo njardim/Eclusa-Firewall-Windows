@@ -510,6 +510,9 @@
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall は、Windows の動作に必要のない次の特殊例外を無効にしました: {0}。再び使用するには、[管理] の [特殊例外] で有効にしてください。</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>これらのプログラムが起動したプログラムは、その例外を通じてネットワークにアクセスできなくなりました: {0}。ネットワークが必要なプログラムには、それ自身の例外が必要です。</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS を有効にしますか?
 BITS (バックグラウンド インテリジェント転送サービス) は、依頼したどのプログラムのためにもバックグラウンドでファイルを転送します。マルウェアはこれを使って、自分でネットワークに接続することなく別のマルウェアをダウンロードしたりデータを外部に送信したりするため、StrongWall はどのプログラムが転送を行っているかを確認できません。

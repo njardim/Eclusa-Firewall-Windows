@@ -490,6 +490,9 @@ Přesto povolit?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall vypnul tyto speciální výjimky, které Windows ke svému chodu nepotřebuje: {0}. Chcete-li je znovu používat, zapněte je ve Správě na kartě Speciální výjimky.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programy spuštěné těmito programy už nezískávají přístup k síti přes jejich výjimku: {0}. Program, který potřebuje síť, nyní potřebuje vlastní výjimku.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Zapnout BITS?
 BITS (Inteligentní služba přenosu na pozadí) přenáší soubory na pozadí pro jakýkoli program, který o to požádá. Malware ji používá ke stahování dalšího malwaru nebo k odesílání dat ven, aniž by se sám připojil k síti, takže StrongWall nevidí, který program za přenosem stojí.

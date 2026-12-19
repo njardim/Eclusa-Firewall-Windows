@@ -207,8 +207,6 @@ namespace StrongWall
 
             // Update rule/policy fields
 
-            chkInheritToChildren.Checked = TmpExceptionSettings[0].ChildProcessesInherit;
-
             switch (TmpExceptionSettings[0].Policy.PolicyType)
             {
                 case PolicyType.HardBlock:
@@ -315,7 +313,8 @@ namespace StrongWall
 
         private void btnOK_Click(object sender, EventArgs e)
         {
-            TmpExceptionSettings[0].ChildProcessesInherit = chkInheritToChildren.Checked;
+            // Child processes no longer inherit an exception: an exception edited here never carries the retired flag.
+            TmpExceptionSettings[0].ChildProcessesInherit = false;
 
             if (radBlock.Checked)
             {

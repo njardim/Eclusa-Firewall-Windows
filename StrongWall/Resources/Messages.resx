@@ -526,6 +526,10 @@ Allow it anyway?</value>
     <value>StrongWall turned off these special exceptions, which Windows does not need to work: {0}. To use them again, turn them on in Manage, Special Exceptions.</value>
     <comment>Balloon tip. Param0=comma-separated names of special exceptions.</comment>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programs started by these programs no longer get the network through their exception: {0}. A program that needs the network now needs its own exception.</value>
+    <comment>Balloon tip after an upgrade. Param0=comma-separated file names of programs whose exception used to apply to their child processes.</comment>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Turn on BITS?
 BITS (Background Intelligent Transfer Service) transfers files in the background for any program that asks it to. Malware uses it to download more malware or send data out without connecting to the network itself, so StrongWall cannot see which program is behind a transfer.

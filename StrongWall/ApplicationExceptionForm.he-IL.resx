@@ -150,9 +150,6 @@
   <data name="lblApplication.Text" xml:space="preserve">
     <value>יישום:</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>הפעלת אותם הכללים לכל יישום שנוצר על ידי היישום הזה</value>
-  </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>תעבורת-רשת יוצאת מסוג UDP</value>
   </data>

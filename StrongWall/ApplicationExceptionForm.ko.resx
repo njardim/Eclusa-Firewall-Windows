@@ -200,7 +200,4 @@
   <data name="btnSelectUwpApp.Text" xml:space="preserve">
     <value>UWP 앱 선택...</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>자식 프로세스에 동일한 규칙 적용</value>
-  </data>
 </root>

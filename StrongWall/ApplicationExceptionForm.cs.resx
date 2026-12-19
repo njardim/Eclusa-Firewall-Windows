@@ -194,7 +194,4 @@
   <data name="label8.Text" xml:space="preserve">
     <value>Odch. UDP:</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Použít stejná pravidla na podřízené procesy</value>
-  </data>
 </root>

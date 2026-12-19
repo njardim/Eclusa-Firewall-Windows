@@ -133,9 +133,6 @@
   <data name="radOnlySpecifiedPorts.Text" xml:space="preserve">
     <value>Permitir apenas as portas especificadas</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Aplicar as mesmas regras aos processos filhos</value>
-  </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve">
     <value>Ajustar caminho automaticamente após atualizações</value>
   </data>

@@ -185,7 +185,4 @@
   <data name="btnSelectUwpApp.Text" xml:space="preserve">
     <value>Kies een UWP-app...</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Dezelfde regels toepassen op onderliggende processen</value>
-  </data>
 </root>

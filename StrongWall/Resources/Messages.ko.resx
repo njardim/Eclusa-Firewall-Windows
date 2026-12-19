@@ -511,6 +511,9 @@
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall에서 Windows 작동에 필요하지 않은 다음 특수 예외를 껐습니다: {0}. 다시 사용하려면 [관리]의 [특수 예외]에서 켜세요.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>이 프로그램들이 시작한 프로그램은 더 이상 해당 예외를 통해 네트워크에 액세스할 수 없습니다: {0}. 네트워크가 필요한 프로그램에는 이제 자체 예외가 필요합니다.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS를 켜시겠습니까?
 BITS(Background Intelligent Transfer Service)는 요청하는 모든 프로그램을 위해 백그라운드에서 파일을 전송합니다. 맬웨어는 직접 네트워크에 연결하지 않고 다른 맬웨어를 다운로드하거나 데이터를 외부로 보내는 데 이를 사용하므로, StrongWall은 어떤 프로그램이 전송을 수행하는지 알 수 없습니다.

@@ -34,9 +34,9 @@ namespace StrongWall
         // Service-to-client messages
         DATABASE_UPDATED = 2056,
 
-        // Service-to-service only (>4095)
-        ADD_TEMPORARY_EXCEPTION = 4096,
-        RELOAD_WFP_FILTERS,
+        // Service-to-service only (>4095). 4096 was the temporary exception of a child process, retired with child-process
+        // inheritance; the others keep their numbers.
+        RELOAD_WFP_FILTERS = 4097,
         DISPLAY_POWER_EVENT,
         QUEUE_WILDCARD_SCAN,
     }

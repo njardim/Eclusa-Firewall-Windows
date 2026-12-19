@@ -204,12 +204,25 @@ namespace StrongWall
         } // method
     }
 
+    // What ServerConfiguration.UpgradeToCurrentVersion changed, so that the user can be told once.
+    public sealed class ConfigUpgradeReport
+    {
+        // Special exceptions turned off because they stopped being on by default (version 2).
+        public List<string> RetiredSpecialExceptions { get; } = new();
+
+        // Programs whose exception also gave the network to their child processes (retired in version 3).
+        public List<string> InheritanceRemoved { get; } = new();
+
+        public bool IsEmpty => (RetiredSpecialExceptions.Count == 0) && (InheritanceRemoved.Count == 0);
+    }
+
     [DataContract(Namespace = "StrongWall")]
     public sealed class ServerConfiguration : ISerializable<ServerConfiguration>
     {
-        // 2: the special exceptions that are not needed for Windows to work stopped being on by default (see
-        // UpgradeToCurrentVersion). Every saved configuration carries the number, so a missing one means a new configuration.
-        public const int CurrentConfigVersion = 2;
+        // 2: the special exceptions that are not needed for Windows to work stopped being on by default.
+        // 3: child processes stopped inheriting their parent's exception.
+        // See UpgradeToCurrentVersion. Every saved configuration carries the number, so a missing one means a new configuration.
+        public const int CurrentConfigVersion = 3;
 
         // Special exceptions that version 1 turned on by default although Windows works without them. A version 1
         // configuration has them because they were defaults, not because the user chose them.
@@ -321,24 +334,48 @@ namespace StrongWall
             }
         }
 
-        // Brings an older configuration up to CurrentConfigVersion. Returns the special exceptions it turned off, so that
+        // Brings an older configuration up to CurrentConfigVersion. Returns what it changed that the user chose, so that
         // the user can be told; empty when nothing changed.
-        public List<string> UpgradeToCurrentVersion()
+        public ConfigUpgradeReport UpgradeToCurrentVersion()
         {
-            var retired = new List<string>();
+            var report = new ConfigUpgradeReport();
             if (ConfigVersion < 2)
             {
                 foreach (ServerProfileConfiguration profile in Profiles)
                 {
                     foreach (string name in RetiredDefaultSpecialExceptions)
                     {
-                        if ((profile.SpecialExceptions.RemoveAll(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase)) > 0) && !retired.Contains(name))
-                            retired.Add(name);
+                        if ((profile.SpecialExceptions.RemoveAll(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase)) > 0) && !report.RetiredSpecialExceptions.Contains(name))
+                            report.RetiredSpecialExceptions.Add(name);
                     }
                 }
             }
+            if (ConfigVersion < 3)
+                report.InheritanceRemoved.AddRange(ClearRetiredExceptionFlags());
             ConfigVersion = CurrentConfigVersion;
-            return retired;
+            return report;
+        }
+
+        // Clears what an exception can still carry from features that were retired (child-process inheritance), in every
+        // profile. Returns the programs whose exception had it, each once. A configuration of the current version can
+        // still carry it when it comes from an older controller or an imported file; the service never acts on it.
+        public List<string> ClearRetiredExceptionFlags()
+        {
+            var programs = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ServerProfileConfiguration profile in Profiles)
+            {
+                foreach (FirewallExceptionV3 ex in profile.AppExceptions)
+                {
+                    if (!ex.ChildProcessesInherit)
+                        continue;
+                    ex.ChildProcessesInherit = false;
+                    string name = (ex.Subject is ExecutableSubject exe) ? exe.ExecutablePath : ex.Subject.ToString();
+                    if (seen.Add(name))
+                        programs.Add(name);
+                }
+            }
+            return programs;
         }
 
         public JsonTypeInfo<ServerConfiguration> GetJsonTypeInfo()

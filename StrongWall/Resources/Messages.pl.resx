@@ -493,6 +493,9 @@ Zezwolić mimo to?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall wyłączył te wyjątki specjalne, których system Windows nie potrzebuje do działania: {0}. Aby znów z nich korzystać, włącz je w oknie Zarządzaj, na karcie Wyjątki specjalne.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programy uruchamiane przez te programy nie uzyskują już dostępu do sieci przez ich wyjątek: {0}. Program, który potrzebuje sieci, wymaga teraz własnego wyjątku.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Włączyć BITS?
 BITS (Usługa inteligentnego transferu w tle) przesyła pliki w tle dla każdego programu, który o to poprosi. Złośliwe oprogramowanie używa jej do pobierania kolejnego złośliwego oprogramowania lub wysyłania danych na zewnątrz bez samodzielnego łączenia się z siecią, dlatego StrongWall nie widzi, który program stoi za danym transferem.

@@ -490,6 +490,9 @@ Yine de izin verilsin mi?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall, Windows'un çalışması için gerekmeyen şu özel istisnaları kapattı: {0}. Bunları yeniden kullanmak için Yönet bölümündeki Özel istisnalar sekmesinden açın.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Bu programların başlattığı programlar artık onların istisnası üzerinden ağa erişemez: {0}. Ağa ihtiyaç duyan bir programın artık kendi istisnası olmalıdır.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS açılsın mı?
 BITS (Arka Plan Akıllı Aktarım Hizmeti), kendisinden isteyen her program için dosyaları arka planda aktarır. Kötü amaçlı yazılımlar, ağa kendileri bağlanmadan başka kötü amaçlı yazılımlar indirmek veya dışarıya veri göndermek için onu kullanır; bu nedenle StrongWall bir aktarımın arkasında hangi programın olduğunu göremez.

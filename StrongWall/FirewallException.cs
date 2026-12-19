@@ -38,6 +38,10 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public ExceptionPolicy Policy { get; set; }
 
+        // Retired: child processes no longer get the network through their parent's exception, because the rule a child
+        // got was for its path, so every copy of that program (powershell.exe, cmd.exe, ...) had the network while it
+        // lasted. Kept only so that older configurations still load and the upgrade can tell the user (see
+        // ServerConfiguration.UpgradeToCurrentVersion); the service never reads it and always clears it.
         [DataMember(EmitDefaultValue = false)]
         public bool ChildProcessesInherit { get; set; }
 

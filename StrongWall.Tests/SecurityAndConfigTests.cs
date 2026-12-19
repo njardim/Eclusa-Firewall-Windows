@@ -1723,7 +1723,7 @@ namespace StrongWall.Tests
             Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.ConfigVersion)), "The version must always be saved.");
 
             ServerConfiguration loaded = SerializationHelper.Deserialize(saved, new ServerConfiguration());
-            List<string> retired = loaded.UpgradeToCurrentVersion();
+            List<string> retired = loaded.UpgradeToCurrentVersion().RetiredSpecialExceptions;
             CollectionAssert.AreEquivalent(new[] { "Windows_Network_Discovery", "Windows_Store_Update" }, retired);
             CollectionAssert.AreEquivalent(new[] { "Windows_Update", "VPN_PPTP" }, loaded.ActiveProfile.SpecialExceptions,
                 "Only the former defaults go; what the user turned on stays.");
@@ -1732,7 +1732,7 @@ namespace StrongWall.Tests
             // Turned on again by the user after the upgrade: stays on.
             loaded.ActiveProfile.SpecialExceptions.Add("Windows_Network_Discovery");
             ServerConfiguration again = SerializationHelper.Deserialize(SerializationHelper.Serialize(loaded), new ServerConfiguration());
-            Assert.AreEqual(0, again.UpgradeToCurrentVersion().Count);
+            Assert.IsTrue(again.UpgradeToCurrentVersion().IsEmpty);
             CollectionAssert.Contains(again.ActiveProfile.SpecialExceptions, "Windows_Network_Discovery");
 
             // A new configuration is current and has nothing to upgrade.

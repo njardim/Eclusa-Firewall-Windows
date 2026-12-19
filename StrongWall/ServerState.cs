@@ -291,6 +291,10 @@ namespace StrongWall
         // ServerConfiguration.UpgradeToCurrentVersion), so that the controller can tell the user once.
         public List<string> RetiredSpecialExceptions = new();
 
+        // Programs whose exception also gave the network to their child processes, a feature this service start retired
+        // while upgrading the configuration, so that the controller can tell the user once.
+        public List<string> InheritanceRemoved = new();
+
         // What is wrong with Windows Firewall as StrongWall's second barrier (WindowsFirewall.PROBLEM_* codes); empty when
         // it blocks in both directions with StrongWall's rules in place.
         public List<string> WindowsFirewallProblems = new();

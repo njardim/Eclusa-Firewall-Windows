@@ -150,9 +150,6 @@
   <data name="lblApplication.Text" xml:space="preserve">
     <value>Приложение:</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Применить те же правила к дочерним процессам</value>
-  </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>Исходящий UDP</value>
   </data>

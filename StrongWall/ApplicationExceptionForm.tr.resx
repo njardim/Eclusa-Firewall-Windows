@@ -200,7 +200,4 @@
   <data name="btnSelectUwpApp.Text" xml:space="preserve">
     <value>UWP uygulaması seç...</value>
   </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Aynı kuralları alt işlemlere uygula</value>
-  </data>
 </root>

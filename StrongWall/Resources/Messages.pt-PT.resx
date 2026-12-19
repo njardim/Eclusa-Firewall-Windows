@@ -431,6 +431,9 @@ Permitir mesmo assim?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>O StrongWall desligou estas exceções especiais, de que o Windows não precisa para funcionar: {0}. Para as voltar a usar, ligue-as em Gerir, Exceções Especiais.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Os programas iniciados por estes programas deixaram de ter rede através da exceção deles: {0}. Um programa que precise de rede tem agora de ter a sua própria exceção.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Ligar o BITS?
 O BITS (Serviço de Transferência Inteligente em Segundo Plano) transfere ficheiros em segundo plano para qualquer programa que lho peça. O malware usa-o para descarregar mais malware ou enviar dados para fora sem se ligar ele próprio à rede, por isso o StrongWall não consegue ver que programa está por trás de cada transferência.

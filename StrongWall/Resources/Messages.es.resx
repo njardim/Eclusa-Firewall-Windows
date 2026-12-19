@@ -490,6 +490,9 @@ Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendiza
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall desactivó estas excepciones especiales, que Windows no necesita para funcionar: {0}. Para volver a usarlas, actívelas en Administrar, Excepciones especiales.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Los programas iniciados por estos programas ya no obtienen acceso a la red a través de su excepción: {0}. Un programa que necesite la red ahora necesita su propia excepción.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>¿Activar BITS?
 BITS (Servicio de transferencia inteligente en segundo plano) transfiere archivos en segundo plano para cualquier programa que se lo pida. El malware lo usa para descargar más malware o enviar datos al exterior sin conectarse él mismo a la red, por lo que StrongWall no puede ver qué programa está detrás de cada transferencia.

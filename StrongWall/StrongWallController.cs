@@ -495,6 +495,7 @@ namespace StrongWall
 
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
+            NotifyInheritanceRemoved(FirewallState.InheritanceRemoved ?? new List<string>());
             NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
 
             if (updated)
@@ -535,6 +536,20 @@ namespace StrongWall
                 names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
             }
             ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, string.Join(", ", names)), ToolTipIcon.Info, 10000);
+        }
+
+        // Programs whose child processes stopped getting the network through their exception (retired feature): told once
+        // per controller session.
+        private bool _inheritanceRemovedNotified;
+
+        private void NotifyInheritanceRemoved(List<string> programs)
+        {
+            if (_inheritanceRemovedNotified || (programs.Count == 0))
+                return;
+            _inheritanceRemovedNotified = true;
+
+            string names = string.Join(", ", programs.ConvertAll(p => Path.GetFileName(p)));
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.ChildInheritanceRetiredNotice, names), ToolTipIcon.Info, 10000);
         }
 
         // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only

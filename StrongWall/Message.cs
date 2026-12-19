@@ -31,7 +31,6 @@ namespace StrongWall
                 MessageType.LOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.STOP_SERVICE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.MINUTE_TIMER => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
-                MessageType.ADD_TEMPORARY_EXCEPTION => (TwMessage?)JsonSerializer.Deserialize<TwMessageAddTempException>(ref reader, SourceGenerationContext.Default.TwMessageAddTempException),
                 MessageType.QUEUE_WILDCARD_SCAN => (TwMessage?)JsonSerializer.Deserialize<TwMessageQueueWildcardScan>(ref reader, SourceGenerationContext.Default.TwMessageQueueWildcardScan),
                 MessageType.DISPLAY_POWER_EVENT => (TwMessage?)JsonSerializer.Deserialize<TwMessageDisplayPowerEvent>(ref reader, SourceGenerationContext.Default.TwMessageDisplayPowerEvent),
                 _ => throw new JsonException($"Tried to deserialize unsupported type with discriminator {(MessageType)discriminator}."),
@@ -71,8 +70,6 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageAutoLearnAllow>(writer, typedVal, SourceGenerationContext.Default.TwMessageAutoLearnAllow); break;
                 case TwMessageSimple typedVal:
                     JsonSerializer.Serialize<TwMessageSimple>(writer, typedVal, SourceGenerationContext.Default.TwMessageSimple); break;
-                case TwMessageAddTempException typedVal:
-                    JsonSerializer.Serialize<TwMessageAddTempException>(writer, typedVal, SourceGenerationContext.Default.TwMessageAddTempException); break;
                 case TwMessageQueueWildcardScan typedVal:
                     JsonSerializer.Serialize<TwMessageQueueWildcardScan>(writer, typedVal, SourceGenerationContext.Default.TwMessageQueueWildcardScan); break;
                 case TwMessageDisplayPowerEvent typedVal:
@@ -461,31 +458,6 @@ namespace StrongWall
         public TwMessageSimple CreateResponse()
         {
             return new TwMessageSimple(Type);
-        }
-    }
-
-    public record TwMessageAddTempException : TwMessage
-    {
-        public FirewallExceptionV3[] Exceptions { get; }
-
-        [JsonConstructor]
-        public TwMessageAddTempException(FirewallExceptionV3[] exceptions) :
-            base(MessageType.ADD_TEMPORARY_EXCEPTION)
-        {
-            Exceptions = exceptions;
-        }
-
-        public static TwMessageAddTempException CreateRequest(FirewallExceptionV3[] exceptions)
-        {
-            return new TwMessageAddTempException(exceptions);
-        }
-
-#pragma warning disable IDE0079 // Remove unnecessary suppression
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
-#pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageAddTempException CreateResponse()
-        {
-            return new TwMessageAddTempException(Array.Empty<FirewallExceptionV3>());
         }
     }
 

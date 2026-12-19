@@ -512,6 +512,9 @@ Mégis engedélyezed?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>A StrongWall kikapcsolta ezeket a speciális kivételeket, amelyekre a Windows működéséhez nincs szükség: {0}. Ha újra használni szeretnéd őket, kapcsold be őket a Kezelés ablak Speciális kivételek lapján.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Az ezek által a programok által indított programok már nem kapnak hálózati hozzáférést a kivételükön keresztül: {0}. Egy hálózatot igénylő programnak most saját kivételre van szüksége.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Bekapcsolod a BITS-et?
 A BITS (Háttérben futó intelligens átviteli szolgáltatás) a háttérben visz át fájlokat bármely program kérésére. A kártevők arra használják, hogy további kártevőket töltsenek le vagy adatokat küldjenek ki anélkül, hogy maguk csatlakoznának a hálózathoz, ezért a StrongWall nem látja, melyik program áll egy átvitel mögött.

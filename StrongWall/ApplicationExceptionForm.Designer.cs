@@ -63,7 +63,6 @@
             this.label10 = new System.Windows.Forms.Label();
             this.radOnlySpecifiedPorts = new System.Windows.Forms.RadioButton();
             this.panel3 = new System.Windows.Forms.Panel();
-            this.chkInheritToChildren = new System.Windows.Forms.CheckBox();
             this.chkEnableWildcard = new System.Windows.Forms.CheckBox();
             this.linkEditWildcard = new System.Windows.Forms.LinkLabel();
             this.flowWildcardCheckbox = new System.Windows.Forms.FlowLayoutPanel();
@@ -317,12 +316,6 @@
             this.panel3.Controls.Add(this.label9);
             this.panel3.Name = "panel3";
             // 
-            // chkInheritToChildren
-            // 
-            resources.ApplyResources(this.chkInheritToChildren, "chkInheritToChildren");
-            this.chkInheritToChildren.Name = "chkInheritToChildren";
-            this.chkInheritToChildren.UseVisualStyleBackColor = true;
-            // 
             // chkEnableWildcard
             // 
             resources.ApplyResources(this.chkEnableWildcard, "chkEnableWildcard");
@@ -352,7 +345,6 @@
             this.CancelButton = this.btnCancel;
             this.ControlBox = false;
             this.Controls.Add(this.flowWildcardCheckbox);
-            this.Controls.Add(this.chkInheritToChildren);
             this.Controls.Add(this.radOnlySpecifiedPorts);
             this.Controls.Add(this.radUnrestricted);
             this.Controls.Add(this.radTcpUdpUnrestricted);
@@ -418,7 +410,6 @@
         private System.Windows.Forms.Label label10;
         private System.Windows.Forms.RadioButton radOnlySpecifiedPorts;
         private System.Windows.Forms.Panel panel3;
-        private System.Windows.Forms.CheckBox chkInheritToChildren;
         private System.Windows.Forms.Button btnSelectUwpApp;
         private System.Windows.Forms.CheckBox chkEnableWildcard;
         private System.Windows.Forms.LinkLabel linkEditWildcard;

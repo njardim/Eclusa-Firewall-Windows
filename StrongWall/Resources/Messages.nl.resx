@@ -495,6 +495,9 @@ Toch toestaan?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall heeft deze speciale uitzonderingen uitgeschakeld, die Windows niet nodig heeft om te werken: {0}. Schakel ze in via Beheren, Speciale uitzonderingen om ze weer te gebruiken.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programma's die door deze programma's worden gestart, krijgen via hun uitzondering geen netwerktoegang meer: {0}. Een programma dat het netwerk nodig heeft, heeft nu een eigen uitzondering nodig.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS inschakelen?
 BITS (Intelligente achtergrondoverdrachtservice) draagt op de achtergrond bestanden over voor elk programma dat erom vraagt. Malware gebruikt het om meer malware te downloaden of gegevens naar buiten te sturen zonder zelf verbinding met het netwerk te maken, waardoor StrongWall niet kan zien welk programma achter een overdracht zit.

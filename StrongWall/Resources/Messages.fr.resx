@@ -493,6 +493,9 @@ L'autoriser quand même ?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall a désactivé ces exceptions spéciales, dont Windows n'a pas besoin pour fonctionner : {0}. Pour les utiliser de nouveau, activez-les dans Gérer, Exceptions spéciales.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Les programmes lancés par ces programmes n'accèdent plus au réseau grâce à leur exception : {0}. Un programme qui a besoin du réseau doit maintenant avoir sa propre exception.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Activer BITS ?
 BITS (Service de transfert intelligent en arrière-plan) transfère des fichiers en arrière-plan pour tout programme qui le lui demande. Les logiciels malveillants s'en servent pour télécharger d'autres logiciels malveillants ou envoyer des données à l'extérieur sans se connecter eux-mêmes au réseau : StrongWall ne peut donc pas voir quel programme se cache derrière un transfert.

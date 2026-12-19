@@ -489,6 +489,9 @@ Trotzdem erlauben?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall hat diese speziellen Ausnahmen ausgeschaltet, die Windows zum Funktionieren nicht benötigt: {0}. Um sie wieder zu verwenden, schalten Sie sie unter Verwalten, Spezielle Ausnahmen ein.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Von diesen Programmen gestartete Programme erhalten über deren Ausnahme keinen Netzwerkzugriff mehr: {0}. Ein Programm, das das Netzwerk braucht, benötigt jetzt eine eigene Ausnahme.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS einschalten?
 BITS (Intelligenter Hintergrundübertragungsdienst) überträgt Dateien im Hintergrund für jedes Programm, das ihn darum bittet. Schadsoftware nutzt ihn, um weitere Schadsoftware herunterzuladen oder Daten nach außen zu senden, ohne selbst eine Netzwerkverbindung aufzubauen. Daher kann StrongWall nicht erkennen, welches Programm hinter einer Übertragung steckt.

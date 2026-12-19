@@ -10,7 +10,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Management;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -72,8 +71,8 @@ namespace StrongWall
         private readonly FirewallLogWatcher LogWatcher = new();
         private readonly AutoLearnSessionQueue AutoLearnQueue = new();
 
-        // Lock object to synchronize child inheritance processing from multiple threads
-        private readonly object InheritanceGuard = new();
+        // Guards UserSubjectExes, which the service thread fills and the drop-event and AutoLearn threads read.
+        private readonly object UserSubjectGuard = new();
 
         // Contains all executables with an active user-configurable exception.
         // Used to avoid auto-creating firewall rules for executables that already have a user-defined rule.
@@ -102,14 +101,6 @@ namespace StrongWall
         private DateTime UserWritableCacheTime = DateTime.MinValue;
         private int PinReloadPending;
 
-        // A list of all exceptions with enabled child inheritance, indexed by their executable.
-        // Used for fast lookup of "If processes of this executable have child inheritance, give me all its templates".
-        private readonly Dictionary<string, List<FirewallExceptionV3>> ChildInheritanceTemplates = new(StringComparer.OrdinalIgnoreCase);
-
-        // A map of child->parent executables that have been temporarily auto-whitelisted due to inheritance.
-        // Used to avoid creating duplicate firewall rules for processes we have already handled.
-        private readonly Dictionary<string, HashSet<string>> ChildInheritanceTriggeredRelations = new(StringComparer.OrdinalIgnoreCase);
-
         // Lock object to synchronize wildcard processing from multiple threads
         private readonly object WildcardGuard = new();
 
@@ -121,14 +112,10 @@ namespace StrongWall
         // Used to avoid expensive wildcard scanning on every drop event for paths we have already processed recently.
         private readonly Dictionary<string, long> WildcardScanCache = new(StringComparer.OrdinalIgnoreCase);
 
-        private readonly ThreadThrottler FirewallThreadThrottler = new(Thread.CurrentThread, ThreadPriority.Highest, false);
-        private StringBuilder? ProcessStartWatcher_Sbuilder;
-
         private bool RunService = false;
         private bool DisplayCurrentlyOn = true;
         private readonly ServerState VisibleState = new();
 
-        private readonly ManagementEventWatcher ProcessStartWatcher = new(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
         private readonly EventMerger RuleReloadEventMerger = new(1000);
         private readonly Engine WfpEngine = new("StrongWall Session", "", FWPM_SESSION_FLAGS.None, 5000);
         private NetEventSubscription? WfpNetEventSubscription = null;
@@ -270,116 +257,11 @@ namespace StrongWall
                 // Collect all application exceptions
                 userExceptions.AddRange(ActiveConfig.Service.ActiveProfile.AppExceptions);
 
-                TranslateExceptionsToRules(userExceptions, rules, false);
+                TranslateExceptionsToRules(userExceptions, rules);
                 foreach (RuleDef r in rules)
                 {
                     if (r.ExceptionId == SELF_UPDATE_RULE_ID)
                         r.LocalUserSid = ADMINISTRATORS_GROUP_SID;
-                }
-            }
-        }
-
-        private enum ParentChainStepResult
-        {
-            ContinueWalking,
-            AlreadyProcessedStop,
-            MatchedStop
-        }
-
-        private static Dictionary<uint, ProcessSnapshotEntry> BuildProcessSnapshotMap()
-        {
-            var procTree = new Dictionary<uint, ProcessSnapshotEntry>();
-            foreach (var p in ProcessManager.CreateToolhelp32SnapshotExtended())
-                procTree[p.ProcessId] = p;
-            return procTree;
-        }
-
-        private ParentChainStepResult EvaluateParentForChildInheritance(
-            string childPath,
-            string parentPath,
-            out List<FirewallExceptionV3>? matchedTemplates)
-        {
-            matchedTemplates = null;
-            if (string.IsNullOrEmpty(parentPath))
-                return ParentChainStepResult.ContinueWalking;
-
-            if (ChildInheritanceTriggeredRelations.TryGetValue(childPath, out var parentList)
-                && parentList.Contains(parentPath))
-            {
-                return ParentChainStepResult.AlreadyProcessedStop;
-            }
-
-            if (!ChildInheritanceTemplates.TryGetValue(parentPath, out List<FirewallExceptionV3>? exList))
-                return ParentChainStepResult.ContinueWalking;
-
-            if (parentList is null)
-            {
-                parentList = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                ChildInheritanceTriggeredRelations.Add(childPath, parentList);
-            }
-            parentList.Add(parentPath);
-            matchedTemplates = exList;
-            return ParentChainStepResult.MatchedStop;
-        }
-
-        private bool TryFindInheritedTemplatesInSnapshot(
-            Dictionary<uint, ProcessSnapshotEntry> procTree,
-            ProcessSnapshotEntry startEntry,
-            string childPath,
-            HashSet<uint> pidsChecked,
-            [NotNullWhen(true)] out List<FirewallExceptionV3>? matchedTemplates)
-        {
-            matchedTemplates = null;
-            pidsChecked.Clear();
-
-            for (var parentEntry = startEntry; ;)
-            {
-                long childCreationTime = parentEntry.CreationTime;
-                if (!procTree.TryGetValue(parentEntry.ParentProcessId, out var nextParent))
-                    return false;
-
-                parentEntry = nextParent;
-                if ((parentEntry.CreationTime > childCreationTime) || (parentEntry.ProcessId == 0))
-                    return false;
-
-                if (!pidsChecked.Add(parentEntry.ProcessId))
-                    return false;
-
-                switch (EvaluateParentForChildInheritance(childPath, parentEntry.ImagePath, out matchedTemplates))
-                {
-                    case ParentChainStepResult.ContinueWalking:
-                        continue;
-                    case ParentChainStepResult.AlreadyProcessedStop:
-                        return false;
-                    case ParentChainStepResult.MatchedStop:
-                        return matchedTemplates is not null;
-                }
-            }
-        }
-
-        private void CreateInheritedRulesForRunningProcesses(List<RuleDef> rules)
-        {
-            using var timer = new HierarchicalStopwatch("CreateInheritedRulesForRunningProcesses()");
-
-            if (!FirewallModeBlockAllOrDisabled && (ChildInheritanceTemplates.Count != 0))
-            {
-                var procTree = BuildProcessSnapshotMap();
-                var pidsChecked = new HashSet<uint>();
-
-                foreach (var pair in procTree)
-                {
-                    string procPath = pair.Value.ImagePath;
-
-                    // Skip if we have no path or if a user-defined rule already exists for this path
-                    if (string.IsNullOrEmpty(procPath) || UserSubjectExes.Contains(procPath))
-                        continue;
-
-                    if (TryFindInheritedTemplatesInSnapshot(procTree, pair.Value, procPath, pidsChecked, out var exList))
-                    {
-                        var subj = new ExecutableSubject(procPath);
-                        foreach (var userEx in exList)
-                            GetRulesForException(FilterGroup.User, new FirewallExceptionV3(subj, userEx.Policy), rules, (ulong)FilterWeights.UserPermit, (ulong)FilterWeights.UserBlock);
-                    }
                 }
             }
         }
@@ -807,18 +689,13 @@ namespace StrongWall
                 PinChangedPaths.Clear();
 
             var rules = new List<RuleDef>();
-            bool processMonitoringRequired = false;
-            lock (InheritanceGuard)
+            lock (UserSubjectGuard)
             lock (WildcardGuard)
             {
                 UserSubjectExes.Clear();
                 WildcardTemplates.Clear();
                 WildcardScanCache.Clear();
-                ChildInheritanceTemplates.Clear();
-                ChildInheritanceTriggeredRelations.Clear();
                 CreateDefaultRules(rules);
-                CreateInheritedRulesForRunningProcesses(rules);
-                processMonitoringRequired = ChildInheritanceTemplates.Count > 0;
             }
 
             // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
@@ -888,19 +765,6 @@ namespace StrongWall
             // FilterCategories is set up correctly according to the firewall settings.
             try { WfpNetEventSubscription ??= WfpEngine.SubscribeNetEvent(WfpNetEventCallback); }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
-
-            // Start/stop process monitoring
-            try
-            {
-                if (processMonitoringRequired && !FirewallModeBlockAllOrDisabled)
-                    ProcessStartWatcher.Start();
-                else
-                    ProcessStartWatcher.Stop();
-            }
-            catch (Exception exception)
-            {
-                Utils.LogException(exception, Utils.LOG_ID_SERVICE);
-            }
         }
 
         private enum LayerKeyEnum
@@ -2146,13 +2010,20 @@ namespace StrongWall
             LoadDatabase();
             ActiveConfig.Service = LoadServerConfig();
             bool upgraded = (ActiveConfig.Service.ConfigVersion < ServerConfiguration.CurrentConfigVersion);
-            List<string> retired = ActiveConfig.Service.UpgradeToCurrentVersion();
-            if (retired.Count > 0)
+            ConfigUpgradeReport upgrade = ActiveConfig.Service.UpgradeToCurrentVersion();
+            if (upgrade.RetiredSpecialExceptions.Count > 0)
             {
-                Utils.Log($"Turned off special exceptions that are no longer on by default: {string.Join(", ", retired)}.", Utils.LOG_ID_SERVICE);
-                VisibleState.RetiredSpecialExceptions = retired;
+                Utils.Log($"Turned off special exceptions that are no longer on by default: {string.Join(", ", upgrade.RetiredSpecialExceptions)}.", Utils.LOG_ID_SERVICE);
+                VisibleState.RetiredSpecialExceptions = upgrade.RetiredSpecialExceptions;
             }
-            if (upgraded)
+            if (upgrade.InheritanceRemoved.Count > 0)
+            {
+                Utils.Log($"Child processes no longer inherit the exceptions of: {string.Join(", ", upgrade.InheritanceRemoved)}.", Utils.LOG_ID_SERVICE);
+                VisibleState.InheritanceRemoved = upgrade.InheritanceRemoved;
+            }
+            // Also clears what a configuration of the current version can still carry (written by an older controller).
+            List<string> stillInheriting = ActiveConfig.Service.ClearRetiredExceptionFlags();
+            if (upgraded || (stillInheriting.Count > 0))
             {
                 try { SaveServerConfig(); }
                 catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
@@ -2550,6 +2421,10 @@ namespace StrongWall
                                 // The version is the service's: a controller of an older version must not make the next start
                                 // upgrade (and so undo choices in) a configuration that is already current.
                                 args.Config.ConfigVersion = ServerConfiguration.CurrentConfigVersion;
+                                // Retired flags (child-process inheritance) are not kept, whatever wrote this configuration.
+                                List<string> retiredFlags = args.Config.ClearRetiredExceptionFlags();
+                                if (retiredFlags.Count > 0)
+                                    Utils.Log($"Ignored the retired child-process inheritance of: {string.Join(", ", retiredFlags)}.", Utils.LOG_ID_SERVICE);
                                 ActiveConfig.Service = args.Config;
                                 SaveServerConfig();
                                 ReapplySettings();
@@ -2606,29 +2481,6 @@ namespace StrongWall
 
                         return args.CreateResponse();
                     }
-                case MessageType.ADD_TEMPORARY_EXCEPTION:
-                    {
-                        try
-                        {
-                            var args = (TwMessageAddTempException)req;
-                            if (FirewallModeBlockAllOrDisabled)
-                                return args.CreateResponse();
-
-                            using var fltCatTrx = FilterGrouping.CreateTransaction(false);
-                            var rules = new List<RuleDef>();
-                            TranslateExceptionsToRules(args.Exceptions, rules, true);
-                            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
-                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules, DisplayBlockActive);
-                            InstallRules(rules, true, fltCatTrx.Dictionary);
-                            fltCatTrx.Commit();
-                            WindowsFirewall.AddAllows(inboundAllows, outboundAllows);
-                            return args.CreateResponse();
-                        }
-                        finally
-                        {
-                            FirewallThreadThrottler.Release();
-                        }
-                    }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
                         var args = (TwMessageQueueWildcardScan)req;
@@ -2640,13 +2492,7 @@ namespace StrongWall
                         var dynamicRules = new List<RuleDef>();
 
                         if (CreateWildcardException(appPath, out var wildcardExceptions))
-                        {
-                            TranslateExceptionsToRules(wildcardExceptions, dynamicRules, false);
-                        }
-                        else if (TryCreateInheritedExceptionsForDroppedApp(appPath, out var inheritedExceptions))
-                        {
-                            TranslateExceptionsToRules(inheritedExceptions, dynamicRules, true);
-                        }
+                            TranslateExceptionsToRules(wildcardExceptions, dynamicRules);
 
                         if (dynamicRules.Count > 0)
                         {
@@ -3006,7 +2852,6 @@ namespace StrongWall
             using var NetEventCollection = new CallbackOnDispose(() => { try { WfpEngine.CollectNetEvents = false; } catch { } });
             WfpEngine.EventMatchAnyKeywords = InboundEventMatchKeyword.FWPM_NET_EVENT_KEYWORD_INBOUND_BCAST | InboundEventMatchKeyword.FWPM_NET_EVENT_KEYWORD_INBOUND_MCAST;
 
-            ProcessStartWatcher.EventArrived += ProcessStartWatcher_EventArrived;
             NetworkInterfaceWatcher.InterfaceChanged += (sender, args) =>
             {
                 Q.Add(new TwRequest(TwMessageSimple.CreateRequest(MessageType.REENUMERATE_ADDRESSES)));
@@ -3047,76 +2892,6 @@ namespace StrongWall
 
             WfpNetEventSubscription?.Dispose();
             WfpNetEventSubscription = null;
-        }
-
-        private void ProcessStartWatcher_EventArrived(object sender, EventArrivedEventArgs e)
-        {
-            try
-            {
-                using var throttler = new ThreadThrottler(Thread.CurrentThread, ThreadPriority.Highest, true);
-                uint pid = (uint)(e.NewEvent["ProcessID"]);
-                string path = ProcessManager.GetProcessPath(pid, ref ProcessStartWatcher_Sbuilder);
-
-                // Skip if we have no path
-                if (string.IsNullOrEmpty(path))
-                    return;
-
-                List<FirewallExceptionV3>? newExceptions = null;
-
-                lock (InheritanceGuard)
-                {
-                    // Skip if we have a user-defined rule for this path
-                    if (UserSubjectExes.Contains(path))
-                        return;
-
-                    // This list will hold parents that we already checked for a process.
-                    // Used to avoid infinite loop when parent-PID info is unreliable.
-                    var pidsChecked = new HashSet<uint>();
-
-                    // Start walking up the process tree
-                    for (var parentPid = pid; ;)
-                    {
-                        if (!ProcessManager.GetParentProcess(parentPid, ref parentPid) || (parentPid == 0))
-                            break;
-
-                        if (!pidsChecked.Add(parentPid))
-                            break;
-
-                        string parentPath = ProcessManager.GetProcessPath(parentPid, ref ProcessStartWatcher_Sbuilder);
-                        switch (EvaluateParentForChildInheritance(path, parentPath, out var exList))
-                        {
-                            case ParentChainStepResult.ContinueWalking:
-                                continue;
-                            case ParentChainStepResult.AlreadyProcessedStop:
-                                parentPid = 0;
-                                break;
-                            case ParentChainStepResult.MatchedStop:
-                                if (exList is not null)
-                                {
-                                    newExceptions ??= new List<FirewallExceptionV3>();
-                                    var subj = new ExecutableSubject(path);
-                                    foreach (var userEx in exList)
-                                        newExceptions.Add(new FirewallExceptionV3(subj, userEx.Policy));
-                                }
-                                parentPid = 0;
-                                break;
-                        }
-
-                        if (parentPid == 0)
-                            break;
-                    }
-                }
-
-                if (newExceptions != null)
-                {
-                    FirewallThreadThrottler.Request();
-                    Q.Add(new TwRequest(TwMessageAddTempException.CreateRequest(newExceptions.ToArray())));
-                }
-            }
-            finally
-            {
-                e.NewEvent.Dispose();
-            }
         }
 
         private bool CreateWildcardException(string executablePath, [NotNullWhen(true)] out List<FirewallExceptionV3>? createdExceptions)
@@ -3187,7 +2962,7 @@ namespace StrongWall
             return true;
         }
 
-        private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules, bool areTemporaryException)
+        private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules)
         {
             // A pinned exception whose file changed since it was granted is turned into a block of that path: in Normal
             // mode this changes nothing, in Allow outgoing it stops the replaced program too. It does not count as an
@@ -3215,47 +2990,33 @@ namespace StrongWall
             inExceptions = effective;
 
             // Preprocessing
-            if (!areTemporaryException)
+            lock (UserSubjectGuard)
+            lock (WildcardGuard)
             {
-                lock (InheritanceGuard)
-                lock (WildcardGuard)
+                foreach (FirewallExceptionV3 ex in inExceptions)
                 {
-                    foreach (FirewallExceptionV3 ex in inExceptions)
+                    if (pinBlocked.Contains(ex))
+                        continue;
+
+                    if (ex.Subject is ExecutableSubject exeSubj)
                     {
-                        if (pinBlocked.Contains(ex))
-                            continue;
+                        string exePath = exeSubj.ExecutablePath;
+                        UserSubjectExes.Add(exePath);
 
-                        if (ex.Subject is ExecutableSubject exeSubj)
+                        if ((ex.WildcardPattern is not null)
+                            && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern)))
                         {
-                            string exePath = exeSubj.ExecutablePath;
-                            UserSubjectExes.Add(exePath);
+                            string exeName = Path.GetFileName(exePath);
+                            Debug.Assert(!Utils.IsNullOrEmpty(exeName));
 
-                            if (ex.ChildProcessesInherit)
-                            {
-                                // We might have multiple rules with the same exePath, so we maintain a list of exceptions
-                                if (!ChildInheritanceTemplates.TryGetValue(exePath, out List<FirewallExceptionV3>? inheritedRules))
-                                {
-                                    inheritedRules = new List<FirewallExceptionV3>();
-                                    ChildInheritanceTemplates.Add(exePath, inheritedRules);
-                                }
-                                inheritedRules.Add(ex);
-                            }
-
-                            if ((ex.WildcardPattern is not null)
-                                && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern)))
-                            {
-                                string exeName = Path.GetFileName(exePath);
-                                Debug.Assert(!Utils.IsNullOrEmpty(exeName));
-
-                                if (!WildcardTemplates.TryGetValue(exeName, out var exeWildcardTemplates))
-                                    WildcardTemplates.Add(exeName, new() { ex });
-                                else
-                                    exeWildcardTemplates.Add(ex);
-                            }
-                        } // if ExecutableSubject
-                    } // foreach exception
-                } // lock
-            } // if not isTemporaryException
+                            if (!WildcardTemplates.TryGetValue(exeName, out var exeWildcardTemplates))
+                                WildcardTemplates.Add(exeName, new() { ex });
+                            else
+                                exeWildcardTemplates.Add(ex);
+                        }
+                    } // if ExecutableSubject
+                } // foreach exception
+            } // lock
 
             // Convert exceptions to rules,
             // pulled out from loop above to decrease time spent in lock
@@ -3317,12 +3078,12 @@ namespace StrongWall
             if (eventType == FirewallLogEvent.ClassifyDrop)
             {
                 bool doDropScan = false;
-                lock (InheritanceGuard)
+                lock (UserSubjectGuard)
                 lock (WildcardGuard)
                 {
                     bool scanCandidate = Utils.IsPathFullyQualifiedLocal(appPath)
                         && !UserSubjectExes.Contains(appPath)
-                        && (WildcardTemplates.ContainsKey(Path.GetFileName(appPath)) || (ChildInheritanceTemplates.Count > 0));
+                        && WildcardTemplates.ContainsKey(Path.GetFileName(appPath));
                     if (scanCandidate)
                     {
                         doDropScan = !WildcardScanCache.ContainsKey(appPath);
@@ -3334,35 +3095,6 @@ namespace StrongWall
                     Q.TryAdd(new TwRequest(TwMessageQueueWildcardScan.CreateRequest(appPath)), 0);
                 }
             }
-        }
-
-        private bool TryCreateInheritedExceptionsForDroppedApp(string appPath, [NotNullWhen(true)] out List<FirewallExceptionV3>? inheritedExceptions)
-        {
-            inheritedExceptions = null;
-
-            lock (InheritanceGuard)
-            {
-                if (FirewallModeBlockAllOrDisabled || (ChildInheritanceTemplates.Count == 0) || UserSubjectExes.Contains(appPath))
-                    return false;
-
-                var procTree = BuildProcessSnapshotMap();
-                var pidsChecked = new HashSet<uint>();
-                foreach (var pair in procTree)
-                {
-                    if (!string.Equals(pair.Value.ImagePath, appPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    if (TryFindInheritedTemplatesInSnapshot(procTree, pair.Value, appPath, pidsChecked, out var exList))
-                    {
-                        inheritedExceptions ??= new List<FirewallExceptionV3>();
-                        var subj = new ExecutableSubject(appPath);
-                        foreach (var userEx in exList)
-                            inheritedExceptions.Add(new FirewallExceptionV3(subj, userEx.Policy));
-                    }
-                }
-            }
-
-            return (inheritedExceptions is not null) && (inheritedExceptions.Count > 0);
         }
 
         // Per-path result of CodeRunnerPrograms.Is for AutoLearn events, which arrive for every blocked attempt; reading
@@ -3413,7 +3145,7 @@ namespace StrongWall
                 return;
 
             bool hasException;
-            lock (InheritanceGuard)
+            lock (UserSubjectGuard)
             {
                 hasException = UserSubjectExes.Contains(candidate.AppPath);
             }
@@ -3517,9 +3249,6 @@ namespace StrongWall
         {
             using var timer = new HierarchicalStopwatch("StrongWallService.Dispose()");
             ServerPipe?.Dispose();
-            ProcessStartWatcher.EventArrived -= ProcessStartWatcher_EventArrived;
-            try { ProcessStartWatcher.Stop(); } catch { }
-            ProcessStartWatcher.Dispose();
 
             if (MinuteTimer != null)
             {
@@ -3542,7 +3271,6 @@ namespace StrongWall
             HostsFileManager.Dispose();
             FileLocker.UnlockAll();
 
-            FirewallThreadThrottler.Dispose();
             Q.Dispose();
             WfpEngine.Dispose();
 

@@ -511,6 +511,9 @@
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall כיבה את החריגים המיוחדים הבאים, ש-Windows לא צריך כדי לפעול: {0}. כדי להשתמש בהם שוב, הפעל אותם בניהול, חריגים מיוחדים.</value>
   </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>תוכניות שהופעלו על ידי תוכניות אלה כבר לא מקבלות גישה לרשת דרך החריג שלהן: {0}. תוכנית שזקוקה לרשת צריכה כעת חריג משלה.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>להפעיל את BITS?
 BITS (שירות העברה חכמה ברקע) מעביר קבצים ברקע עבור כל תוכנה שמבקשת זאת. תוכנות זדוניות משתמשות בו כדי להוריד תוכנות זדוניות נוספות או לשלוח נתונים החוצה בלי להתחבר בעצמן לרשת, ולכן StrongWall לא יכול לראות איזו תוכנה עומדת מאחורי כל העברה.
