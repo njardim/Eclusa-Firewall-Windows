@@ -156,6 +156,145 @@ namespace StrongWall.Tests
             Assert.AreEqual(PinFileState.Missing, PinFileState.Read(path));
         }
 
+        // ---- P2.3: a signer pin also needs the same issuer and program names, and never accepts a code runner ----
+
+        private static ExecutablePin SignedPin() => new()
+        {
+            Path = @"C:\Users\alice\AppData\Local\Programs\Editor\Code.exe",
+            Signer = "CN=Publisher",
+            Issuer = "CN=Publisher CA 1",
+            OriginalName = "Code.exe",
+            InternalName = "Code",
+        };
+
+        [TestMethod]
+        public void Pin_ASignedFileMustKeepIssuerAndNames()
+        {
+            ExecutablePin pin = SignedPin();
+            Assert.IsTrue(ExecutablePins.SignerPinAccepts(pin, "CN=Publisher", "CN=Publisher CA 1", "code.exe", "Code"), "A signed update with the same names is the same program (names compare without case).");
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(pin, "CN=Publisher", "CN=Publisher CA 1", "MSBuild.exe", "MSBuild"), "Another program of the same publisher.");
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(pin, "CN=Publisher", "CN=Publisher CA 1", "Code.exe", "Other"));
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(pin, "CN=Publisher", "CN=Other CA", "Code.exe", "Code"), "Issued by another CA.");
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(pin, "CN=Someone else", "CN=Publisher CA 1", "Code.exe", "Code"));
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(pin, null, null, "Code.exe", "Code"), "Unsigned.");
+
+            // A file pinned without version names is matched only by files without them.
+            ExecutablePin nameless = SignedPin();
+            nameless.OriginalName = string.Empty;
+            nameless.InternalName = string.Empty;
+            Assert.IsTrue(ExecutablePins.SignerPinAccepts(nameless, "CN=Publisher", "CN=Publisher CA 1", string.Empty, string.Empty));
+            Assert.IsFalse(ExecutablePins.SignerPinAccepts(nameless, "CN=Publisher", "CN=Publisher CA 1", "Code.exe", string.Empty));
+
+            // A pin taken before issuers and names were pinned compares the signer only, until it is taken again.
+            var legacy = new ExecutablePin { Path = pin.Path, Signer = "CN=Publisher" };
+            Assert.IsTrue(ExecutablePins.SignerPinAccepts(legacy, "CN=Publisher", "CN=Any CA", "Any.exe", "Any"));
+            Assert.IsTrue(ExecutablePins.NeedsRepin(legacy, exactWanted: false));
+        }
+
+        [TestMethod]
+        public void Pin_IsTakenAgainOnlyWhenItsKindChangesOrItIsOldAndOnlyWhileTheFileStillMatches()
+        {
+            Assert.IsFalse(ExecutablePins.NeedsRepin(SignedPin(), exactWanted: false), "A current signer pin stays.");
+            Assert.IsTrue(ExecutablePins.NeedsRepin(SignedPin(), exactWanted: true), "Asked for the exact file.");
+            var exact = new ExecutablePin { Path = "x", Sha256 = "AA", Exact = true };
+            Assert.IsTrue(ExecutablePins.NeedsRepin(exact, exactWanted: false), "No longer asked for the exact file.");
+            Assert.IsFalse(ExecutablePins.NeedsRepin(exact, exactWanted: true));
+            Assert.IsFalse(ExecutablePins.NeedsRepin(new ExecutablePin { Path = "x", Sha256 = "AA" }, exactWanted: false), "An unsigned file's hash pin stays.");
+            Assert.IsFalse(ExecutablePins.NeedsRepin(new ExecutablePin { Path = "x" }, exactWanted: true), "A pin of a missing file is never taken again.");
+
+            const string path = @"C:\Users\alice\AppData\Local\Tool\tool.exe";
+            var ex = new FirewallExceptionV3(new ExecutableSubject(path), TcpUdpPolicy.OutboundOnly())
+            {
+                Pin = new ExecutablePin { Path = path, Signer = "CN=Publisher" },
+            };
+            var list = new List<FirewallExceptionV3> { ex };
+            var computed = new List<(string, bool)>();
+            ExecutablePin Compute(string p, bool exactFile) { computed.Add((p, exactFile)); return new ExecutablePin { Path = p, Sha256 = "NEW", Exact = exactFile }; }
+
+            // The file was replaced since: the old pin no longer matches, so it is kept and the program stays blocked.
+            Assert.IsFalse(ExecutablePins.EnsurePins(list, _ => true, Compute, (_, _) => false));
+            Assert.AreEqual("CN=Publisher", ex.Pin!.Signer);
+            Assert.AreEqual(0, computed.Count);
+
+            // Still the pinned file: the pin is taken again, in full.
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, _ => true, Compute, (_, _) => true));
+            Assert.AreEqual("NEW", ex.Pin!.Sha256);
+            CollectionAssert.AreEqual(new[] { (path, false) }, computed);
+
+            // Asked for the exact file: taken again as an exact pin, while the file still matches.
+            computed.Clear();
+            ex.PinExactFile = true;
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, _ => true, Compute, (_, _) => true));
+            Assert.IsTrue(ex.Pin!.Exact);
+            CollectionAssert.AreEqual(new[] { (path, true) }, computed);
+        }
+
+        [TestMethod]
+        public void Pin_ACodeRunnerNeverTakesThePlaceOfAProgramThatIsNotOne()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin2-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string runner = Path.Combine(tempDir, "cmd.exe");
+                File.WriteAllBytes(runner, new byte[] { 1, 2, 3, 4 });
+                ExecutablePin pinnedAsRunner = ExecutablePins.Compute(runner);
+                Assert.IsTrue(pinnedAsRunner.CodeRunner, "cmd.exe is a code runner by its name.");
+                Assert.IsTrue(ExecutablePins.Matches(pinnedAsRunner, runner), "Allowed deliberately as a code runner: still matches.");
+
+                var pinnedAsOther = new ExecutablePin { Path = runner, Sha256 = pinnedAsRunner.Sha256, CodeRunner = false };
+                Assert.IsFalse(ExecutablePins.Matches(pinnedAsOther, runner), "Same bytes, but a code runner where the pinned file was not one.");
+
+                string tool = Path.Combine(tempDir, "tool.exe");
+                File.WriteAllBytes(tool, new byte[] { 5, 6, 7 });
+                ExecutablePin exact = ExecutablePins.Compute(tool, exact: true);
+                Assert.IsTrue(exact.Exact);
+                Assert.IsNotNull(exact.Sha256);
+                Assert.IsNull(exact.Signer);
+                Assert.IsFalse(exact.CodeRunner);
+                Assert.IsTrue(ExecutablePins.Matches(exact, tool));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
+        [TestMethod]
+        public void Pin_AnotherProgramOfTheSamePublisherNoLongerMatches()
+        {
+            // The review's case: a signed program in a user folder replaced by another binary signed by the same publisher.
+            string dotnetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet");
+            string dotnet = Path.Combine(dotnetDir, "dotnet.exe");
+            string? hostfxr = Directory.Exists(Path.Combine(dotnetDir, "host"))
+                ? Array.Find(Directory.GetFiles(Path.Combine(dotnetDir, "host"), "hostfxr.dll", SearchOption.AllDirectories), _ => true)
+                : null;
+            var dotnetSigner = File.Exists(dotnet) ? ExecutablePins.GetValidSignerAndIssuer(dotnet) : null;
+            if ((dotnetSigner is null) || (hostfxr is null) || (ExecutablePins.GetValidSigner(hostfxr) != dotnetSigner.Value.Subject))
+                Assert.Inconclusive("Needs dotnet.exe and hostfxr.dll validly signed by the same publisher.");
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin3-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string app = Path.Combine(tempDir, "app.exe");
+                File.Copy(dotnet, app);
+                ExecutablePin pin = ExecutablePins.Compute(app);
+                Assert.AreEqual(dotnetSigner.Value.Subject, pin.Signer);
+                Assert.AreEqual(dotnetSigner.Value.Issuer, pin.Issuer);
+                Assert.IsNotNull(pin.OriginalName);
+                Assert.IsNotNull(pin.InternalName);
+                Assert.IsTrue(ExecutablePins.Matches(pin, app));
+
+                File.Copy(hostfxr!, app, overwrite: true);
+                Assert.IsFalse(ExecutablePins.Matches(pin, app), "Same signer, other program: no longer the pinned file.");
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, recursive: true); } catch { }
+            }
+        }
+
         // ---- P2.8: WSL 2 asks first and says that it is for every program ----
 
         [TestMethod]

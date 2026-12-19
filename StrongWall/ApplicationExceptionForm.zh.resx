@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>只限于本地网络</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>仅此文件（每次更新都需重新允许）</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>添加/更改防火墙例外 - StrongWall</value>
   </data>

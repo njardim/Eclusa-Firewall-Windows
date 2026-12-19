@@ -48,6 +48,11 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public string? WildcardPattern { get; set; }
 
+        // The user's choice: pin this exception to the exact file (its hash) even if it is signed, so that an update needs
+        // to be allowed again. Applies only where a pin does (see Pin).
+        [DataMember(EmitDefaultValue = false)]
+        public bool PinExactFile { get; set; }
+
         // Set by the service, for an allowing exception whose executable lies in a folder a standard user can write to:
         // the file the exception was granted to (see ExecutablePin). Null otherwise.
         [DataMember(EmitDefaultValue = false)]

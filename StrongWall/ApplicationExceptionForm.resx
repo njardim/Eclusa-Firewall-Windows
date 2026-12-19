@@ -1059,6 +1059,40 @@
   <data name="&gt;&gt;panel3.ZOrder" xml:space="preserve">
     <value>12</value>
   </data>
+  <data name="chkExactFilePin.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Bottom, Left, Right</value>
+  </data>
+  <data name="chkExactFilePin.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="chkExactFilePin.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="chkExactFilePin.Location" type="System.Drawing.Point, System.Drawing">
+    <value>22, 250</value>
+  </data>
+  <data name="chkExactFilePin.Size" type="System.Drawing.Size, System.Drawing">
+    <value>262, 17</value>
+  </data>
+  <data name="chkExactFilePin.TabIndex" type="System.Int32, mscorlib">
+    <value>60</value>
+  </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Only this exact file (allow every update again)</value>
+    <comment>Checkbox. When checked, the exception is tied to the file's exact content, so that each update of the program must be allowed again.</comment>
+  </data>
+  <data name="&gt;&gt;chkExactFilePin.Name" xml:space="preserve">
+    <value>chkExactFilePin</value>
+  </data>
+  <data name="&gt;&gt;chkExactFilePin.Type" xml:space="preserve">
+    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chkExactFilePin.Parent" xml:space="preserve">
+    <value>$this</value>
+  </data>
+  <data name="&gt;&gt;chkExactFilePin.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
   <data name="chkEnableWildcard.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Bottom, Left, Right</value>
   </data>

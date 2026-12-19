@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Restringi al network locale</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Solo questo file esatto (consenti di nuovo ogni aggiornamento)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Aggiungi/Modifica eccezione - StrongWall</value>
   </data>

@@ -685,7 +685,7 @@ namespace StrongWall
             // ones from before pins existed); an exception whose file changed since keeps its pin and is blocked below.
             try
             {
-                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, IsUserWritableCached, ExecutablePins.Compute);
+                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, IsUserWritableCached, ExecutablePins.Compute, ExecutablePins.Matches);
                 pinsChanged |= RemoveSupersededPinnedExceptions();
                 if (pinsChanged)
                 {

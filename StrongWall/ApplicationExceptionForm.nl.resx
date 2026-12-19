@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Beperk tot LAN</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Alleen dit exacte bestand (elke update opnieuw toestaan)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>toevoegen/wijzig Firewall Uitzondering - StrongWall</value>
   </data>

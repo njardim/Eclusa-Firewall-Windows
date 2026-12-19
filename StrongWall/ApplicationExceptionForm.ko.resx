@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>로컬 네트워크로 제한</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>이 파일만(업데이트할 때마다 다시 허용)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>방화벽 예외 추가/수정 - StrongWall</value>
   </data>

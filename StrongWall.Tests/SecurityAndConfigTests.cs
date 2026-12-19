@@ -1563,7 +1563,7 @@ namespace StrongWall.Tests
             var service = new FirewallExceptionV3(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "wuauserv"), new TcpUdpPolicy(true));
             var list = new List<FirewallExceptionV3> { user, program, block, service };
 
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual("AA", user.Pin?.Sha256, "An allowing exception in a user folder is pinned.");
             Assert.IsNull(program.Pin, "Program Files needs no pin.");
             Assert.IsNull(block.Pin, "A block needs no pin.");
@@ -1572,15 +1572,15 @@ namespace StrongWall.Tests
 
             // An existing pin for the same path is kept, even though the file may have changed: that is what it guards.
             computed.Clear();
-            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual(0, computed.Count);
 
             // A pin taken for another path (the exception's file was changed in Manage) is taken again.
             user.Subject = new ExecutableSubject(@"C:\Users\alice\Downloads\other.exe");
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual(@"C:\Users\alice\Downloads\other.exe", user.Pin?.Path);
             program.Pin = new ExecutablePin { Path = @"C:\Users\old.exe", Sha256 = "CC" };
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.IsNull(program.Pin, "A stale pin on a path that needs none is dropped.");
 
             // Pins from a controller are kept only if the service already has that same pin.

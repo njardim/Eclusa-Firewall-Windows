@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Обмежити локальною мережею</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Лише цей файл (кожне оновлення дозволяти знову)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Додати/Змінити виняток брандмауера — StrongWall</value>
   </data>
