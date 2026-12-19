@@ -295,6 +295,44 @@ namespace StrongWall.Tests
             }
         }
 
+        // ---- P2.4: a wildcard clone needs the template's signer and is never a code runner ----
+
+        [TestMethod]
+        public void Wildcard_ACloneInAUserFolderNeedsTheTemplatesSignerPinNotJustAnySignature()
+        {
+            var template = new FirewallExceptionV3(new ExecutableSubject(SignedPin().Path), TcpUdpPolicy.OutboundOnly())
+            {
+                WildcardPattern = @"C:\Users\alice\AppData\Local\Programs\Editor\app-*\Code.exe",
+                Pin = SignedPin(),
+            };
+            (string, string)? Publisher() => ("CN=Publisher", "CN=Publisher CA 1");
+            (string, string)? OtherPublisher() => ("CN=Someone else", "CN=Some CA");
+            (string, string) Names() => ("Code.exe", "Code");
+            (string, string) OtherNames() => ("MSBuild.exe", "MSBuild");
+            int signerReads = 0;
+            (string, string)? Counting() { signerReads++; return Publisher(); }
+
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.Allowed, StrongWallServer.DecideWildcardClone(template, true, false, Publisher, Names), "A new version of the same program.");
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.OtherSigner, StrongWallServer.DecideWildcardClone(template, true, false, OtherPublisher, Names), "Any valid signature is not enough.");
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.OtherSigner, StrongWallServer.DecideWildcardClone(template, true, false, Publisher, OtherNames), "Another program of the same publisher.");
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.OtherSigner, StrongWallServer.DecideWildcardClone(template, true, false, () => null, Names), "Unsigned.");
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.CodeRunner, StrongWallServer.DecideWildcardClone(template, true, true, Publisher, Names), "A code runner is never cloned, even from the same publisher.");
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.CodeRunner, StrongWallServer.DecideWildcardClone(template, false, true, Publisher, Names), "Nor in a protected folder.");
+
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.Allowed, StrongWallServer.DecideWildcardClone(template, false, false, Counting, Names), "A folder only administrators can write to needs no signer check.");
+            Assert.AreEqual(0, signerReads, "The file is not read when not needed.");
+
+            var unpinned = Utils.DeepClone(template);
+            unpinned.Pin = null;
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.NoReferenceSigner, StrongWallServer.DecideWildcardClone(unpinned, true, false, Publisher, Names));
+            var hashPinned = Utils.DeepClone(template);
+            hashPinned.Pin = new ExecutablePin { Path = template.Pin!.Path, Sha256 = "AA" };
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.NoReferenceSigner, StrongWallServer.DecideWildcardClone(hashPinned, true, false, Publisher, Names), "An unsigned template has no publisher to compare with.");
+            var exact = Utils.DeepClone(template);
+            exact.PinExactFile = true;
+            Assert.AreEqual(StrongWallServer.WildcardCloneDecision.ExactPin, StrongWallServer.DecideWildcardClone(exact, false, false, Publisher, Names), "Asked to allow every update again.");
+        }
+
         // ---- P2.8: WSL 2 asks first and says that it is for every program ----
 
         [TestMethod]

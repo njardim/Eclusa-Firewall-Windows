@@ -2908,6 +2908,39 @@ namespace StrongWall
             WfpNetEventSubscription = null;
         }
 
+        internal enum WildcardCloneDecision
+        {
+            Allowed,
+            CodeRunner,         // the new file runs other programs' code
+            ExactPin,           // the user asked to allow every update of the program again
+            NoReferenceSigner,  // in a user-writable folder, and the template has no signer pin to compare with
+            OtherSigner,        // in a user-writable folder, and not signed by the template's publisher, CA and names
+        }
+
+        // Whether a wildcard template may be cloned for a new file it matched. A clone is made without asking, so it may
+        // only stand for the same program: never one that runs other programs' code, never against an exact pin, and in a
+        // folder a standard user can write to only for a file that matches the template's signer pin (publisher, CA and
+        // program names), not merely any valid signature. The signer and names are read only when needed.
+        internal static WildcardCloneDecision DecideWildcardClone(FirewallExceptionV3 template, bool targetUserWritable, bool targetIsCodeRunner,
+            Func<(string Subject, string Issuer)?> readSigner, Func<(string OriginalName, string InternalName)> readNames)
+        {
+            if (targetIsCodeRunner)
+                return WildcardCloneDecision.CodeRunner;
+            if (template.PinExactFile)
+                return WildcardCloneDecision.ExactPin;
+            if (!targetUserWritable)
+                return WildcardCloneDecision.Allowed;
+            if (template.Pin?.Signer is null)
+                return WildcardCloneDecision.NoReferenceSigner;
+            var signer = readSigner();
+            if (signer is null)
+                return WildcardCloneDecision.OtherSigner;
+            var (originalName, internalName) = readNames();
+            return ExecutablePins.SignerPinAccepts(template.Pin, signer.Value.Subject, signer.Value.Issuer, originalName, internalName)
+                ? WildcardCloneDecision.Allowed
+                : WildcardCloneDecision.OtherSigner;
+        }
+
         private bool CreateWildcardException(string executablePath, [NotNullWhen(true)] out List<FirewallExceptionV3>? createdExceptions)
         {
             createdExceptions = null;
@@ -2948,11 +2981,21 @@ namespace StrongWall
             if (bestMatch == null)
                 return false;
 
-            // Clone exception with selected wildcard and point it to the new executable
+            bool userWritable = IsUserWritableCached(executablePath);
+            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, userWritable, CodeRunnerPrograms.Is(executablePath),
+                () => ExecutablePins.GetValidSignerAndIssuer(executablePath), () => ExecutablePins.GetVersionNames(executablePath));
+            if (decision != WildcardCloneDecision.Allowed)
+            {
+                Utils.Log($"Wildcard pattern '{bestMatch.WildcardPattern}' matched '{executablePath}', but no exception was created for it ({decision}).", Utils.LOG_ID_SERVICE);
+                return false;
+            }
+
+            // Clone exception with selected wildcard and point it to the new executable, pinned to the file just checked.
             FirewallExceptionV3 concreteException = Utils.DeepClone(bestMatch);
             concreteException.Subject = new ExecutableSubject(executablePath);
             concreteException.CreationDate = DateTime.Now;
             concreteException.RegenerateId();
+            concreteException.Pin = userWritable ? ExecutablePins.Compute(executablePath) : null;
             createdExceptions = new List<FirewallExceptionV3> { concreteException };
             ActiveConfig.Service.ActiveProfile.AddExceptions(createdExceptions);
 
