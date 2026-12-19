@@ -104,6 +104,58 @@ namespace StrongWall.Tests
             Assert.IsTrue(uninstall.Contains("RestoreMpsSvc();"), "Uninstalling must still put them back.");
         }
 
+        // ---- P2.7: pinned files are recognised by identity, and unwatched folders are checked every minute ----
+
+        private static readonly PinFileState SomeFile = new(true, 4096, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc), 1234567, 0xABCD, 42);
+
+        [TestMethod]
+        public void PinCheck_AReplacedFileWithTheSameSizeAndTimesIsCheckedAgain()
+        {
+            DateTime checkedAt = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+            DateTime soon = checkedAt.AddSeconds(5);
+            Assert.IsTrue(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile, checkedAt, soon, true));
+
+            // Another file put in its place: same size and times, other file index.
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile with { FileIndex = 43 }, checkedAt, soon, true));
+            // Written in place: the change time moved even if the write time was set back.
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile with { ChangeTime = 1234568 }, checkedAt, soon, true));
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile with { VolumeSerial = 1 }, checkedAt, soon, true));
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, PinFileState.Missing, checkedAt, soon, true));
+        }
+
+        [TestMethod]
+        public void PinCheck_AFileNoWatcherReportsOnIsCheckedAtEveryMinute()
+        {
+            DateTime checkedAt = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+            DateTime nextMinute = checkedAt.AddMinutes(1);
+            Assert.IsTrue(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile, checkedAt, nextMinute, watched: true), "A watched file keeps its result.");
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile, checkedAt, nextMinute, watched: false), "An unwatched file is read again.");
+            Assert.IsTrue(StrongWallServer.UnwatchedPinRecheckInterval < TimeSpan.FromMinutes(1), "Must expire before the next minute timer.");
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile, checkedAt, checkedAt.AddMinutes(31), watched: true), "Every file is read again at least every 30 minutes.");
+            Assert.IsFalse(StrongWallServer.PinCheckStillValid(SomeFile, SomeFile, checkedAt, checkedAt.AddMinutes(-5), watched: true), "A clock set back does not extend a result.");
+        }
+
+        [TestMethod]
+        public void PinCheck_TheStateOfARealFileIsReadAndAMissingOneIsMissing()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+                PinFileState state = PinFileState.Read(path);
+                Assert.IsTrue(state.Exists);
+                Assert.AreEqual(3L, state.Length);
+                Assert.AreNotEqual(0UL, state.FileIndex, "NTFS gives every file an index.");
+                Assert.AreNotEqual(0L, state.ChangeTime);
+                Assert.AreEqual(state, PinFileState.Read(path), "Reading twice gives the same state.");
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+            Assert.AreEqual(PinFileState.Missing, PinFileState.Read(path));
+        }
+
         // ---- P2.8: WSL 2 asks first and says that it is for every program ----
 
         [TestMethod]

@@ -78,24 +78,28 @@ namespace StrongWall
         // Used to avoid auto-creating firewall rules for executables that already have a user-defined rule.
         private readonly HashSet<string> UserSubjectExes = new(StringComparer.OrdinalIgnoreCase);
 
-        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths and PinChangedPaths, which the folder
-        // watchers' threads also touch; the rest is used on the service thread only.
+        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths, PinChangedPaths and UnwatchedPinFolders,
+        // which the folder watchers' threads also touch; the rest is used on the service thread only.
         private sealed class PinCheck
         {
             public ExecutablePin Pin = new();
-            public long Length;
-            public DateTime LastWriteUtc;
-            public DateTime CreationUtc;
+            public PinFileState State;
             public bool Matches;
             public DateTime CheckedAt;
         }
-        // Full re-check of pinned files and of folder permissions; in between, a file whose size and times are unchanged
-        // and that no watcher reported keeps its last result.
+        // Full re-check of pinned files and of folder permissions; in between, a file whose state (PinFileState) is
+        // unchanged and that no watcher reported keeps its last result. A file in a folder without a watcher has no one
+        // to report it, so it is checked in full at every minute timer.
         private static readonly TimeSpan PinRecheckInterval = TimeSpan.FromMinutes(30);
+        internal static readonly TimeSpan UnwatchedPinRecheckInterval = TimeSpan.FromSeconds(55);
+        // Folder watchers each hold a kernel buffer; past this many folders, the rest are checked every minute instead.
+        internal const int MaxPinWatchers = 256;
         private readonly object PinLock = new();
         private readonly Dictionary<string, PinCheck> PinChecks = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinnedPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinChangedPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> UnwatchedPinFolders = new(StringComparer.OrdinalIgnoreCase);
+        private int LoggedUnwatchedPinFolders;
         private readonly Dictionary<string, FileSystemWatcher> PinWatchers = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, bool> UserWritableCache = new(StringComparer.OrdinalIgnoreCase);
         private DateTime UserWritableCacheTime = DateTime.MinValue;
@@ -468,52 +472,41 @@ namespace StrongWall
             return writable;
         }
 
-        // Whether the file at the path is still the pinned one. The result is reused while the file's size and times are
-        // unchanged, no folder watcher reported a change and it is younger than PinRecheckInterval; a file can be given
-        // back its old size and times, which the watcher or the next full check then catches.
+        // Whether a remembered check of a pinned file still stands: the file's state is unchanged and the check is younger
+        // than the recheck interval, which is short for a file in a folder no watcher reports on.
+        internal static bool PinCheckStillValid(PinFileState checkedState, PinFileState currentState, DateTime checkedAtUtc, DateTime nowUtc, bool watched)
+        {
+            TimeSpan lifetime = watched ? PinRecheckInterval : UnwatchedPinRecheckInterval;
+            return (checkedState == currentState) && (nowUtc - checkedAtUtc < lifetime) && (nowUtc >= checkedAtUtc);
+        }
+
+        // Whether the file at the path is still the pinned one. The result is reused while PinCheckStillValid holds and no
+        // folder watcher reported a change.
         private bool PinMatches(ExecutablePin pin, string path)
         {
-            var fi = new FileInfo(path);
-            bool exists;
-            long length = -1;
-            DateTime lastWrite = DateTime.MinValue, creation = DateTime.MinValue;
-            try
-            {
-                exists = fi.Exists;
-                if (exists)
-                {
-                    length = fi.Length;
-                    lastWrite = fi.LastWriteTimeUtc;
-                    creation = fi.CreationTimeUtc;
-                }
-            }
-            catch
-            {
-                exists = false;
-            }
+            PinFileState state = PinFileState.Read(path);
+            DateTime now = DateTime.UtcNow;
 
             lock (PinLock)
             {
+                bool watched = !UnwatchedPinFolders.Contains(Path.GetDirectoryName(path) ?? string.Empty);
                 if (PinChecks.TryGetValue(path, out PinCheck? check)
                     && check.Pin.IsSameAs(pin)
-                    && (check.Length == length) && (check.LastWriteUtc == lastWrite) && (check.CreationUtc == creation)
-                    && (DateTime.UtcNow - check.CheckedAt < PinRecheckInterval))
+                    && PinCheckStillValid(check.State, state, check.CheckedAt, now, watched))
                 {
                     return check.Matches;
                 }
             }
 
-            bool matches = exists && ExecutablePins.Matches(pin, path);
+            bool matches = state.Exists && ExecutablePins.Matches(pin, path);
             lock (PinLock)
             {
                 PinChecks[path] = new PinCheck
                 {
                     Pin = pin,
-                    Length = length,
-                    LastWriteUtc = lastWrite,
-                    CreationUtc = creation,
+                    State = state,
                     Matches = matches,
-                    CheckedAt = DateTime.UtcNow
+                    CheckedAt = now
                 };
             }
             return matches;
@@ -547,10 +540,16 @@ namespace StrongWall
                 }
             }
 
+            var unwatched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string dir in folders)
             {
-                if (PinWatchers.ContainsKey(dir) || (PinWatchers.Count >= 256))
+                if (PinWatchers.ContainsKey(dir))
                     continue;
+                if (PinWatchers.Count >= MaxPinWatchers)
+                {
+                    unwatched.Add(dir);
+                    continue;
+                }
                 try
                 {
                     var w = new FileSystemWatcher(dir)
@@ -570,8 +569,21 @@ namespace StrongWall
                 }
                 catch (Exception e)
                 {
+                    unwatched.Add(dir);
                     Utils.LogException(e, Utils.LOG_ID_SERVICE);
                 }
+            }
+
+            lock (PinLock)
+            {
+                UnwatchedPinFolders.Clear();
+                UnwatchedPinFolders.UnionWith(unwatched);
+            }
+            if (unwatched.Count != LoggedUnwatchedPinFolders)
+            {
+                LoggedUnwatchedPinFolders = unwatched.Count;
+                if (unwatched.Count > 0)
+                    Utils.Log($"{unwatched.Count} folder(s) of pinned programs have no folder watcher (at most {MaxPinWatchers}, or one could not be created); their programs are checked every minute instead.", Utils.LOG_ID_SERVICE);
             }
         }
 
@@ -2649,8 +2661,7 @@ namespace StrongWall
                             rule_reload_needed = true;
                         }
 
-                        // Periodically reload all rules.
-                        // This is needed to clear out temprary rules added due to child-process rule inheritance.
+                        // Periodically reload all rules, which also maps paths again and re-reads folder permissions.
                         if (DateTime.Now - LastRuleReloadTime > TimeSpan.FromMinutes(30))
                         {
                             rule_reload_needed = true;
