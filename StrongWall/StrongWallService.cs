@@ -3278,6 +3278,8 @@ namespace StrongWall
             // Basic software health checks
             StrongWallDoctor.EnsureHealth(Utils.LOG_ID_SERVICE);
 #else
+            // Developer builds clean up when they stop: the filters, and Windows Firewall's rules and defaults with them, so
+            // that a development machine is not left with one barrier without the other.
             try
             {
                 using var wfp = new Engine("StrongWall Cleanup Session", "", FWPM_SESSION_FLAGS.None, 5000);
@@ -3285,6 +3287,8 @@ namespace StrongWall
                 DeleteWfpObjects(wfp, true);
                 trx.Commit();
             }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+            try { WindowsFirewall.RemoveAfterUninstall(); }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 #endif
             PathMapper.Instance.Dispose();

@@ -1158,17 +1158,19 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void ServiceFailureActions_RestartEightTimesFifteenSecondsApartThenStop()
+        public void ServiceFailureActions_RestartForeverWithGrowingDelays()
         {
+            // Plan P2.2 (R-01.3): the service is never left stopped after repeated failures.
             var actions = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(true);
-            Assert.AreEqual(9, actions.Length);
-            for (int i = 0; i < 8; ++i)
+            uint[] expected = { 15000, 15000, 15000, 60000, 60000, 60000, 300000 };
+            Assert.AreEqual(expected.Length, actions.Length);
+            for (int i = 0; i < expected.Length; ++i)
             {
-                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type);
-                Assert.AreEqual(15000u, actions[i].Delay);
+                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type, $"action {i}");
+                Assert.AreEqual(expected[i], actions[i].Delay, $"action {i}");
             }
-            // The service control manager repeats the last action for every further failure, so it must be "none".
-            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, actions[8].Type);
+            // The service control manager repeats the last action for every further failure: it must be a restart.
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[actions.Length - 1].Type);
 
             var none = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(false);
             Assert.AreEqual(1, none.Length);

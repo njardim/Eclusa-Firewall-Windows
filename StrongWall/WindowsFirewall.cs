@@ -49,7 +49,8 @@ namespace StrongWall
         // watcher both make them, and two concurrent rebuilds could each delete the other's new rule.
         private static readonly object Sync = new();
 
-        // Whether the rules are in place (from construction until Dispose).
+        // Whether the service keeps the rules in line (from construction until Dispose). The rules and the blocking defaults
+        // stay in place after Dispose: see Dispose.
         private static bool Active;
 
         // The permissions StrongWall grants, mirrored as Windows Firewall rules (see SetAllows), so that Windows Firewall
@@ -453,17 +454,20 @@ namespace StrongWall
                 ResyncTimer = null;
             }
 
+            // Stopping the service (or an upgrade, or a crash that still unwinds) leaves Windows Firewall as it is: blocking by
+            // default in both directions, with only the permissions StrongWall granted. It keeps protecting as the second
+            // barrier until the service starts again and keeps its rules in line. Putting back the previous defaults here
+            // would open outbound traffic every time the service stops. Only uninstalling puts them back
+            // (RemoveAfterUninstall).
             lock (Sync)
-            {
                 Active = false;
-                RestoreMpsSvc();
-            }
             base.Dispose(disposing);
         }
 
         /// <summary>
-        /// Uninstall: removes StrongWall's rules and puts back the default actions, in case the service was not running to
-        /// do it when it stopped. What is already undone stays undone.
+        /// Uninstall: removes StrongWall's rules and puts back the default actions and notifications that were in place
+        /// before StrongWall, which stopping the service leaves as they are (see Dispose). What is already undone stays
+        /// undone.
         /// </summary>
         internal static void RemoveAfterUninstall()
         {

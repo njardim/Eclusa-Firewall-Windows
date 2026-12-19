@@ -79,5 +79,22 @@ namespace StrongWall.Tests
             Assert.IsFalse(source.Contains(nameof(FirewallExceptionV3.ChildProcessesInherit)), "The service must not read ChildProcessesInherit.");
             Assert.IsFalse(source.Contains("Win32_ProcessStartTrace"), "Process starts are no longer watched.");
         }
+
+        // ---- P2.2: stopping the service never opens Windows Firewall ----
+
+        [TestMethod]
+        public void Stop_DisposingTheWindowsFirewallMirrorLeavesItBlocking()
+        {
+            // Tripwire: only uninstalling puts the previous defaults back. The body of Dispose must not restore them.
+            string source = File.ReadAllText(Phase1HardeningTests.FindRepositoryFile(Path.Combine("StrongWall", "WindowsFirewall.cs")));
+            int start = source.IndexOf("protected override void Dispose(bool disposing)", StringComparison.Ordinal);
+            Assert.IsTrue(start >= 0, "Dispose not found.");
+            int end = source.IndexOf("internal static void RemoveAfterUninstall()", start, StringComparison.Ordinal);
+            Assert.IsTrue(end > start, "RemoveAfterUninstall must follow Dispose.");
+            string dispose = source.Substring(start, end - start);
+            Assert.IsFalse(dispose.Contains("RestoreMpsSvc();"), "Dispose must not put back the previous Windows Firewall defaults.");
+            string uninstall = source.Substring(end, Math.Min(400, source.Length - end));
+            Assert.IsTrue(uninstall.Contains("RestoreMpsSvc();"), "Uninstalling must still put them back.");
+        }
     }
 }
