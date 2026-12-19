@@ -494,6 +494,13 @@ Permettere comunque?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>I programmi avviati da questi programmi non accedono più alla rete tramite la loro eccezione: {0}. Un programma che ha bisogno della rete ora richiede una propria eccezione.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Un aggiornamento del database dei profili modifica eccezioni speciali che usi ({0}). Mantengono le regole attuali finché non applichi l'aggiornamento in Imposta.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Applicare l'aggiornamento del database dei profili?
+Modifica ciò che queste eccezioni speciali consentono o bloccano: {0}. Se scegli No, mantengono le regole attuali e la domanda verrà ripetuta alla prossima apertura di Imposta.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Attivare BITS?
 BITS (Servizio trasferimento intelligente in background) trasferisce file in background per qualsiasi programma che glielo chieda. Il malware lo usa per scaricare altro malware o inviare dati all'esterno senza connettersi direttamente alla rete, quindi StrongWall non può vedere quale programma si trova dietro un trasferimento.
@@ -544,5 +551,8 @@ WSL 2 ha una propria eccezione speciale. Attiva questa opzione solo se condividi
 Tutti i programmi di questo computer potranno comunicare con WSL 2 su qualsiasi porta, in entrambe le direzioni, e i programmi all'interno di WSL 2 accederanno alla rete tramite questo computer. StrongWall non può vedere quale programma all'interno di WSL 2 invia il traffico e nessuna delle tue eccezioni si applica.
 
 Attivalo solo se usi WSL 2 e ti fidi dei programmi che vi esegui.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Ogni due giorni StrongWall si connette a github.com tramite HTTPS per cercare aggiornamenti. Solo StrongWall, eseguito come amministratore, può stabilire questa connessione, e solo mentre questa opzione è attiva. Se è disattivata, il pulsante Aggiorna la apre per 10 minuti.</value>
   </data>
 </root>

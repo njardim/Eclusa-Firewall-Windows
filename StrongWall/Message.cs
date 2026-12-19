@@ -30,6 +30,8 @@ namespace StrongWall
                 MessageType.REINIT => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.LOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.STOP_SERVICE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
+                MessageType.SELF_UPDATE_WINDOW => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
+                MessageType.APPLY_DATABASE_UPDATE => (TwMessage?)JsonSerializer.Deserialize<TwMessageApplyDatabaseUpdate>(ref reader, SourceGenerationContext.Default.TwMessageApplyDatabaseUpdate),
                 MessageType.MINUTE_TIMER => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.QUEUE_WILDCARD_SCAN => (TwMessage?)JsonSerializer.Deserialize<TwMessageQueueWildcardScan>(ref reader, SourceGenerationContext.Default.TwMessageQueueWildcardScan),
                 MessageType.DISPLAY_POWER_EVENT => (TwMessage?)JsonSerializer.Deserialize<TwMessageDisplayPowerEvent>(ref reader, SourceGenerationContext.Default.TwMessageDisplayPowerEvent),
@@ -68,6 +70,8 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageSetPassword); break;
                 case TwMessageAutoLearnAllow typedVal:
                     JsonSerializer.Serialize<TwMessageAutoLearnAllow>(writer, typedVal, SourceGenerationContext.Default.TwMessageAutoLearnAllow); break;
+                case TwMessageApplyDatabaseUpdate typedVal:
+                    JsonSerializer.Serialize<TwMessageApplyDatabaseUpdate>(writer, typedVal, SourceGenerationContext.Default.TwMessageApplyDatabaseUpdate); break;
                 case TwMessageSimple typedVal:
                     JsonSerializer.Serialize<TwMessageSimple>(writer, typedVal, SourceGenerationContext.Default.TwMessageSimple); break;
                 case TwMessageQueueWildcardScan typedVal:
@@ -458,6 +462,33 @@ namespace StrongWall
         public TwMessageSimple CreateResponse()
         {
             return new TwMessageSimple(Type);
+        }
+    }
+
+    // Applies the downloaded database that waits for the user's approval (see StrongWallServer.PendingDatabasePath).
+    public record TwMessageApplyDatabaseUpdate : TwMessage
+    {
+        // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
+        public string? Authorization { get; }
+
+        [JsonConstructor]
+        public TwMessageApplyDatabaseUpdate(string? authorization = null) :
+            base(MessageType.APPLY_DATABASE_UPDATE)
+        {
+            Authorization = authorization;
+        }
+
+        public static TwMessageApplyDatabaseUpdate CreateRequest(string? authorization)
+        {
+            return new TwMessageApplyDatabaseUpdate(authorization);
+        }
+
+#pragma warning disable IDE0079 // Remove unnecessary suppression
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
+#pragma warning restore IDE0079 // Remove unnecessary suppression
+        public TwMessageApplyDatabaseUpdate CreateResponse()
+        {
+            return new TwMessageApplyDatabaseUpdate(null);
         }
     }
 

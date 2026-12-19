@@ -237,19 +237,24 @@ namespace StrongWall
                 // (LocalSystem) and an elevated "StrongWall.exe update". The controller runs as the user without it, so
                 // code injected into a StrongWall.exe that a standard user or a non-elevated program starts (for example
                 // through the CLR's APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
-                var userExceptions = new List<FirewallExceptionV3>
-                    {
-                        new(
-                            new ExecutableSubject(ProcessManager.ExecutablePath),
-                            new TcpUdpPolicy()
-                            {
-                                AllowedRemoteTcpConnectPorts = "443"
-                            }
-                        )
+                // It exists only while automatic update checks are on, or for a few minutes after an administrator's
+                // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off StrongWall makes no connection
+                // of its own.
+                var userExceptions = new List<FirewallExceptionV3>();
+                SelfUpdateRuleInstalled = SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow);
+                if (SelfUpdateRuleInstalled)
+                {
+                    userExceptions.Add(new(
+                        new ExecutableSubject(ProcessManager.ExecutablePath),
+                        new TcpUdpPolicy()
                         {
-                            Id = SELF_UPDATE_RULE_ID
+                            AllowedRemoteTcpConnectPorts = "443"
                         }
-                    };
+                    )
+                    {
+                        Id = SELF_UPDATE_RULE_ID
+                    });
+                }
 
                 // Collect all special exceptions
                 ActiveConfig.Service.ActiveProfile.SpecialExceptions.RemoveAll(s =>
@@ -778,6 +783,16 @@ namespace StrongWall
             try { WfpNetEventSubscription ??= WfpEngine.SubscribeNetEvent(WfpNetEventCallback); }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
+
+        // StrongWall's own HTTPS rule: while automatic update checks are on, or until a manual check's window closes.
+        internal static bool SelfUpdateRuleWanted(bool autoUpdateCheck, DateTime windowUntilUtc, DateTime nowUtc)
+        {
+            return autoUpdateCheck || (nowUtc < windowUntilUtc);
+        }
+
+        internal static readonly TimeSpan SelfUpdateWindow = TimeSpan.FromMinutes(10);
+        private DateTime SelfUpdateWindowUntil = DateTime.MinValue;
+        private bool SelfUpdateRuleInstalled;
 
         private enum LayerKeyEnum
         {
@@ -2053,6 +2068,10 @@ namespace StrongWall
 
             ReapplySettings();
             InstallFirewallRules();
+
+            // A database that was waiting for approval when the service stopped.
+            try { ReviewPendingDatabase(apply: false); }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
 
@@ -2188,7 +2207,10 @@ namespace StrongWall
                 var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
                 if (databaseUpdate is not null)
                 {
-                    if (!string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase))
+                    bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
+                    bool isPending = File.Exists(PendingDatabasePath)
+                        && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
+                    if (!isCurrent && !isPending)
                         GetCompressedUpdate(databaseUpdate, DatabaseUpdateInstall);
                 }
             }
@@ -2226,22 +2248,154 @@ namespace StrongWall
         {
             HostsFileManager.UpdateCustomHostsSelfCopy(sourceStream);
         }
+        // A downloaded database that changes special exceptions in use waits here until the user applies it in Manage.
+        internal static string PendingDatabasePath => DatabaseClasses.AppDatabase.DBPath + ".pending";
+
+        // Special exceptions the service builds rules from with the current settings: the active ones, and the malware
+        // ports list while the port blocklist is on.
+        private List<string> DatabaseEntriesInUse()
+        {
+            var names = new List<string>(ActiveConfig.Service.ActiveProfile.SpecialExceptions);
+            if (ActiveConfig.Service.Blocklists.EnableBlocklists && ActiveConfig.Service.Blocklists.EnablePortBlocklist)
+                names.Add("Malware Ports");
+            return names;
+        }
+
+        /// <summary>
+        /// The entries in use (<paramref name="inUse"/>) whose definition differs between the current database and a
+        /// candidate one, including an entry that one of them lacks. Definitions are compared as serialized, so any
+        /// change counts, even one that would not change the rules: a change that is not certainly harmless waits for
+        /// the user. Each name once, in the order given.
+        /// </summary>
+        internal static List<string> ChangedDatabaseEntries(DatabaseClasses.AppDatabase current, DatabaseClasses.AppDatabase candidate, IEnumerable<string> inUse)
+        {
+            static string Definition(DatabaseClasses.Application? app) => (app is null) ? string.Empty : Encoding.UTF8.GetString(SerializationHelper.Serialize(app));
+
+            var changed = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string name in inUse)
+            {
+                if (!seen.Add(name))
+                    continue;
+                if (!string.Equals(Definition(current.GetApplicationByName(name)), Definition(candidate.GetApplicationByName(name)), StringComparison.Ordinal))
+                    changed.Add(name);
+            }
+            return changed;
+        }
+
         private void DatabaseUpdateInstall(Stream newDbStream)
         {
-            using var unlock = FileLocker.UnlockTemporarily(DatabaseClasses.AppDatabase.DBPath);
-            using (var afu = new AtomicFileUpdater(DatabaseClasses.AppDatabase.DBPath))
+            using var buffer = new MemoryStream();
+            newDbStream.CopyTo(buffer);
+            byte[] bytes = buffer.ToArray();
+
+            // Signed and hashed by the update descriptor; it must also load, or it is not used at all.
+            DatabaseClasses.AppDatabase candidate = SerializationHelper.Deserialize(bytes, new DatabaseClasses.AppDatabase());
+            List<string> changed = ChangedDatabaseEntries(GlobalInstances.AppDatabase, candidate, DatabaseEntriesInUse());
+            if (changed.Count == 0)
             {
-                using (var tempFileStream = new FileStream(afu.TemporaryFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    newDbStream.CopyTo(tempFileStream);
-                }
+                InstallDatabase(bytes);
+                DeletePendingDatabase();
+                return;
+            }
+
+            // It would change what special exceptions in use allow or block: it waits for the user.
+            using (var afu = new AtomicFileUpdater(PendingDatabasePath))
+            {
+                File.WriteAllBytes(afu.TemporaryFilePath, bytes);
                 afu.Commit();
             }
 #if !DEBUG
-            FilesystemProtection.EnsureFile(DatabaseClasses.AppDatabase.DBPath, UserAccess.ReadOnly);
+            FilesystemProtection.EnsureFile(PendingDatabasePath, UserAccess.ReadOnly);
 #endif
+            Utils.Log($"A database update changes special exceptions in use ({string.Join(", ", changed)}); it waits until it is applied in Manage.", Utils.LOG_ID_SERVICE);
+            VisibleState.PendingDatabaseChanges = changed;
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+        }
+
+        private void InstallDatabase(byte[] bytes)
+        {
+            using (var unlock = FileLocker.UnlockTemporarily(DatabaseClasses.AppDatabase.DBPath))
+            {
+                using (var afu = new AtomicFileUpdater(DatabaseClasses.AppDatabase.DBPath))
+                {
+                    File.WriteAllBytes(afu.TemporaryFilePath, bytes);
+                    afu.Commit();
+                }
+#if !DEBUG
+                FilesystemProtection.EnsureFile(DatabaseClasses.AppDatabase.DBPath, UserAccess.ReadOnly);
+#endif
+            }
             NotifyController(MessageType.DATABASE_UPDATED);
             ReloadDatabaseAndRules();
+        }
+
+        private void DeletePendingDatabase()
+        {
+            try
+            {
+                if (File.Exists(PendingDatabasePath))
+                    File.Delete(PendingDatabasePath);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
+            if (VisibleState.PendingDatabaseChanges.Count > 0)
+            {
+                VisibleState.PendingDatabaseChanges = new List<string>();
+                GlobalInstances.ServerChangeset = Guid.NewGuid();
+            }
+        }
+
+        // Re-evaluates a waiting database against the current database and settings: dropped if it is the current one or
+        // does not load, applied if it no longer changes anything in use (the user turned the entries off, say), and
+        // otherwise kept waiting with the list of what it changes. apply: the user approved it (APPLY_DATABASE_UPDATE).
+        // Returns false only when apply was asked and there is nothing to apply.
+        private bool ReviewPendingDatabase(bool apply)
+        {
+            if (!File.Exists(PendingDatabasePath))
+            {
+                DeletePendingDatabase();
+                return !apply;
+            }
+
+            byte[] bytes;
+            DatabaseClasses.AppDatabase candidate;
+            try
+            {
+                bytes = File.ReadAllBytes(PendingDatabasePath);
+                if (File.Exists(DatabaseClasses.AppDatabase.DBPath)
+                    && string.Equals(Hasher.HashFile(PendingDatabasePath), Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase))
+                {
+                    DeletePendingDatabase();
+                    return !apply;
+                }
+                candidate = SerializationHelper.Deserialize(bytes, new DatabaseClasses.AppDatabase());
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                DeletePendingDatabase();
+                return !apply;
+            }
+
+            List<string> changed = ChangedDatabaseEntries(GlobalInstances.AppDatabase, candidate, DatabaseEntriesInUse());
+            if (apply || (changed.Count == 0))
+            {
+                if (apply)
+                    Utils.Log($"Applying the database update approved in Manage ({string.Join(", ", changed)}).", Utils.LOG_ID_SERVICE);
+                InstallDatabase(bytes);
+                DeletePendingDatabase();
+                return true;
+            }
+
+            if (!new HashSet<string>(changed, StringComparer.OrdinalIgnoreCase).SetEquals(VisibleState.PendingDatabaseChanges))
+            {
+                VisibleState.PendingDatabaseChanges = changed;
+                GlobalInstances.ServerChangeset = Guid.NewGuid();
+            }
+            return true;
         }
 
         private void NotifyController(MessageType msg)
@@ -2444,6 +2598,8 @@ namespace StrongWall
                                 SaveServerConfig();
                                 ReapplySettings();
                                 InstallFirewallRules();
+                                // The special exceptions in use may have changed what a waiting database would change.
+                                ReviewPendingDatabase(apply: false);
                             }
                             catch (Exception e)
                             {
@@ -2635,6 +2791,37 @@ namespace StrongWall
                         RunService = false;
                         return args.CreateResponse();
                     }
+                case MessageType.APPLY_DATABASE_UPDATE:
+                    {
+                        // Authorized above: the password, when one is set.
+                        var args = (TwMessageApplyDatabaseUpdate)req;
+                        try
+                        {
+                            if (!ReviewPendingDatabase(apply: true))
+                                return TwMessageError.Instance;
+                        }
+                        catch (Exception e)
+                        {
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+                        return args.CreateResponse();
+                    }
+                case MessageType.SELF_UPDATE_WINDOW:
+                    {
+                        if (!request.CallerIsAdmin)
+                            return TwMessageError.Instance;
+
+                        var args = (TwMessageSimple)req;
+                        bool wasWanted = SelfUpdateRuleInstalled;
+                        SelfUpdateWindowUntil = DateTime.UtcNow + SelfUpdateWindow;
+                        if (!wasWanted)
+                        {
+                            Utils.Log($"StrongWall's own update connection is allowed for {SelfUpdateWindow.TotalMinutes} minutes for a manual update check.", Utils.LOG_ID_SERVICE);
+                            InstallFirewallRules();
+                        }
+                        return args.CreateResponse();
+                    }
                 case MessageType.MINUTE_TIMER:
                     {
                         var args = (TwMessageSimple)req;
@@ -2666,6 +2853,10 @@ namespace StrongWall
                         {
                             rule_reload_needed = true;
                         }
+
+                        // A manual update check's window for StrongWall's own connection has closed.
+                        if (SelfUpdateRuleInstalled != SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
+                            rule_reload_needed = true;
 
                         // A pinned file that changed (or changed back) without the folder watcher noticing.
                         try
@@ -3251,7 +3442,7 @@ namespace StrongWall
                 // Internal-only messages cannot be accepted from external IPC clients
                 return TwMessageError.Instance;
             }
-            if (((reqMsg.Type == MessageType.STOP_SERVICE) || (reqMsg.Type == MessageType.SET_PASSPHRASE)) && !callerIsAdmin)
+            if (((reqMsg.Type == MessageType.STOP_SERVICE) || (reqMsg.Type == MessageType.SET_PASSPHRASE) || (reqMsg.Type == MessageType.SELF_UPDATE_WINDOW)) && !callerIsAdmin)
             {
                 // Stopping the firewall service requires administrative privileges.
                 // So does setting, changing or removing the passphrase: otherwise any standard user could

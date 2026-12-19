@@ -496,6 +496,7 @@ namespace StrongWall
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
             NotifyInheritanceRemoved(FirewallState.InheritanceRemoved ?? new List<string>());
+            NotifyPendingDatabase(FirewallState.PendingDatabaseChanges ?? new List<string>());
             NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
 
             if (updated)
@@ -550,6 +551,64 @@ namespace StrongWall
 
             string names = string.Join(", ", programs.ConvertAll(p => Path.GetFileName(p)));
             ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.ChildInheritanceRetiredNotice, names), ToolTipIcon.Info, 10000);
+        }
+
+        // A downloaded database the service holds back because it changes special exceptions in use: told once per set of
+        // changed entries, again only if a later download changes a different set. Applied from Manage.
+        private string _notifiedPendingDatabase = string.Empty;
+
+        private void NotifyPendingDatabase(List<string> changed)
+        {
+            string key = string.Join("\n", changed);
+            if (string.Equals(key, _notifiedPendingDatabase, StringComparison.OrdinalIgnoreCase))
+                return;
+            _notifiedPendingDatabase = key;
+            if (changed.Count == 0)
+                return;
+
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.DatabaseUpdatePendingNotice, DescribeDatabaseEntries(changed)), ToolTipIcon.Info, 10000);
+        }
+
+        // Database entry names (special exceptions) as the user sees them in Manage.
+        private static string DescribeDatabaseEntries(List<string> ids)
+        {
+            var names = new List<string>();
+            foreach (string id in ids)
+            {
+                string? name = GlobalInstances.AppDatabase?.GetApplicationByName(id)?.LocalizedName;
+                names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
+            }
+            return string.Join(", ", names);
+        }
+
+        // Asked when Manage opens, after its password, while a database update waits: the update changes what special
+        // exceptions in use allow, so it is applied only with the user's yes and the password Manage was opened with.
+        // Saying no keeps the current rules and asks again the next time Manage opens.
+        private void OfferPendingDatabase(string? password)
+        {
+            List<string> changed = FirewallState.PendingDatabaseChanges ?? new List<string>();
+            if ((changed.Count == 0) || ChangesNeedElevation())
+                return;
+
+            string[] text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.DatabaseUpdateApplyPrompt, DescribeDatabaseEntries(changed)).Split(new[] { '\n' }, 2);
+            var dialog = new TaskDialog
+            {
+                CustomMainIcon = Resources.Icons.firewall,
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = text[0].Trim(),
+                Content = (text.Length > 1) ? text[1].Trim() : string.Empty,
+                AllowDialogCancellation = true,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = (int)DialogResult.No
+            };
+            if (dialog.Show() != (int)DialogResult.Yes)
+                return;
+
+            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+                return;
+            if (resp != MessageType.APPLY_DATABASE_UPDATE)
+                DefaultPopups(resp);
+            LoadSettingsFromServer(out _, force: true);
         }
 
         // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only
@@ -816,6 +875,7 @@ namespace StrongWall
             LoadSettingsFromServer(out _, force: true);
             if (!BeginChange(out string? managePassword))
                 return;
+            OfferPendingDatabase(managePassword);
 
             using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
             {

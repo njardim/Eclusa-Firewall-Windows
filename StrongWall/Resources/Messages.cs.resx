@@ -493,6 +493,13 @@ Přesto povolit?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Programy spuštěné těmito programy už nezískávají přístup k síti přes jejich výjimku: {0}. Program, který potřebuje síť, nyní potřebuje vlastní výjimku.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Aktualizace databáze profilů mění speciální výjimky, které používáte ({0}). Ponechají si současná pravidla, dokud aktualizaci nepoužijete v okně Spravovat.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Použít aktualizaci databáze profilů?
+Mění, co tyto speciální výjimky povolují nebo blokují: {0}. Pokud zvolíte Ne, ponechají si současná pravidla a budete znovu dotázáni při příštím otevření okna Spravovat.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Zapnout BITS?
 BITS (Inteligentní služba přenosu na pozadí) přenáší soubory na pozadí pro jakýkoli program, který o to požádá. Malware ji používá ke stahování dalšího malwaru nebo k odesílání dat ven, aniž by se sám připojil k síti, takže StrongWall nevidí, který program za přenosem stojí.
@@ -543,5 +550,8 @@ WSL 2 má vlastní speciální výjimku. Tuto možnost zapněte, jen pokud sdíl
 Každý program v tomto počítači bude moci komunikovat s WSL 2 přes libovolný port v obou směrech a programy ve WSL 2 budou mít přístup k síti přes tento počítač. StrongWall nevidí, který program ve WSL 2 provoz odesílá, a žádná z vašich výjimek se na něj nevztahuje.
 
 Zapněte to, jen pokud WSL 2 používáte a důvěřujete programům, které v něm spouštíte.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Každé dva dny se StrongWall připojí přes HTTPS k github.com, aby zkontroloval aktualizace. Toto připojení smí navázat jen StrongWall spuštěný jako správce, a jen dokud je tato volba zapnutá. Když je vypnutá, tlačítko „Aktualizovat“ ho otevře na 10 minut.</value>
   </data>
 </root>

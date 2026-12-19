@@ -515,6 +515,13 @@ Mégis engedélyezed?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Az ezek által a programok által indított programok már nem kapnak hálózati hozzáférést a kivételükön keresztül: {0}. Egy hálózatot igénylő programnak most saját kivételre van szüksége.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>A profiladatbázis egy frissítése megváltoztat Ön által használt különleges kivételeket ({0}). Megtartják jelenlegi szabályaikat, amíg nem alkalmazza a frissítést a Kezelés/beállítás ablakban.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Alkalmazza a profiladatbázis frissítését?
+Megváltoztatja, mit engedélyeznek vagy tiltanak ezek a különleges kivételek: {0}. Ha a Nem lehetőséget választja, megtartják jelenlegi szabályaikat, és a Kezelés/beállítás ablak következő megnyitásakor újra rákérdezünk.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Bekapcsolod a BITS-et?
 A BITS (Háttérben futó intelligens átviteli szolgáltatás) a háttérben visz át fájlokat bármely program kérésére. A kártevők arra használják, hogy további kártevőket töltsenek le vagy adatokat küldjenek ki anélkül, hogy maguk csatlakoznának a hálózathoz, ezért a StrongWall nem látja, melyik program áll egy átvitel mögött.
@@ -565,5 +572,8 @@ A WSL 2-nek saját speciális kivétele van. Csak akkor kapcsold be, ha megoszto
 A számítógép minden programja bármely porton, mindkét irányban kommunikálhat a WSL 2-vel, a WSL 2-ben futó programok pedig ezen a számítógépen keresztül érik el a hálózatot. A StrongWall nem látja, melyik WSL 2-beli program küldi a forgalmat, és egyik kivételed sem vonatkozik rá.
 
 Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott programokban.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>A StrongWall kétnaponta HTTPS-en csatlakozik a github.com-hoz, hogy frissítéseket keressen. Ezt a kapcsolatot csak a rendszergazdaként futó StrongWall hozhatja létre, és csak amíg ez a beállítás be van kapcsolva. Kikapcsolt állapotban a „Frissítés” gomb 10 percre megnyitja.</value>
   </data>
 </root>

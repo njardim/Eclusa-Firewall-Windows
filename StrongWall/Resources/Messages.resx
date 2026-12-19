@@ -530,6 +530,15 @@ Allow it anyway?</value>
     <value>Programs started by these programs no longer get the network through their exception: {0}. A program that needs the network now needs its own exception.</value>
     <comment>Balloon tip after an upgrade. Param0=comma-separated file names of programs whose exception used to apply to their child processes.</comment>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>A profile database update changes special exceptions you use ({0}). They keep their current rules until you apply the update in Manage.</value>
+    <comment>Balloon. {0}: names of special exceptions in use whose rules a downloaded profile database changes.</comment>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Apply the profile database update?
+It changes what these special exceptions allow or block: {0}. If you choose No, they keep their current rules and you are asked again the next time you open Manage.</value>
+    <comment>Yes/No dialog when Manage opens. The first line is the title, the rest the text. {0}: names of special exceptions in use whose rules the update changes.</comment>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Turn on BITS?
 BITS (Background Intelligent Transfer Service) transfers files in the background for any program that asks it to. Malware uses it to download more malware or send data out without connecting to the network itself, so StrongWall cannot see which program is behind a transfer.
@@ -593,5 +602,9 @@ Every program on this computer will be able to talk to WSL 2 on any port, in bot
 
 Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
     <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Every two days StrongWall connects to github.com over HTTPS to check for updates. Only StrongWall, running as administrator, may make this connection, and only while this option is on. When it is off, the Update button opens it for 10 minutes.</value>
+    <comment>Tooltip of the automatic update check option in Manage.</comment>
   </data>
 </root>

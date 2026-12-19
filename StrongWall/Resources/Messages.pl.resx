@@ -496,6 +496,13 @@ Zezwolić mimo to?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Programy uruchamiane przez te programy nie uzyskują już dostępu do sieci przez ich wyjątek: {0}. Program, który potrzebuje sieci, wymaga teraz własnego wyjątku.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Aktualizacja bazy profili zmienia używane przez Ciebie wyjątki specjalne ({0}). Zachowują one obecne reguły, dopóki nie zastosujesz aktualizacji w oknie Opcje.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Zastosować aktualizację bazy profili?
+Zmienia ona, na co pozwalają lub co blokują te wyjątki specjalne: {0}. Jeśli wybierzesz Nie, zachowają obecne reguły, a pytanie pojawi się ponownie przy następnym otwarciu okna Opcje.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Włączyć BITS?
 BITS (Usługa inteligentnego transferu w tle) przesyła pliki w tle dla każdego programu, który o to poprosi. Złośliwe oprogramowanie używa jej do pobierania kolejnego złośliwego oprogramowania lub wysyłania danych na zewnątrz bez samodzielnego łączenia się z siecią, dlatego StrongWall nie widzi, który program stoi za danym transferem.
@@ -546,5 +553,8 @@ WSL 2 ma własny wyjątek specjalny. Włącz tę opcję tylko wtedy, gdy udostę
 Każdy program na tym komputerze będzie mógł komunikować się z WSL 2 przez dowolny port, w obu kierunkach, a programy w WSL 2 uzyskają dostęp do sieci przez ten komputer. StrongWall nie widzi, który program w WSL 2 wysyła ruch, i żaden z Twoich wyjątków go nie dotyczy.
 
 Włącz to tylko wtedy, gdy używasz WSL 2 i ufasz programom, które w nim uruchamiasz.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Co dwa dni StrongWall łączy się z github.com przez HTTPS, aby sprawdzić aktualizacje. Tylko StrongWall uruchomiony jako administrator może nawiązać to połączenie i tylko wtedy, gdy ta opcja jest włączona. Gdy jest wyłączona, przycisk „Aktualizacja” otwiera je na 10 minut.</value>
   </data>
 </root>

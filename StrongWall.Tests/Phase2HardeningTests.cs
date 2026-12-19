@@ -333,6 +333,99 @@ namespace StrongWall.Tests
             Assert.AreEqual(StrongWallServer.WildcardCloneDecision.ExactPin, StrongWallServer.DecideWildcardClone(exact, false, false, Publisher, Names), "Asked to allow every update again.");
         }
 
+        // ---- P2.6: database updates that change rules in use wait for the user; StrongWall's own HTTPS only when asked ----
+
+        private static DatabaseClasses.Application DbEntry(string name, string port) => new()
+        {
+            Name = name,
+            Components = { new DatabaseClasses.SubjectIdentity(GlobalSubject.Instance) { Policy = new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = port } } }
+        };
+
+        [TestMethod]
+        public void DatabaseUpdate_OnlyEntriesInUseWhoseDefinitionChangesWait()
+        {
+            var current = new DatabaseClasses.AppDatabase(new List<DatabaseClasses.Application>
+            {
+                DbEntry("Same", "53"), DbEntry("Changed", "80"), DbEntry("Removed", "1"), DbEntry("NotInUse", "9")
+            });
+            var candidate = new DatabaseClasses.AppDatabase(new List<DatabaseClasses.Application>
+            {
+                DbEntry("Added", "2"), DbEntry("NotInUse", "10"), DbEntry("Changed", "8080"), DbEntry("Same", "53")
+            });
+
+            List<string> changed = StrongWallServer.ChangedDatabaseEntries(current, candidate, new[] { "Same", "changed", "Removed", "Added", "CHANGED", "Missing" });
+
+            // A changed definition, one the update removes and one it adds all change what is allowed; each name once, in
+            // the order given and as given. An entry not in use, or missing from both, changes nothing here.
+            CollectionAssert.AreEqual(new[] { "changed", "Removed", "Added" }, changed);
+        }
+
+        [TestMethod]
+        public void DatabaseUpdate_TheSameEntriesInAnotherOrderChangeNothing()
+        {
+            var current = new DatabaseClasses.AppDatabase(new List<DatabaseClasses.Application> { DbEntry("A", "53"), DbEntry("B", "80") });
+            var candidate = new DatabaseClasses.AppDatabase(new List<DatabaseClasses.Application> { DbEntry("B", "80"), DbEntry("A", "53") });
+
+            Assert.AreEqual(0, StrongWallServer.ChangedDatabaseEntries(current, candidate, new[] { "A", "B" }).Count, "Compared entry by entry, not file by file.");
+            Assert.AreEqual(0, StrongWallServer.ChangedDatabaseEntries(current, candidate, Array.Empty<string>()).Count, "Nothing in use: nothing waits.");
+        }
+
+        [TestMethod]
+        public void SelfUpdateRule_OnlyWithAutomaticChecksOrForTenMinutesAfterAManualCheck()
+        {
+            var now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+            Assert.AreEqual(TimeSpan.FromMinutes(10), StrongWallServer.SelfUpdateWindow, "The tooltip in Manage says 10 minutes.");
+
+            Assert.IsTrue(StrongWallServer.SelfUpdateRuleWanted(true, DateTime.MinValue, now), "Automatic checks on: the rule stays.");
+            Assert.IsFalse(StrongWallServer.SelfUpdateRuleWanted(false, DateTime.MinValue, now), "Automatic checks off: StrongWall gets no network of its own.");
+            Assert.IsTrue(StrongWallServer.SelfUpdateRuleWanted(false, now + StrongWallServer.SelfUpdateWindow, now), "A manual check opens it.");
+            Assert.IsTrue(StrongWallServer.SelfUpdateRuleWanted(false, now.AddSeconds(1), now));
+            Assert.IsFalse(StrongWallServer.SelfUpdateRuleWanted(false, now, now), "And it closes when the window ends.");
+        }
+
+        [TestMethod]
+        public void SelfUpdateWindow_OnlyAnElevatedStrongWallMayOpenIt()
+        {
+            Assert.AreEqual(2066, (int)MessageType.SELF_UPDATE_WINDOW, "Message numbers are part of the pipe protocol.");
+            Assert.IsTrue((int)MessageType.SELF_UPDATE_WINDOW > 2047, "A privileged command.");
+
+            // The window is opened for the updater, which already runs elevated after Manage asked the password, or from
+            // the command line of an administrator; it opens nothing but StrongWall's own HTTPS, for administrators.
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.SELF_UPDATE_WINDOW, FirewallMode.Normal, null, true));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.SELF_UPDATE_WINDOW, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.SELF_UPDATE_WINDOW, FirewallMode.Normal, null, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SELF_UPDATE_WINDOW, FirewallMode.Normal, null, false));
+        }
+
+        [TestMethod]
+        public void ApplyDatabaseUpdate_NeedsThePasswordWhichTheAnswerDoesNotCarry()
+        {
+            Assert.AreEqual(2065, (int)MessageType.APPLY_DATABASE_UPDATE, "Message numbers are part of the pipe protocol.");
+            Assert.IsTrue((int)MessageType.APPLY_DATABASE_UPDATE > 2047, "A privileged command.");
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.APPLY_DATABASE_UPDATE, FirewallMode.Normal, null, true), "Even an administrator gives the password.");
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.APPLY_DATABASE_UPDATE, FirewallMode.Normal, null, true));
+
+            TwMessageApplyDatabaseUpdate request = TwMessageApplyDatabaseUpdate.CreateRequest("password");
+            Assert.AreEqual("password", PasswordLock.AuthorizationOf(request));
+            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageApplyDatabaseUpdate;
+            Assert.IsNotNull(parsed, "It crosses the pipe as itself.");
+            Assert.AreEqual(MessageType.APPLY_DATABASE_UPDATE, parsed!.Type);
+            Assert.AreEqual("password", parsed.Authorization);
+            Assert.IsNull(parsed.CreateResponse().Authorization);
+
+            var window = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(TwMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)), TwMessageComError.Instance);
+            Assert.AreEqual(MessageType.SELF_UPDATE_WINDOW, window.Type);
+        }
+
+        [TestMethod]
+        public void DatabaseUpdate_TheNoticePromptAndTooltipAreInEveryLanguage()
+        {
+            AssertInEveryLanguage("Messages", "DatabaseUpdatePendingNotice", v => v.Contains("{0}"));
+            // A title line, then the content (see StrongWallController.OfferPendingDatabase).
+            AssertInEveryLanguage("Messages", "DatabaseUpdateApplyPrompt", v => v.Contains("{0}") && (v.IndexOf('\n') > 0));
+            AssertInEveryLanguage("Messages", "AutoUpdateCheckToolTip", v => v.Contains("github.com") && v.Contains("10"));
+        }
+
         // ---- P2.8: WSL 2 asks first and says that it is for every program ----
 
         [TestMethod]

@@ -48,6 +48,7 @@ namespace StrongWall
         private UwpPackageList AppPackageList = new();
         private Label? lblSecondBarrier;
         private ToolTip? SecondBarrierToolTip;
+        private ToolTip? AutoUpdateCheckToolTip;
 
         // Windows Firewall problems the service reported when Manage opened (WindowsFirewall.PROBLEM_* codes), for the
         // status line at the bottom of the window. Set before the form is shown.
@@ -722,6 +723,10 @@ namespace StrongWall
         private void SettingsForm_Load(object sender, EventArgs e)
         {
             ShowSecondBarrierStatus();
+
+            // The automatic update check is the one network access StrongWall gives itself: say what it opens.
+            AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
+            AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).

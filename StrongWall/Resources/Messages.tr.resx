@@ -493,6 +493,13 @@ Yine de izin verilsin mi?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Bu programların başlattığı programlar artık onların istisnası üzerinden ağa erişemez: {0}. Ağa ihtiyaç duyan bir programın artık kendi istisnası olmalıdır.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Profil veritabanı güncellemesi kullandığınız özel istisnaları değiştiriyor ({0}). Güncellemeyi Yönet penceresinde uygulayana kadar mevcut kurallarını korurlar.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Profil veritabanı güncellemesi uygulansın mı?
+Bu özel istisnaların neye izin verdiğini veya neyi engellediğini değiştirir: {0}. Hayır'ı seçerseniz mevcut kurallarını korurlar ve Yönet penceresini bir sonraki açışınızda yeniden sorulur.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS açılsın mı?
 BITS (Arka Plan Akıllı Aktarım Hizmeti), kendisinden isteyen her program için dosyaları arka planda aktarır. Kötü amaçlı yazılımlar, ağa kendileri bağlanmadan başka kötü amaçlı yazılımlar indirmek veya dışarıya veri göndermek için onu kullanır; bu nedenle StrongWall bir aktarımın arkasında hangi programın olduğunu göremez.
@@ -543,5 +550,8 @@ WSL 2'nin kendi özel istisnası vardır. Bunu yalnızca bu bilgisayarın bağla
 Bu bilgisayardaki her program WSL 2 ile her iki yönde, herhangi bir bağlantı noktası üzerinden iletişim kurabilecek ve WSL 2 içindeki programlar ağa bu bilgisayar üzerinden erişecek. StrongWall, WSL 2 içinde trafiği hangi programın gönderdiğini göremez ve istisnalarınızın hiçbiri buna uygulanmaz.
 
 Bunu yalnızca WSL 2 kullanıyorsanız ve içinde çalıştırdığınız programlara güveniyorsanız açın.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>StrongWall iki günde bir güncellemeleri denetlemek için HTTPS üzerinden github.com'a bağlanır. Bu bağlantıyı yalnızca yönetici olarak çalışan StrongWall kurabilir ve yalnızca bu seçenek açıkken. Kapalıyken "Güncelle" düğmesi bağlantıyı 10 dakikalığına açar.</value>
   </data>
 </root>

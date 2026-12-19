@@ -30,6 +30,11 @@ namespace StrongWall
         REENUMERATE_ADDRESSES,
         // AutoLearn's Allow for one prompt. Numbered explicitly so that DATABASE_UPDATED keeps its value.
         AUTOLEARN_ALLOW = 2064,
+        // Applies the downloaded database that waits because it changes special exceptions in use (needs the password).
+        APPLY_DATABASE_UPDATE = 2065,
+        // An administrator's manual update check: opens StrongWall's own HTTPS rule for a few minutes when automatic
+        // checks are off (administrators only).
+        SELF_UPDATE_WINDOW = 2066,
 
         // Service-to-client messages
         DATABASE_UPDATED = 2056,

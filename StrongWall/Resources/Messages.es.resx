@@ -493,6 +493,13 @@ Cambie primero el cortafuegos al modo Normal y después inicie el Auto aprendiza
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Los programas iniciados por estos programas ya no obtienen acceso a la red a través de su excepción: {0}. Un programa que necesite la red ahora necesita su propia excepción.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Una actualización de la base de datos de perfiles cambia excepciones especiales que usa ({0}). Mantienen sus reglas actuales hasta que aplique la actualización en Configurar.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>¿Aplicar la actualización de la base de datos de perfiles?
+Cambia lo que estas excepciones especiales permiten o bloquean: {0}. Si elige No, mantienen sus reglas actuales y se le preguntará de nuevo la próxima vez que abra Configurar.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>¿Activar BITS?
 BITS (Servicio de transferencia inteligente en segundo plano) transfiere archivos en segundo plano para cualquier programa que se lo pida. El malware lo usa para descargar más malware o enviar datos al exterior sin conectarse él mismo a la red, por lo que StrongWall no puede ver qué programa está detrás de cada transferencia.
@@ -543,5 +550,8 @@ WSL 2 tiene su propia excepción especial. Active esta opción solo si comparte 
 Todos los programas de este equipo podrán comunicarse con WSL 2 por cualquier puerto, en ambos sentidos, y los programas dentro de WSL 2 accederán a la red a través de este equipo. StrongWall no puede ver qué programa dentro de WSL 2 envía el tráfico, y ninguna de sus excepciones se aplica a él.
 
 Actívelo solo si usa WSL 2 y confía en los programas que ejecuta en él.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Cada dos días StrongWall se conecta a github.com por HTTPS para buscar actualizaciones. Solo StrongWall, ejecutándose como administrador, puede hacer esta conexión, y solo mientras esta opción esté activada. Si está desactivada, el botón Actualizar la abre durante 10 minutos.</value>
   </data>
 </root>

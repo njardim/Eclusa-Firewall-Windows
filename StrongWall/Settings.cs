@@ -481,6 +481,7 @@ namespace StrongWall
                 TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
                 TwMessageSetPassword setPassword => setPassword.Authorization,
                 TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
+                TwMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
                 _ => null,
             };
         }
@@ -498,6 +499,7 @@ namespace StrongWall
                     return true;
                 case MessageType.SET_PASSPHRASE:
                 case MessageType.STOP_SERVICE:
+                case MessageType.SELF_UPDATE_WINDOW:
                     return callerIsAdmin;
                 case MessageType.MODE_SWITCH:
                     return IsRestrictingModeSwitch(currentMode, requestedMode);
@@ -520,7 +522,9 @@ namespace StrongWall
         /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
         /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall
         /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
-        /// the network: the WFP filters are persistent and stay in force until uninstall removes them.
+        /// the network: the WFP filters are persistent and stay in force until uninstall removes them. Also an
+        /// administrator's manual update check, which opens only StrongWall's own HTTPS rule, for a few minutes, and only
+        /// for StrongWall processes holding the Administrators group.
         /// </summary>
         internal static bool IsAllowedWhileLocked(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
         {
@@ -532,6 +536,7 @@ namespace StrongWall
                     return (currentMode == FirewallMode.Learning)
                         && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
                 case MessageType.STOP_SERVICE:
+                case MessageType.SELF_UPDATE_WINDOW:
                     return callerIsAdmin;
                 default:
                     return false;

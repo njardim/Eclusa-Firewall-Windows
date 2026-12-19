@@ -495,6 +495,13 @@
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>由这些程序启动的程序不再通过其例外访问网络：{0}。需要网络的程序现在需要自己的例外。</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>配置文件数据库更新会更改你正在使用的特殊例外（{0}）。在“管理”中应用更新之前，它们保持当前规则。</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>应用配置文件数据库更新？
+它会更改以下特殊例外允许或阻止的内容：{0}。如果选择“否”，它们将保持当前规则，下次打开“管理”时会再次询问。</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>要启用 BITS 吗?
 BITS（后台智能传送服务）会为任何请求它的程序在后台传输文件。恶意软件会利用它下载更多恶意软件或向外发送数据，而无需自己连接网络，因此 StrongWall 无法看到每次传输背后是哪个程序。
@@ -545,5 +552,8 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
 此计算机上的所有程序都将能够通过任何端口与 WSL 2 双向通信，WSL 2 中的程序将通过此计算机访问网络。StrongWall 无法看到 WSL 2 中是哪个程序发送了流量，你的任何例外都不适用于它。
 
 仅当你使用 WSL 2 并信任在其中运行的程序时才启用此项。</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>StrongWall 每两天通过 HTTPS 连接 github.com 检查更新。只有以管理员身份运行的 StrongWall 可以建立此连接，且仅在此选项开启时。关闭时，“更新”按钮会将其开放 10 分钟。</value>
   </data>
 </root>

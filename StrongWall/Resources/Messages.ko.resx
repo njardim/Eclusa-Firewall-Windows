@@ -514,6 +514,13 @@
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>이 프로그램들이 시작한 프로그램은 더 이상 해당 예외를 통해 네트워크에 액세스할 수 없습니다: {0}. 네트워크가 필요한 프로그램에는 이제 자체 예외가 필요합니다.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>프로필 데이터베이스 업데이트가 사용 중인 특수 예외({0})를 변경합니다. [설정 관리]에서 업데이트를 적용할 때까지 현재 규칙이 유지됩니다.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>프로필 데이터베이스 업데이트를 적용할까요?
+다음 특수 예외가 허용하거나 차단하는 내용이 바뀝니다: {0}. [아니요]를 선택하면 현재 규칙이 유지되며, 다음에 [설정 관리]를 열 때 다시 묻습니다.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS를 켜시겠습니까?
 BITS(Background Intelligent Transfer Service)는 요청하는 모든 프로그램을 위해 백그라운드에서 파일을 전송합니다. 맬웨어는 직접 네트워크에 연결하지 않고 다른 맬웨어를 다운로드하거나 데이터를 외부로 보내는 데 이를 사용하므로, StrongWall은 어떤 프로그램이 전송을 수행하는지 알 수 없습니다.
@@ -564,5 +571,8 @@ WSL 2에는 별도의 특수 예외가 있습니다. 이 컴퓨터의 연결을 
 이 컴퓨터의 모든 프로그램이 모든 포트에서 양방향으로 WSL 2와 통신할 수 있게 되며, WSL 2 안의 프로그램은 이 컴퓨터를 통해 네트워크에 액세스합니다. StrongWall은 WSL 2 안에서 어떤 프로그램이 트래픽을 보내는지 알 수 없으며, 어떤 예외도 적용되지 않습니다.
 
 WSL 2를 사용하고 그 안에서 실행하는 프로그램을 신뢰하는 경우에만 켜십시오.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>StrongWall은 이틀마다 HTTPS로 github.com에 연결해 업데이트를 확인합니다. 이 연결은 관리자 권한으로 실행 중인 StrongWall만, 이 옵션이 켜져 있는 동안에만 할 수 있습니다. 꺼져 있으면 [업데이트] 버튼이 10분 동안 연결을 엽니다.</value>
   </data>
 </root>

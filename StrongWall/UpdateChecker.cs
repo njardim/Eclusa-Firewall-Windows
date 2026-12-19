@@ -35,6 +35,19 @@ namespace StrongWall
             if (!Utils.RunningAsAdmin())
                 throw new InsufficientPrivilegesException("Administrative privileges required.");
 
+            // With automatic update checks off, the service does not let StrongWall reach the update server. An update
+            // check the user started opens that rule for a few minutes. If the service cannot be asked, the check below
+            // fails as before and says so.
+            try
+            {
+                GlobalInstances.InitClient();
+                GlobalInstances.Controller.OpenSelfUpdateWindow();
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+            }
+
             var updater = new Updater();
             var descriptor = new UpdateDescriptor();
             updater.State = UpdaterState.GettingDescriptor;

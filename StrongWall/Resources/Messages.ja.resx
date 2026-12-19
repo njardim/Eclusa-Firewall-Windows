@@ -513,6 +513,13 @@
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>これらのプログラムが起動したプログラムは、その例外を通じてネットワークにアクセスできなくなりました: {0}。ネットワークが必要なプログラムには、それ自身の例外が必要です。</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>プロファイル データベースの更新により、使用中の特別な例外 ({0}) が変わります。[プロパティ] で更新を適用するまで、現在のルールのままです。</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>プロファイル データベースの更新を適用しますか?
+次の特別な例外が許可またはブロックする内容が変わります: {0}。[いいえ] を選ぶと現在のルールのままとなり、次に [プロパティ] を開いたときに再度確認されます。</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS を有効にしますか?
 BITS (バックグラウンド インテリジェント転送サービス) は、依頼したどのプログラムのためにもバックグラウンドでファイルを転送します。マルウェアはこれを使って、自分でネットワークに接続することなく別のマルウェアをダウンロードしたりデータを外部に送信したりするため、StrongWall はどのプログラムが転送を行っているかを確認できません。
@@ -563,5 +570,8 @@ WSL 2 には専用の特殊例外があります。このコンピューター�
 このコンピューター上のすべてのプログラムが、任意のポートで双方向に WSL 2 と通信できるようになり、WSL 2 内のプログラムはこのコンピューターを経由してネットワークにアクセスします。StrongWall は WSL 2 内のどのプログラムがトラフィックを送信しているかを判別できず、例外はいずれも適用されません。
 
 WSL 2 を使用し、その中で実行するプログラムを信頼している場合にのみオンにしてください。</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>StrongWall は 2 日ごとに HTTPS で github.com に接続し、更新を確認します。この接続を行えるのは管理者として実行中の StrongWall だけで、このオプションがオンの間に限られます。オフの場合は、[アップデート] ボタンで 10 分間だけ接続が開きます。</value>
   </data>
 </root>

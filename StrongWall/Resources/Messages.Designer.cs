@@ -1171,6 +1171,33 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A profile database update changes special exceptions you use ({0}). They keep their current rules until you apply the update in Manage..
+        /// </summary>
+        internal static string DatabaseUpdatePendingNotice {
+            get {
+                return ResourceManager.GetString("DatabaseUpdatePendingNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply the profile database update?.
+        /// </summary>
+        internal static string DatabaseUpdateApplyPrompt {
+            get {
+                return ResourceManager.GetString("DatabaseUpdateApplyPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every two days StrongWall connects to github.com over HTTPS to check for updates. Only StrongWall, running as administrator, may make this connection, and only while this option is on. When it is off, the Update button opens it for 10 minutes..
+        /// </summary>
+        internal static string AutoUpdateCheckToolTip {
+            get {
+                return ResourceManager.GetString("AutoUpdateCheckToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Turn on BITS?.
         /// </summary>
         internal static string BitsSpecialExceptionWarning {

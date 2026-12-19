@@ -498,6 +498,13 @@ Toch toestaan?</value>
   <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
     <value>Programma's die door deze programma's worden gestart, krijgen via hun uitzondering geen netwerktoegang meer: {0}. Een programma dat het netwerk nodig heeft, heeft nu een eigen uitzondering nodig.</value>
   </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Een update van de profieldatabase wijzigt speciale uitzonderingen die u gebruikt ({0}). Ze houden hun huidige regels tot u de update toepast in Beheer.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>De update van de profieldatabase toepassen?
+Deze wijzigt wat deze speciale uitzonderingen toestaan of blokkeren: {0}. Als u Nee kiest, houden ze hun huidige regels en wordt het opnieuw gevraagd wanneer u Beheer weer opent.</value>
+  </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>BITS inschakelen?
 BITS (Intelligente achtergrondoverdrachtservice) draagt op de achtergrond bestanden over voor elk programma dat erom vraagt. Malware gebruikt het om meer malware te downloaden of gegevens naar buiten te sturen zonder zelf verbinding met het netwerk te maken, waardoor StrongWall niet kan zien welk programma achter een overdracht zit.
@@ -548,5 +555,8 @@ WSL 2 heeft een eigen speciale uitzondering. Schakel dit alleen in als u de verb
 Elk programma op deze computer kan dan via elke poort in beide richtingen met WSL 2 communiceren, en de programma's in WSL 2 bereiken het netwerk via deze computer. StrongWall kan niet zien welk programma in WSL 2 het verkeer verstuurt, en geen van uw uitzonderingen is erop van toepassing.
 
 Schakel dit alleen in als u WSL 2 gebruikt en de programma's vertrouwt die u erin uitvoert.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Om de twee dagen maakt StrongWall via HTTPS verbinding met github.com om op updates te controleren. Alleen StrongWall, uitgevoerd als beheerder, mag deze verbinding maken, en alleen zolang deze optie aan staat. Staat ze uit, dan opent de knop Bijwerken de verbinding 10 minuten.</value>
   </data>
 </root>

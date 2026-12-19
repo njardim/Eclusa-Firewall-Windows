@@ -97,6 +97,20 @@ namespace StrongWall
             return Endpoint.QueueMessage(TwMessageAutoLearnAllow.CreateRequest(appPath, isInboundRequest, exceptions, authorization)).Response.Type;
         }
 
+        // Applies the profile database update the service holds back because it changes rules in use (see
+        // TwMessageApplyDatabaseUpdate). authorization: the password, or null when no password is set.
+        public MessageType ApplyDatabaseUpdate(string? authorization)
+        {
+            return Endpoint.QueueMessage(TwMessageApplyDatabaseUpdate.CreateRequest(authorization)).Response.Type;
+        }
+
+        // Asks the service to allow StrongWall's own HTTPS to the update server for a few minutes, for an update check
+        // the user started while automatic update checks are off. Only an elevated StrongWall is answered.
+        public MessageType OpenSelfUpdateWindow()
+        {
+            return Endpoint.QueueMessage(TwMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)).Response.Type;
+        }
+
         public MessageType RequestServerStop()
         {
             return Endpoint.QueueMessage(TwMessageSimple.CreateRequest(MessageType.STOP_SERVICE)).Response.Type;
