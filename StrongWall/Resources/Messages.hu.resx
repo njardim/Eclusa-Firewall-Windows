@@ -560,4 +560,10 @@ A WSL 2-nek saját speciális kivétele van. Csak akkor kapcsold be, ha megoszto
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Elutasította a StrongWall {0} szabályát; az érintett programok blokkolva maradnak.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Engedélyezed a WSL 2-t?
+A számítógép minden programja bármely porton, mindkét irányban kommunikálhat a WSL 2-vel, a WSL 2-ben futó programok pedig ezen a számítógépen keresztül érik el a hálózatot. A StrongWall nem látja, melyik WSL 2-beli program küldi a forgalmat, és egyik kivételed sem vonatkozik rá.
+
+Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott programokban.</value>
+  </data>
 </root>

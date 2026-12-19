@@ -165,4 +165,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>転送トラフィック (モバイル ホットスポット、接続の共有、仮想マシン)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (この PC のすべてのプログラムが WSL 2 と通信)</value>
+  </data>
 </root>

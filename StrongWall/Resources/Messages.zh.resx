@@ -540,4 +540,10 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>它拒绝了 StrongWall 的 {0} 条规则；相关程序仍被阻止。</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>允许 WSL 2?
+此计算机上的所有程序都将能够通过任何端口与 WSL 2 双向通信，WSL 2 中的程序将通过此计算机访问网络。StrongWall 无法看到 WSL 2 中是哪个程序发送了流量，你的任何例外都不适用于它。
+
+仅当你使用 WSL 2 并信任在其中运行的程序时才启用此项。</value>
+  </data>
 </root>

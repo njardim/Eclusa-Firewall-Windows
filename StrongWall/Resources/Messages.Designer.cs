@@ -1198,6 +1198,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Allow WSL 2?.
+        /// </summary>
+        internal static string WslSpecialExceptionWarning {
+            get {
+                return ResourceManager.GetString("WslSpecialExceptionWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Windows Firewall (second barrier): active.
         /// </summary>
         internal static string SecondBarrierActive {

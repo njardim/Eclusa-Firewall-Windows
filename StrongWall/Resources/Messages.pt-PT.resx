@@ -479,4 +479,10 @@ O WSL 2 tem a sua própria exceção especial. Ligue esta opção só se partilh
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Rejeitou {0} regras do StrongWall; os programas que elas abrangem continuam bloqueados.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Permitir o WSL 2?
+Todos os programas deste computador vão poder comunicar com o WSL 2 em qualquer porta, nos dois sentidos, e os programas dentro do WSL 2 vão aceder à rede através deste computador. O StrongWall não consegue ver que programa dentro do WSL 2 envia o tráfego, e nenhuma das suas exceções se aplica a ele.
+
+Ligue esta opção só se usar o WSL 2 e confiar nos programas que executa nele.</value>
+  </data>
 </root>

@@ -559,4 +559,10 @@ StrongWall מקבל שינויים רק אחרי שהוגדרה סיסמה, כד
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>היא דחתה {0} מהכללים של StrongWall; התוכניות שהם מכסים נשארות חסומות.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>לאפשר את WSL 2?
+כל תוכנית במחשב זה תוכל לתקשר עם WSL 2 בכל יציאה, בשני הכיוונים, והתוכניות בתוך WSL 2 יגיעו לרשת דרך מחשב זה. StrongWall לא יכול לראות איזו תוכנית בתוך WSL 2 שולחת את התעבורה, ואף אחד מהחריגים שלך לא חל עליה.
+
+הפעל זאת רק אם אתה משתמש ב-WSL 2 וסומך על התוכניות שאתה מריץ בו.</value>
+  </data>
 </root>

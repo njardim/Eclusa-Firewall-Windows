@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace StrongWall.Tests
@@ -80,6 +81,12 @@ namespace StrongWall.Tests
             Assert.IsFalse(source.Contains("Win32_ProcessStartTrace"), "Process starts are no longer watched.");
         }
 
+        [TestMethod]
+        public void Inheritance_TheNoticeIsInEveryLanguage()
+        {
+            AssertInEveryLanguage("Messages", "ChildInheritanceRetiredNotice", v => v.Contains("{0}"));
+        }
+
         // ---- P2.2: stopping the service never opens Windows Firewall ----
 
         [TestMethod]
@@ -95,6 +102,43 @@ namespace StrongWall.Tests
             Assert.IsFalse(dispose.Contains("RestoreMpsSvc();"), "Dispose must not put back the previous Windows Firewall defaults.");
             string uninstall = source.Substring(end, Math.Min(400, source.Length - end));
             Assert.IsTrue(uninstall.Contains("RestoreMpsSvc();"), "Uninstalling must still put them back.");
+        }
+
+        // ---- P2.8: WSL 2 asks first and says that it is for every program ----
+
+        [TestMethod]
+        public void Wsl_TheExceptionNameMatchesTheDatabase()
+        {
+            string json = File.ReadAllText(Phase1HardeningTests.FindRepositoryFile(Path.Combine("StrongWall", "Database", "SpecialApplications", "Special WSL2.json")));
+            Assert.IsTrue(json.Contains("\"Name\": \"" + StrongWallServer.WSL_EXCEPTION + "\""), "The confirmation is keyed on the database name.");
+        }
+
+        [TestMethod]
+        public void Wsl_TheWarningAndTheExplicitNameAreInEveryLanguage()
+        {
+            // A title line, then the content (see SettingsForm.ConfirmSpecialException).
+            AssertInEveryLanguage("Messages", "WslSpecialExceptionWarning", v => v.IndexOf('\n') > 0);
+            // More than the bare name: it says that every program talks to WSL 2.
+            AssertInEveryLanguage("Exceptions", "WSL_2", v => v.Contains("WSL 2") && (v.Length > "WSL 2".Length + 10));
+        }
+
+        // Checks a string resource in the neutral resx and in each translation, read from the repository.
+        internal static void AssertInEveryLanguage(string resxBase, string name, Func<string, bool> check)
+        {
+            string neutral = Phase1HardeningTests.FindRepositoryFile(Path.Combine("StrongWall", "Resources", resxBase + ".resx"));
+            string[] files = Directory.GetFiles(Path.GetDirectoryName(neutral)!, resxBase + "*.resx");
+            Assert.IsTrue(files.Length >= 18, $"Expected the neutral {resxBase}.resx and its 17 translations, found {files.Length}.");
+            foreach (string file in files)
+            {
+                string? value = null;
+                foreach (XElement data in XDocument.Load(file).Root!.Elements("data"))
+                {
+                    if ((string?)data.Attribute("name") == name)
+                        value = (string?)data.Element("value");
+                }
+                Assert.IsNotNull(value, $"{name} is missing from {Path.GetFileName(file)}.");
+                Assert.IsTrue(check(value!.Replace("\r\n", "\n")), $"{name} in {Path.GetFileName(file)}: {value}");
+            }
         }
     }
 }

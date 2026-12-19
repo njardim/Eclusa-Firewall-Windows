@@ -162,4 +162,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Ruch przekazywany (hotspot mobilny, udostępnianie połączenia, maszyny wirtualne)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (wszystkie programy na tym komputerze komunikują się z WSL 2)</value>
+  </data>
 </root>

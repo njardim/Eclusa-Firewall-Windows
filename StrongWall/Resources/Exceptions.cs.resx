@@ -162,4 +162,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Předávaný provoz (mobilní hotspot, sdílení připojení, virtuální počítače)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (všechny programy v tomto PC komunikují s WSL 2)</value>
+  </data>
 </root>

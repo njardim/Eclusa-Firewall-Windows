@@ -538,4 +538,10 @@ WSL 2'nin kendi özel istisnası vardır. Bunu yalnızca bu bilgisayarın bağla
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>StrongWall'un {0} kuralını reddetti; kapsadıkları programlar engelli kalıyor.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>WSL 2'ye izin verilsin mi?
+Bu bilgisayardaki her program WSL 2 ile her iki yönde, herhangi bir bağlantı noktası üzerinden iletişim kurabilecek ve WSL 2 içindeki programlar ağa bu bilgisayar üzerinden erişecek. StrongWall, WSL 2 içinde trafiği hangi programın gönderdiğini göremez ve istisnalarınızın hiçbiri buna uygulanmaz.
+
+Bunu yalnızca WSL 2 kullanıyorsanız ve içinde çalıştırdığınız programlara güveniyorsanız açın.</value>
+  </data>
 </root>

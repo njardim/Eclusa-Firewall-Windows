@@ -103,4 +103,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Tráfego encaminhado (hotspot móvel, partilha de ligação, máquinas virtuais)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (todos os programas deste PC comunicam com o WSL 2)</value>
+  </data>
 </root>

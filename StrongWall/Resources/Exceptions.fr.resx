@@ -165,4 +165,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Trafic transféré (point d'accès mobile, partage de connexion, machines virtuelles)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (tous les programmes de ce PC communiquent avec WSL 2)</value>
+  </data>
 </root>

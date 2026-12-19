@@ -165,4 +165,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>转发的流量 (移动热点、连接共享、虚拟机)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2（此电脑上的所有程序都可与 WSL 2 通信）</value>
+  </data>
 </root>

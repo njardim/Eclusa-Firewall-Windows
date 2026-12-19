@@ -476,7 +476,8 @@ namespace StrongWall
 
         // Special exceptions that let traffic pass without the firewall seeing which program it belongs to ask first:
         // BITS transfers files for any program that asks; forwarded traffic belongs to other devices, virtual machines
-        // and containers. True if the user confirms, or if the exception needs no confirmation.
+        // and containers; WSL 2 opens its adapter to every program here and to every program inside it. True if the user
+        // confirms, or if the exception needs no confirmation.
         private bool ConfirmSpecialException(string id)
         {
             string warning;
@@ -484,6 +485,8 @@ namespace StrongWall
                 warning = Resources.Messages.BitsSpecialExceptionWarning;
             else if (string.Equals(id, StrongWallServer.IP_FORWARDING_EXCEPTION, StringComparison.OrdinalIgnoreCase))
                 warning = Resources.Messages.ForwardingSpecialExceptionWarning;
+            else if (string.Equals(id, StrongWallServer.WSL_EXCEPTION, StringComparison.OrdinalIgnoreCase))
+                warning = Resources.Messages.WslSpecialExceptionWarning;
             else
                 return true;
 

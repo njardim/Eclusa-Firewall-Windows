@@ -168,4 +168,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Перенаправлений трафік (мобільна точка доступу, спільне підключення, віртуальні машини)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (усі програми цього ПК обмінюються даними з WSL 2)</value>
+  </data>
 </root>

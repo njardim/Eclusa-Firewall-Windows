@@ -429,7 +429,7 @@ namespace StrongWall
 
         private void InstallDesiredWfpFilters(List<RuleDef> rules, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
-            bool wslException = ActiveConfig.Service.ActiveProfile.HasSpecialException("WSL_2");
+            bool wslException = ActiveConfig.Service.ActiveProfile.HasSpecialException(WSL_EXCEPTION);
             HyperVFirewall.SetWslBlocked(HyperVFirewall.ShouldBlockWsl(VisibleState.Mode, wslException));
 
             if (VisibleState.Mode != FirewallMode.Disabled)
@@ -1557,7 +1557,7 @@ namespace StrongWall
         private void AddWslInterfaceAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
         {
             bool permit = (VisibleState.Mode != FirewallMode.BlockAll) && (VisibleState.Mode != FirewallMode.Disabled)
-                && ActiveConfig.Service.ActiveProfile.HasSpecialException("WSL_2");
+                && ActiveConfig.Service.ActiveProfile.HasSpecialException(WSL_EXCEPTION);
             if (!permit)
                 return;
             foreach (string ifAlias in GetWslInterfaceAliases())
@@ -1583,6 +1583,9 @@ namespace StrongWall
         }
 
         internal const string IP_FORWARDING_EXCEPTION = "IP_forwarding";
+
+        // Lets every program talk to and from WSL 2's adapter, and WSL 2 reach the network through this computer.
+        internal const string WSL_EXCEPTION = "WSL_2";
 
         internal enum ForwardingPolicy
         {

@@ -558,4 +558,10 @@ WSL 2 には専用の特殊例外があります。このコンピューター�
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>StrongWall の規則のうち {0} 件を拒否しました。対象のプログラムはブロックされたままです。</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>WSL 2 を許可しますか?
+このコンピューター上のすべてのプログラムが、任意のポートで双方向に WSL 2 と通信できるようになり、WSL 2 内のプログラムはこのコンピューターを経由してネットワークにアクセスします。StrongWall は WSL 2 内のどのプログラムがトラフィックを送信しているかを判別できず、例外はいずれも適用されません。
+
+WSL 2 を使用し、その中で実行するプログラムを信頼している場合にのみオンにしてください。</value>
+  </data>
 </root>

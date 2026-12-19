@@ -205,7 +205,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to WSL 2.
+        ///   Looks up a localized string similar to WSL 2 (every program on this PC talks to WSL 2).
         /// </summary>
         internal static string WSL_2 {
             get {

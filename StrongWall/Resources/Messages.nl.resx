@@ -543,4 +543,10 @@ WSL 2 heeft een eigen speciale uitzondering. Schakel dit alleen in als u de verb
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Deze heeft {0} regels van StrongWall geweigerd; de betrokken programma's blijven geblokkeerd.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>WSL 2 toestaan?
+Elk programma op deze computer kan dan via elke poort in beide richtingen met WSL 2 communiceren, en de programma's in WSL 2 bereiken het netwerk via deze computer. StrongWall kan niet zien welk programma in WSL 2 het verkeer verstuurt, en geen van uw uitzonderingen is erop van toepassing.
+
+Schakel dit alleen in als u WSL 2 gebruikt en de programma's vertrouwt die u erin uitvoert.</value>
+  </data>
 </root>

@@ -538,4 +538,10 @@ WSL 2 má vlastní speciální výjimku. Tuto možnost zapněte, jen pokud sdíl
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Odmítla {0} pravidel StrongWallu; programy, na které se vztahují, zůstávají blokované.</value>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Povolit WSL 2?
+Každý program v tomto počítači bude moci komunikovat s WSL 2 přes libovolný port v obou směrech a programy ve WSL 2 budou mít přístup k síti přes tento počítač. StrongWall nevidí, který program ve WSL 2 provoz odesílá, a žádná z vašich výjimek se na něj nevztahuje.
+
+Zapněte to, jen pokud WSL 2 používáte a důvěřujete programům, které v něm spouštíte.</value>
+  </data>
 </root>

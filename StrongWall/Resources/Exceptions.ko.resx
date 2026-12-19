@@ -165,4 +165,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>전달된 트래픽(모바일 핫스팟, 연결 공유, 가상 머신)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2(이 PC의 모든 프로그램이 WSL 2와 통신)</value>
+  </data>
 </root>

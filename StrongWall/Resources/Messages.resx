@@ -587,4 +587,11 @@ WSL 2 has its own special exception. Turn this on only if you share this compute
     <value>It rejected {0} of StrongWall's rules; the programs they cover stay blocked.</value>
     <comment>Windows Firewall problem; the subject is Windows Firewall. Param0=number of rules.</comment>
   </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Allow WSL 2?
+Every program on this computer will be able to talk to WSL 2 on any port, in both directions, and the programs inside WSL 2 will reach the network through this computer. StrongWall cannot see which program inside WSL 2 sends the traffic, and none of your exceptions apply to it.
+
+Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
+    <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
 </root>
