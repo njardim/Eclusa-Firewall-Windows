@@ -464,6 +464,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>密码不能为空。</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>密码至少需要 {0} 个字符。</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>密码已设置。从现在起，StrongWall 会在每次更改前要求输入密码。</value>
   </data>

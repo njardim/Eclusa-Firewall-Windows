@@ -467,6 +467,9 @@ Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, k
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Het wachtwoord mag niet leeg zijn.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Het wachtwoord moet minstens {0} tekens bevatten.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Het wachtwoord is ingesteld. StrongWall vraagt er nu om vóór elke wijziging.</value>
   </data>

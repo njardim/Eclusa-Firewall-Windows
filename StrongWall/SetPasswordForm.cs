@@ -171,6 +171,13 @@ namespace StrongWall
                 return;
             }
 
+            if (!PasswordLock.IsAcceptablePassword(_txtPassword.Text))
+            {
+                MessageBox.Show(this, string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Messages.PasswordTooShort, PasswordLock.MIN_PASSWORD_LENGTH), Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                _txtPassword.Focus();
+                return;
+            }
+
             if (!string.Equals(_txtPassword.Text, _txtConfirm.Text, StringComparison.Ordinal))
             {
                 MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);

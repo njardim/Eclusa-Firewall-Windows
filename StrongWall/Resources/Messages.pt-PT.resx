@@ -403,6 +403,9 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>A palavra-passe não pode estar vazia.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>A palavra-passe tem de ter pelo menos {0} caracteres.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A palavra-passe foi definida. O StrongWall passa a pedi-la antes de cada alteração.</value>
   </data>

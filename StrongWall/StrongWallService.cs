@@ -142,6 +142,31 @@ namespace StrongWall
 
         private bool FirewallModeBlockAllOrDisabled => (VisibleState.Mode == FirewallMode.BlockAll) || (VisibleState.Mode == FirewallMode.Disabled);
 
+        // Whether the "Allow local subnet" option opens the local network (every program, both directions). Block all
+        // means everything is blocked, so the option has no effect there, at run time or in the boot-time filters.
+        internal static bool LocalSubnetAllowedIn(FirewallMode mode, bool allowLocalSubnet)
+        {
+            return allowLocalSubnet && (mode != FirewallMode.BlockAll);
+        }
+
+        internal const string DHCP_CLIENT_EXCEPTION = "Windows_DHCP_Client";
+        internal const string FILTERED_ICMP_EXCEPTION = "Filtered_ICMP_Traffic";
+
+        // The boot-time permits for address configuration follow the special exceptions that allow the same traffic once
+        // the service runs, so that turning an exception off is not undone during boot: DHCP with "Windows DHCP client",
+        // IPv6 neighbour and router discovery with "Filtered ICMP traffic". None in Block all.
+        internal static (bool Dhcp, bool Ndp) BootTimePermits(FirewallMode mode, bool dhcpClientException, bool filteredIcmpException)
+        {
+            bool filtering = (mode != FirewallMode.BlockAll) && (mode != FirewallMode.Disabled);
+            return (filtering && dhcpClientException, filtering && filteredIcmpException);
+        }
+
+        // DHCPv6 clients send to All_DHCP_Relay_Agents_and_Servers (RFC 8415, section 7.1) and get the answer from a
+        // link-local address of the server or relay on the link.
+        internal static readonly IPAddress Dhcp6ServersMulticast = IPAddress.Parse("ff02::1:2");
+        internal static readonly IPAddress Ip6LinkLocalPrefix = IPAddress.Parse("fe80::");
+        internal const byte Ip6LinkLocalPrefixLength = 10;
+
         private void CreateDefaultRules(List<RuleDef> rules)
         {
             using var timer = new HierarchicalStopwatch("CreateDefaultRules()");
@@ -188,9 +213,8 @@ namespace StrongWall
                     }
             }
 
-            // Do we want to let local traffic through?
-            // If enabled, local subnet will be allowed even in BlockAll mode. This is intended.
-            if (ActiveConfig.Service.ActiveProfile.AllowLocalSubnet)
+            // Do we want to let local traffic through? Never in Block all, which blocks everything (see LocalSubnetAllowedIn).
+            if (LocalSubnetAllowedIn(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.AllowLocalSubnet))
             {
                 var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultPermit)
                 {
@@ -1287,8 +1311,8 @@ namespace StrongWall
             foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4, LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 })
                 RegisterBootFilter("Boot-time forwarding block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, new FilterConditionList(), FilterGroup.DefaultAction);
 
-            // 2. If AllowLocalSubnet is active, permit local subnet traffic during boot as well
-            if (ActiveConfig.Service.ActiveProfile.AllowLocalSubnet)
+            // 2. If AllowLocalSubnet is active, permit local subnet traffic during boot as well (not in Block all)
+            if (LocalSubnetAllowedIn(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.AllowLocalSubnet))
             {
                 LayerKeyEnum[] allAleLayers = new[]
                 {
@@ -1319,10 +1343,15 @@ namespace StrongWall
                 }
             }
 
-            // 3. In Normal and AllowOutgoing modes, permit essential early-boot DHCPv4, DHCPv6, and IPv6 NDP/SLAAC
-            if (VisibleState.Mode != FirewallMode.BlockAll)
+            // 3. Address configuration during boot (DHCPv4, DHCPv6, IPv6 NDP/SLAAC), only where the matching special
+            // exception allows it once the service runs.
+            (bool bootDhcp, bool bootNdp) = BootTimePermits(VisibleState.Mode,
+                ActiveConfig.Service.ActiveProfile.HasSpecialException(DHCP_CLIENT_EXCEPTION),
+                ActiveConfig.Service.ActiveProfile.HasSpecialException(FILTERED_ICMP_EXCEPTION));
+            if (bootDhcp)
             {
-                // DHCPv4 outbound (UDP 68 -> 67) & inbound (UDP 67 -> 68)
+                // DHCPv4 outbound (UDP 68 -> 67) & inbound (UDP 67 -> 68). The remote address stays open: before an
+                // address is configured the local subnet is unknown, and renewing a lease uses the server's unicast address.
                 {
                     var dhcp4Out = new FilterConditionList();
                     dhcp4Out.Add(new ProtocolFilterCondition((byte)Protocol.UDP));
@@ -1343,15 +1372,20 @@ namespace StrongWall
                     dhcp6Out.Add(new ProtocolFilterCondition((byte)Protocol.UDP));
                     dhcp6Out.Add(new PortFilterCondition(546, RemoteOrLocal.Local));
                     dhcp6Out.Add(new PortFilterCondition(547, RemoteOrLocal.Remote));
+                    dhcp6Out.Add(new IpFilterCondition(Dhcp6ServersMulticast, 128, RemoteOrLocal.Remote));
                     RegisterBootFilter("Boot-time DHCPv6 out", LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, FilterActions.FWP_ACTION_PERMIT, (ulong)FilterWeights.DefaultPermit, dhcp6Out, FilterGroup.DefaultAction);
 
                     var dhcp6In = new FilterConditionList();
                     dhcp6In.Add(new ProtocolFilterCondition((byte)Protocol.UDP));
                     dhcp6In.Add(new PortFilterCondition(546, RemoteOrLocal.Local));
                     dhcp6In.Add(new PortFilterCondition(547, RemoteOrLocal.Remote));
+                    dhcp6In.Add(new IpFilterCondition(Ip6LinkLocalPrefix, Ip6LinkLocalPrefixLength, RemoteOrLocal.Remote));
                     RegisterBootFilter("Boot-time DHCPv6 in", LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, FilterActions.FWP_ACTION_PERMIT, (ulong)FilterWeights.DefaultPermit, dhcp6In, FilterGroup.DefaultAction);
                 }
+            }
 
+            if (bootNdp)
+            {
                 // IPv6 Neighbor Discovery / Router Discovery (ICMPv6 types 133..136)
                 ushort[] ndpTypes = new ushort[] { 133, 134, 135, 136 };
                 foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6 })
@@ -2713,8 +2747,8 @@ namespace StrongWall
 
                         var args = (TwMessageSetPassword)req;
                         // The password is mandatory: it can be changed, not removed (an empty one would leave no way to
-                        // authorize any change).
-                        if (string.IsNullOrEmpty(args.Password))
+                        // authorize any change). The service enforces the minimum length itself, whatever the client checked.
+                        if (!PasswordLock.IsAcceptablePassword(args.Password))
                             return TwMessageError.Instance;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try

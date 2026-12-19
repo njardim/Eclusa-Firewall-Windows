@@ -29,10 +29,10 @@ namespace StrongWall.Tests
             Assert.IsFalse("+".AsSpan().TryDecimalToUInt16(out _));
 
             // Adversarial check: non-ASCII Unicode decimal characters must be rejected
-            Assert.ThrowsException<FormatException>(() => "\uFF11\uFF12".AsSpan().DecimalToInt32()); // Fullwidth '１２'
-            Assert.ThrowsException<FormatException>(() => "\u0661\u0662".AsSpan().DecimalToInt32()); // Arabic-Indic '١٢'
-            Assert.ThrowsException<OverflowException>(() => "2147483648".AsSpan().DecimalToInt32());
-            Assert.ThrowsException<OverflowException>(() => "12345678901".AsSpan().DecimalToInt32());
+            Assert.ThrowsExactly<FormatException>(() => "\uFF11\uFF12".AsSpan().DecimalToInt32()); // Fullwidth '１２'
+            Assert.ThrowsExactly<FormatException>(() => "\u0661\u0662".AsSpan().DecimalToInt32()); // Arabic-Indic '١٢'
+            Assert.ThrowsExactly<OverflowException>(() => "2147483648".AsSpan().DecimalToInt32());
+            Assert.ThrowsExactly<OverflowException>(() => "12345678901".AsSpan().DecimalToInt32());
         }
 
         [TestMethod]
@@ -66,11 +66,11 @@ namespace StrongWall.Tests
             Assert.IsFalse(v6.ContainsHost(IPAddress.Parse("2001:db8:0:1::1")));
 
             // Adversarial out-of-range CIDR prefix lengths
-            Assert.ThrowsException<FormatException>(() => IpAddrMask.Parse("10.0.0.1/33"));
-            Assert.ThrowsException<FormatException>(() => IpAddrMask.Parse("10.0.0.1/-1"));
-            Assert.ThrowsException<FormatException>(() => IpAddrMask.Parse("2001:db8::/129"));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new IpAddrMask(IPAddress.Loopback, 33));
-            Assert.ThrowsException<ArgumentOutOfRangeException>(() => new IpAddrMask(IPAddress.IPv6Loopback, -1));
+            Assert.ThrowsExactly<FormatException>(() => IpAddrMask.Parse("10.0.0.1/33"));
+            Assert.ThrowsExactly<FormatException>(() => IpAddrMask.Parse("10.0.0.1/-1"));
+            Assert.ThrowsExactly<FormatException>(() => IpAddrMask.Parse("2001:db8::/129"));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new IpAddrMask(IPAddress.Loopback, 33));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new IpAddrMask(IPAddress.IPv6Loopback, -1));
         }
 
         [TestMethod]
@@ -94,16 +94,16 @@ namespace StrongWall.Tests
             CollectionAssert.AreEqual(new[] { 0, 20, 30, 40, 0 }, copyTarget);
 
             // Adversarial bounds check (including negative indices after wraparound)
-            Assert.ThrowsException<IndexOutOfRangeException>(() => _ = buf[-1]);
-            Assert.ThrowsException<IndexOutOfRangeException>(() => buf[-1] = 99);
-            Assert.ThrowsException<IndexOutOfRangeException>(() => _ = buf[3]);
-            Assert.ThrowsException<IndexOutOfRangeException>(() => buf[3] = 99);
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = buf[-1]);
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => buf[-1] = 99);
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = buf[3]);
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => buf[3] = 99);
 
             Assert.AreEqual(20, buf.Dequeue());
             Assert.AreEqual(30, buf.Dequeue());
             Assert.AreEqual(40, buf.Dequeue());
             Assert.AreEqual(0, buf.Count);
-            Assert.ThrowsException<InvalidOperationException>(() => buf.Dequeue());
+            Assert.ThrowsExactly<InvalidOperationException>(() => buf.Dequeue());
         }
 
         [TestMethod]
@@ -121,11 +121,11 @@ namespace StrongWall.Tests
             Assert.IsFalse(parsed.IsHashOf(string.Empty));
 
             // Cross-format tag confusion must fail
-            Assert.ThrowsException<FormatException>(() => Pbkdf2.Parse(stored, Pbkdf2.StorageFormat.Tw352));
+            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(stored, Pbkdf2.StorageFormat.Tw352));
 
             // Below-minimum iterations or truncated hash must fail parsing
             string lowIter = stored.Replace(";120000;", ";1000;");
-            Assert.ThrowsException<FormatException>(() => Pbkdf2.Parse(lowIter, Pbkdf2.StorageFormat.Tw370));
+            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(lowIter, Pbkdf2.StorageFormat.Tw370));
         }
     }
 }

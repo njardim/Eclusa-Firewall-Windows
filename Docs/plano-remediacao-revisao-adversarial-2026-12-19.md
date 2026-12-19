@@ -49,7 +49,7 @@ Os 27 ficheiros de imagem órfãos foram confirmados por pesquisa independente. 
 
 Consequências diretas para o plano:
 
-- Exigir password no `STOP_SERVICE` por IPC (recomendação do Gemini em R-04.1) é teatro de segurança: um administrador faz `sc stop` sem passar pelo pipe. A resposta certa é garantir que **parar não abre nada** (P2.2).
+- Exigir password no `STOP_SERVICE` por IPC (recomendação do Gemini em R-04.1) é teatro de segurança: um administrador não precisa do pipe para parar a proteção. *(Correção de 19/12/2026: a primeira versão deste plano dizia "um administrador faz `sc stop`". Isso está errado para builds Release, onde o serviço não aceita `SERVICE_ACCEPT_STOP` (`StrongWallService.cs`, só em `#if DEBUG`), pelo que `sc stop` falha. Mas um administrador pode terminar o processo (`taskkill /f`), desativar o serviço e reiniciar, ou apagar os filtros WFP diretamente. A conclusão mantém-se.)* A resposta certa é garantir que **parar não abre nada** (P2.2).
 - Endurecer a Windows Firewall contra T3 (R-01.1) tem valor marginal. O espelho só protege contra falhas de **instalação** de filtros WFP, e não contra falhas de **geração** de regras, porque ambos derivam dos mesmos `RuleDef`. É útil, mas não é Crítico.
 - Para administradores, o controlador já arranca elevado (`TASK_RUNLEVEL_HIGHEST`, `StrongWallDoctor.cs:294`), o que em princípio impede um processo Medium IL de lhe ler a memória `[inferência, confiança média, a confirmar na experiência E2]`. Para **contas standard**, que são precisamente a configuração de quem leva a segurança a sério, o controlador corre em Medium IL e fica exposto.
 
@@ -83,7 +83,7 @@ Severidade: Gemini → revista. A ação remete para a secção 5.
 | R-06.3 | MSI sem Authenticode aceite se o exe também não estiver assinado | C (por desenho, README) | → Média-Baixa | A âncora de confiança é a chave ECDSA embebida | P3.4 (D7) |
 | R-07.1 | Filtros boot-time DHCP/NDP incondicionais | C (`:1322-1364`) | Alta → **Baixa** | A janela pré-BFE não é alcançável por malware em user mode. É uma incoerência com o opt-out, barata de corrigir | P1.5 |
 | R-07.2 | `WSL_2` abre o adaptador a todos os processos | C (por desenho, opt-in) | → Média-Baixa | A correção do Gemini (restringir a `vmwp.exe`/`wslservice.exe`) **partiria** o tráfego anfitrião↔WSL, que vem de processos arbitrários | P2.8 |
-| R-07.3 | "Unblock all (recommended)" | P | → Baixa | O botão por omissão já é "apenas o selecionado" (`AppDatabase.cs:136`); só o rótulo induz em erro | P1.10 |
+| R-07.3 | "Unblock all (recommended)" | P | → Baixa | O botão por omissão já é "apenas o selecionado" (`AppDatabase.cs:136`). *Correção: o rótulo visível já é "Also unblock the related files" nas 18 línguas; só o nome interno da chave (`UnblockAppUnblockAllRecommended`) diz "Recommended". O Gemini leu o nome da chave, e esta matriz repetiu-o sem verificar o valor* | P1.10 (nada a fazer) |
 | R-08 | SHA-1 e identidade só por Subject | P | Média → **Baixa** | SHA-1 não é usado. A identidade só escolhe o perfil sugerido; o utilizador continua a consentir | P5.6 |
 | R-09 | Duplicados e `INetFwRules::Remove` | CR | → Baixa-Média | A semântica de `Remove` com nomes repetidos **não está documentada** (pesquisa abaixo): o código tem de ser robusto a ambas | P1.7 |
 | R-10 | WiX via Chocolatey; Dependabot incompleto | C | → **Média** | Agravante: `System.Text.Json 8.0.5` está em produção e o .NET 8 chegou ao fim de suporte a 10/11/2026 `[facto, fonte abaixo]`. Que o pacote NuGet 8.x deixou de receber correções é `[inferência]` | P1.9 |
@@ -123,7 +123,7 @@ Esforço: **S** < 1 dia · **M** 1–3 dias · **L** > 3 dias (sem contar tradu�
 | **P1.6** | R-01.4 | Espelhar `IcmpTypesAndCodes` (normalizando `"1"` → `"1:*"`), `RemoteAddresses` (palavras-chave `DNS` e `DefaultGateway`, IPs e CIDRs) e `LocalUserSid` → `INetFwRule3.LocalUserAuthorizedList`. Restrição de segurança: se E3 mostrar que a palavra-chave da WF **não** coincide com o conjunto da StrongWall, cai-se para a forma mais larga, para nunca bloquear na WF o que a StrongWall permite (invariante já documentada em `OutboundAllow`) | Unitários de `CollectPermissions`; VM: DNS, DoH, DoT e ping | M |
 | **P1.7** | R-09, R-16 | Um único predicado `IsOwnRule` (prefixo `StrongWall Compat` **ou** `Grouping == "StrongWall"`) usado em `DisableMpsSvc` e `RestoreMpsSvc`. Remoção por nome em ciclo até a contagem chegar a zero (robusto a ambas as semânticas de `Remove`). `try/catch` por item com log limitado | VM: duas regras homónimas, uma adulterada | S |
 | **P1.8** | R-01.2 | Forçar `FirewallEnabled[profile] = true` salvo `GP_OVERRIDE` (reportado como hoje) | VM | S |
-| **P1.9** | R-10 | Adicionar `nuget` e `github-actions` ao Dependabot. Migrar `System.Text.Json` para a linha suportada (10.x), condicionado a E4 confirmar compatibilidade com net48. WiX a partir do zip oficial do GitHub Releases com SHA-256 fixo no workflow, em vez do Chocolatey | CI completo | S-M |
+| **P1.9** | R-10 | Adicionar `nuget` e `github-actions` ao Dependabot. Migrar `System.Text.Json` para a linha suportada (10.x), condicionado a E4 confirmar compatibilidade com net48. WiX com SHA-256 fixo no workflow, em vez do Chocolatey *(implementado a partir do pacote `wix` 3.14.1 do nuget.org, cujo SHA-512 coincide com o do catálogo do nuget.org)* | CI completo | S-M |
 | **P1.10** | R-07.3 | Rótulo "Unblock all (recommended)" → "Unblock all related programs" | resx ×18 | S |
 | **P1.11** | N-2 | Separar `/uninstall` em duas ações: remoção real (`NOT UPGRADINGPRODUCTCODE`), que apaga os objetos WFP e repõe a WF, e remoção para upgrade (`UPGRADINGPRODUCTCODE`), que só para o serviço e mantém WFP, regras WF e defaults. O novo `/install` reutiliza o provider e a sublayer persistentes. **Limitação:** a primeira atualização após esta correção ainda corre o `/uninstall` da versão antiga (a sequência fica gravada no MSI instalado); só as seguintes ficam fechadas | VM: upgrade com captura de tráfego durante a janela; rollback de upgrade falhado | M |
 
@@ -185,7 +185,7 @@ Não consigo correr nenhuma delas a partir deste ambiente. São curtas e decidem
 | **D7** | Authenticode | Depende de ter (ou querer pagar) um certificado de code signing | Sem certificado, a âncora ECDSA é o correto |
 | **D8** | Segunda barreira estrita | Opt-in primeiro, por omissão depois | Valor de segurança marginal (secção 3) contra risco operacional alto |
 | **D9** | Âmbito da invariante 2 | A password cobre operações que **abrem** ou alteram política; operações só restritivas (Block all, Lock, sair do AutoLearn) e não-firewall (ver ligações, terminar um processo do próprio utilizador) ficam sem password | Exigir password para restringir atrasa a resposta de emergência sem ganho |
-| **D10** | `STOP_SERVICE` | Manter admin-only sem password; garantir via P2.2 que parar não abre nada | O SCM contorna o IPC para qualquer administrador |
+| **D10** | `STOP_SERVICE` | Manter admin-only sem password; garantir via P2.2 que parar não abre nada | Um administrador contorna o IPC: termina o processo, desativa o serviço ou apaga os filtros WFP (o SCM não para o serviço em Release; ver correção na secção 3) |
 
 ## 8. Registo de âmbito
 
@@ -194,7 +194,27 @@ Não consigo correr nenhuma delas a partir deste ambiente. São curtas e decidem
 - **Fora do âmbito declarado:** atacantes administradores ou SYSTEM (T3).
 - **Não verificado aqui:** tudo o que depende de execução em Windows (secção 6). A suite MSTest não foi corrida neste ambiente.
 
+## 9. Execução da Fase 1 (19/12/2026)
+
+Aprovada pelo utilizador ("ok", D1–D10 por omissão). Ramo `claude/sleepy-mccarthy-07e2pz`. **Nada foi compilado nem executado em Windows neste ambiente**: a verificação é o CI do GitHub (build Debug/Release, MSTest, `resx-optimizer`, MSI). Testes novos em `StrongWall.Tests/Phase1HardeningTests.cs`.
+
+| Item | Estado | Notas |
+|---|---|---|
+| P1.1 | Parcial | `AuthAsServer` deixou de aceitar tudo em Debug; o CI só publica binários Release. **Não feito:** trocar os `#if !DEBUG` de ACL e caminhos por uma flag de runtime. Com os artefactos Debug fora do CI, o risco residual é de desenvolvimento local |
+| P1.2 | Feito | `LocalSubnetAllowedIn(mode, option)`: nunca em Block all, em runtime e no arranque |
+| P1.3 | Feito | Mínimo de 10 caracteres (serviço, `SetPasswordForm`, `SettingsForm`; recurso `PasswordTooShort` nas 18 línguas). Backoff de 2 s a 900 s. Contador e cooldown em `pwd.attempts` (ACL SYSTEM/Admins), com o cooldown lido limitado a 900 s. Uma password antiga mais curta continua a funcionar |
+| P1.4 | Feito | Uma atualização do `hosts` com uma entrada que não seja de bloqueio é recusada inteira; a cópia compacta também descarta essas entradas |
+| P1.5 | Feito | DHCP de arranque só com `Windows_DHCP_Client`; NDP só com `Filtered_ICMP_Traffic`; DHCPv6 para `ff02::1:2` à saída e `fe80::/10` à entrada. DHCPv4 sem alteração até E5 |
+| P1.6 | Feito, com recuo | ICMP (uma regra por tipo, `tipo:*`), endereços e CIDRs explícitos, `LocalUserSid` → `LocalUserAuthorizedList` (SDDL). `DNS`/`DefaultGateway` continuam largos até E3. **Incerteza documental:** a documentação COM não define o separador tipo/código nem o formato de `LocalUserAuthorizedList`. Por isso, se a WF recusar um destes limites, a regra fica sem esse limite (registado), nunca mais estreita. E2/E3 confirmam |
+| P1.7 | Feito | `IsOwnRule` (prefixo **ou** grupo) usado na sincronização e na remoção; `RemoveAllNamed` robusto às duas semânticas de `Remove`. Muda comportamento: uma regra de terceiros cujo nome só contenha "StrongWall" deixa de ser apagada |
+| P1.8 | Feito | Perfil desligado volta a ser ligado, salvo `GP_OVERRIDE` |
+| P1.9 | Feito | STJ 10.0.16, System.Memory 4.6.3 (+ `System.IO.Pipelines.dll` no MSI), MSTest 4.5.3, Test SDK 18.13.0, Nullable 1.3.1, WiX por hash, Dependabot `nuget` e `github-actions`. O WiX v3 está sem suporte da comunidade desde 2025-02-06: migrar para v6+ é uma decisão à parte (licença/OSMF) |
+| P1.10 | Nada a fazer | Ver correção na matriz |
+| P1.11 | Feito | `/uninstall-upgrade` e condições `UPGRADINGPRODUCTCODE` no MSI. Só protege a partir do segundo upgrade depois desta versão. Durante o upgrade, a WF continua a ser reposta ao parar o serviço (R-01.3, Fase 2); os filtros WFP mantêm-se |
+
 ## Fontes externas consultadas (19/12/2026)
 
 - Fim de suporte do .NET 8 e 9 a 10/11/2026: [Microsoft .NET Blog](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/), [.NET Support Policy](https://dotnet.microsoft.com/platform/support/policy).
+- `INetFwRule::IcmpTypesAndCodes` (lista separada por ponto e vírgula; separador tipo/código não definido): [get_IcmpTypesAndCodes](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwrule-get_icmptypesandcodes); gramática `TYPE ":" CODE` em [MS-GPFAS](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/c3032c75-4a3a-43ab-ac85-b8e723697635). `LocalUserAuthorizedList` sem formato documentado: [put_LocalUserAuthorizedList](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwrule3-put_localuserauthorizedlist).
+- WiX v3 sem suporte da comunidade: [FireGiant, 2025-02-06](https://www.firegiant.com/blog/2025/2/6/wix-v3-and-wix-v4-are-no-longer-in-community-support/); pacote fixado: [wix 3.14.1 no nuget.org](https://www.nuget.org/packages/wix/3.14.1).
 - `INetFwRules::Remove` (sem especificação para nomes duplicados): [INetFwRules interface (netfw.h)](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nn-netfw-inetfwrules), [INetFwRules.Remove Method](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2012/jj153760(v=vs.110)).

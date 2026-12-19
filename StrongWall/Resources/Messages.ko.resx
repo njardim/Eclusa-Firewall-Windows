@@ -483,6 +483,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>암호는 비워 둘 수 없습니다.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>암호는 {0}자 이상이어야 합니다.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>암호가 설정되었습니다. 이제 StrongWall은 변경할 때마다 암호를 요청합니다.</value>
   </data>

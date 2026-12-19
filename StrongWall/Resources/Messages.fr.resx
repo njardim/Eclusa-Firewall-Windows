@@ -465,6 +465,9 @@ Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de pa
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Le mot de passe ne peut pas être vide.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Le mot de passe doit comporter au moins {0} caractères.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Le mot de passe a été défini. StrongWall le demande désormais avant chaque modification.</value>
   </data>

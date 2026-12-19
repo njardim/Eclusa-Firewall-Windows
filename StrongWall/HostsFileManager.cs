@@ -58,13 +58,32 @@ namespace StrongWall
 
         public void UpdateCustomHostsSelfCopy(Stream newHostsStream)
         {
+            // The blocklist may only block names. A downloaded list that sends any name to an address another host could
+            // answer on would redirect that name for every program on the machine (DNS hijacking), however it was
+            // signed, so the whole download is refused and the current list stays.
+            Stream source = newHostsStream;
+            if (!source.CanSeek)
+            {
+                var copy = new MemoryStream();
+                source.CopyTo(copy);
+                copy.Position = 0;
+                source = copy;
+            }
+            long start = source.Position;
+            using (var reader = new StreamReader(source, System.Text.Encoding.UTF8, true, 4096, leaveOpen: true))
+            {
+                if (!IsBlocklistOnly(reader, out int badLine))
+                    throw new InvalidDataException($"Refusing the hosts list update: line {badLine} maps a name to an address that is not a blocking address.");
+            }
+            source.Position = start;
+
             // We keep a copy of the hosts file for ourself, so that
             // we can re-install it any time without a net connection.
             using var unlock = FileLocker.UnlockTemporarily(HOSTS_CUSTOM);
             using var afu = new AtomicFileUpdater(HOSTS_CUSTOM);
             using (var tempFileStream = new FileStream(afu.TemporaryFilePath, FileMode.Create, FileAccess.Write, FileShare.Read))
             {
-                newHostsStream.CopyTo(tempFileStream);
+                source.CopyTo(tempFileStream);
             }
             afu.Commit();
 #if !DEBUG
@@ -158,6 +177,64 @@ namespace StrongWall
             }
         }
 
+        private static readonly System.Net.IPAddress Ip6LocalNet = System.Net.IPAddress.Parse("fe00::");
+
+        /// <summary>
+        /// Whether a hosts entry's address can only block a name: the unspecified address (0.0.0.0, ::), loopback, the
+        /// limited broadcast address, or the IPv6 multicast and fe00:: addresses of the standard header entries. Never an
+        /// address another host can answer on.
+        /// </summary>
+        internal static bool IsBlockingAddress(string token)
+        {
+            if (!System.Net.IPAddress.TryParse(token, out System.Net.IPAddress? address))
+                return false;
+            if (address.Equals(System.Net.IPAddress.Any) || address.Equals(System.Net.IPAddress.IPv6Any)
+                || System.Net.IPAddress.IsLoopback(address) || address.Equals(System.Net.IPAddress.Broadcast))
+                return true;
+            return (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+                && (address.IsIPv6Multicast || address.Equals(Ip6LocalNet));
+        }
+
+        // The address of a hosts line (its first token), or null for a blank or comment-only line.
+        private static string? EntryAddress(string rawLine)
+        {
+            int commentIdx = rawLine.IndexOf('#');
+            string content = ((commentIdx >= 0) ? rawLine.Substring(0, commentIdx) : rawLine).Trim();
+            if (content.Length == 0)
+                return null;
+            int end = 0;
+            while ((end < content.Length) && !char.IsWhiteSpace(content[end]))
+                ++end;
+            return content.Substring(0, end);
+        }
+
+        /// <summary>
+        /// Whether every entry of a hosts list maps its names to a blocking address (<see cref="IsBlockingAddress"/>).
+        /// <paramref name="badLine"/> is the 1-based number of the first entry that does not, or 0.
+        /// </summary>
+        internal static bool IsBlocklistOnly(TextReader reader, out int badLine)
+        {
+            badLine = 0;
+            int lineNumber = 0;
+            string? rawLine;
+            while ((rawLine = reader.ReadLine()) is not null)
+            {
+                ++lineNumber;
+                string? address = EntryAddress(rawLine);
+                if ((address is not null) && !IsBlockingAddress(address))
+                {
+                    badLine = lineNumber;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Writes the entries of a hosts list in compact form: comments and blank lines removed, whitespace normalized,
+        /// duplicates dropped. Entries whose address is not a blocking address are dropped too, so that whatever is in
+        /// StrongWall's copy, only blocking entries reach the system's hosts file.
+        /// </summary>
         public static void CompactHostsStream(TextReader reader, TextWriter writer)
         {
             if (reader is null)
@@ -199,9 +276,12 @@ namespace StrongWall
                     }
                 }
 
-                // Require at least an IP token and a hostname token separated by space
+                // Require at least an IP token and a hostname token separated by space, and a blocking address
                 string normalized = sb.ToString();
-                if (normalized.IndexOf(' ') <= 0)
+                int firstSpace = normalized.IndexOf(' ');
+                if (firstSpace <= 0)
+                    continue;
+                if (!IsBlockingAddress(normalized.Substring(0, firstSpace)))
                     continue;
 
                 if (seenEntries.Add(normalized))

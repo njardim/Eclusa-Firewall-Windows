@@ -465,6 +465,9 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Hasło nie może być puste.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Hasło musi mieć co najmniej {0} znaków.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Hasło zostało ustawione. Od teraz StrongWall prosi o nie przed każdą zmianą.</value>
   </data>

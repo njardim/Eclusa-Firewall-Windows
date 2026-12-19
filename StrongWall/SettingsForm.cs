@@ -428,6 +428,13 @@ namespace StrongWall
                     MessageBox.Show(this, Resources.Messages.PasswordCannotBeEmpty, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                     return;
                 }
+
+                // The service refuses a shorter one; say why here instead of failing after saving.
+                if (!PasswordLock.IsAcceptablePassword(txtPassword.Text))
+                {
+                    MessageBox.Show(this, string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Messages.PasswordTooShort, PasswordLock.MIN_PASSWORD_LENGTH), Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    return;
+                }
             }
 
             // Set password and wipe UI text box buffers immediately

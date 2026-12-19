@@ -463,6 +463,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Пароль не может быть пустым.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Пароль должен содержать не менее {0} символов.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Пароль задан. Теперь StrongWall запрашивает его перед каждым изменением.</value>
   </data>

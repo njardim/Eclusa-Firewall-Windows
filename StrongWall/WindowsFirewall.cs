@@ -9,19 +9,21 @@ namespace StrongWall
 {
     /// <summary>
     /// One inbound permission StrongWall grants, as a Windows Firewall rule: which program (or service, or app package)
-    /// may accept connections, on which protocol and local ports. Remote addresses and ports are left to StrongWall's
-    /// own filters, except that a permission for every program limited to the local subnet stays limited to it.
+    /// may accept connections, on which protocol and local ports, from which remote addresses, for which ICMP type and
+    /// for which process token. A rule may be broader than StrongWall's own filter where Windows Firewall cannot say the
+    /// same thing (the DNS and gateway keywords, ICMP codes, a value Windows Firewall refuses), never narrower, so that
+    /// Windows Firewall never blocks what StrongWall allows.
     /// <paramref name="InterfaceAlias"/>: the permission covers only that network interface (WSL 2's adapter).
+    /// <paramref name="IcmpTypes"/>: one ICMP type, as "type:*" (ICMPv4 and ICMPv6 rules only); null for every type.
+    /// <paramref name="LocalUserSid"/>: only processes whose token holds this SID enabled; null for every process.
     /// </summary>
-    internal sealed record InboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? LocalPorts, string? RemoteAddresses, string? InterfaceAlias = null);
+    internal sealed record InboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? LocalPorts, string? RemoteAddresses, string? InterfaceAlias = null, string? IcmpTypes = null, string? LocalUserSid = null);
 
     /// <summary>
-    /// One outbound permission StrongWall grants, as a Windows Firewall rule: which program (or service, or app package)
-    /// may connect, on which protocol and remote ports. Like <see cref="InboundAllow"/>, a rule may be broader than
-    /// StrongWall's own filter (remote addresses, ICMP types and the process token are left to StrongWall), never
-    /// narrower, so that Windows Firewall never blocks what StrongWall allows.
+    /// One outbound permission StrongWall grants, as a Windows Firewall rule, built like <see cref="InboundAllow"/> with
+    /// remote ports in place of local ports.
     /// </summary>
-    internal sealed record OutboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? RemotePorts, string? RemoteAddresses, string? InterfaceAlias = null);
+    internal sealed record OutboundAllow(string? Application, string? ServiceName, string? PackageSid, int Protocol, string? RemotePorts, string? RemoteAddresses, string? InterfaceAlias = null, string? IcmpTypes = null, string? LocalUserSid = null);
 
     class WindowsFirewall : Disposable
     {
@@ -170,7 +172,7 @@ namespace StrongWall
         {
             var result = new HashSet<InboundAllow>();
             foreach (var p in CollectPermissions(rules, RuleDirection.In, localSubnetOnly))
-                result.Add(new InboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote));
+                result.Add(new InboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote, null, p.Icmp, p.User));
             return result;
         }
 
@@ -182,11 +184,11 @@ namespace StrongWall
         {
             var result = new HashSet<OutboundAllow>();
             foreach (var p in CollectPermissions(rules, RuleDirection.Out, localSubnetOnly))
-                result.Add(new OutboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote));
+                result.Add(new OutboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote, null, p.Icmp, p.User));
             return result;
         }
 
-        private static IEnumerable<(string? App, string? Service, string? Package, int Protocol, string? Ports, string? Remote)> CollectPermissions(IEnumerable<RuleDef> rules, RuleDirection direction, bool localSubnetOnly)
+        private static IEnumerable<(string? App, string? Service, string? Package, int Protocol, string? Ports, string? Remote, string? Icmp, string? User)> CollectPermissions(IEnumerable<RuleDef> rules, RuleDirection direction, bool localSubnetOnly)
         {
             foreach (RuleDef r in rules)
             {
@@ -196,13 +198,8 @@ namespace StrongWall
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;
                 string? package = Utils.IsNullOrEmpty(r.AppContainerSid) ? null : r.AppContainerSid;
-                // A permission limited to the local network (an exception's "local network only", the local subnet
-                // exception, or every rule while the display is off) is limited the same way in Windows Firewall. Other
-                // address limits (gateway, DNS servers, single addresses) are not mirrored: the rule is broader there,
-                // and StrongWall's own filter still applies them.
-                string? remote = (localSubnetOnly || string.Equals(r.RemoteAddresses, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase))
-                    ? LOCAL_NETWORK_ADDRESSES
-                    : null;
+                string? remote = MirrorRemoteAddresses(r.RemoteAddresses, localSubnetOnly);
+                string? user = MirrorLocalUser(r.LocalUserSid);
 
                 string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
                 if (Utils.IsNullOrEmpty(ports) || (ports == "*"))
@@ -211,21 +208,178 @@ namespace StrongWall
                 switch (r.Protocol)
                 {
                     case Protocol.TcpUdp:
-                        yield return (app, service, package, (int)Protocol.TCP, ports, remote);
-                        yield return (app, service, package, (int)Protocol.UDP, ports, remote);
+                        yield return (app, service, package, (int)Protocol.TCP, ports, remote, null, user);
+                        yield return (app, service, package, (int)Protocol.UDP, ports, remote, null, user);
                         break;
                     case Protocol.TCP:
                     case Protocol.UDP:
-                        yield return (app, service, package, (int)r.Protocol, ports, remote);
+                        yield return (app, service, package, (int)r.Protocol, ports, remote, null, user);
                         break;
                     case Protocol.Any:
-                        yield return (app, service, package, NET_FW_IP_PROTOCOL_ANY, null, remote);
+                        yield return (app, service, package, NET_FW_IP_PROTOCOL_ANY, null, remote, null, user);
+                        break;
+                    case Protocol.ICMPv4:
+                    case Protocol.ICMPv6:
+                        // One rule per ICMP type: Windows Firewall's documentation leaves the list separator unclear, and a
+                        // single "type:*" entry is the form its rule grammar defines.
+                        List<string>? types = MirrorIcmpTypes(r.IcmpTypesAndCodes);
+                        if (types is null)
+                        {
+                            yield return (app, service, package, (int)r.Protocol, null, remote, null, user);
+                        }
+                        else
+                        {
+                            foreach (string type in types)
+                                yield return (app, service, package, (int)r.Protocol, null, remote, type, user);
+                        }
                         break;
                     default:
-                        yield return (app, service, package, (int)r.Protocol, null, remote);
+                        yield return (app, service, package, (int)r.Protocol, null, remote, null, user);
                         break;
                 }
             }
+        }
+
+        /// <summary>
+        /// A rule's remote addresses in Windows Firewall's form. The local network is <see cref="LOCAL_NETWORK_ADDRESSES"/>
+        /// (also for every rule while the display is off, <paramref name="localSubnetOnly"/>), addresses and subnets are
+        /// kept as they are. Null (every address) when the list is empty, names the DNS servers or the default gateway
+        /// (Windows Firewall's keywords for those may not cover the same addresses StrongWall finds, and the rule must
+        /// never be narrower), or holds anything StrongWall would read differently.
+        /// </summary>
+        internal static string? MirrorRemoteAddresses(string? remoteAddresses, bool localSubnetOnly)
+        {
+            if (localSubnetOnly)
+                return LOCAL_NETWORK_ADDRESSES;
+            if (Utils.IsNullOrEmpty(remoteAddresses) || (remoteAddresses.Trim() == "*"))
+                return null;
+
+            var items = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void AddItem(string item)
+            {
+                if (seen.Add(item))
+                    items.Add(item);
+            }
+            foreach (string raw in remoteAddresses.Split(','))
+            {
+                string token = raw.Trim();
+                if (token.Length == 0)
+                    continue;
+                if (string.Equals(token, RuleDef.LOCALSUBNET_ID, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string item in LOCAL_NETWORK_ADDRESSES.Split(','))
+                        AddItem(item);
+                    continue;
+                }
+
+                IpAddrMask mask;
+                try { mask = IpAddrMask.Parse(token); }
+                catch (Exception e) when ((e is FormatException) || (e is ArgumentException) || (e is OverflowException))
+                {
+                    return null;    // DNS, DefaultGateway, or something unexpected: every address
+                }
+                if (mask.PrefixLen == 0)
+                    return null;
+                AddItem(FormatSubnet(mask));
+            }
+            return (items.Count == 0) ? null : string.Join(",", items.ToArray());
+        }
+
+        // An address with its host bits cleared, so that Windows Firewall has nothing to rewrite: "10.0.0.0/8", "fe80::/10",
+        // or the address alone for a single host.
+        private static string FormatSubnet(IpAddrMask mask)
+        {
+            byte[] bytes = mask.Address.GetAddressBytes();
+            int bits = bytes.Length * 8;
+            if (mask.PrefixLen >= bits)
+                return new System.Net.IPAddress(bytes).ToString();
+            for (int i = 0; i < bytes.Length; ++i)
+            {
+                int keep = Math.Max(0, Math.Min(8, mask.PrefixLen - (i * 8)));
+                bytes[i] &= (byte)(0xFF << (8 - keep));
+            }
+            return new System.Net.IPAddress(bytes).ToString() + "/" + mask.PrefixLen.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// The ICMP types of a rule, each as "type:*", for one Windows Firewall rule per type. StrongWall's own filter checks
+        /// the code only for ICMP errors, so every code is allowed here, which is never narrower. Null (every type) for no
+        /// list or a list with an entry StrongWall would not read as a type.
+        /// </summary>
+        internal static List<string>? MirrorIcmpTypes(string? icmpTypesAndCodes)
+        {
+            if (Utils.IsNullOrEmpty(icmpTypesAndCodes) || (icmpTypesAndCodes.Trim() == "*"))
+                return null;
+            var types = new List<string>();
+            foreach (string raw in icmpTypesAndCodes.Split(','))
+            {
+                string entry = raw.Trim();
+                if (entry.Length == 0)
+                    continue;
+                int colon = entry.IndexOf(':');
+                string typePart = (colon < 0) ? entry : entry.Substring(0, colon);
+                if (!byte.TryParse(typePart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out byte type))
+                    return null;
+                string item = type.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":*";
+                if (!types.Contains(item))
+                    types.Add(item);
+            }
+            return (types.Count == 0) ? null : types;
+        }
+
+        // A process-token limit (a group or user SID), or null for every process when there is none or it does not parse.
+        internal static string? MirrorLocalUser(string? sid)
+        {
+            if (Utils.IsNullOrEmpty(sid))
+                return null;
+            try { return new System.Security.Principal.SecurityIdentifier(sid).Value; }
+            catch (ArgumentException) { return null; }
+        }
+
+        // Windows Firewall takes the processes a rule applies to as a security descriptor: allow the SID.
+        internal static string LocalUserSddl(string sid) => "D:(A;;CC;;;" + sid + ")";
+
+        /// <summary>The SIDs a security descriptor allows, sorted; null for none or an empty value, "\0" if it does not parse.</summary>
+        internal static string? AllowedSidsOf(string? sddl)
+        {
+            if (string.IsNullOrEmpty(sddl))
+                return null;
+            try
+            {
+                var sd = new System.Security.AccessControl.RawSecurityDescriptor(sddl);
+                var sids = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (sd.DiscretionaryAcl is not null)
+                {
+                    foreach (System.Security.AccessControl.GenericAce ace in sd.DiscretionaryAcl)
+                    {
+                        if (ace is System.Security.AccessControl.CommonAce common && (common.AceQualifier == System.Security.AccessControl.AceQualifier.AccessAllowed))
+                            sids.Add(common.SecurityIdentifier.Value);
+                        else
+                            return "\u0000";   // something StrongWall never sets: it does not match
+                    }
+                }
+                return (sids.Count == 0) ? null : string.Join(",", sids);
+            }
+            catch (Exception)
+            {
+                return "\u0000";   // not a security descriptor StrongWall could have set
+            }
+        }
+
+        /// <summary>An ICMP type list in one form, to compare what StrongWall set with what Windows Firewall returns.</summary>
+        internal static string? NormalizeIcmpList(string? list)
+        {
+            if (string.IsNullOrEmpty(list) || (list!.Trim() == "*"))
+                return null;
+            var items = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string raw in list.Split(';'))
+            {
+                string entry = raw.Replace(" ", string.Empty).Replace(',', ':').ToLowerInvariant();
+                if (entry.Length != 0)
+                    items.Add(entry);
+            }
+            return (items.Count == 0) ? null : string.Join(";", items);
         }
 
         /// <summary>
@@ -345,15 +499,48 @@ namespace StrongWall
 
         // The rule StrongWall wants in Windows Firewall, in either direction. Ports are local ports inbound and remote
         // ports outbound.
-        private sealed record RuleSpec(NET_FW_RULE_DIRECTION_ Direction, string? Application, string? ServiceName, string? PackageSid, int Protocol, string? Ports, string? RemoteAddresses, string? InterfaceAlias);
+        private sealed record RuleSpec(NET_FW_RULE_DIRECTION_ Direction, string? Application, string? ServiceName, string? PackageSid, int Protocol, string? Ports, string? RemoteAddresses, string? InterfaceAlias, string? IcmpTypes, string? LocalUserSid);
 
-        private static RuleSpec SpecOf(InboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.LocalPorts, a.RemoteAddresses, a.InterfaceAlias);
-        private static RuleSpec SpecOf(OutboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.RemotePorts, a.RemoteAddresses, a.InterfaceAlias);
+        private static RuleSpec SpecOf(InboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.LocalPorts, a.RemoteAddresses, a.InterfaceAlias, a.IcmpTypes, a.LocalUserSid);
+        private static RuleSpec SpecOf(OutboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.RemotePorts, a.RemoteAddresses, a.InterfaceAlias, a.IcmpTypes, a.LocalUserSid);
+
+        // Limits Windows Firewall refused on a rule (by name), which the rule then goes without: it is broader than
+        // StrongWall's filter there, never narrower, and RuleMatches expects it that way.
+        [Flags]
+        private enum Relaxation
+        {
+            None = 0,
+            RemoteAddresses = 1,
+            IcmpTypes = 2,
+            LocalUser = 4,
+        }
+        private static readonly Dictionary<string, Relaxation> Relaxed = new(StringComparer.Ordinal);
+
+        private static RuleSpec Effective(string name, RuleSpec spec)
+        {
+            if (!Relaxed.TryGetValue(name, out Relaxation relaxed))
+                return spec;
+            return spec with
+            {
+                RemoteAddresses = relaxed.HasFlag(Relaxation.RemoteAddresses) ? null : spec.RemoteAddresses,
+                IcmpTypes = relaxed.HasFlag(Relaxation.IcmpTypes) ? null : spec.IcmpTypes,
+                LocalUserSid = relaxed.HasFlag(Relaxation.LocalUser) ? null : spec.LocalUserSid,
+            };
+        }
 
         private static INetFwRule CreateRule(string name, RuleSpec spec)
         {
             INetFwRule rule = CreateFwRule(name, NET_FW_ACTION_.NET_FW_ACTION_ALLOW, spec.Direction);
             rule.Protocol = spec.Protocol;
+            Relaxation relaxed = Relaxation.None;
+            if ((spec.IcmpTypes is not null) && ((spec.Protocol == (int)Protocol.ICMPv4) || (spec.Protocol == (int)Protocol.ICMPv6)))
+            {
+                try { rule.IcmpTypesAndCodes = spec.IcmpTypes; }
+                catch (Exception e) when (e is ArgumentException || e is System.Runtime.InteropServices.COMException)
+                {
+                    relaxed |= Relaxation.IcmpTypes;
+                }
+            }
             if (spec.Ports is not null)
             {
                 if (spec.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN)
@@ -373,9 +560,39 @@ namespace StrongWall
                 rule3.LocalAppPackageId = spec.PackageSid;
             }
             if (spec.RemoteAddresses is not null)
-                rule.RemoteAddresses = spec.RemoteAddresses;
+            {
+                try { rule.RemoteAddresses = spec.RemoteAddresses; }
+                catch (Exception e) when (e is ArgumentException || e is System.Runtime.InteropServices.COMException)
+                {
+                    relaxed |= Relaxation.RemoteAddresses;
+                }
+            }
+            if (spec.LocalUserSid is not null)
+            {
+                try
+                {
+                    if (rule is not INetFwRule3 userRule)
+                        throw new ArgumentException("Windows Firewall cannot limit a rule to a process token.");
+                    userRule.LocalUserAuthorizedList = LocalUserSddl(spec.LocalUserSid);
+                }
+                catch (Exception e) when (e is ArgumentException || e is System.Runtime.InteropServices.COMException)
+                {
+                    relaxed |= Relaxation.LocalUser;
+                }
+            }
             if (spec.InterfaceAlias is not null)
                 rule.Interfaces = new object[] { spec.InterfaceAlias };
+
+            if (relaxed == Relaxation.None)
+            {
+                Relaxed.Remove(name);
+            }
+            else
+            {
+                if (!Relaxed.TryGetValue(name, out Relaxation before) || (before != relaxed))
+                    Utils.Log($"Windows Firewall refused part of the rule '{name}' ({relaxed}); the rule goes without that limit, which StrongWall's own filter still applies.", Utils.LOG_ID_SERVICE);
+                Relaxed[name] = relaxed;
+            }
             return rule;
         }
 
@@ -387,7 +604,7 @@ namespace StrongWall
             rule.Name = name;
             rule.Action = action;
             rule.Direction = dir;
-            rule.Grouping = "StrongWall";
+            rule.Grouping = RULE_GROUPING;
             rule.Profiles = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
             rule.Enabled = true;
             if ((NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN == dir) && (NET_FW_ACTION_.NET_FW_ACTION_ALLOW == action))
@@ -408,6 +625,61 @@ namespace StrongWall
 
         // The name prefix of StrongWall's rules in Windows Firewall. Rules from earlier versions also start with it.
         private const string RULE_PREFIX = "StrongWall Compat";
+        private const string RULE_GROUPING = "StrongWall";
+
+        /// <summary>
+        /// Whether a Windows Firewall rule is one of StrongWall's: its name starts with <see cref="RULE_PREFIX"/> or it is in
+        /// StrongWall's group. The same test decides which rules the service keeps in line and which ones stopping or
+        /// uninstalling removes, so that neither leaves behind a rule the other made; a rule of someone else's that merely
+        /// mentions StrongWall in its name is left alone.
+        /// </summary>
+        internal static bool IsOwnRule(string? name, string? grouping)
+        {
+            return ((name is not null) && name.StartsWith(RULE_PREFIX, StringComparison.Ordinal))
+                || string.Equals(grouping, RULE_GROUPING, StringComparison.Ordinal);
+        }
+
+        private static string? GroupingOf(INetFwRule rule)
+        {
+            try { return rule.Grouping; }
+            catch { return null; }
+        }
+
+        private static bool RuleExists(INetFwRules rules, string name)
+        {
+            try
+            {
+                _ = rules.Item(name);
+                return true;
+            }
+            catch (System.IO.FileNotFoundException)
+            {
+                return false;   // HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND): no rule of that name
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Removes every rule with the given name. Windows Firewall's documentation does not say whether one call removes
+        /// one rule or all the rules of that name, so the removal is repeated (at most <paramref name="occurrences"/> times,
+        /// plus a margin) until no rule of that name is left. Returns false if one is still there.
+        /// </summary>
+        internal static bool RemoveAllNamed(Func<string, bool> exists, Action<string> remove, string name, int occurrences)
+        {
+            int attempts = Math.Max(occurrences, 1) + 2;
+            for (int i = 0; (i < attempts) && exists(name); ++i)
+            {
+                try { remove(name); }
+                catch (Exception e) when ((e is System.Runtime.InteropServices.COMException) || (e is System.IO.FileNotFoundException) || (e is UnauthorizedAccessException) || (e is ArgumentException))
+                {
+                    // Checked again by exists(): either it is gone, or the next attempt (or the next check) tries again.
+                }
+            }
+            return !exists(name);
+        }
 
         private sealed record WantedRule(string Name, RuleSpec Spec);
 
@@ -420,9 +692,13 @@ namespace StrongWall
                 allow.Protocol.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 allow.LocalPorts ?? string.Empty, allow.RemoteAddresses ?? string.Empty, edgeTraversal ? "edge" : "noedge"
             };
-            // Only when set, so that the names of the rules without it stay what earlier versions gave them.
+            // Only when set, so that the names of the rules without them stay what earlier versions gave them.
             if (allow.InterfaceAlias is not null)
                 parts.Add("if:" + allow.InterfaceAlias);
+            if (allow.IcmpTypes is not null)
+                parts.Add("icmp:" + allow.IcmpTypes);
+            if (allow.LocalUserSid is not null)
+                parts.Add("user:" + allow.LocalUserSid);
             return HashedRuleName(RULE_PREFIX + " In [", parts);
         }
 
@@ -434,6 +710,11 @@ namespace StrongWall
                 allow.Protocol.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 allow.RemotePorts ?? string.Empty, allow.RemoteAddresses ?? string.Empty, allow.InterfaceAlias ?? string.Empty
             };
+            // Only when set, so that the names of the rules without them stay what earlier versions gave them.
+            if (allow.IcmpTypes is not null)
+                parts.Add("icmp:" + allow.IcmpTypes);
+            if (allow.LocalUserSid is not null)
+                parts.Add("user:" + allow.LocalUserSid);
             return HashedRuleName(RULE_PREFIX + " Out [", parts);
         }
 
@@ -593,10 +874,10 @@ namespace StrongWall
             try
             {
                 const int ALL_PROFILES = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
-                RuleSpec spec = wanted.Spec;
+                RuleSpec spec = Effective(wanted.Name, wanted.Spec);
                 bool inbound = spec.Direction == NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
                 if ((rule.Direction != spec.Direction) || (rule.Action != NET_FW_ACTION_.NET_FW_ACTION_ALLOW) || !rule.Enabled
-                    || ((rule.Profiles & ALL_PROFILES) != ALL_PROFILES) || !string.Equals(rule.Grouping, "StrongWall", StringComparison.Ordinal)
+                    || ((rule.Profiles & ALL_PROFILES) != ALL_PROFILES) || !string.Equals(rule.Grouping, RULE_GROUPING, StringComparison.Ordinal)
                     || (rule.Protocol != spec.Protocol))
                     return false;
                 if (inbound && (rule.EdgeTraversal != AllowEdgeTraversal))
@@ -613,7 +894,14 @@ namespace StrongWall
                 }
                 if (!string.Equals(InterfaceOf(rule), spec.InterfaceAlias, StringComparison.OrdinalIgnoreCase))
                     return false;
-                string? package = (rule is INetFwRule3 rule3) ? rule3.LocalAppPackageId : null;
+                if (((spec.Protocol == (int)Protocol.ICMPv4) || (spec.Protocol == (int)Protocol.ICMPv6))
+                    && !string.Equals(NormalizeIcmpList(rule.IcmpTypesAndCodes), NormalizeIcmpList(spec.IcmpTypes), StringComparison.Ordinal))
+                    return false;
+                INetFwRule3? rule3 = rule as INetFwRule3;
+                string? expectedUsers = (spec.LocalUserSid is null) ? null : AllowedSidsOf(LocalUserSddl(spec.LocalUserSid));
+                if (!string.Equals(AllowedSidsOf(rule3?.LocalUserAuthorizedList), expectedUsers, StringComparison.OrdinalIgnoreCase))
+                    return false;
+                string? package = rule3?.LocalAppPackageId;
                 return string.Equals(Norm(package, false), Norm(spec.PackageSid, false), StringComparison.OrdinalIgnoreCase);
             }
             catch
@@ -767,15 +1055,17 @@ namespace StrongWall
                 // connections they allow.
                 INetFwRules rules = fwPolicy2.Rules;
                 var present = new HashSet<string>(StringComparer.Ordinal);
+                var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
                 var keep = new HashSet<string>(StringComparer.Ordinal);
                 var remove = new List<string>();
                 foreach (INetFwRule rule in rules)
                 {
                     string ruleName;
                     try { ruleName = rule.Name; } catch { continue; }
-                    if (string.IsNullOrEmpty(ruleName) || (ruleName.IndexOf("StrongWall", StringComparison.Ordinal) < 0))
+                    if (string.IsNullOrEmpty(ruleName) || !IsOwnRule(ruleName, GroupingOf(rule)))
                         continue;
 
+                    occurrences[ruleName] = occurrences.TryGetValue(ruleName, out int seen) ? (seen + 1) : 1;
                     bool duplicate = !present.Add(ruleName);
                     if (!replace)
                     {
@@ -791,9 +1081,11 @@ namespace StrongWall
                         }
                         Utils.Log($"The Windows Firewall rule '{ruleName}' was changed outside StrongWall; restoring it.", Utils.LOG_ID_SERVICE);
                     }
-                    remove.Add(ruleName);
+                    if (!remove.Contains(ruleName))
+                        remove.Add(ruleName);
                 }
-                // Removing a name may remove every rule with that name; a kept rule whose name is removed is added again.
+                // A name is removed with every rule that has it (see RemoveAllNamed): a kept rule whose name is removed
+                // is added again, once, so that a copy changed by someone else cannot survive next to the good one.
                 foreach (string name in remove)
                     keep.Remove(name);
 
@@ -826,12 +1118,23 @@ namespace StrongWall
                     else
                         Add(w);
                 }
+                int stuck = 0;
                 foreach (string name in remove)
                 {
-                    try { rules.Remove(name); } catch { }
+                    if (!RemoveAllNamed(n => RuleExists(rules, n), n => rules.Remove(n), name, occurrences.TryGetValue(name, out int count) ? count : 1))
+                    {
+                        ++stuck;
+                        if (logRejections)
+                            Utils.Log($"The Windows Firewall rule '{name}' could not be removed; it is tried again at the next check.", Utils.LOG_ID_SERVICE);
+                    }
                 }
                 foreach (WantedRule w in addAfterRemoval)
-                    Add(w);
+                {
+                    // A rule of that name that could not be removed is not doubled.
+                    if (!RuleExists(rules, w.Name))
+                        Add(w);
+                }
+                rejected += stuck;
 
                 // Block by default only once StrongWall's own permissions are in place.
                 if (replace)
@@ -848,15 +1151,32 @@ namespace StrongWall
                     }
                 }
 
+                bool policyOverride = fwPolicy2.LocalPolicyModifyState == NET_FW_MODIFY_STATE_.NET_FW_MODIFY_STATE_GP_OVERRIDE;
                 foreach (var profile in AllProfiles)
                 {
+                    // A profile someone turned off is turned back on: with it off, Windows Firewall applies none of its
+                    // rules or defaults on networks of that kind. Group Policy's setting is left alone and reported.
+                    if (replace && !policyOverride && !fwPolicy2.FirewallEnabled[profile])
+                    {
+                        try
+                        {
+                            fwPolicy2.FirewallEnabled[profile] = true;
+                            Utils.Log($"Windows Firewall was off for {ProfileName(profile)} networks; StrongWall turned it back on.", Utils.LOG_ID_SERVICE);
+                        }
+                        catch (Exception e)
+                        {
+                            if (!HasProblem(PROBLEM_PROFILE_OFF))
+                                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                        }
+                    }
+
                     if (!fwPolicy2.FirewallEnabled[profile])
                         problems.Add(PROBLEM_PROFILE_OFF + ":" + ProfileName(profile));
                     else if (replace && ((fwPolicy2.DefaultOutboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)
                         || (fwPolicy2.DefaultInboundAction[profile] != NET_FW_ACTION_.NET_FW_ACTION_BLOCK)))
                         problems.Add(PROBLEM_NOT_BLOCKING + ":" + ProfileName(profile));
                 }
-                if (fwPolicy2.LocalPolicyModifyState == NET_FW_MODIFY_STATE_.NET_FW_MODIFY_STATE_GP_OVERRIDE)
+                if (policyOverride)
                     problems.Add(PROBLEM_POLICY_OVERRIDE);
                 if (rejected > 0)
                     problems.Add(PROBLEM_RULES_REJECTED + ":" + rejected.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -900,20 +1220,30 @@ namespace StrongWall
                 try { RestoreDefaults(fwPolicy2); }
                 catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 
-                // Remove earlier rules
+                // Remove StrongWall's rules: the same ones the service keeps in line (IsOwnRule), every copy of each name.
                 INetFwRules rules = fwPolicy2.Rules;
-                var rulesToRemove = new System.Collections.Generic.List<string>();
+                var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (INetFwRule rule in rules)
                 {
-                    if ((rule.Grouping != null) && rule.Grouping.Equals("StrongWall"))
-                        rulesToRemove.Add(rule.Name);
+                    string ruleName;
+                    try { ruleName = rule.Name; } catch { continue; }
+                    if (string.IsNullOrEmpty(ruleName) || !IsOwnRule(ruleName, GroupingOf(rule)))
+                        continue;
+                    occurrences[ruleName] = occurrences.TryGetValue(ruleName, out int seen) ? (seen + 1) : 1;
                 }
-                foreach (string ruleName in rulesToRemove)
+                foreach (var kv in occurrences)
                 {
-                    rules.Remove(ruleName);
+                    if (!RemoveAllNamed(n => RuleExists(rules, n), n => rules.Remove(n), kv.Key, kv.Value))
+                        Utils.Log($"The Windows Firewall rule '{kv.Key}' could not be removed.", Utils.LOG_ID_SERVICE);
                 }
+                lock (Sync)
+                    Relaxed.Clear();
             }
-            catch { }
+            catch (Exception e)
+            {
+                Utils.Log("Windows Firewall: StrongWall's rules and settings could not all be put back. For details see next log entry.", Utils.LOG_ID_SERVICE);
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
         }
     }
 }

@@ -188,7 +188,7 @@ namespace StrongWall.Tests
                 // Adversarial tamper check: corrupting a DPAPI payload with "SWDP01" header must fail closed
                 rawBytes[rawBytes.Length - 1] ^= 0xFF;
                 File.WriteAllBytes(dpapiFile, rawBytes);
-                Assert.ThrowsException<CryptographicException>(() => ServerConfiguration.Load(dpapiFile));
+                Assert.ThrowsExactly<CryptographicException>(() => ServerConfiguration.Load(dpapiFile));
 
                 // Verify transparent migration from pre-3.7.0 AES-obfuscated configuration
                 string legacyKey = Hasher.HashString(@";n~3+i=wV;eg6Q@f").Substring(0, 16);
@@ -273,18 +273,18 @@ namespace StrongWall.Tests
             Assert.AreEqual("1.0.0", validated.GetModule("StrongWall_x86")?.ComponentVersion);
 
             // Fail-closed when no public key is provided
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, null));
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, "   "));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, null));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, "   "));
 
             // Fail-closed when signed with a different keypair
             UpdateDescriptor.GenerateSigningKeyPair(out string wrongPubKey, out _);
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, wrongPubKey));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, wrongPubKey));
 
             // Fail-closed on any field mutation (hash, version, or URL)
             descriptor.Modules[0].DownloadHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
             byte[] tamperedBytes = SerializationHelper.Serialize(descriptor);
             Assert.IsFalse(descriptor.VerifySignature(publicKeyBase64));
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(tamperedBytes, publicKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(tamperedBytes, publicKeyBase64));
 
             // Reject non-HTTPS URLs during signing/canonicalization
             var insecureDescriptor = new UpdateDescriptor
@@ -300,7 +300,7 @@ namespace StrongWall.Tests
                     }
                 }
             };
-            Assert.ThrowsException<CryptographicException>(() => insecureDescriptor.Sign(privateKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => insecureDescriptor.Sign(privateKeyBase64));
 
             // Reject duplicate Component names (case-insensitive) to prevent module shadowing ambiguity
             var duplicateComponentDescriptor = new UpdateDescriptor
@@ -323,7 +323,7 @@ namespace StrongWall.Tests
                     }
                 }
             };
-            Assert.ThrowsException<CryptographicException>(() => duplicateComponentDescriptor.Sign(privateKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => duplicateComponentDescriptor.Sign(privateKeyBase64));
 
             // Multi-round keypair generation sanity check (exercises 32-byte big-endian coordinate padding)
             for (int round = 0; round < 16; ++round)
@@ -499,7 +499,7 @@ namespace StrongWall.Tests
                 File.WriteAllText(xxeTwsPath, dtdXml, Encoding.UTF8);
                 // DataContractSerializer.ReadObject wraps reader-level XmlExceptions (here: "DTD is prohibited")
                 // into a SerializationException, so assert on the wrapper AND on the XmlException root cause.
-                var dtdRejection = Assert.ThrowsException<System.Runtime.Serialization.SerializationException>(() =>
+                var dtdRejection = Assert.ThrowsExactly<System.Runtime.Serialization.SerializationException>(() =>
                     SerializationHelper.DeserializeFromFile(xxeTwsPath, new ConfigContainer(), readOnlySource: true));
                 Assert.IsInstanceOfType(dtdRejection.InnerException, typeof(System.Xml.XmlException));
 
@@ -555,7 +555,7 @@ namespace StrongWall.Tests
                 const string releaseUrl = "https://github.com/njardim/StrongWall/releases/download/v1.0.0";
 
                 // Without /sign-key-file or STRONGWALL_UPDATE_SIGNING_KEY, CreateUpdate must fail closed
-                Assert.ThrowsException<CryptographicException>(() =>
+                Assert.ThrowsExactly<CryptographicException>(() =>
                     DevelToolCli.CreateUpdate(releaseUrl, projectDir, outputDir, signKeyFile: null));
                 Assert.IsFalse(File.Exists(Path.Combine(outputDir, "update.json")));
 
@@ -1319,7 +1319,7 @@ namespace StrongWall.Tests
                 new(svchost, "TermService", null, (int)Protocol.TCP, "3389", null),
                 new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
                 new("System", null, null, (int)Protocol.TCP, "139,445", null),
-                new(server, null, null, (int)Protocol.ICMPv4, null, null),
+                new(server, null, null, (int)Protocol.ICMPv4, null, null, null, "8:*"),
                 new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };

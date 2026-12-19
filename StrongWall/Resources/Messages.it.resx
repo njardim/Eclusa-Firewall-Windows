@@ -463,6 +463,9 @@ Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unic
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>La password non può essere vuota.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>La password deve contenere almeno {0} caratteri.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La password è stata impostata. Da ora StrongWall la chiede prima di ogni modifica.</value>
   </data>

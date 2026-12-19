@@ -483,6 +483,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>הסיסמה לא יכולה להיות ריקה.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>הסיסמה חייבת להכיל לפחות {0} תווים.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
   </data>

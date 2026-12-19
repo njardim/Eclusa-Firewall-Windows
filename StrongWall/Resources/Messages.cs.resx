@@ -462,6 +462,9 @@ Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedino
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Heslo nesmí být prázdné.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Heslo musí mít alespoň {0} znaků.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Heslo bylo nastaveno. StrongWall si ho nyní vyžádá před každou změnou.</value>
   </data>

@@ -1117,6 +1117,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The password must have at least {0} characters..
+        /// </summary>
+        internal static string PasswordTooShort {
+            get {
+                return ResourceManager.GetString("PasswordTooShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The password has been set. StrongWall now asks for it before every change..
         /// </summary>
         internal static string PasswordHasBeenSet {

@@ -463,6 +463,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Паролата не може да бъде празна.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Паролата трябва да съдържа поне {0} знака.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Паролата е зададена. Отсега StrongWall я изисква преди всяка промяна.</value>
   </data>

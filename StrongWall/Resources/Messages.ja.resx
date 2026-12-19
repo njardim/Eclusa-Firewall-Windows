@@ -482,6 +482,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>パスワードを空にすることはできません。</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>パスワードは {0} 文字以上にしてください。</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>パスワードを設定しました。今後、StrongWall は変更のたびにパスワードを要求します。</value>
   </data>

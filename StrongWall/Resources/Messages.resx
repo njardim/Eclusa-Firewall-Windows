@@ -494,6 +494,9 @@ Setting it requires administrator rights. If you forget the password, the only w
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>The password cannot be empty.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>The password must have at least {0} characters.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>The password has been set. StrongWall now asks for it before every change.</value>
   </data>

@@ -462,6 +462,9 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Parola boş olamaz.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Parola en az {0} karakter olmalıdır.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Parola ayarlandı. StrongWall artık her değişiklikten önce parolayı soracak.</value>
   </data>

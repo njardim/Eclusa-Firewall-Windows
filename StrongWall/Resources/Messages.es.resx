@@ -462,6 +462,9 @@ Establecerla requiere derechos de administrador. Si olvida la contraseña, la ú
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>La contraseña no puede estar vacía.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>La contraseña debe tener al menos {0} caracteres.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La contraseña se ha establecido. A partir de ahora, StrongWall la pide antes de cada cambio.</value>
   </data>

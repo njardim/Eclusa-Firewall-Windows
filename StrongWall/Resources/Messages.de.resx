@@ -461,6 +461,9 @@ Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort verge
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Das Passwort darf nicht leer sein.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Das Passwort muss mindestens {0} Zeichen lang sein.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Das Passwort wurde festgelegt. StrongWall fragt jetzt vor jeder Änderung danach.</value>
   </data>

@@ -484,6 +484,9 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>A jelszó nem lehet üres.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>A jelszónak legalább {0} karakterből kell állnia.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
   </data>

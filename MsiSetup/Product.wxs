@@ -109,6 +109,8 @@
     <CustomAction Id='InstallCustom' FileKey='StrongWallEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
     <CustomAction Id='InstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='rollback' Impersonate='no' />
     <CustomAction Id='UninstallCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='deferred' Impersonate='no' />
+    <!-- Removal of this version by a newer one: stops the service but leaves the firewall filters in force (see StrongWallDoctor.Uninstall). -->
+    <CustomAction Id='UninstallForUpgradeCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall-upgrade' Return='check' Execute='deferred' Impersonate='no' />
     <CustomAction Id='StartController' FileKey='StrongWallEXE' ExeCommand='' Return='asyncNoWait' Execute='commit' />
 
     <!-- Sequencing -->
@@ -122,7 +124,11 @@
       <!-- InstallInitialize -->
       <!-- Only on a real removal (uninstall, or the old product's removal during a major upgrade). "Installed" alone is
            also true during a maintenance repair, which then ran /uninstall without ever re-running /install. -->
-      <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL")]]></Custom>
+      <!-- During a major upgrade UPGRADINGPRODUCTCODE is set in the old version's session: the new version takes over the
+           persistent filters instead of the computer being left unfiltered between the two versions. This takes effect
+           from the version that contains it onwards: an older version removes itself with its own (cached) sequence. -->
+      <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL") AND NOT UPGRADINGPRODUCTCODE]]></Custom>
+      <Custom Action='UninstallForUpgradeCustom' After='UninstallCustom'><![CDATA[Installed AND (REMOVE~="ALL") AND UPGRADINGPRODUCTCODE]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>
       <!-- A new installation allows nothing by itself: applications are allowed one by one, by the user. -->
@@ -179,6 +185,9 @@
           </Component>
           <Component Id="System_Buffers_Lib" Guid="{022C3585-4D6C-5B44-9B21-C918C30F1D3A}" Win64="$(var.Win64)">
             <File Id="System_Buffers_dll" Source="Sources\ProgramFiles\StrongWall\System.Buffers.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
+          </Component>
+          <Component Id="System_IO_Pipelines_Lib" Guid="{6FCFEBF1-C2EB-4735-AD76-460559C10EAB}" Win64="$(var.Win64)">
+            <File Id="System_IO_Pipelines_dll" Source="Sources\ProgramFiles\StrongWall\System.IO.Pipelines.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
           <Component Id="System_Memory_Lib" Guid="{32D7B3CF-9A66-53C4-868B-B4109F92FEB2}" Win64="$(var.Win64)">
             <File Id="System_Memory_dll" Source="Sources\ProgramFiles\StrongWall\System.Memory.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
@@ -367,6 +376,7 @@
       <ComponentRef Id="StrongWall_Windows_WFP_Lib"/>
       <ComponentRef Id="Microsoft_Bcl_AsyncInterfaces_Lib"/>
       <ComponentRef Id="System_Buffers_Lib"/>
+      <ComponentRef Id="System_IO_Pipelines_Lib"/>
       <ComponentRef Id="System_Memory_Lib"/>
       <ComponentRef Id="System_Numerics_Vectors_Lib"/>
       <ComponentRef Id="System_Runtime_CompilerServices_Unsafe_Lib"/>
