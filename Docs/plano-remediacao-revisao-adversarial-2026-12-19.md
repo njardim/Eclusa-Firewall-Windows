@@ -1,0 +1,200 @@
+# Plano de remediação: revisão adversarial da StrongWall (Gemini, 19/12/2026)
+
+**Estado:** proposta para validação conjunta; nenhum código foi alterado.
+**Base verificada:** `main` @ `8f655254f3adab55156e92964524641c3f7628fe`.
+**Método:** cada achado do relatório foi confrontado com o código-fonte atual (ficheiro e linha indicados abaixo). Factos dependentes do tempo foram verificados na web a 19/12/2026. Não foi possível compilar nem executar em Windows a partir deste ambiente (contentor Linux): tudo o que depende de WFP, de `MpsSvc` ou do comportamento do kernel fica marcado como **experiência a correr em VM** (secção 6).
+
+---
+
+## 1. Sumário executivo
+
+O relatório acerta na estrutura e erra na calibração. Quase todos os mecanismos que aponta existem de facto no código. A severidade, porém, está inflacionada de forma sistemática por dois motivos. Primeiro, o Gemini ignora que os filtros WFP da StrongWall são **persistentes** (`FWPM_FILTER_FLAG_PERSISTENT`, `StrongWallService.cs:1065`): parar o serviço não abre a rede, apenas congela a última política e desliga os mecanismos dinâmicos (pins, herança, wildcards). Segundo, mistura três modelos de ameaça diferentes, e por isso recomenda defesas que não protegem contra o adversário que pretende travar. O exemplo mais claro é "pedir a password em mais operações": contra malware que corre na sessão do utilizador, isso **aumenta** as oportunidades de capturar o segredo mais poderoso do sistema em vez de as reduzir.
+
+O relatório tem também erros factuais verificáveis (secção 2). As citações de código não são fiáveis palavra a palavra e têm de ser relidas antes de cada correção.
+
+A charneira de todo o plano é a decisão **D1, o modelo de ameaça**. Com `RequireAdminForChanges` ativo, qualquer alteração exige um cliente elevado (`StrongWallService.cs:3439`). Isso desativa de uma vez a maior parte dos vetores R-03/R-04 contra malware não elevado, incluindo uma `AutoLearnKey` roubada, e consegue-o através da fronteira que o Windows realmente impõe (níveis de integridade e UAC), não através de mais prompts de password.
+
+Prioridades, por relação risco/custo:
+
+1. **Correções baratas e de alto valor (Fase 1):** remover o bypass `#if DEBUG` e os artefactos Debug do CI; impor uma password mínima e um backoff real; validar as atualizações de `hosts`; espelhar fielmente as regras para a Windows Firewall; impedir que `AllowLocalSubnet` atue em `BlockAll`.
+2. **Janela sem filtragem nas atualizações MSI (N-2, não detetada pelo Gemini).** É o único caso verificado em que a máquina fica realmente aberta.
+3. **Exclusividade por aplicação (R-05):** pins, wildcards e herança por processos filhos.
+4. **Remoção dos modos permissivos (R-02)** e consentimento para atualizações da base de dados (R-06), ambos sujeitos às decisões D2 e D6.
+
+## 2. Fiabilidade do relatório: erros factuais verificados
+
+| Afirmação do Gemini | Realidade verificada |
+|---|---|
+| 27 commits, 546 ficheiros, `Microsoft.Samples` dentro de `StrongWall/`, MsiSetup com 14 ficheiros | 53 commits, 520 ficheiros, `Microsoft.Samples/` na raiz, MsiSetup com 8 ficheiros |
+| HEAD = "Merge … `codex/sync-windows-firewall-rules-with-strongwall`" | Hash correto; a mensagem real é `claude/windows-firewall-both-ways` |
+| DACL do pipe concede `ReadWrite` a `BuiltinUsersSid` | Concede a `InteractiveSid` (`PipeServerEndpoint.cs:86-93`) |
+| `IsAllowedWhileLocked` aceita `SET_PASSPHRASE` e trocas restritivas | Citação fabricada a partir da fusão de duas funções: `IsAllowedWithoutPassword` (sem password definida) e `IsAllowedWhileLocked` (`Settings.cs:373-422`). Com password definida, mudar a password **exige a antiga** (`AuthorizationOf` inclui `TwMessageSetPassword`) |
+| PBKDF2 com 600 000 iterações e sal de 32 bytes | 512 000 iterações e sal de 16 bytes (`Settings.cs:160-164`) |
+| `PinRecheckInterval` de 60 s | 30 min (`StrongWallService.cs:95`). Torna o R-11.1 **pior**, não melhor |
+| `MessageType.INVALID_COMMAND` nunca usado | Usado em `PasswordSetup.cs:22` |
+| `GetOpeningTag` morto | Só o método sem sufixo; `GetOpeningTagLength` é usado 5× em `RecursiveParser.cs` |
+| `/autowhitelist` é código morto | É o tratamento deliberado de uma flag retirada, coberto por teste (`CmdLineArgs.cs:96-107`) |
+| Substituir `Code.exe` por `powershell.exe` do System32 mantém o pin | Improvável: os binários do System32 têm em regra assinatura de **catálogo**, e `WinTrust` só aceita assinaturas embebidas (`WTD_CHOICE_FILE`). O ataque é real com binários Microsoft de assinatura embebida (`MSBuild.exe` do .NET Framework, `dotnet.exe`, `pwsh.exe`); ver R-05 |
+| SHA-1 em `AllowedSha1` fragiliza a base de dados | Nenhum dos JSON em `Database/` usa `AllowedSha1` (0 ocorrências). Falsificar um hash existente exige uma segunda pré-imagem, não uma colisão |
+
+Os 27 ficheiros de imagem órfãos foram confirmados por pesquisa independente. A recomendação do relatório fala em "17" porque exclui os 10 de `icon-src/`, o que é uma inconsistência interna.
+
+## 3. Modelo de ameaça: a charneira
+
+| Adversário | Exemplos | O que o defende realmente |
+|---|---|---|
+| **T1:** pessoa ao teclado sem a password | outro membro da família, colega | Password por alteração (já existe) |
+| **T2:** malware não elevado (Medium IL) na sessão do utilizador | infostealer, loader | Fronteira de integridade e UAC: `RequireAdminForChanges` e controlador elevado. A password **não é** fronteira contra T2: pode ser lida da memória de um controlador Medium IL, capturada por keylogging ou forçada por tentativa e erro se for curta |
+| **T3:** administrador ou SYSTEM malicioso | malware elevado | **Fora do alcance de qualquer firewall em user mode.** Pode parar o serviço pelo SCM sem passar pelo IPC, apagar filtros WFP e editar a Windows Firewall |
+
+Consequências diretas para o plano:
+
+- Exigir password no `STOP_SERVICE` por IPC (recomendação do Gemini em R-04.1) é teatro de segurança: um administrador faz `sc stop` sem passar pelo pipe. A resposta certa é garantir que **parar não abre nada** (P2.2).
+- Endurecer a Windows Firewall contra T3 (R-01.1) tem valor marginal. O espelho só protege contra falhas de **instalação** de filtros WFP, e não contra falhas de **geração** de regras, porque ambos derivam dos mesmos `RuleDef`. É útil, mas não é Crítico.
+- Para administradores, o controlador já arranca elevado (`TASK_RUNLEVEL_HIGHEST`, `StrongWallDoctor.cs:294`), o que em princípio impede um processo Medium IL de lhe ler a memória `[inferência, confiança média, a confirmar na experiência E2]`. Para **contas standard**, que são precisamente a configuração de quem leva a segurança a sério, o controlador corre em Medium IL e fica exposto.
+
+## 4. Matriz de verificação por achado
+
+Legenda do veredito: **C** confirmado; **CR** confirmado com reservas ou correções; **P** parcial; **R** rejeitado.
+Severidade: Gemini → revista. A ação remete para a secção 5.
+
+| ID | Sub-achado | Ver. | Sev. | Notas que mudam a avaliação | Ação |
+|---|---|---|---|---|---|
+| R-01.1 | Regras `Allow` alheias intactas na WF | C (por desenho, README) | Crít. → **Média** | Só pesa se os filtros WFP da StrongWall faltarem, o que em regra exige T3. Risco operacional alto se mal implementado | P4.1 (D8) |
+| R-01.2 | Perfis WF desligados não são reativados | C (`WindowsFirewall.cs:851-854`) | → Baixa-Média | Correção barata | P1.8 |
+| R-01.3 | `Dispose()` repõe os defaults da WF ao parar | CR (`:290-308`, `StrongWallService.cs:2965`) | Crít. → **Média** | Os filtros WFP persistentes mantêm-se. Exceções dentro de `Run()` são apanhadas por mensagem; um crash real termina o processo sem `Dispose` e deixa ambas as barreiras fechadas | P2.2 |
+| R-01.3b | SCM desiste após 8 falhas | C (`ServiceControlManager.cs:46,117`) | → Baixa | Intencional. Parado significa congelado, não aberto | P2.2 |
+| R-01.4 | O espelho perde ICMP, endereços remotos e `LocalUserSid` | C (`WindowsFirewall.cs:199-226`) | → **Média** | O WFP continua a impor; só a 2.ª barreira fica mais larga. A API da WF suporta `IcmpTypesAndCodes`, as palavras-chave `DNS`/`DefaultGateway` e `LocalUserAuthorizedList` | P1.6 |
+| R-02.1 | Modos `Disabled` e `AllowOutgoing` | C | Crít. → **Alta** (política) | Protegidos por password; não são um bypass. Violam as invariantes 1 e 4. `AllowOutgoing` persiste entre arranques (`StrongWallService.cs:2472-2477`) | P2.1 (D2) |
+| R-02.2 | `AllowLocalSubnet` global, ativo em `BlockAll` e no arranque | C (`:191-200`, `:1290-1320`) | → **Alta** | Em `BlockAll` é um defeito de semântica, mesmo sendo "intended" | P1.2 e P2.1 |
+| R-03.1 | IPC autenticado só pelo caminho do executável | CR | Crít. → **Alta** | O README já o declara sanity check. A fronteira real é a password, e a password não é fronteira contra T2 (secção 3) | P3.1 (D1) |
+| R-03.2 | Bypass `#if DEBUG` e artefactos Debug publicados | C (`PipeServerEndpoint.cs:213-225`, `build.yml:159-164`) | → **Média** | Correção trivial | P1.1 |
+| R-04.1 | `STOP_SERVICE` sem password | C | Crít. → Baixa | Teatro se for corrigido só no IPC (SCM). Resolve-se em P2.2 | P2.2 |
+| R-04.2 | Cliques `Allow` no AutoLearn sem password | C (por desenho) | → **Média-Alta** | Malware com a chave pode pôr em fila o seu **próprio** prompt e autorizar-se. Com `RequireAdminForChanges` ativo, a chave fica inútil fora de um processo elevado | P3.2 (D1, D3) |
+| R-04.3 | `LOCK` e trocas restritivas sem password | C (por desenho) | → **R** | Restringir não abre nada. Exigir password atrasa a resposta de emergência | Manter (D9) |
+| R-04.4 | "Not now" no primeiro arranque | CR | → Baixa | Sem password, nenhuma alteração que abra acesso é aceite (`IsRefusedWithoutPassword`). O sistema fica na proteção de origem | Manter (D9) |
+| R-04.5 | Sessão Manage, update, export, hook do rato, kill de processos | P | → Baixa | A password do Manage fica retida (R-12.2). As restantes operações não alteram a firewall; o `msiexec` pede UAC | P3.3 e D9 |
+| R-04.6 | Password de 1 carácter; backoff volátil com teto de 30 s | C (`SetPasswordForm.cs:167`, `Settings.cs:166,233-241`) | → **Média-Alta** | Cerca de 2 tentativas por 30 s após 5 falhas, ou seja ~2 900 por dia. Uma password curta cai em horas por IPC a partir de T2 | P1.3 |
+| R-05.1 | `ChildProcessesInherit` sem filtro | CR (`StrongWallService.cs:3199-3207`, `3305-3331`) | → **Alta** | Opt-in por exceção (desligado por omissão). Agravante não visto pelo Gemini: a regra herdada é por **caminho**, logo qualquer instância desse executável ganha rede enquanto a regra existir, e não só os descendentes | P2.5 (D5) |
+| R-05.2 | Clonagem por wildcard aceita qualquer assinatura | C (`WildcardPathMatcher.cs:218-235`, `StrongWallService.cs:3088-3150`) | → **Alta** | O padrão foi consentido; o signatário não fica vinculado e não há verificação de `CodeRunnerPrograms` | P2.4 |
+| R-05.3 | Pin vinculado só a `cert.Subject` | CR (`ExecutablePin.cs:165-215`) | → **Alta** | Exemplo corrigido na secção 2. A verificação de code runner não é repetida quando o pin bate certo | P2.3 (D4) |
+| R-06.1 | Regra oculta `SELF_UPDATE_RULE_ID` | C (`StrongWallService.cs:215-254`) | → Baixa-Média | O WFP limita-a a tokens com Administrators ativo; existe mesmo com `AutoUpdateCheck` desligado | P2.6 |
+| R-06.2 | Atualização silenciosa de `profiles.json` e `hosts` | C (`:2242-2325`, `ServerConfiguration.cs:228`) | → **Alta** | Assinada (ECDSA P-256), mas altera as regras efetivas das special exceptions ativas sem consentimento. Amplifica o comprometimento da chave de assinatura | P2.6 (D6) |
+| R-06.3 | MSI sem Authenticode aceite se o exe também não estiver assinado | C (por desenho, README) | → Média-Baixa | A âncora de confiança é a chave ECDSA embebida | P3.4 (D7) |
+| R-07.1 | Filtros boot-time DHCP/NDP incondicionais | C (`:1322-1364`) | Alta → **Baixa** | A janela pré-BFE não é alcançável por malware em user mode. É uma incoerência com o opt-out, barata de corrigir | P1.5 |
+| R-07.2 | `WSL_2` abre o adaptador a todos os processos | C (por desenho, opt-in) | → Média-Baixa | A correção do Gemini (restringir a `vmwp.exe`/`wslservice.exe`) **partiria** o tráfego anfitrião↔WSL, que vem de processos arbitrários | P2.8 |
+| R-07.3 | "Unblock all (recommended)" | P | → Baixa | O botão por omissão já é "apenas o selecionado" (`AppDatabase.cs:136`); só o rótulo induz em erro | P1.10 |
+| R-08 | SHA-1 e identidade só por Subject | P | Média → **Baixa** | SHA-1 não é usado. A identidade só escolhe o perfil sugerido; o utilizador continua a consentir | P5.6 |
+| R-09 | Duplicados e `INetFwRules::Remove` | CR | → Baixa-Média | A semântica de `Remove` com nomes repetidos **não está documentada** (pesquisa abaixo): o código tem de ser robusto a ambas | P1.7 |
+| R-10 | WiX via Chocolatey; Dependabot incompleto | C | → **Média** | Agravante: `System.Text.Json 8.0.5` está em produção e o .NET 8 chegou ao fim de suporte a 10/11/2026 `[facto, fonte abaixo]`. Que o pacote NuGet 8.x deixou de receber correções é `[inferência]` | P1.9 |
+| R-11.1 | 256 watchers e cache por tamanho e datas | C (`:568-614`, `:646`) | → **Média** | Corte silencioso; fora do teto, a janela chega a 30 min | P2.7 |
+| R-11.2 | `CacheOnlyUrlRetrieval`; só assinatura embebida | C | → Baixa | Escolha deliberada (evita deadlock de rede); falha no sentido fechado | Documentar |
+| R-11.3 | `ObjectManager` ignora o NTSTATUS | CR | → Baixa | Não é fuga de handles: é erro diagnosticado tarde | P5.4 |
+| R-11.4 | `PathMapper`: `WaitOne()` sem timeout | C | → Baixa-Média | Bloqueio possível se a ThreadPool se esgotar | P5.4 |
+| R-12.1 | `IsValidAutoLearnKey` manual | C | → Nit | Chave de comprimento fixo (44 caracteres) e IPC com jitter: inexplorável na prática. Reutilizar `FixedTimeEquals` | P5.2 |
+| R-12.2 | `managePassword` retida durante o Manage | C (`StrongWallController.cs:802-859`, documentado) | → Média-Baixa | Relevante para controladores Medium IL (contas standard) | P3.3 |
+| R-13 | O(N²) e enumeração COM | CR | Média → **Baixa** | N (número de exceções) é tipicamente < 300: O(N²) é irrelevante. A enumeração COM a cada alteração tem custo real, mas não está medida | P5.7 (medir primeiro) |
+| R-14 | Duplicações | C | Baixa | `build.ps1` vs `build.yml` é o único item com risco de divergência de release | P5.5 |
+| R-15 | Código morto e órfãos | P | Baixa | Correções na secção 2 | P5.1 |
+| R-16 | `catch { }` mudos | C | Baixa | Prioridade em `WindowsFirewall` e `PathMapper` | P5.3 |
+| **N-1** | Atualizações de `hosts` sem validação de destino | **novo** | **Média** | `HostsFileManager.UpdateCustomHostsSelfCopy` aceita qualquer conteúdo. Uma atualização assinada mas comprometida pode **redirecionar** domínios (DNS hijack em todo o sistema), não apenas bloqueá-los. O conteúdo atual é seguro: 13 119 entradas para `0.0.0.0` | P1.4 |
+| **N-2** | Janela sem filtragem em cada upgrade MSI | **novo** | **Alta** | `RemoveExistingProducts After='InstallValidate'` (`Product.wxs:121`) corre o `/uninstall` da versão antiga, que apaga os objetos WFP persistentes e repõe a WF (`StrongWallDoctor.cs:198-213`) antes de a nova versão instalar e arrancar o serviço. Durante segundos não há nenhuma barreira, em cada atualização | P1.11 |
+
+## 5. Plano por fases
+
+Cada fase corresponde a um ou mais PRs independentes, sempre com testes MSTest onde a lógica é pura (o CI `windows-2025` já os corre) e validação em VM onde toca em WFP ou WF. **Toda a string nova de UI exige as 18 traduções**, porque o CI corre `resx-optimizer /compare`: isto pesa no esforço de qualquer item com UI. README e Changelog são atualizados em cada fase, porque várias afirmações do README deixam de ser verdade.
+
+Esforço: **S** < 1 dia · **M** 1–3 dias · **L** > 3 dias (sem contar traduções e testes em VM).
+
+### Fase 0: pré-requisitos (sem alterações de comportamento)
+
+- **P0.1** Correr as experiências E1–E5 (secção 6). Os seus resultados alteram P1.6, P1.7, P3.1 e P1.9.
+- **P0.2** Aprovar as decisões D1–D10 (secção 7).
+
+### Fase 1: correções baratas e de alto valor (recomendo avançar já)
+
+| Item | Achados | Alteração | Testes | Esf. |
+|---|---|---|---|---|
+| **P1.1** | R-03.2 | Remover `#else return true;` de `AuthAsServer`. Em Debug, manter apenas o caminho de ficheiros, nunca a autenticação nem as ACLs: substituir os `#if !DEBUG` em `FilesystemProtection` por uma flag de runtime explícita e auditável. `upload-artifact` só com `matrix.configuration == 'Release'` | Revisão de build Debug; CI | S |
+| **P1.2** | R-02.2 | `AllowLocalSubnet` deixa de atuar em `BlockAll` e nos filtros boot-time (interino até P2.1) | Teste de `CreateDefaultRules` por modo | S |
+| **P1.3** | R-04.6 | Comprimento mínimo da password (proposta: 10 caracteres, validado no serviço e não só no formulário); backoff exponencial até 15 min (em vez de 30 s); contador e `CooldownUntil` persistidos num ficheiro em `ProgramData` com ACL SYSTEM-only (o DPAPI não acrescenta nada aqui: a ameaça é reiniciar o contador, não lê-lo) | Unitários de `PasswordLock` (persistência, teto, reinício) | M (+ traduções) |
+| **P1.4** | N-1 | Validar cada linha de um `hosts` atualizado: só destinos `0.0.0.0`, `127.0.0.1`, `::1`, `::` e as linhas-padrão de loopback/multicast; um ficheiro que falhe a validação é rejeitado na íntegra | Unitários com ficheiros válidos e maliciosos | S |
+| **P1.5** | R-07.1 | Filtros DHCP condicionados a `Windows_DHCP_Client` e NDP a `Filtered_ICMP_Traffic`. Estreitar DHCPv6 para `ff02::1:2` à saída e `fe80::/10` à entrada. DHCPv4 fica como está até E5 provar que restringir a broadcast não parte a renovação unicast no arranque | Unitário do construtor de condições; VM com DHCP | S-M |
+| **P1.6** | R-01.4 | Espelhar `IcmpTypesAndCodes` (normalizando `"1"` → `"1:*"`), `RemoteAddresses` (palavras-chave `DNS` e `DefaultGateway`, IPs e CIDRs) e `LocalUserSid` → `INetFwRule3.LocalUserAuthorizedList`. Restrição de segurança: se E3 mostrar que a palavra-chave da WF **não** coincide com o conjunto da StrongWall, cai-se para a forma mais larga, para nunca bloquear na WF o que a StrongWall permite (invariante já documentada em `OutboundAllow`) | Unitários de `CollectPermissions`; VM: DNS, DoH, DoT e ping | M |
+| **P1.7** | R-09, R-16 | Um único predicado `IsOwnRule` (prefixo `StrongWall Compat` **ou** `Grouping == "StrongWall"`) usado em `DisableMpsSvc` e `RestoreMpsSvc`. Remoção por nome em ciclo até a contagem chegar a zero (robusto a ambas as semânticas de `Remove`). `try/catch` por item com log limitado | VM: duas regras homónimas, uma adulterada | S |
+| **P1.8** | R-01.2 | Forçar `FirewallEnabled[profile] = true` salvo `GP_OVERRIDE` (reportado como hoje) | VM | S |
+| **P1.9** | R-10 | Adicionar `nuget` e `github-actions` ao Dependabot. Migrar `System.Text.Json` para a linha suportada (10.x), condicionado a E4 confirmar compatibilidade com net48. WiX a partir do zip oficial do GitHub Releases com SHA-256 fixo no workflow, em vez do Chocolatey | CI completo | S-M |
+| **P1.10** | R-07.3 | Rótulo "Unblock all (recommended)" → "Unblock all related programs" | resx ×18 | S |
+| **P1.11** | N-2 | Separar `/uninstall` em duas ações: remoção real (`NOT UPGRADINGPRODUCTCODE`), que apaga os objetos WFP e repõe a WF, e remoção para upgrade (`UPGRADINGPRODUCTCODE`), que só para o serviço e mantém WFP, regras WF e defaults. O novo `/install` reutiliza o provider e a sublayer persistentes. **Limitação:** a primeira atualização após esta correção ainda corre o `/uninstall` da versão antiga (a sequência fica gravada no MSI instalado); só as seguintes ficam fechadas | VM: upgrade com captura de tráfego durante a janela; rollback de upgrade falhado | M |
+
+### Fase 2: política e exclusividade por aplicação (dependem de D2–D6)
+
+- **P2.1 (R-02; D2): remover `Disabled`, `AllowOutgoing` e `AllowLocalSubnet`.** O serviço rejeita `MODE_SWITCH` para os modos retirados. Os valores do enum mantêm-se, marcados obsoletos, para desserializar configurações antigas. Migração `ConfigVersion 2 → 3`: `StartupMode` legado passa a `Normal` e `AllowLocalSubnet` a `false`, com notificação na bandeja (reutilizando o mecanismo de `Upgrade` que já devolve as special exceptions desligadas). A importação `.sws`/`.tws` é sanitizada da mesma forma. Limpeza de `HyperVFirewall`, `GetForwardingPolicy`, `IsRestrictingModeSwitch`, menus, recursos e 18 resx. Quem precisar de LAN usa `LocalNetworkOnly` por aplicação. **L**
+- **P2.2 (R-01.3, R-04.1): parar significa congelar, não abrir.** `WindowsFirewall.Dispose()` deixa de chamar `RestoreMpsSvc`; só a desinstalação real o faz (o `RemoveAfterUninstall` corre noutro processo, onde `Active` é falso, por isso já funciona). Opcional, recomendado: numa paragem ordenada, reinstalar o conjunto sem as permissões de exceções com pin, porque sem o serviço nenhum pin é verificado (falha fechada para executáveis em pastas graváveis). Recuperação SCM: `RESTART` 15 s ×3, 60 s ×3 e por fim 300 s. Como o SCM repete a última ação, o resultado são reinícios indefinidos a cada 5 min, sem o efeito "loop a cada 15 s" que motivou o limite atual. **M**
+- **P2.3 (R-05.3; D4): pins.** O pin passa a guardar Subject **e** Issuer do certificado folha, mais `OriginalFilename` e `InternalName` do `VS_VERSION_INFO` (cobertos pela assinatura, logo não falsificáveis sem a quebrar). `Matches` repete `CodeRunnerPrograms.Is(path)` sempre. Opção por exceção "pin estrito" (SHA-256). Migração: pins antigos só com Subject são recalculados no próximo arranque se o ficheiro atual ainda corresponder ao Subject antigo e não for code runner; caso contrário, bloqueio e notificação. **M**
+- **P2.4 (R-05.2): wildcards.** O clone só é criado se o novo ficheiro tiver o mesmo signatário, segundo o pin do template (critérios de P2.3), e não for code runner. O clone herda o pin. Fora de pastas protegidas por UAC, deixa de bastar "qualquer assinatura válida". **S-M**
+- **P2.5 (R-05.1; D5): herança por processos filhos.** Recomendação: **remover** (a herança por caminho é estruturalmente incompatível com a invariante 4). Alternativa: excluir code runners e exigir que o filho esteja em pasta só de administradores ou tenha o mesmo signatário do pai, com regras sempre temporárias e removidas quando o pai termina. Migração: exceções com a flag perdem-na, com notificação. **S** (remover) / **M** (restringir)
+- **P2.6 (R-06.1, R-06.2; D6): atualizações.** A verificação automática pode continuar a notificar. A **aplicação** de um `profiles.json` novo calcula o diff das regras efetivas das special exceptions **ativas**; se o diff não estiver vazio, a versão nova fica pendente até o utilizador a aprovar com password no Manage. O `hosts` aplica-se automaticamente, mas só depois de P1.4. `SELF_UPDATE_RULE_ID` só existe com `AutoUpdateCheck` ativo ou durante uma verificação manual, e passa a ser visível na lista de special exceptions. **M**
+- **P2.7 (R-11.1): watchers.** Ao ultrapassar o teto: registo em log, mais uma re-verificação dos pins não vigiados a cada 60 s em vez de 30 min. Acrescentar o `FileId` NTFS e o `ChangeTime` à `PinCheck`. Alternativa estrutural: um watcher recursivo por raiz de perfil. **S-M**
+- **P2.8 (R-07.2): WSL 2.** Confirmação ao ativar (como no BITS) e rótulo explícito: "todos os programas deste PC comunicam com o WSL 2". Não restringir a `vmwp.exe`: partiria o caso de uso. **S** (+ traduções)
+
+### Fase 3: arquitetura de autorização (depende de D1, D3 e D7)
+
+- **P3.1 (R-03.1): `RequireAdminForChanges` ativo por omissão nas novas instalações** e proposto às existentes. Para administradores, o controlador já é elevado (sem prompt extra). Para contas standard, cada alteração passa a pedir credenciais de administrador no secure desktop do UAC, que é o único canal de entrada robusto contra T2. Ajuste necessário: as trocas **restritivas** (Block all, sair do AutoLearn) passam a ser aceites de clientes não elevados, como o `LOCK` já é (`StrongWallService.cs:3439`), para não travar a resposta de emergência. Risco a pesar: um controlador elevado torna-se um alvo de maior valor, e qualquer defeito nele corre elevado. **M**
+- **P3.2 (R-04.2; D3): AutoLearn.** Com P3.1, uma chave roubada é inútil fora de um processo elevado. Endurecimento adicional: expiração por inatividade (proposta: 15 min), revogação no bloqueio da sessão (`WTS_SESSION_LOCK`) e vínculo à sessão do controlador que a recebeu. Opção "pedir a password em cada Allow" para quem queira a invariante 2 literal, com o custo explícito na UI. **M**
+- **P3.3 (R-12.2, R-04.5): segredos.** O Manage pede a password ao **aplicar**, não ao abrir. Limpar a `_autoLearnKey` quando a sessão bloqueia. Registo de que `string` em .NET não é apagável, pelo que o objetivo é encurtar a vida do segredo e não "zerá-lo". **S-M**
+- **P3.4 (R-06.3; D7): Authenticode obrigatório nas releases** (CI falha uma release com tag sem `CODESIGN_PFX_BASE64`) e no atualizador, **se** houver certificado de code signing. Sem certificado, o estado atual é o correto e deve ficar documentado como tal. **S**
+
+### Fase 4: segunda barreira estrita (R-01.1; D8)
+
+- **P4.1** Desativar as regras `Allow` ativas que não são da StrongWall, guardando primeiro um manifesto da identidade **única** de cada regra. O `INetFwRule.Name` da COM não é único; usar `MSFT_NetFirewallRule.InstanceID` (`root/StandardCimv2`) apenas no `PersistentStore` local. As regras de GPO não se alteram localmente e são reportadas. A ressincronização desativa também as regras que forem surgindo (instaladores e Windows Update), e a desinstalação real repõe o manifesto. Riscos: guerras de reescrita com aplicações que recriam as suas regras; atualizações do Windows que reativam grupos; reposição imperfeita se o manifesto se perder. **Recomendação: opt-in numa primeira release, ativo por omissão só depois de um período de uso em VM e em máquina real.** **L**
+
+### Fase 5: higiene (baixo risco, PRs separados)
+
+- **P5.1** Remover o código morto confirmado (`Engine.GetSessions/GetProviders/GetSublayers` e as três coleções, `FileLocker.GetStream(string)`, `PackageIdFilterCondition.FromPackageFamilyName`, `ParserVariable.GetOpeningTag()`, os métodos de `WindowFlasher` não usados, `ServiceBase.Pause/Continue/RequestAdditionalTime`, o bloco `#if false` em `NetEventSubscription`) e o recurso `YouAreAboutToEnterLearningMode` dos 18 resx. Mover `icon-src/` para `Docs/artwork/` e remover os 17 ícones órfãos. **Manter** `INVALID_COMMAND` e `/autowhitelist`.
+- **P5.2** `IsValidAutoLearnKey` passa a usar `Pbkdf2.FixedTimeEquals` (exposto como `internal`).
+- **P5.3** Substituir os `catch { }` em `WindowsFirewall` e `PathMapper` por log com limitação de frequência.
+- **P5.4** `ObjectManager`: verificar o NTSTATUS e lançar `NtStatusException`. `PathMapper`: `WaitOne(timeout)`, servindo o mapa anterior enquanto se reconstrói.
+- **P5.5** Unificar `Hasher.HashFile` e `ExecutablePins.HashSha256` (`FileShare.ReadWrite | Delete`) e a raiz de perfis. O workflow passa a chamar `build.ps1` só **depois** de P1.9 e numa release de teste, porque mexe no pipeline de assinatura.
+- **P5.6** Retirar o suporte a `AllowedSha1` (não usado) ou migrá-lo para SHA-256. Recusar o reconhecimento automático de componentes sem identidade criptográfica em pastas graváveis.
+- **P5.7** Medir com o `HierarchicalStopwatch` existente o custo de `DisableMpsSvc` por alteração antes de otimizar R-13. Só se justifica *debounce* ou cache se a medição mostrar latência percetível.
+- **P5.8** Migrar a geometria dos formulários antigos para `WindowPlacement.Remember`.
+
+## 6. Experiências a correr em VM Windows antes da implementação
+
+Não consigo correr nenhuma delas a partir deste ambiente. São curtas e decidem pontos que hoje são inferência.
+
+| # | Pergunta | Procedimento | Decide |
+|---|---|---|---|
+| E1 | `INetFwRules::Remove(name)` remove uma ou todas as regras homónimas? | Criar duas regras com o mesmo nome, chamar `Remove` uma vez e ler `Count` | P1.7 (o código fica robusto a ambas, mas o teste fixa o comportamento) |
+| E2 | Um processo Medium IL consegue `OpenProcess(PROCESS_VM_READ)` sobre o controlador elevado? E um keylogger Medium IL (`GetAsyncKeyState`, `WH_KEYBOARD_LL`) capta teclas numa janela elevada? | Programa de teste nos dois cenários | P3.1 e o argumento central de D1 |
+| E3 | As palavras-chave `DNS` e `DefaultGateway` da WF coincidem com os conjuntos que a StrongWall calcula (incluindo DoH e DoT)? | Comparar com interfaces múltiplas, VPN ativa e DNS manual | P1.6 |
+| E4 | `System.Text.Json` 10.x funciona em net48 com o `SourceGenerationContext` atual? | Compilar e correr a suite | P1.9 |
+| E5 | DHCPv4 restrito a broadcast no arranque parte a renovação (INIT-REBOOT) ou um relay? | Reiniciar a VM com lease válida e com servidor DHCP noutra sub-rede | P1.5 |
+
+## 7. Decisões a validar
+
+| # | Decisão | Recomendação | Porquê |
+|---|---|---|---|
+| **D1** | Modelo de ameaça | Defender T1 com password, T2 com elevação/UAC (P3.1); declarar T3 fora do âmbito no README | É a única combinação que corresponde a fronteiras reais do Windows |
+| **D2** | Remover `Disabled`, `AllowOutgoing` e `AllowLocalSubnet` | Remover os três | Coerente com as invariantes 1 e 4; a LAN passa a ser por aplicação |
+| **D3** | AutoLearn: chave de sessão endurecida ou password em cada Allow | Chave endurecida (P3.2) por omissão; password por Allow como opção | Mais prompts significam mais oportunidades de capturar a password mestra; com D1, a chave já não serve a T2 |
+| **D4** | Pins: signatário + identidade ou hash sempre | Signatário + Issuer + `OriginalFilename` + verificação de code runner; hash como opção por exceção | Hash sempre obriga a novo consentimento em cada atualização de VS Code, Chrome por utilizador, Discord… |
+| **D5** | Herança por processos filhos | Remover | A regra por caminho é incompatível com a exclusividade por aplicação |
+| **D6** | Atualização automática da base de dados | Notificar sempre; aplicar automaticamente só se não alterar as regras efetivas ativas; caso contrário, aprovação com password | Fecha a amplificação de um comprometimento da chave sem perder atualizações |
+| **D7** | Authenticode | Depende de ter (ou querer pagar) um certificado de code signing | Sem certificado, a âncora ECDSA é o correto |
+| **D8** | Segunda barreira estrita | Opt-in primeiro, por omissão depois | Valor de segurança marginal (secção 3) contra risco operacional alto |
+| **D9** | Âmbito da invariante 2 | A password cobre operações que **abrem** ou alteram política; operações só restritivas (Block all, Lock, sair do AutoLearn) e não-firewall (ver ligações, terminar um processo do próprio utilizador) ficam sem password | Exigir password para restringir atrasa a resposta de emergência sem ganho |
+| **D10** | `STOP_SERVICE` | Manter admin-only sem password; garantir via P2.2 que parar não abre nada | O SCM contorna o IPC para qualquer administrador |
+
+## 8. Registo de âmbito
+
+- **Rejeitado:** exigir password para `LOCK` e trocas restritivas (R-04.3); restringir `WSL_2` a `vmwp.exe`/`wslservice.exe` (R-07.2); otimizar O(N²) sem medição (R-13.1); recuperação SCM com reinícios a cada 15 s para sempre (substituída por intervalos crescentes).
+- **Diferido:** unificar `build.ps1` e `build.yml` (P5.5, depois de P1.9); a segunda barreira estrita como comportamento por omissão (P4.1).
+- **Fora do âmbito declarado:** atacantes administradores ou SYSTEM (T3).
+- **Não verificado aqui:** tudo o que depende de execução em Windows (secção 6). A suite MSTest não foi corrida neste ambiente.
+
+## Fontes externas consultadas (19/12/2026)
+
+- Fim de suporte do .NET 8 e 9 a 10/11/2026: [Microsoft .NET Blog](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/), [.NET Support Policy](https://dotnet.microsoft.com/platform/support/policy).
+- `INetFwRules::Remove` (sem especificação para nomes duplicados): [INetFwRules interface (netfw.h)](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nn-netfw-inetfwrules), [INetFwRules.Remove Method](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2012/jj153760(v=vs.110)).
