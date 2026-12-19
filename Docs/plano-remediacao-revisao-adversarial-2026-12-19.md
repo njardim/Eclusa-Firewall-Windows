@@ -196,7 +196,9 @@ Não consigo correr nenhuma delas a partir deste ambiente. São curtas e decidem
 
 ## 9. Execução da Fase 1 (19/12/2026)
 
-Aprovada pelo utilizador ("ok", D1–D10 por omissão). Ramo `claude/sleepy-mccarthy-07e2pz`. **Nada foi compilado nem executado em Windows neste ambiente**: a verificação é o CI do GitHub (build Debug/Release, MSTest, `resx-optimizer`, MSI). Testes novos em `StrongWall.Tests/Phase1HardeningTests.cs`.
+Aprovada pelo utilizador ("ok", D1–D10 por omissão). Ramo `claude/sleepy-mccarthy-07e2pz`. Testes novos em `StrongWall.Tests/Phase1HardeningTests.cs`.
+
+**Verificação:** CI do GitHub em `windows-2025`, run 50492792510 (commit `b36465c`): Debug e Release compilam, 71/71 testes MSTest passam (Release e Debug), `resx-optimizer /compare` passa, e os MSI x86/x64/ARM64 e o ZIP portátil são gerados. A run anterior (50492474419) falhou só no MSI, porque o System.ValueTuple 4.6.x já não traz DLL para net471+; corrigido. **Não verificado:** comportamento em Windows real (WFP, Windows Firewall, upgrade MSI), ou seja, as experiências E1–E5. Os testes unitários cobrem a lógica, não as APIs COM e WFP.
 
 | Item | Estado | Notas |
 |---|---|---|
