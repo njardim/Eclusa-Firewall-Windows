@@ -3134,9 +3134,9 @@ namespace StrongWall
 
         private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules)
         {
-            // A pinned exception whose file changed since it was granted is turned into a block of that path, which every
-            // mode would block anyway: the block makes it explicit, also in Windows Firewall. It does not count as an
-            // exception (AutoLearn may ask about the program again).
+            // A pinned exception whose file changed since it was granted is turned into a block of that path, so that no
+            // broader permission (a special exception, a wildcard) lets the replaced file through, and Windows Firewall
+            // gets no permission for it. It does not count as an exception (AutoLearn may ask about the program again).
             var effective = new List<FirewallExceptionV3>();
             var pinBlocked = new HashSet<FirewallExceptionV3>();
             foreach (FirewallExceptionV3 ex in inExceptions)
