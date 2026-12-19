@@ -446,7 +446,7 @@ namespace StrongWall
 
             CheckedListBox clb = (CheckedListBox)sender;
             IdWithName item = (IdWithName)clb.Items[e.Index];
-            if ((e.NewValue == CheckState.Checked) && string.Equals(item.Id, "BITS", StringComparison.OrdinalIgnoreCase) && !ConfirmBits())
+            if ((e.NewValue == CheckState.Checked) && !ConfirmSpecialException(item.Id))
             {
                 e.NewValue = CheckState.Unchecked;
                 return;
@@ -461,10 +461,20 @@ namespace StrongWall
             }
         }
 
-        // BITS transfers files for any program that asks, so the program behind a transfer is invisible to the firewall.
-        private bool ConfirmBits()
+        // Special exceptions that let traffic pass without the firewall seeing which program it belongs to ask first:
+        // BITS transfers files for any program that asks; forwarded traffic belongs to other devices, virtual machines
+        // and containers. True if the user confirms, or if the exception needs no confirmation.
+        private bool ConfirmSpecialException(string id)
         {
-            Utils.SplitFirstLine(Resources.Messages.BitsSpecialExceptionWarning, out string firstLine, out string content);
+            string warning;
+            if (string.Equals(id, "BITS", StringComparison.OrdinalIgnoreCase))
+                warning = Resources.Messages.BitsSpecialExceptionWarning;
+            else if (string.Equals(id, StrongWallServer.IP_FORWARDING_EXCEPTION, StringComparison.OrdinalIgnoreCase))
+                warning = Resources.Messages.ForwardingSpecialExceptionWarning;
+            else
+                return true;
+
+            Utils.SplitFirstLine(warning, out string firstLine, out string content);
             var dialog = new TaskDialog
             {
                 CustomMainIcon = Resources.Icons.firewall,

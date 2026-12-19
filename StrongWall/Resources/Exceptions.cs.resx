@@ -159,4 +159,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Překlad názvů v místní síti (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Předávaný provoz (mobilní hotspot, sdílení připojení, virtuální počítače)</value>
+  </data>
 </root>

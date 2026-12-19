@@ -499,4 +499,10 @@ StrongWall, başka bir programın sizin adınıza değişiklik yapamaması için
 
 Parolayı ayarlayın, ardından değişikliği yeniden yapın.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>İletilen trafiğe izin verilsin mi?
+Bu bilgisayarın başkaları için yönlendirdiği trafik filtrelenmeden geçer: mobil etkin noktasına veya İnternet Bağlantısı Paylaşımı'na bağlı cihazlar ile NAT'ının arkasındaki Hyper-V sanal makineleri ve kapsayıcılar. StrongWall bunu hangi programın gönderdiğini göremez ve istisnalarınızın hiçbiri buna uygulanmaz.
+
+WSL 2'nin kendi özel istisnası vardır. Bunu yalnızca bu bilgisayarın bağlantısını paylaşıyorsanız veya ağa ihtiyaç duyan sanal makineler kullanıyorsanız açın.</value>
+  </data>
 </root>

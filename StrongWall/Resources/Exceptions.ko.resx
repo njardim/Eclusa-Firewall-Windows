@@ -162,4 +162,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>로컬 네트워크 이름 확인(LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>전달된 트래픽(모바일 핫스팟, 연결 공유, 가상 머신)</value>
+  </data>
 </root>

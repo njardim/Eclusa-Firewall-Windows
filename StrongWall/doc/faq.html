@@ -171,6 +171,10 @@
         <p>Check the path before you click <strong>Allow</strong>: a program in an unexpected folder (for example a temporary or download folder) with a familiar name is a classic sign of malware.</p>
       </div>
       <div class="twelvecol last">
+        <h3>My phone on the computer's Mobile hotspot, a virtual machine or WSL 2 has no internet. Why?</h3>
+        <p>Traffic that the computer passes on for other devices, virtual machines and containers is blocked by default, because it belongs to no program on your computer and none of your exceptions can apply to it. For WSL 2, turn on the <strong>WSL 2</strong> special exception in <em>Manage</em>. For Mobile hotspot, Internet Connection Sharing, Hyper-V virtual machines or containers, turn on <strong>Forwarded traffic</strong>, which lets all of that traffic through unfiltered. On Windows 11, StrongWall also blocks WSL 2 in Windows' Hyper-V firewall until the WSL 2 exception is on.</p>
+      </div>
+      <div class="twelvecol last">
         <h3>Why doesn't auto-learn learn the rules I need?</h3>
         <p>To prevent unintentionally learning rules that could make almost every program access the internet, StrongWall's auto-learn function has been restricted from learning rules for system or svchost processes. Furthermore, due to technical limitations in Windows, auto-learn cannot recognize services. As a result, StrongWall's auto-learn mode is mostly only suited to learning traditional desktop applications installed by the user themself.</p>
       </div>

@@ -159,4 +159,7 @@
   <data name="LLMNR_mDNS" xml:space="preserve">
     <value>Risoluzione dei nomi nella rete locale (LLMNR, mDNS)</value>
   </data>
+  <data name="IP_forwarding" xml:space="preserve">
+    <value>Traffico inoltrato (hotspot mobile, condivisione connessione, macchine virtuali)</value>
+  </data>
 </root>

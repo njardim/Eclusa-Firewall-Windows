@@ -523,10 +523,14 @@ namespace StrongWall
 
         private void InstallDesiredWfpFilters(List<RuleDef> rules, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
+            bool wslException = ActiveConfig.Service.ActiveProfile.HasSpecialException("WSL_2");
+            HyperVFirewall.SetWslBlocked(HyperVFirewall.ShouldBlockWsl(VisibleState.Mode, wslException));
+
             if (VisibleState.Mode != FirewallMode.Disabled)
             {
-                bool enableWsl2 = (VisibleState.Mode != FirewallMode.BlockAll) && ActiveConfig.Service.ActiveProfile.HasSpecialException("WSL_2");
+                bool enableWsl2 = (VisibleState.Mode != FirewallMode.BlockAll) && wslException;
                 InstallWsl2Filters(enableWsl2, fltCatTrx);
+                InstallForwardingFilters(GetForwardingPolicy(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.HasSpecialException(IP_FORWARDING_EXCEPTION), wslException), fltCatTrx);
                 InstallPortScanProtection(fltCatTrx);
                 InstallRawSocketBlocks(fltCatTrx);
 
@@ -889,6 +893,8 @@ namespace StrongWall
             FWPM_LAYER_INBOUND_TRANSPORT_V4_DISCARD,
             FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V6,
             FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V4,
+            FWPM_LAYER_IPFORWARD_V6,
+            FWPM_LAYER_IPFORWARD_V4,
         }
 
         private static Guid GetSublayerKey(LayerKeyEnum layer)
@@ -909,6 +915,8 @@ namespace StrongWall
                 LayerKeyEnum.FWPM_LAYER_INBOUND_TRANSPORT_V4_DISCARD => WfpSublayerKeys.FWPM_LAYER_INBOUND_TRANSPORT_V4_DISCARD,
                 LayerKeyEnum.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V6 => WfpSublayerKeys.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V6,
                 LayerKeyEnum.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V4 => WfpSublayerKeys.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V4,
+                LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 => WfpSublayerKeys.FWPM_LAYER_IPFORWARD_V6,
+                LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4 => WfpSublayerKeys.FWPM_LAYER_IPFORWARD_V4,
                 _ => throw new ArgumentException("Invalid or not support layerEnum."),
             };
         }
@@ -931,6 +939,8 @@ namespace StrongWall
                 LayerKeyEnum.FWPM_LAYER_INBOUND_TRANSPORT_V4_DISCARD => LayerKeys.FWPM_LAYER_INBOUND_TRANSPORT_V4_DISCARD,
                 LayerKeyEnum.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V6 => LayerKeys.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V6,
                 LayerKeyEnum.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V4 => LayerKeys.FWPM_LAYER_ALE_RESOURCE_ASSIGNMENT_V4,
+                LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 => LayerKeys.FWPM_LAYER_IPFORWARD_V6,
+                LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4 => LayerKeys.FWPM_LAYER_IPFORWARD_V4,
                 _ => throw new ArgumentException("Invalid or not support layerEnum."),
             };
         }
@@ -1269,6 +1279,11 @@ namespace StrongWall
                     RegisterBootFilter("Boot-time outbound block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, conds, FilterGroup.DefaultAction);
                 }
             }
+
+            // Forwarded traffic (hotspot, connection sharing, virtual machine NAT) is blocked during boot in every filtering
+            // mode, even where a special exception allows it later: no exception applies before the service starts.
+            foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4, LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 })
+                RegisterBootFilter("Boot-time forwarding block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, new FilterConditionList(), FilterGroup.DefaultAction);
 
             // 2. If AllowLocalSubnet is active, permit local subnet traffic during boot as well
             if (ActiveConfig.Service.ActiveProfile.AllowLocalSubnet)
@@ -1632,12 +1647,105 @@ namespace StrongWall
             InstallWfpFilter(f, FilterGroup.RawSocket, fltCatTrx);
         }
 
+        // WSL 2's virtual adapter: "vEthernet (WSL)" before the Hyper-V firewall, "vEthernet (WSL (Hyper-V firewall))" on
+        // Windows 11 22H2 and later with WSL 2.0 or later. Looked up by exact alias, without enumerating adapters (see the
+        // note in ReenumerateAdresses about GetAllNetworkInterfaces).
+        private static readonly string[] WslInterfaceAliases = { "vEthernet (WSL)", "vEthernet (WSL (Hyper-V firewall))" };
+
+        private static List<string> GetWslInterfaceAliases()
+        {
+            var found = new List<string>();
+            foreach (string ifAlias in WslInterfaceAliases)
+            {
+                try
+                {
+                    if (LocalInterfaceCondition.InterfaceAliasExists(ifAlias))
+                        found.Add(ifAlias);
+                }
+                catch { }
+            }
+            return found;
+        }
+
+        internal const string IP_FORWARDING_EXCEPTION = "IP_forwarding";
+
+        internal enum ForwardingPolicy
+        {
+            NotFiltered,    // Disabled mode: StrongWall filters nothing
+            Blocked,
+            WslOnly,        // only what goes to or comes from WSL 2's adapter
+            Allowed,
+        }
+
+        // Forwarded traffic: packets the computer routes for others between two interfaces (Mobile hotspot, Internet
+        // Connection Sharing, the NAT of Hyper-V virtual machines, WSL 2 and containers). It belongs to no local program, so
+        // the ALE filters never see it. Blocked unless the "Forwarded traffic" special exception allows it, or, for WSL 2's
+        // own adapter, the WSL 2 special exception; Block all blocks it in any case.
+        internal static ForwardingPolicy GetForwardingPolicy(FirewallMode mode, bool forwardingException, bool wslException)
+        {
+            if (mode == FirewallMode.Disabled)
+                return ForwardingPolicy.NotFiltered;
+            if (mode == FirewallMode.BlockAll)
+                return ForwardingPolicy.Blocked;
+            if (forwardingException)
+                return ForwardingPolicy.Allowed;
+            if (wslException)
+                return ForwardingPolicy.WslOnly;
+            return ForwardingPolicy.Blocked;
+        }
+
+        private void InstallForwardingFilters(ForwardingPolicy policy, Dictionary<ulong, FilterGroup> fltCatTrx)
+        {
+            if (policy == ForwardingPolicy.NotFiltered)
+                return;
+
+            List<string> wslAliases = (policy == ForwardingPolicy.WslOnly) ? GetWslInterfaceAliases() : new List<string>();
+            foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4, LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 })
+            {
+                InstallForwardingFilter(fltCatTrx, layer, "Block forwarded traffic", FilterActions.FWP_ACTION_BLOCK, FilterWeights.DefaultBlock, FilterGroup.DefaultAction, null, false);
+
+                if (policy == ForwardingPolicy.Allowed)
+                {
+                    InstallForwardingFilter(fltCatTrx, layer, "Allow forwarded traffic", FilterActions.FWP_ACTION_PERMIT, FilterWeights.UserPermit, FilterGroup.User, null, false);
+                }
+                else if (policy == ForwardingPolicy.WslOnly)
+                {
+                    // Arriving on WSL 2's adapter (from the virtual machine) or leaving through it (the replies).
+                    foreach (string ifAlias in wslAliases)
+                    {
+                        try
+                        {
+                            InstallForwardingFilter(fltCatTrx, layer, "Allow WSL2 forwarded traffic", FilterActions.FWP_ACTION_PERMIT, FilterWeights.UserPermit, FilterGroup.User, ifAlias, false);
+                            InstallForwardingFilter(fltCatTrx, layer, "Allow WSL2 forwarded traffic", FilterActions.FWP_ACTION_PERMIT, FilterWeights.UserPermit, FilterGroup.User, ifAlias, true);
+                        }
+                        catch (System.ComponentModel.Win32Exception) { }  // the adapter went away meanwhile: nothing to allow
+                    }
+                }
+            }
+        }
+
+        private void InstallForwardingFilter(Dictionary<ulong, FilterGroup> fltCatTrx, LayerKeyEnum layer, string name, FilterActions action, FilterWeights weight, FilterGroup group, string? ifAlias, bool forwardInterface)
+        {
+            using var f = new Filter(
+                name,
+                string.Empty,
+                STRONGWALL_PROVIDER_KEY,
+                action,
+                (ulong)weight
+            );
+            f.LayerKey = GetLayerKey(layer);
+            f.SublayerKey = GetSublayerKey(layer);
+            if (ifAlias is not null)
+                f.Conditions.Add(new LocalInterfaceCondition(ifAlias, forwardInterface));
+
+            InstallWfpFilter(f, group, fltCatTrx);
+        }
+
         private void InstallWsl2Filters(bool permit, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
-            const string ifAlias = "vEthernet (WSL)";
-            try
+            foreach (string ifAlias in GetWslInterfaceAliases())
             {
-                if (LocalInterfaceCondition.InterfaceAliasExists(ifAlias))
+                try
                 {
                     InstallWsl2Filters(fltCatTrx, permit, ifAlias, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4);
                     InstallWsl2Filters(fltCatTrx, permit, ifAlias, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6);
@@ -1648,8 +1756,8 @@ namespace StrongWall
                     InstallWsl2Filters(fltCatTrx, permit, ifAlias, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V4);
                     InstallWsl2Filters(fltCatTrx, permit, ifAlias, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V6);
                 }
+                catch { }
             }
-            catch { }
         }
 
         private void InstallWsl2Filters(Dictionary<ulong, FilterGroup> fltCatTrx, bool permit, string ifAlias, LayerKeyEnum layer)

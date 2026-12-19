@@ -499,4 +499,10 @@ StrongWall solo acepta cambios una vez establecida una contraseña, para que nin
 
 Establezca la contraseña y luego repita el cambio.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>¿Permitir el tráfico reenviado?
+El tráfico que este equipo enruta para otros pasará sin filtrar: los dispositivos conectados a su punto de acceso móvil o a la Conexión compartida a Internet, y las máquinas virtuales de Hyper-V y los contenedores detrás de su NAT. StrongWall no puede ver qué programa lo envía y no se le aplica ninguna de sus excepciones.
+
+WSL 2 tiene su propia excepción especial. Active esta opción solo si comparte la conexión de este equipo o usa máquinas virtuales que necesitan la red.</value>
+  </data>
 </root>

@@ -500,4 +500,10 @@ StrongWall accetta modifiche solo dopo che è stata impostata una password, cos�
 
 Imposta la password, quindi ripeti la modifica.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Consentire il traffico inoltrato?
+Il traffico che questo computer instrada per altri passerà senza filtri: i dispositivi connessi al suo hotspot mobile o alla Condivisione connessione Internet, e le macchine virtuali Hyper-V e i container dietro il suo NAT. StrongWall non può vedere quale programma lo invia e nessuna delle tue eccezioni si applica.
+
+WSL 2 ha una propria eccezione speciale. Attiva questa opzione solo se condividi la connessione di questo computer o usi macchine virtuali che hanno bisogno della rete.</value>
+  </data>
 </root>

@@ -537,4 +537,11 @@ StrongWall accepts changes only once a password is set, so that no other program
 Set the password, then make the change again.</value>
     <comment>Dialog. First line is the title, the rest the content.</comment>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Allow forwarded traffic?
+The traffic this computer routes for others will pass without filtering: devices connected to its Mobile hotspot or Internet Connection Sharing, and Hyper-V virtual machines and containers behind its NAT. StrongWall cannot see which program sends it, and none of your exceptions apply to it.
+
+WSL 2 has its own special exception. Turn this on only if you share this computer's connection or use virtual machines that need the network.</value>
+    <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
 </root>

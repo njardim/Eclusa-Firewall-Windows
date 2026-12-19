@@ -499,4 +499,10 @@ StrongWall přijímá změny až po nastavení hesla, aby je žádný jiný prog
 
 Nastavte heslo a potom změnu zopakujte.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Povolit předávaný provoz?
+Provoz, který tento počítač směruje pro jiné, projde bez filtrování: zařízení připojená k jeho mobilnímu hotspotu nebo ke sdílení připojení k internetu a virtuální počítače Hyper-V a kontejnery za jeho NAT. StrongWall nevidí, který program ho odesílá, a neplatí na něj žádná z vašich výjimek.
+
+WSL 2 má vlastní speciální výjimku. Tuto možnost zapněte, jen pokud sdílíte připojení tohoto počítače nebo používáte virtuální počítače, které potřebují síť.</value>
+  </data>
 </root>

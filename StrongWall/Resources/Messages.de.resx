@@ -498,4 +498,10 @@ StrongWall nimmt Änderungen erst an, wenn ein Passwort festgelegt ist, damit ke
 
 Legen Sie das Passwort fest und nehmen Sie die Änderung dann erneut vor.</value>
   </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Weitergeleiteten Datenverkehr zulassen?
+Der Datenverkehr, den dieser Computer für andere weiterleitet, passiert dann ungefiltert: Geräte, die mit seinem mobilen Hotspot oder seiner Internetverbindungsfreigabe verbunden sind, sowie virtuelle Hyper-V-Computer und Container hinter seinem NAT. StrongWall kann nicht sehen, welches Programm ihn sendet, und keine Ihrer Ausnahmen gilt dafür.
+
+WSL 2 hat eine eigene spezielle Ausnahme. Schalten Sie dies nur ein, wenn Sie die Verbindung dieses Computers freigeben oder virtuelle Computer verwenden, die das Netzwerk benötigen.</value>
+  </data>
 </root>
