@@ -41,6 +41,9 @@ namespace StrongWall.Tests
         [TestMethod]
         public void Hosts_AddressesOtherHostsAnswerOnAreRefused()
         {
+            foreach (string ambiguous in new[] { "0177.0.0.1", "127.1", "0x7f000001", "000.0.0.0" })
+                Assert.IsFalse(HostsFileManager.IsBlockingAddress(ambiguous), ambiguous + ": only plain dotted decimal is read the same everywhere.");
+
             foreach (string address in new[]
             {
                 "1.2.3.4", "10.0.0.1", "192.168.1.1", "0x0a000001", "2001:db8::1", "fe80::1", "fe80::1%5",

@@ -207,9 +207,6 @@
           <Component Id="System_Threading_Tasks_Extensions_Lib" Guid="{928B945D-4A18-5038-A3EE-8F3953447490}" Win64="$(var.Win64)">
             <File Id="System_Threading_Tasks_Extensions_dll" Source="Sources\ProgramFiles\StrongWall\System.Threading.Tasks.Extensions.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_ValueTuple_Lib" Guid="{D6FBB369-5048-5B21-B4DB-A59913B3D5D2}" Win64="$(var.Win64)">
-            <File Id="System_ValueTuple_dll" Source="Sources\ProgramFiles\StrongWall\System.ValueTuple.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
-          </Component>
           <Component Id="License" Guid="{91E88AC5-283C-5BCD-ABA2-7A9B621231E9}" Win64="$(var.Win64)">
             <File Id="LicenseRTF" Source="Sources\ProgramFiles\StrongWall\License.rtf" KeyPath="yes" />
           </Component>
@@ -383,7 +380,6 @@
       <ComponentRef Id="System_Text_Encodings_Web_Lib"/>
       <ComponentRef Id="System_Text_Json_Lib"/>
       <ComponentRef Id="System_Threading_Tasks_Extensions_Lib"/>
-      <ComponentRef Id="System_ValueTuple_Lib"/>
     </ComponentGroup>
 
     <!-- Localization groupping -->

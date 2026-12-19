@@ -188,6 +188,14 @@ namespace StrongWall
         {
             if (!System.Net.IPAddress.TryParse(token, out System.Net.IPAddress? address))
                 return false;
+            // IPv4 only in plain dotted decimal: .NET also reads octal, hexadecimal and short forms ("0177.0.0.1",
+            // "127.1"), which another parser of the hosts file could read as a different address.
+            if ((address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                && !string.Equals(token, address.ToString(), StringComparison.Ordinal))
+                return false;
+            // Nor IPv4 written as IPv6 (::ffff:a.b.c.d): the standard entries never use it.
+            if (address.IsIPv4MappedToIPv6)
+                return false;
             if (address.Equals(System.Net.IPAddress.Any) || address.Equals(System.Net.IPAddress.IPv6Any)
                 || System.Net.IPAddress.IsLoopback(address) || address.Equals(System.Net.IPAddress.Broadcast))
                 return true;
