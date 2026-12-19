@@ -131,14 +131,7 @@ namespace StrongWall
         private readonly FilterConditionList GatewayFilterConditions = new();
         private readonly FilterConditionList DnsFilterConditions = new();
 
-        private bool FirewallModeBlockAllOrDisabled => (VisibleState.Mode == FirewallMode.BlockAll) || (VisibleState.Mode == FirewallMode.Disabled);
-
-        // Whether the "Allow local subnet" option opens the local network (every program, both directions). Block all
-        // means everything is blocked, so the option has no effect there, at run time or in the boot-time filters.
-        internal static bool LocalSubnetAllowedIn(FirewallMode mode, bool allowLocalSubnet)
-        {
-            return allowLocalSubnet && (mode != FirewallMode.BlockAll);
-        }
+        private bool FirewallModeBlockAll => VisibleState.Mode == FirewallMode.BlockAll;
 
         internal const string DHCP_CLIENT_EXCEPTION = "Windows_DHCP_Client";
         internal const string FILTERED_ICMP_EXCEPTION = "Filtered_ICMP_Traffic";
@@ -148,7 +141,7 @@ namespace StrongWall
         // IPv6 neighbour and router discovery with "Filtered ICMP traffic". None in Block all.
         internal static (bool Dhcp, bool Ndp) BootTimePermits(FirewallMode mode, bool dhcpClientException, bool filteredIcmpException)
         {
-            bool filtering = (mode != FirewallMode.BlockAll) && (mode != FirewallMode.Disabled);
+            bool filtering = mode != FirewallMode.BlockAll;
             return (filtering && dhcpClientException, filtering && filteredIcmpException);
         }
 
@@ -164,57 +157,14 @@ namespace StrongWall
 
             var ModeId = DEFAULT_MODE_RULE_ID;
 
-            // Rules specific to the selected firewall mode
-            switch (VisibleState.Mode)
-            {
-                case FirewallMode.AllowOutgoing:
-                    {
-                        // Block everything
-                        var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock);
-                        rules.Add(def);
+            // Every mode blocks everything by default: Normal and AutoLearn let through only what exceptions allow (AutoLearn
+            // filters exactly like Normal: nothing passes merely because it is on, only once the user allows it), Block
+            // all lets nothing through. No mode, and no global option, allows traffic for every program: the modes that
+            // did ("Allow outgoing", "Disable firewall") and "Allow local subnet" were retired (see FirewallModes). A mode
+            // the service does not know, such as Unknown, blocks too.
+            rules.Add(new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock));
 
-                        // Allow outgoing
-                        def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Allow outbound", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.Out, Protocol.Any, (ulong)FilterWeights.DefaultPermit);
-                        rules.Add(def);
-                        break;
-                    }
-                case FirewallMode.BlockAll:
-                    {
-                        // Block all
-                        var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock);
-                        rules.Add(def);
-                        break;
-                    }
-                case FirewallMode.Disabled:
-                    {
-                        // Add rule to explicitly allow everything
-                        var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultPermit);
-                        rules.Add(def);
-                        break;
-                    }
-                case FirewallMode.Normal:
-                case FirewallMode.Learning:
-                    {
-                        // Block all by default. AutoLearn filters exactly like Normal mode: an application that is not
-                        // already allowed by an exception stays blocked until the user explicitly allows it in the
-                        // AutoLearn prompt, which adds the exception. Nothing passes merely because AutoLearn is on.
-                        var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock);
-                        rules.Add(def);
-                        break;
-                    }
-            }
-
-            // Do we want to let local traffic through? Never in Block all, which blocks everything (see LocalSubnetAllowedIn).
-            if (LocalSubnetAllowedIn(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.AllowLocalSubnet))
-            {
-                var def = new RuleDef(ModeId, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultPermit)
-                {
-                    RemoteAddresses = RuleDef.LOCALSUBNET_ID
-                };
-                rules.Add(def);
-            }
-
-            if (!FirewallModeBlockAllOrDisabled)
+            if (!FirewallModeBlockAll)
             {
                 // Do we want to block known malware ports?
                 if (ActiveConfig.Service.Blocklists.EnableBlocklists && ActiveConfig.Service.Blocklists.EnablePortBlocklist)
@@ -441,18 +391,15 @@ namespace StrongWall
             bool wslException = ActiveConfig.Service.ActiveProfile.HasSpecialException(WSL_EXCEPTION);
             HyperVFirewall.SetWslBlocked(HyperVFirewall.ShouldBlockWsl(VisibleState.Mode, wslException));
 
-            if (VisibleState.Mode != FirewallMode.Disabled)
-            {
-                bool enableWsl2 = (VisibleState.Mode != FirewallMode.BlockAll) && wslException;
-                InstallWsl2Filters(enableWsl2, fltCatTrx);
-                InstallForwardingFilters(GetForwardingPolicy(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.HasSpecialException(IP_FORWARDING_EXCEPTION), wslException), fltCatTrx);
-                InstallPortScanProtection(fltCatTrx);
-                InstallRawSocketBlocks(fltCatTrx);
+            bool enableWsl2 = (VisibleState.Mode != FirewallMode.BlockAll) && wslException;
+            InstallWsl2Filters(enableWsl2, fltCatTrx);
+            InstallForwardingFilters(GetForwardingPolicy(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.HasSpecialException(IP_FORWARDING_EXCEPTION), wslException), fltCatTrx);
+            InstallPortScanProtection(fltCatTrx);
+            InstallRawSocketBlocks(fltCatTrx);
 
-                if (ActiveConfig.Service.EnableBootTimeFiltering)
-                {
-                    InstallBootTimeFilters(fltCatTrx);
-                }
+            if (ActiveConfig.Service.EnableBootTimeFiltering)
+            {
+                InstallBootTimeFilters(fltCatTrx);
             }
 
             InstallRules(rules, false, fltCatTrx);
@@ -1148,10 +1095,8 @@ namespace StrongWall
 
         private void InstallBootTimeFilters(Dictionary<ulong, FilterGroup> fltCatTrx)
         {
-            // Boot-time filters are active only before BFE starts; only Disabled mode allows traffic. AutoLearn blocks
-            // like Normal mode, so a reboot while in AutoLearn must not leave the boot window unprotected.
-            if (VisibleState.Mode == FirewallMode.Disabled)
-                return;
+            // Boot-time filters are active only before BFE starts. Every mode blocks: AutoLearn blocks like Normal mode,
+            // so a reboot while in AutoLearn must not leave the boot window unprotected.
 
             // Kernel rule: FWPM_FILTER_FLAG_BOOTTIME must be placed in FWPM_SUBLAYER_UNIVERSAL (Guid.Empty)
             // and must never reference user-mode ALE_APP_ID / ALE_PACKAGE_ID / ALE_USER_ID conditions.
@@ -1182,19 +1127,16 @@ namespace StrongWall
                 RegisterBootFilter("Boot-time inbound block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, conds, FilterGroup.DefaultAction);
             }
 
-            if (VisibleState.Mode != FirewallMode.AllowOutgoing)
+            LayerKeyEnum[] outboundLayers = new[]
             {
-                LayerKeyEnum[] outboundLayers = new[]
-                {
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4,
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6
-                };
-                foreach (var layer in outboundLayers)
-                {
-                    var conds = new FilterConditionList();
-                    conds.Add(new FlagsFilterCondition(ConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK, FieldMatchType.FWP_MATCH_FLAGS_NONE_SET));
-                    RegisterBootFilter("Boot-time outbound block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, conds, FilterGroup.DefaultAction);
-                }
+                LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4,
+                LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6
+            };
+            foreach (var layer in outboundLayers)
+            {
+                var conds = new FilterConditionList();
+                conds.Add(new FlagsFilterCondition(ConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK, FieldMatchType.FWP_MATCH_FLAGS_NONE_SET));
+                RegisterBootFilter("Boot-time outbound block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, conds, FilterGroup.DefaultAction);
             }
 
             // Forwarded traffic (hotspot, connection sharing, virtual machine NAT) is blocked during boot in every filtering
@@ -1202,39 +1144,7 @@ namespace StrongWall
             foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4, LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 })
                 RegisterBootFilter("Boot-time forwarding block", layer, FilterActions.FWP_ACTION_BLOCK, (ulong)FilterWeights.DefaultBlock, new FilterConditionList(), FilterGroup.DefaultAction);
 
-            // 2. If AllowLocalSubnet is active, permit local subnet traffic during boot as well (not in Block all)
-            if (LocalSubnetAllowedIn(VisibleState.Mode, ActiveConfig.Service.ActiveProfile.AllowLocalSubnet))
-            {
-                LayerKeyEnum[] allAleLayers = new[]
-                {
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4,
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6,
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
-                    LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6
-                };
-                foreach (var layer in allAleLayers)
-                {
-                    bool isV6 = LayerIsV6Stack(layer);
-                    var conds = new FilterConditionList();
-                    foreach (var filter in LocalSubnetFilterConditions)
-                    {
-                        var ipCond = (IpFilterCondition)filter;
-                        if (ipCond.IsIPv6 == isV6)
-                            conds.Add(ipCond);
-                    }
-                    if (conds.Count > 0)
-                    {
-                        conds.Add(new FlagsFilterCondition(ConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK, FieldMatchType.FWP_MATCH_FLAGS_NONE_SET));
-                        RegisterBootFilter("Boot-time allow local subnet", layer, FilterActions.FWP_ACTION_PERMIT, (ulong)FilterWeights.DefaultPermit, conds, FilterGroup.DefaultAction);
-                    }
-                    else
-                    {
-                        conds.Dispose();
-                    }
-                }
-            }
-
-            // 3. Address configuration during boot (DHCPv4, DHCPv6, IPv6 NDP/SLAAC), only where the matching special
+            // 2. Address configuration during boot (DHCPv4, DHCPv6, IPv6 NDP/SLAAC), only where the matching special
             // exception allows it once the service runs.
             (bool bootDhcp, bool bootNdp) = BootTimePermits(VisibleState.Mode,
                 ActiveConfig.Service.ActiveProfile.HasSpecialException(DHCP_CLIENT_EXCEPTION),
@@ -1583,7 +1493,7 @@ namespace StrongWall
         // InstallWsl2Filters); Windows Firewall gets the same, limited to that adapter.
         private void AddWslInterfaceAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
         {
-            bool permit = (VisibleState.Mode != FirewallMode.BlockAll) && (VisibleState.Mode != FirewallMode.Disabled)
+            bool permit = (VisibleState.Mode != FirewallMode.BlockAll)
                 && ActiveConfig.Service.ActiveProfile.HasSpecialException(WSL_EXCEPTION);
             if (!permit)
                 return;
@@ -1616,7 +1526,6 @@ namespace StrongWall
 
         internal enum ForwardingPolicy
         {
-            NotFiltered,    // Disabled mode: StrongWall filters nothing
             Blocked,
             WslOnly,        // only what goes to or comes from WSL 2's adapter
             Allowed,
@@ -1628,8 +1537,6 @@ namespace StrongWall
         // own adapter, the WSL 2 special exception; Block all blocks it in any case.
         internal static ForwardingPolicy GetForwardingPolicy(FirewallMode mode, bool forwardingException, bool wslException)
         {
-            if (mode == FirewallMode.Disabled)
-                return ForwardingPolicy.NotFiltered;
             if (mode == FirewallMode.BlockAll)
                 return ForwardingPolicy.Blocked;
             if (forwardingException)
@@ -1641,9 +1548,6 @@ namespace StrongWall
 
         private void InstallForwardingFilters(ForwardingPolicy policy, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
-            if (policy == ForwardingPolicy.NotFiltered)
-                return;
-
             List<string> wslAliases = (policy == ForwardingPolicy.WslOnly) ? GetWslInterfaceAliases() : new List<string>();
             foreach (var layer in new[] { LayerKeyEnum.FWPM_LAYER_IPFORWARD_V4, LayerKeyEnum.FWPM_LAYER_IPFORWARD_V6 })
             {
@@ -2053,12 +1957,19 @@ namespace StrongWall
             }
             // Also clears what a configuration of the current version can still carry (written by an older controller).
             List<string> stillInheriting = ActiveConfig.Service.ClearRetiredExceptionFlags();
-            if (upgraded || (stillInheriting.Count > 0))
+            // The retired modes and "Allow local subnet", in any configuration however it was written (see FirewallModes).
+            List<string> retiredModes = ActiveConfig.Service.ClearRetiredModes();
+            if (retiredModes.Count > 0)
+            {
+                Utils.Log($"Turned off retired settings that allowed traffic for every program: {string.Join(", ", retiredModes)}.", Utils.LOG_ID_SERVICE);
+                VisibleState.RetiredModes = retiredModes;
+            }
+            if (upgraded || (stillInheriting.Count > 0) || (retiredModes.Count > 0))
             {
                 try { SaveServerConfig(); }
                 catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
             }
-            VisibleState.Mode = ActiveConfig.Service.StartupMode;
+            VisibleState.Mode = FirewallModes.IsSelectable(ActiveConfig.Service.StartupMode) ? ActiveConfig.Service.StartupMode : FirewallMode.Normal;
             AutoLearnQueue.SetActive(VisibleState.Mode == FirewallMode.Learning);
             SyncLogWatcherWithMode();
             GlobalInstances.ServerChangeset = Guid.NewGuid();
@@ -2507,9 +2418,17 @@ namespace StrongWall
                         bool enableLearning = (FirewallMode.Learning == newMode);
                         bool wasLearning = (VisibleState.Mode == FirewallMode.Learning);
 
+                        // Only Normal, Block all and AutoLearn exist. The retired modes that allowed traffic for every
+                        // program ("Allow outgoing", "Disable firewall") and Unknown, which would install no default
+                        // block, are refused whatever client asks.
+                        if (!FirewallModes.IsSelectable(newMode))
+                        {
+                            Utils.Log($"Refused to switch to the {newMode} mode, which StrongWall does not offer.", Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+
                         // AutoLearn starts only from Normal, whose rules it keeps; from Block all it would open the
-                        // existing exceptions, from Allow outgoing or Disabled it would close applications without
-                        // exceptions. Either way entering it would change access, which only an Allow may do. The
+                        // existing exceptions. Entering it would then change access, which only an Allow may do. The
                         // controller explains this before asking; this refuses any other client.
                         if (!CanEnterLearning(VisibleState.Mode, newMode))
                         {
@@ -2544,7 +2463,6 @@ namespace StrongWall
                         bool save_needed = false;
                         VisibleState.Mode = newMode;
                         if ((ActiveConfig.Service.StartupMode != VisibleState.Mode) &&
-                            (VisibleState.Mode != FirewallMode.Disabled) &&
                             (VisibleState.Mode != FirewallMode.Learning))
                         {
                             ActiveConfig.Service.StartupMode = VisibleState.Mode;
@@ -2594,6 +2512,10 @@ namespace StrongWall
                                 List<string> retiredFlags = args.Config.ClearRetiredExceptionFlags();
                                 if (retiredFlags.Count > 0)
                                     Utils.Log($"Ignored the retired child-process inheritance of: {string.Join(", ", retiredFlags)}.", Utils.LOG_ID_SERVICE);
+                                // Nor the retired modes and "Allow local subnet" (an imported or older configuration).
+                                List<string> retiredModeSettings = args.Config.ClearRetiredModes();
+                                if (retiredModeSettings.Count > 0)
+                                    Utils.Log($"Ignored retired settings that allowed traffic for every program: {string.Join(", ", retiredModeSettings)}.", Utils.LOG_ID_SERVICE);
                                 ActiveConfig.Service = args.Config;
                                 SaveServerConfig();
                                 ReapplySettings();
@@ -2657,7 +2579,7 @@ namespace StrongWall
                         var args = (TwMessageQueueWildcardScan)req;
                         var appPath = args.AppPath;
 
-                        if (FirewallModeBlockAllOrDisabled || UserSubjectExes.Contains(appPath))
+                        if (FirewallModeBlockAll || UserSubjectExes.Contains(appPath))
                             return args.CreateResponse();
 
                         var dynamicRules = new List<RuleDef>();
@@ -3212,9 +3134,9 @@ namespace StrongWall
 
         private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules)
         {
-            // A pinned exception whose file changed since it was granted is turned into a block of that path: in Normal
-            // mode this changes nothing, in Allow outgoing it stops the replaced program too. It does not count as an
-            // exception (AutoLearn may ask about the program again) and passes nothing to child processes.
+            // A pinned exception whose file changed since it was granted is turned into a block of that path, which every
+            // mode would block anyway: the block makes it explicit, also in Windows Firewall. It does not count as an
+            // exception (AutoLearn may ask about the program again).
             var effective = new List<FirewallExceptionV3>();
             var pinBlocked = new HashSet<FirewallExceptionV3>();
             foreach (FirewallExceptionV3 ex in inExceptions)

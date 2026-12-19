@@ -31,15 +31,12 @@ namespace StrongWall
             this.mnuMode = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuModeNormal = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuModeBlockAll = new System.Windows.Forms.ToolStripMenuItem();
-            this.mnuModeAllowOutgoing = new System.Windows.Forms.ToolStripMenuItem();
-            this.mnuModeDisabled = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuModeLearn = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuManage = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuConnections = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuLock = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuElevate = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem2 = new System.Windows.Forms.ToolStripSeparator();
-            this.mnuAllowLocalSubnet = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuEnableHostsBlocklist = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem3 = new System.Windows.Forms.ToolStripSeparator();
             this.mnuWhitelistByExecutable = new System.Windows.Forms.ToolStripMenuItem();
@@ -69,7 +66,6 @@ namespace StrongWall
             this.mnuLock,
             this.mnuElevate,
             this.toolStripMenuItem2,
-            this.mnuAllowLocalSubnet,
             this.mnuEnableHostsBlocklist,
             this.toolStripMenuItem3,
             this.mnuWhitelistByExecutable,
@@ -99,8 +95,6 @@ namespace StrongWall
             this.mnuMode.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.mnuModeNormal,
             this.mnuModeBlockAll,
-            this.mnuModeAllowOutgoing,
-            this.mnuModeDisabled,
             this.mnuModeLearn});
             this.mnuMode.Name = "mnuMode";
             resources.ApplyResources(this.mnuMode, "mnuMode");
@@ -116,18 +110,6 @@ namespace StrongWall
             this.mnuModeBlockAll.Name = "mnuModeBlockAll";
             resources.ApplyResources(this.mnuModeBlockAll, "mnuModeBlockAll");
             this.mnuModeBlockAll.Click += new System.EventHandler(this.mnuModeBlockAll_Click);
-            // 
-            // mnuModeAllowOutgoing
-            // 
-            this.mnuModeAllowOutgoing.Name = "mnuModeAllowOutgoing";
-            resources.ApplyResources(this.mnuModeAllowOutgoing, "mnuModeAllowOutgoing");
-            this.mnuModeAllowOutgoing.Click += new System.EventHandler(this.mnuAllowOutgoing_Click);
-            // 
-            // mnuModeDisabled
-            // 
-            this.mnuModeDisabled.Name = "mnuModeDisabled";
-            resources.ApplyResources(this.mnuModeDisabled, "mnuModeDisabled");
-            this.mnuModeDisabled.Click += new System.EventHandler(this.mnuModeDisabled_Click);
             // 
             // mnuModeLearn
             // 
@@ -167,12 +149,6 @@ namespace StrongWall
             // 
             this.toolStripMenuItem2.Name = "toolStripMenuItem2";
             resources.ApplyResources(this.toolStripMenuItem2, "toolStripMenuItem2");
-            // 
-            // mnuAllowLocalSubnet
-            // 
-            this.mnuAllowLocalSubnet.Name = "mnuAllowLocalSubnet";
-            resources.ApplyResources(this.mnuAllowLocalSubnet, "mnuAllowLocalSubnet");
-            this.mnuAllowLocalSubnet.Click += new System.EventHandler(this.mnuAllowLocalSubnet_Click);
             // 
             // mnuEnableHostsBlocklist
             // 
@@ -232,7 +208,6 @@ namespace StrongWall
         private System.Windows.Forms.ToolStripMenuItem mnuMode;
         private System.Windows.Forms.ToolStripMenuItem mnuModeNormal;
         private System.Windows.Forms.ToolStripMenuItem mnuModeBlockAll;
-        private System.Windows.Forms.ToolStripMenuItem mnuModeDisabled;
         private System.Windows.Forms.ToolStripMenuItem mnuManage;
         private System.Windows.Forms.ToolStripSeparator toolStripMenuItem5;
         private System.Windows.Forms.ToolStripMenuItem mnuWhitelistByExecutable;
@@ -241,10 +216,8 @@ namespace StrongWall
         private System.Windows.Forms.ToolStripMenuItem mnuLock;
         private System.Windows.Forms.ToolStripMenuItem mnuElevate;
         private System.Windows.Forms.ToolStripMenuItem mnuConnections;
-        private System.Windows.Forms.ToolStripMenuItem mnuModeAllowOutgoing;
         private System.Windows.Forms.OpenFileDialog ofd;
         private System.Windows.Forms.ToolStripSeparator toolStripMenuItem3;
-        private System.Windows.Forms.ToolStripMenuItem mnuAllowLocalSubnet;
         private System.Windows.Forms.ToolStripMenuItem mnuEnableHostsBlocklist;
         private System.Windows.Forms.ToolStripMenuItem mnuTrafficRate;
         private System.Windows.Forms.ToolStripMenuItem mnuModeLearn;

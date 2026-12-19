@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>全部拦截</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>允许发送</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>禁用防火墙</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>自动学习</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>提升</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>取消LAN流量拦截</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>启用黑名单</value>

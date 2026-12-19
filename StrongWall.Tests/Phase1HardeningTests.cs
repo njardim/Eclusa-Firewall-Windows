@@ -10,24 +10,8 @@ namespace StrongWall.Tests
     [TestClass]
     public class Phase1HardeningTests
     {
-        // ---- P1.2: "Allow local subnet" has no effect in Block all ----
-
-        [TestMethod]
-        public void LocalSubnet_IsNeverAllowedInBlockAll()
-        {
-            Assert.IsFalse(StrongWallServer.LocalSubnetAllowedIn(FirewallMode.BlockAll, true));
-            Assert.IsFalse(StrongWallServer.LocalSubnetAllowedIn(FirewallMode.BlockAll, false));
-        }
-
-        [TestMethod]
-        public void LocalSubnet_FollowsTheOptionInTheOtherModes()
-        {
-            foreach (FirewallMode mode in new[] { FirewallMode.Normal, FirewallMode.Learning, FirewallMode.AllowOutgoing, FirewallMode.Disabled })
-            {
-                Assert.IsTrue(StrongWallServer.LocalSubnetAllowedIn(mode, true), mode.ToString());
-                Assert.IsFalse(StrongWallServer.LocalSubnetAllowedIn(mode, false), mode.ToString());
-            }
-        }
+        // ---- P1.2: "Allow local subnet" had no effect in Block all. Superseded by P2.1, which retired the option (see
+        // Phase2HardeningTests). ----
 
         // ---- P1.4: hosts list updates may only block names ----
 
@@ -91,7 +75,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void BootTime_DhcpAndNdpFollowTheirSpecialExceptions()
         {
-            foreach (FirewallMode mode in new[] { FirewallMode.Normal, FirewallMode.Learning, FirewallMode.AllowOutgoing })
+            foreach (FirewallMode mode in new[] { FirewallMode.Normal, FirewallMode.Learning })
             {
                 Assert.AreEqual((true, true), StrongWallServer.BootTimePermits(mode, true, true), mode.ToString());
                 Assert.AreEqual((false, true), StrongWallServer.BootTimePermits(mode, false, true), mode + ": DHCP exception off");
@@ -104,7 +88,6 @@ namespace StrongWall.Tests
         public void BootTime_NothingIsPermittedInBlockAll()
         {
             Assert.AreEqual((false, false), StrongWallServer.BootTimePermits(FirewallMode.BlockAll, true, true));
-            Assert.AreEqual((false, false), StrongWallServer.BootTimePermits(FirewallMode.Disabled, true, true));
         }
 
         [TestMethod]

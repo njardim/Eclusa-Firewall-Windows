@@ -177,14 +177,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Фаервол работает в рекомендуемом режиме.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Фаервол сейчас блокирует входящие и пропускает исходящие соединения.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Фаервол сейчас блокирует весь входящий и исходящий трафик.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Фаервол выключен.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Служба StrongWall недоступна. Убедитесь, что она установлена и запущена, и повторите попытку.</value>
@@ -264,14 +258,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0} часов</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Разрешены исходящие</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Влокировать всё</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Отключен</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Обычный</value>
@@ -554,5 +542,8 @@ StrongWall принимает изменения только после тог�
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Раз в два дня StrongWall подключается к github.com по HTTPS, чтобы проверить обновления. Это подключение может устанавливать только StrongWall, запущенный от имени администратора, и только пока этот параметр включён. Если он выключен, кнопка «Обновление» открывает подключение на 10 минут.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>В этой версии StrongWall больше нет «Отключить фаервол», «Разрешить исходящие соединения» и «Разблокировать локальный трафик», которые открывали сеть всем программам. Ваши настройки их использовали: теперь StrongWall запускается в режиме «Обычная защита», а локальная сеть больше не открыта всем программам. Чтобы разрешить программе только локальную сеть, разрешите её с параметром «Ограничить локальную сеть».</value>
   </data>
 </root>

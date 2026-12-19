@@ -188,14 +188,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>ファイアウォールは現在推奨モードで稼働しています</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>ファイアウォールは現在送信のみ接続を許可、受信は遮断しています</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>ファイアウォールは現在すべての送信/受信トラフィックを遮断しています</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>ファイアウォールは現在無効になっています</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>StrongWall のサービスを利用できません、アプリケーションを再インストールしてから再試行してみてください</value>
@@ -286,14 +280,8 @@
     <value>{0} 時間</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>送信を許可</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>すべて遮断</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>無効化</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>標準</value>
@@ -573,5 +561,8 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>StrongWall は 2 日ごとに HTTPS で github.com に接続し、更新を確認します。この接続を行えるのは管理者として実行中の StrongWall だけで、このオプションがオンの間に限られます。オフの場合は、[アップデート] ボタンで 10 分間だけ接続が開きます。</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>このバージョンの StrongWall には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、StrongWall は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
   </data>
 </root>

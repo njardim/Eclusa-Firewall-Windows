@@ -171,14 +171,8 @@ de server kan momenteel onberijkbaar zijn, of StrongWall heeft zelf geen toegang
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>De firewall is nu in aanbevolen modus.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>De firewall laat nu uitgaand netwerkverkeer toe, maar blokkeerd inkomend verkeer.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>De firewall blokkeerd zowel ingaand als uitgaand netwerkverkeer.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>De firewall is nu uitgeschakeld.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>De StrongWall service is niet beschikbaar. Verzeker u ervan dat de service correct is geïnstalleerd en probeer daarna opnieuw.</value>
@@ -250,14 +244,8 @@ de server kan momenteel onberijkbaar zijn, of StrongWall heeft zelf geen toegang
     <value>{0} uren</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Sta uitgaand verkeer toe</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Blokkeer alles</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Uitgeschakeld</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normaal</value>
@@ -558,5 +546,8 @@ Schakel dit alleen in als u WSL 2 gebruikt en de programma's vertrouwt die u eri
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Om de twee dagen maakt StrongWall via HTTPS verbinding met github.com om op updates te controleren. Alleen StrongWall, uitgevoerd als beheerder, mag deze verbinding maken, en alleen zolang deze optie aan staat. Staat ze uit, dan opent de knop Bijwerken de verbinding 10 minuten.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Deze versie van StrongWall heeft geen "Firewall uitzetten", "Sta uitgaand toe" of "Deblokkeer LAN verkeer" meer, die het netwerk voor alle programma's openden. Uw instellingen gebruikten ze: StrongWall start nu in "Normale beveiliging" en het lokale netwerk staat niet meer open voor alle programma's. Om een programma alleen het lokale netwerk te laten gebruiken, staat u het toe met "Beperk tot LAN".</value>
   </data>
 </root>

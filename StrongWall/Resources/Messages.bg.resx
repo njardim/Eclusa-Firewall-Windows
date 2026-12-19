@@ -180,14 +180,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Апликацията сега е в препоръчан режим</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Апликацията сега позволява изходящи конекции, но блокира входящите.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Апликацията сега блокира входящ и изходящ трафик.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Апликацията е спряна.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>StrongWall услугата е недостъпна. Моля уверете се, че е инсталиран и пробвайте отново. </value>
@@ -270,14 +264,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0} часове</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Разреши изходящ</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Блокирай всички</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Спрян</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Нормален</value>
@@ -554,5 +542,8 @@ WSL 2 има собствено специално изключение. Вкл�
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>На всеки два дни StrongWall се свързва с github.com по HTTPS, за да провери за актуализации. Само StrongWall, стартиран като администратор, може да осъществи тази връзка, и то само докато тази опция е включена. Когато е изключена, бутонът „Обнови“ я отваря за 10 минути.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Тази версия на StrongWall вече няма „Спрете firewall“, „Позволи изходящ“ и „Отблокирай LAN трафик“, които отваряха мрежата за всички програми. Вашите настройки ги използваха: StrongWall вече стартира в „Обикновена защита“ и локалната мрежа вече не е отворена за всички програми. За да позволите на програма само локалната мрежа, разрешете я с „Ограничи до локалната мрежа“.</value>
   </data>
 </root>

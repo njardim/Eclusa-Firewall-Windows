@@ -314,29 +314,11 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Allow outgoing.
-        /// </summary>
-        internal static string FirewallModeAllowOut {
-            get {
-                return ResourceManager.GetString("FirewallModeAllowOut", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Block all.
         /// </summary>
         internal static string FirewallModeBlockAll {
             get {
                 return ResourceManager.GetString("FirewallModeBlockAll", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Disabled.
-        /// </summary>
-        internal static string FirewallModeDisabled {
-            get {
-                return ResourceManager.GetString("FirewallModeDisabled", resourceCulture);
             }
         }
         
@@ -585,29 +567,11 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The firewall is now allowing outgoing connections but blocks incoming..
-        /// </summary>
-        internal static string TheFirewallIsNowAllowsOutgoingConnections {
-            get {
-                return ResourceManager.GetString("TheFirewallIsNowAllowsOutgoingConnections", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to The firewall is now blocking all inbound and outbound traffic..
         /// </summary>
         internal static string TheFirewallIsNowBlockingAllInAndOut {
             get {
                 return ResourceManager.GetString("TheFirewallIsNowBlockingAllInAndOut", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The firewall is now disabled..
-        /// </summary>
-        internal static string TheFirewallIsNowDisabled {
-            get {
-                return ResourceManager.GetString("TheFirewallIsNowDisabled", resourceCulture);
             }
         }
         
@@ -1194,6 +1158,15 @@ namespace StrongWall.Resources {
         internal static string AutoUpdateCheckToolTip {
             get {
                 return ResourceManager.GetString("AutoUpdateCheckToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network"..
+        /// </summary>
+        internal static string RetiredModesNotice {
+            get {
+                return ResourceManager.GetString("RetiredModesNotice", resourceCulture);
             }
         }
         

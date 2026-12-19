@@ -181,14 +181,8 @@ Sunucu kapalı olabilir yada StrongWall'ın kendine internet erişimi verdiğind
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Firewall şuan tavsiye modunda çalışıyor.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Firewall şuan giden bağlantılara izin veriyor ama gelenleri engelliyor.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Firewall şimdi bütün gelen ve giden trafiği engelliyor.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Firewall şuan aktif değil.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>StrongWall servisi mevcut değil. StrongWall'ın kurulmuş ve servisin başlamış olduğundan emin olun.</value>
@@ -271,14 +265,8 @@ Sunucu kapalı olabilir yada StrongWall'ın kendine internet erişimi verdiğind
   <data name="XHours" xml:space="preserve">
     <value>{0} saat</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Gidenlere izin ver</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Tümünü engelle</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Hizmet dışı</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Bilinmeyen</value>
@@ -553,5 +541,8 @@ Bunu yalnızca WSL 2 kullanıyorsanız ve içinde çalıştırdığınız progra
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>StrongWall iki günde bir güncellemeleri denetlemek için HTTPS üzerinden github.com'a bağlanır. Bu bağlantıyı yalnızca yönetici olarak çalışan StrongWall kurabilir ve yalnızca bu seçenek açıkken. Kapalıyken "Güncelle" düğmesi bağlantıyı 10 dakikalığına açar.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>StrongWall'ın bu sürümünde ağı tüm programlara açan "Firewall'ı etkisiz bırak", "Gidenlere izin ver" ve "Yerel ağ trafiğini engelle" artık yok. Ayarlarınız bunları kullanıyordu: StrongWall artık "Normal korunma" ile başlıyor ve yerel ağ artık tüm programlara açık değil. Bir programın yalnızca yerel ağı kullanmasına izin vermek için ona "Yerel ağı kısıtla" ile izin verin.</value>
   </data>
 </root>

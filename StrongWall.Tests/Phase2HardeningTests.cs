@@ -17,6 +17,85 @@ namespace StrongWall.Tests
         private static FirewallExceptionV3 Exception(string path, bool inherit) =>
             new(new ExecutableSubject(path), TcpUdpPolicy.OutboundOnly()) { ChildProcessesInherit = inherit };
 
+        // ---- P2.1: no mode or global option allows traffic for every program ----
+
+        [TestMethod]
+        public void Modes_OnlyNormalBlockAllAndAutoLearnCanBeSelected()
+        {
+            Assert.IsTrue(FirewallModes.IsSelectable(FirewallMode.Normal));
+            Assert.IsTrue(FirewallModes.IsSelectable(FirewallMode.BlockAll));
+            Assert.IsTrue(FirewallModes.IsSelectable(FirewallMode.Learning));
+#pragma warning disable CS0618 // the retired values, which only older configurations still carry
+            Assert.IsFalse(FirewallModes.IsSelectable(FirewallMode.AllowOutgoing));
+            Assert.IsFalse(FirewallModes.IsSelectable(FirewallMode.Disabled));
+            // A client could ask for them; leaving AutoLearn for them would not be a restricting switch either.
+            Assert.IsFalse(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.AllowOutgoing));
+            Assert.IsFalse(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.Disabled));
+#pragma warning restore CS0618
+            Assert.IsFalse(FirewallModes.IsSelectable(FirewallMode.Unknown), "Unknown would install no default block.");
+            Assert.IsFalse(FirewallModes.IsSelectable((FirewallMode)42));
+
+            Assert.IsTrue(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.Normal));
+            Assert.IsFalse(PasswordLock.IsRestrictingModeSwitch(FirewallMode.BlockAll, FirewallMode.Normal), "Normal opens the exceptions again.");
+        }
+
+        [TestMethod]
+        public void Modes_AnOlderConfigurationLoadsAndItsRetiredSettingsAreTurnedOff()
+        {
+            var old = new ServerConfiguration { ActiveProfileName = "Default", ConfigVersion = 3 };
+#pragma warning disable CS0618 // as an older version saved it
+            old.StartupMode = FirewallMode.AllowOutgoing;
+            old.ActiveProfile.AllowLocalSubnet = true;
+            var other = new ServerProfileConfiguration("Other") { AllowLocalSubnet = true };
+            old.Profiles.Add(other);
+            old.Profiles.Add(new ServerProfileConfiguration("Third"));
+
+            ServerConfiguration loaded = SerializationHelper.Deserialize(SerializationHelper.Serialize(old), new ServerConfiguration());
+            Assert.AreEqual(FirewallMode.AllowOutgoing, loaded.StartupMode, "An older configuration must still load.");
+            Assert.IsTrue(loaded.ActiveProfile.AllowLocalSubnet);
+
+            // Whatever the version: a configuration written by an older controller or imported from a file is current.
+            List<string> cleared = loaded.ClearRetiredModes();
+            CollectionAssert.AreEqual(new[] { "StartupMode=AllowOutgoing", "AllowLocalSubnet:Default", "AllowLocalSubnet:Other" }, cleared);
+            Assert.AreEqual(FirewallMode.Normal, loaded.StartupMode);
+            foreach (ServerProfileConfiguration profile in loaded.Profiles)
+                Assert.IsFalse(profile.AllowLocalSubnet, profile.ProfileName);
+#pragma warning restore CS0618
+            Assert.AreEqual(0, loaded.ClearRetiredModes().Count, "Nothing left to turn off, so nothing more to tell.");
+        }
+
+        [TestMethod]
+        public void Modes_TheModesThatStayAreKeptAndUnknownBecomesNormalSilently()
+        {
+            foreach (FirewallMode mode in new[] { FirewallMode.Normal, FirewallMode.BlockAll, FirewallMode.Learning })
+            {
+                var cfg = new ServerConfiguration { ActiveProfileName = "Default", StartupMode = mode };
+                Assert.AreEqual(0, cfg.ClearRetiredModes().Count, mode.ToString());
+                Assert.AreEqual(mode, cfg.StartupMode);
+            }
+
+#pragma warning disable CS0618
+            var disabled = new ServerConfiguration { ActiveProfileName = "Default", StartupMode = FirewallMode.Disabled };
+#pragma warning restore CS0618
+            CollectionAssert.AreEqual(new[] { "StartupMode=Disabled" }, disabled.ClearRetiredModes());
+            Assert.AreEqual(FirewallMode.Normal, disabled.StartupMode);
+
+            var unknown = new ServerConfiguration { ActiveProfileName = "Default", StartupMode = FirewallMode.Unknown };
+            Assert.AreEqual(0, unknown.ClearRetiredModes().Count, "Not a setting the user chose: nothing to tell.");
+            Assert.AreEqual(FirewallMode.Normal, unknown.StartupMode);
+        }
+
+        [TestMethod]
+        public void Modes_TheTrayNoLongerOffersThemAndTheNoticeIsInEveryLanguage()
+        {
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            foreach (string field in new[] { "mnuModeDisabled", "mnuModeAllowOutgoing", "mnuAllowLocalSubnet" })
+                Assert.IsNull(typeof(StrongWallController).GetField(field, flags), field);
+            Assert.IsNotNull(typeof(StrongWallController).GetField("mnuModeNormal", flags), "The check above looks at the right type.");
+
+            AssertInEveryLanguage("Messages", "RetiredModesNotice", v => v.Length > 80);
+        }
+
         // ---- P2.5: child processes no longer inherit their parent's exception ----
 
         [TestMethod]

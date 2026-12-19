@@ -508,13 +508,13 @@ namespace StrongWall
             }
         }
 
-        // A switch that cannot give any program more access than it has: to Block all from anything, or to Normal from a
-        // mode that allows more than Normal does.
+        // A switch that cannot give any program more access than it has: to Block all from anything, or to Normal from
+        // AutoLearn or Normal (AutoLearn blocks exactly like Normal). From Block all, Normal opens the exceptions again.
         internal static bool IsRestrictingModeSwitch(FirewallMode currentMode, FirewallMode? requestedMode)
         {
             return (requestedMode == FirewallMode.BlockAll)
                 || ((requestedMode == FirewallMode.Normal)
-                    && ((currentMode == FirewallMode.Disabled) || (currentMode == FirewallMode.AllowOutgoing) || (currentMode == FirewallMode.Learning) || (currentMode == FirewallMode.Normal)));
+                    && ((currentMode == FirewallMode.Learning) || (currentMode == FirewallMode.Normal)));
         }
 
         /// <summary>

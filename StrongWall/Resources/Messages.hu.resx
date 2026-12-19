@@ -184,14 +184,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>A tűzfal jelenleg az ajánlott módban működik.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>A tűzfal jelenleg engedélyezi a kimenő és blokkolja a bejövő forgalmat.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>A tűzfal jelenleg a kimenő és bejövő forgalmat is blokkolja.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>A tűzfal jelenleg ki van kapcsolva.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>A StrongWall szolgáltatás nem elérhető.</value>
@@ -282,14 +276,8 @@
     <value>{0} óráig</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Kimenő engedélyezése</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Mindent blokkol</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Letiltva</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normál</value>
@@ -575,5 +563,8 @@ Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>A StrongWall kétnaponta HTTPS-en csatlakozik a github.com-hoz, hogy frissítéseket keressen. Ezt a kapcsolatot csak a rendszergazdaként futó StrongWall hozhatja létre, és csak amíg ez a beállítás be van kapcsolva. Kikapcsolt állapotban a „Frissítés” gomb 10 percre megnyitja.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>A StrongWall ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: a StrongWall mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
   </data>
 </root>

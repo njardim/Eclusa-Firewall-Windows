@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Mindent blokkol</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Kimenő forgalom engedélyezése</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Tűzfal letiltása</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Tanuló mód</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Rendszergazda mód</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>LAN forgalom feloldása</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Blokkoló-lista engedélyezése</value>

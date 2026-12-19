@@ -168,9 +168,9 @@ namespace StrongWall.Tests
                     ActiveProfileName = "Default",
                     EnableBootTimeFiltering = true,
                     LockHostsFile = false,
-                    StartupMode = FirewallMode.AllowOutgoing
+                    StartupMode = FirewallMode.BlockAll
                 };
-                cfg.ActiveProfile.AllowLocalSubnet = true;
+                cfg.ActiveProfile.DisplayOffBlock = true;
 
                 cfg.Save(dpapiFile);
 
@@ -182,8 +182,8 @@ namespace StrongWall.Tests
                 Assert.AreEqual("Default", loaded.ActiveProfileName);
                 Assert.IsTrue(loaded.EnableBootTimeFiltering);
                 Assert.IsFalse(loaded.LockHostsFile);
-                Assert.AreEqual(FirewallMode.AllowOutgoing, loaded.StartupMode);
-                Assert.IsTrue(loaded.ActiveProfile.AllowLocalSubnet);
+                Assert.AreEqual(FirewallMode.BlockAll, loaded.StartupMode);
+                Assert.IsTrue(loaded.ActiveProfile.DisplayOffBlock);
 
                 // Adversarial tamper check: corrupting a DPAPI payload with "SWDP01" header must fail closed
                 rawBytes[rawBytes.Length - 1] ^= 0xFF;
@@ -200,7 +200,7 @@ namespace StrongWall.Tests
 
                 var migrated = ServerConfiguration.Load(legacyFile);
                 Assert.IsTrue(migrated.EnableBootTimeFiltering);
-                Assert.AreEqual(FirewallMode.AllowOutgoing, migrated.StartupMode);
+                Assert.AreEqual(FirewallMode.BlockAll, migrated.StartupMode);
 
                 byte[] afterMigration = File.ReadAllBytes(legacyFile);
                 Assert.AreEqual("SWDP01", Encoding.ASCII.GetString(afterMigration, 0, 6));
@@ -1126,23 +1126,24 @@ namespace StrongWall.Tests
             }
         }
 
+#pragma warning disable CS0618 // a locked client asking for a retired mode is refused like any opening switch
         [TestMethod]
         public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
         {
             var config = new ServerConfiguration { ActiveProfileName = "Default" };
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw")));
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Disabled, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw")));
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
             Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
             Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
 
             // The password survives the pipe's JSON, and responses never echo it.
-            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.AllowOutgoing, "pw");
+            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw");
             var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize(request), TwMessageComError.Instance) as TwMessageModeSwitch;
             Assert.IsNotNull(parsed);
-            Assert.AreEqual(FirewallMode.AllowOutgoing, parsed!.Mode);
+            Assert.AreEqual(FirewallMode.Learning, parsed!.Mode);
             Assert.AreEqual("pw", parsed.Authorization);
-            Assert.IsNull(parsed.CreateResponse(FirewallMode.AllowOutgoing).Authorization);
+            Assert.IsNull(parsed.CreateResponse(FirewallMode.Learning).Authorization);
             var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw");
             Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
 
@@ -1154,6 +1155,7 @@ namespace StrongWall.Tests
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));
+#pragma warning restore CS0618
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
         }
 
@@ -1286,13 +1288,11 @@ namespace StrongWall.Tests
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.Learning));
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Learning));
             Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Learning), "Would open the existing exceptions.");
-            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.AllowOutgoing, FirewallMode.Learning), "Would close applications without exceptions.");
-            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.Learning));
 
             // Other switches are not affected.
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Normal));
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Normal));
-            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.BlockAll));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.BlockAll));
         }
 
         [TestMethod]
@@ -1754,15 +1754,16 @@ namespace StrongWall.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.PUT_SETTINGS, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Learning, true));
+#pragma warning disable CS0618 // the retired modes are refused, and need the password like any opening switch
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.AllowOutgoing, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Disabled, true));
+#pragma warning restore CS0618
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Normal, true));
 
             // Mode switches that can only restrict.
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.BlockAll, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.Normal, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.AllowOutgoing, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.BlockAll, false));
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, null, false));
         }
@@ -1790,22 +1791,20 @@ namespace StrongWall.Tests
         [TestMethod]
         public void ForwardedTraffic_IsBlockedUnlessASpecialExceptionAllowsItAndBlockAllAlwaysBlocksIt()
         {
-            // Nothing forwarded passes by default, in Normal, AutoLearn and Allow outgoing alike.
-            foreach (var mode in new[] { FirewallMode.Normal, FirewallMode.Learning, FirewallMode.AllowOutgoing })
+            // Nothing forwarded passes by default, in Normal and AutoLearn alike.
+            foreach (var mode in new[] { FirewallMode.Normal, FirewallMode.Learning })
             {
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(mode, false, false), mode.ToString());
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.WslOnly, StrongWallServer.GetForwardingPolicy(mode, false, true), mode.ToString());
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.Allowed, StrongWallServer.GetForwardingPolicy(mode, true, true), mode.ToString());
             }
             Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(FirewallMode.BlockAll, true, true));
-            Assert.AreEqual(StrongWallServer.ForwardingPolicy.NotFiltered, StrongWallServer.GetForwardingPolicy(FirewallMode.Disabled, false, false));
 
             // WSL 2 in the Hyper-V firewall follows the WSL 2 special exception.
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, false));
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Learning, false));
             Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, true));
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.BlockAll, true));
-            Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Disabled, false));
 
             string block = HyperVFirewall.BuildScript(true);
             StringAssert.Contains(block, "Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block");

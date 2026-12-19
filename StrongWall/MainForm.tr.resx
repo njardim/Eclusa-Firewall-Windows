@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Tümünü engelle</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Gidenlere izin ver</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Firewall'ı etkisiz bırak</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Otomatik öğrenme</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Yönetici olarak çalıştır</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Yerel ağ trafiğini engelle</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Engelleme listesine izin ver</value>

@@ -177,14 +177,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Die Firewall befindet sich im empfohlenen Modus.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Die Firewall erlaubt nur ausgehende Verbindungen, aber verhindert eingehende Verbindungen.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Die Firewall verhindert nun sowohl eingehenden als auch ausgehenden Datenverkehr.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Die Firewall ist nun deaktiviert.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Der StrongWall Dienst ist nicht erreichbar. Bitte vergewissern Sie sich, dass er installiert und gestartet ist und versuchen Sie es erneut.</value>
@@ -255,14 +249,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0} Stunden</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Erlaube ausgehende Verbindungen</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Sperre alles</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Deaktiviert</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Unbekannt</value>
@@ -552,5 +540,8 @@ Schalten Sie dies nur ein, wenn Sie WSL 2 verwenden und den Programmen vertrauen
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Alle zwei Tage verbindet sich StrongWall über HTTPS mit github.com, um nach Updates zu suchen. Nur StrongWall mit Administratorrechten darf diese Verbindung herstellen, und nur solange diese Option aktiviert ist. Ist sie deaktiviert, öffnet die Schaltfläche „Aktualisieren“ sie für 10 Minuten.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Diese StrongWall-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: StrongWall startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
   </data>
 </root>

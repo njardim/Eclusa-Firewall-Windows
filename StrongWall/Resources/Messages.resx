@@ -197,14 +197,8 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>The firewall is now operating in the recommended mode.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>The firewall is now allowing outgoing connections but blocks incoming.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>The firewall is now blocking all inbound and outbound traffic.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>The firewall is now disabled.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>The StrongWall service is unavailable. Please make sure it is installed and started, then retry.</value>
@@ -295,14 +289,8 @@ The server might be down, or please make sure that StrongWall has been granted i
     <value>{0} hours</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Allow outgoing</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Block all</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Disabled</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normal</value>
@@ -606,5 +594,9 @@ Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Every two days StrongWall connects to github.com over HTTPS to check for updates. Only StrongWall, running as administrator, may make this connection, and only while this option is on. When it is off, the Update button opens it for 10 minutes.</value>
     <comment>Tooltip of the automatic update check option in Manage.</comment>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
+    <comment>Balloon after upgrading, when the settings used a retired mode or option. Quotes the old menu labels, the Normal mode label and the exception window's local-network option label.</comment>
   </data>
 </root>

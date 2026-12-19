@@ -184,14 +184,8 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Le pare-feu est désormais configuré avec le mode recommandé.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Le pare-feu autorise désormais les connexions sortantes mais bloque les entrantes.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Le pare-feu bloque désormais tout le trafic.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Le pare-feu est désactivé.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Le service de StrongWall est indisponible, vérifiez qu'il est installé et démarré et ensuite réessayez.</value>
@@ -275,14 +269,8 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
     <value>{0} heures</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Autoriser sortie</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Tout bloquer</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Désactivé</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Inconnu</value>
@@ -556,5 +544,8 @@ Activez cette option uniquement si vous utilisez WSL 2 et faites confiance aux p
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Tous les deux jours, StrongWall se connecte à github.com en HTTPS pour rechercher des mises à jour. Seul StrongWall, exécuté en tant qu'administrateur, peut établir cette connexion, et seulement tant que cette option est activée. Si elle est désactivée, le bouton « Mise à jour » l'ouvre pendant 10 minutes.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Cette version de StrongWall n'a plus « Désactiver pare-feu », « Autoriser en sortie » ni « Débloquer trafic LAN », qui ouvraient le réseau à tous les programmes. Vos paramètres les utilisaient : StrongWall démarre maintenant en « Protection normale » et le réseau local n'est plus ouvert à tous les programmes. Pour qu'un programme n'utilise que le réseau local, autorisez-le avec « Restreindre au réseau local ».</value>
   </data>
 </root>

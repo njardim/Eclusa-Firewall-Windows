@@ -123,12 +123,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Sperre alle Verbindungen</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Erlaube ausgehende Verbindungen</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Firewall deaktivieren</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Lernmodus</value>
   </data>
@@ -146,9 +140,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Als Administrator ausführen</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Datenverkehr im LAN zulassen</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Aktivieren der Blocklist</value>

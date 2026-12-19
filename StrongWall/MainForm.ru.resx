@@ -123,12 +123,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Блокировать всё</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Разрешить исходящие соединения</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Отключить фаервол</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Автообучение</value>
   </data>
@@ -146,9 +140,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Повышение привилегий</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Разблокировать локальный трафик</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Включить список блокировки</value>

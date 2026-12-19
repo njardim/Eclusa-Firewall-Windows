@@ -28,12 +28,9 @@ namespace StrongWall
         // Present while StrongWall has WSL's defaults set to Block, so that only StrongWall's own change is undone.
         internal static string MarkerPath => Path.Combine(AppPaths.AppDataPath, "hyperv-wsl-blocked");
 
-        // WSL is blocked in the Hyper-V firewall whenever StrongWall filters and the WSL 2 special exception does not
-        // apply: always in Block all, never in Disabled.
+        // WSL is blocked in the Hyper-V firewall whenever the WSL 2 special exception does not apply: always in Block all.
         internal static bool ShouldBlockWsl(FirewallMode mode, bool wslException)
         {
-            if (mode == FirewallMode.Disabled)
-                return false;
             if (mode == FirewallMode.BlockAll)
                 return true;
             return !wslException;

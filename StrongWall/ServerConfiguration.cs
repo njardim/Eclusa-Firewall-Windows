@@ -10,10 +10,25 @@ namespace StrongWall
     {
         Normal,
         BlockAll,
+        [Obsolete("Retired: it allowed every program's outbound traffic. Kept so that older configurations load; see FirewallModes.")]
         AllowOutgoing,
+        [Obsolete("Retired: it allowed all traffic. Kept so that older configurations load; see FirewallModes.")]
         Disabled,
         Learning,
         Unknown = 100
+    }
+
+    // The modes StrongWall offers: Normal, Block all and AutoLearn, which all block what no exception allows. "Allow
+    // outgoing" and "Disable firewall" were retired because they allowed traffic for every program, and so was the
+    // "Allow local subnet" option (ServerProfileConfiguration.AllowLocalSubnet); a program that needs only the local
+    // network gets an exception restricted to it. The retired values stay so that an older configuration still loads:
+    // ServerConfiguration.ClearRetiredModes turns them off, and the service switches to no mode but these.
+    internal static class FirewallModes
+    {
+        internal static bool IsSelectable(FirewallMode mode)
+        {
+            return (mode == FirewallMode.Normal) || (mode == FirewallMode.BlockAll) || (mode == FirewallMode.Learning);
+        }
     }
 
     [DataContract(Namespace = "StrongWall")]
@@ -38,6 +53,8 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public List<string> SpecialExceptions { get; set; } = new List<string>();
 
+        // Retired (see FirewallModes): read from older configurations only to be turned off by ClearRetiredModes.
+        [Obsolete("Retired: it allowed the local network for every program. See FirewallModes.")]
         [DataMember(EmitDefaultValue = false)]
         public bool AllowLocalSubnet { get; set; } = false;
 
@@ -376,6 +393,31 @@ namespace StrongWall
                 }
             }
             return programs;
+        }
+
+        // Turns off the retired modes and the retired "Allow local subnet" option (see FirewallModes), whatever wrote this
+        // configuration (an older version, an older controller, an imported file): a startup mode StrongWall does not
+        // offer becomes Normal, and the option is turned off in every profile. Returns what was turned off, for the log
+        // and the one notice; an Unknown startup mode becomes Normal without being reported.
+        public List<string> ClearRetiredModes()
+        {
+            var cleared = new List<string>();
+            if (!FirewallModes.IsSelectable(StartupMode))
+            {
+                if (StartupMode != FirewallMode.Unknown)
+                    cleared.Add("StartupMode=" + StartupMode);
+                StartupMode = FirewallMode.Normal;
+            }
+#pragma warning disable CS0618 // the retired option is read only to turn it off
+            foreach (ServerProfileConfiguration profile in Profiles)
+            {
+                if (!profile.AllowLocalSubnet)
+                    continue;
+                profile.AllowLocalSubnet = false;
+                cleared.Add("AllowLocalSubnet:" + profile.ProfileName);
+            }
+#pragma warning restore CS0618
+            return cleared;
         }
 
         public JsonTypeInfo<ServerConfiguration> GetJsonTypeInfo()

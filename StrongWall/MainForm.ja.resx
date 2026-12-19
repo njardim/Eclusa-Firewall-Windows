@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>すべてブロック</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>送信を許可</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>ファイアウォールを無効化</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>自動記憶</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>権限の昇格</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>LANトラフィックを許可</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>ブロックリストを有効化</value>

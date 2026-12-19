@@ -124,7 +124,7 @@
     <value>Изберете процес</value>
   </data>
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
-    <value>Блокирай Локалната Мрежа</value>
+    <value>Ограничи до локалната мрежа</value>
   </data>
   <data name="chkExactFilePin.Text" xml:space="preserve">
     <value>Само този точен файл (всяка актуализация се разрешава отново)</value>

@@ -128,14 +128,8 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>A firewall está agora a funcionar no modo recomendado.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>A firewall está agora a permitir ligações de saída e a bloquear ligações de entrada.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>A firewall está agora a bloquear todo o tráfego de entrada e de saída.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>A firewall está agora desativada.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>O serviço do StrongWall está indisponível. Certifique-se de que está instalado e iniciado e tente novamente.</value>
@@ -218,14 +212,8 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="XHours" xml:space="preserve">
     <value>{0} horas</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Permitir tráfego de saída</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Bloquear tudo</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Desativada</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Desconhecido</value>
@@ -494,5 +482,8 @@ Ligue esta opção só se usar o WSL 2 e confiar nos programas que executa nele.
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>De dois em dois dias, o StrongWall liga-se a github.com por HTTPS para procurar atualizações. Só o StrongWall, a correr como administrador, pode fazer esta ligação, e só enquanto esta opção estiver ligada. Com ela desligada, o botão Atualizar abre-a durante 10 minutos.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Esta versão do StrongWall já não tem "Desativar firewall", "Permitir tráfego de saída" nem "Desbloquear tráfego LAN", que abriam a rede a todos os programas. As suas definições usavam-nos: o StrongWall arranca agora em "Proteção normal" e a rede local deixou de estar aberta a todos os programas. Para deixar um programa usar só a rede local, permita-o com "Restringir à rede local".</value>
   </data>
 </root>

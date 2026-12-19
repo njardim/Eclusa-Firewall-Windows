@@ -182,14 +182,8 @@ Il server potrebbe essere assente o assicurarsi che a StrongWall sia stato conce
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Il firewall sta operando nella configurazione raccomandata.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Il firewall sta permettendo comunicazioni in ingresso ed in uscita.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Il firewall sta bloccato il traffico in ingresso ed in uscita.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Il firewall è stato disabilitato.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Servizio di StrongWall assente, verificare che sia avviato correttamente.</value>
@@ -272,14 +266,8 @@ Il server potrebbe essere assente o assicurarsi che a StrongWall sia stato conce
   <data name="XHours" xml:space="preserve">
     <value>{0} ore</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Permetti in uscita</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Blocca tutto</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Disabilitato</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normale</value>
@@ -554,5 +542,8 @@ Attivalo solo se usi WSL 2 e ti fidi dei programmi che vi esegui.</value>
   </data>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Ogni due giorni StrongWall si connette a github.com tramite HTTPS per cercare aggiornamenti. Solo StrongWall, eseguito come amministratore, può stabilire questa connessione, e solo mentre questa opzione è attiva. Se è disattivata, il pulsante Aggiorna la apre per 10 minuti.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Questa versione di StrongWall non ha più "Disabilita firewall", "Permetti traffico in uscita" e "Sblocca traffico LAN", che aprivano la rete a tutti i programmi. Le tue impostazioni li usavano: StrongWall ora si avvia in "Protezione normale" e la rete locale non è più aperta a tutti i programmi. Per consentire a un programma solo la rete locale, consentilo con "Restringi al network locale".</value>
   </data>
 </root>
