@@ -202,7 +202,7 @@ namespace StrongWall.Tests
             var keys = new AutoLearnKeys();
             string key = keys.Issue(100, 1, T0);
             var allow = TwMessageAutoLearnAllow.CreateRequest(@"C:\Apps\tool.exe", false, new List<FirewallExceptionV3>(), key);
-            var back = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize(SerializationHelper.Serialize<TwMessage>(allow), TwMessageComError.Instance);
+            var back = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(allow), TwMessageComError.Instance);
             Assert.AreEqual(key, back.Authorization, "The control character in the prefix survives the pipe's JSON.");
             Assert.IsTrue(keys.Validate(back.Authorization, 100, 1, T0, false));
         }
