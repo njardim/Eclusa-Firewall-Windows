@@ -488,6 +488,10 @@ Setting it requires administrator rights. If you forget the password, the only w
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>The password has been set. StrongWall now asks for it before every change.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Forgot the password? (administrator)</value>
+    <comment>Link in the password prompt: starts an administrator's reset of the password (UAC).</comment>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>A password is already set. You can change it in Manage.</value>
   </data>

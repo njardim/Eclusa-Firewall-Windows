@@ -456,6 +456,9 @@ Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedino
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Heslo bylo nastaveno. StrongWall si ho nyní vyžádá před každou změnou.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Zapomněli jste heslo? (správce)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Heslo je již nastaveno. Můžete ho změnit v nabídce Spravovat.</value>
   </data>

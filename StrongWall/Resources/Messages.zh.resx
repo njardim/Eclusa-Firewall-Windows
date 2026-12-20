@@ -458,6 +458,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>密码已设置。从现在起，StrongWall 会在每次更改前要求输入密码。</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>忘记密码？（管理员）</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>已设置密码。您可以在“管理”中更改密码。</value>
   </data>

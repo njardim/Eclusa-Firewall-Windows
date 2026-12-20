@@ -455,6 +455,9 @@ Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort verge
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Das Passwort wurde festgelegt. StrongWall fragt jetzt vor jeder Änderung danach.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Passwort vergessen? (Administrator)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Es ist bereits ein Passwort festgelegt. Sie können es unter „Verwalten“ ändern.</value>
   </data>

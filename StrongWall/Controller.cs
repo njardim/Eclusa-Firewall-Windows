@@ -133,6 +133,12 @@ namespace StrongWall
             return Endpoint.QueueMessage(TwMessageSetPassword.CreateRequest(pwd, authorization)).Response.Type;
         }
 
+        // An elevated administrator's reset of a forgotten password (see PasswordReset).
+        public MessageType ResetPassphrase(string pwd)
+        {
+            return Endpoint.QueueMessage(TwMessageResetPassword.CreateRequest(pwd)).Response.Type;
+        }
+
         // Outside AutoLearn this only checks the password: the service stays locked. In AutoLearn it unlocks.
         public MessageType TryUnlockServer(string pwd)
         {

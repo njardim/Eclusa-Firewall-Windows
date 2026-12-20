@@ -2020,9 +2020,41 @@ namespace StrongWall
                 return;
             _passwordSetupOffered = true;
 
-            // Only "Set password": closing the dialog leaves StrongWall blocking as it is, accepting no changes.
+            // Mandatory where this controller can set it itself (elevated, or RequireAdminForChanges on): the form has no
+            // "Not now", and closing it shows why the password is needed; dismissing that too closes StrongWall's tray (the
+            // firewall keeps blocking) and the next start asks again. Where an administrator must set it, it is offered
+            // with elevation and cannot be forced on a user who has no administrator to ask.
+            if (CanSetFirstPasswordHere())
+            {
+                while (!FirewallState.HasPassword)
+                {
+                    if (PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
+                    {
+                        if (resp != MessageType.SET_PASSPHRASE)
+                            DefaultPopups(resp);
+                        LoadSettingsFromServer(out _, force: true);
+                        continue;
+                    }
+                    if (!ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
+                    {
+                        ExitThread();
+                        return;
+                    }
+                }
+                ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+                UpdateDisplay();
+                return;
+            }
+
             if (ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
                 StartPasswordSetup();
+        }
+
+        // The service takes the first password from this controller without elevation while RequireAdminForChanges is on
+        // (StrongWallServer.RequiresAdministrator); otherwise only from an administrator.
+        private static bool CanSetFirstPasswordHere()
+        {
+            return Utils.RunningAsAdmin() || ActiveConfig.Service.RequireAdminForChanges;
         }
 
         // A change was started with no password set. The service would refuse it: nobody could tell it from a change made
@@ -2039,7 +2071,7 @@ namespace StrongWall
         // True if the user chose "Set password".
         private static bool ShowPasswordSetupDialog(string instruction, string content, bool withCancel)
         {
-            bool elevated = Utils.RunningAsAdmin();
+            bool elevated = CanSetFirstPasswordHere();
             var dialog = new TaskDialog
             {
                 CustomMainIcon = Resources.Icons.firewall,
@@ -2067,7 +2099,7 @@ namespace StrongWall
 
         private void StartPasswordSetup()
         {
-            if (Utils.RunningAsAdmin())
+            if (CanSetFirstPasswordHere())
             {
                 if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
                     return;

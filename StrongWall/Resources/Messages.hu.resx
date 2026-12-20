@@ -478,6 +478,9 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Elfelejtette a jelszót? (rendszergazda)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Már be van állítva jelszó. A Kezelés/beállítás menüpontban módosíthatod.</value>
   </data>

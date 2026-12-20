@@ -1099,6 +1099,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Forgot the password? (administrator).
+        /// </summary>
+        internal static string PasswordForgotLink {
+            get {
+                return ResourceManager.GetString("PasswordForgotLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A password is already set. You can change it in Manage..
         /// </summary>
         internal static string PasswordAlreadySet {

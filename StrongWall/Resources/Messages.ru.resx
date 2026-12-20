@@ -457,6 +457,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Пароль задан. Теперь StrongWall запрашивает его перед каждым изменением.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Забыли пароль? (администратор)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Пароль уже задан. Изменить его можно в окне «Настройки».</value>
   </data>

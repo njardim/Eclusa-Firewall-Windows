@@ -47,6 +47,8 @@ namespace StrongWall
                     return StartController(cliArgs);
                 case StartupCommand.SetPassword:
                     return PasswordSetup.RunCommand(cliArgs.SetPassword.Language.Value);
+                case StartupCommand.ResetPassword:
+                    return PasswordSetup.RunResetCommand(cliArgs.SetPassword.Language.Value);
                 case StartupCommand.SelfHosted:
                     using (var srv = new StrongWallService())
                     {
@@ -236,6 +238,7 @@ namespace StrongWall
                 case StartupCommand.Controller:
                 case StartupCommand.Update:
                 case StartupCommand.SetPassword:
+                case StartupCommand.ResetPassword:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Gui;
                     break;
                 case StartupCommand.SelfHosted:

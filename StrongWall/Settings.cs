@@ -493,18 +493,20 @@ namespace StrongWall
 
         /// <summary>
         /// Whether a privileged change passes while no password is set. The password is what tells the user's changes from
-        /// another program's, so without one nothing that could open access is accepted: only setting the password and
-        /// stopping the service (administrators), locking, and mode switches that can only restrict.
+        /// another program's, so without one nothing that could open access is accepted: only setting the first password
+        /// (who may set it is StrongWallServer.RequiresAdministrator's rule), stopping the service and the manual update
+        /// window (administrators), locking, and mode switches that can only restrict.
         /// </summary>
         internal static bool IsAllowedWithoutPassword(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
         {
             switch (type)
             {
                 case MessageType.LOCK:
-                    return true;
                 case MessageType.SET_PASSPHRASE:
+                    return true;
                 case MessageType.STOP_SERVICE:
                 case MessageType.SELF_UPDATE_WINDOW:
+                case MessageType.RESET_PASSPHRASE:
                     return callerIsAdmin;
                 case MessageType.MODE_SWITCH:
                     return IsRestrictingModeSwitch(currentMode, requestedMode);
@@ -529,7 +531,8 @@ namespace StrongWall
         /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
         /// the network: the WFP filters are persistent and stay in force until uninstall removes them. Also an
         /// administrator's manual update check, which opens only StrongWall's own HTTPS rule, for a few minutes, and only
-        /// for StrongWall processes holding the Administrators group.
+        /// for StrongWall processes holding the Administrators group. And an administrator's reset of a forgotten password,
+        /// which keeps the settings (uninstalling deletes them) and opens nothing.
         /// </summary>
         internal static bool IsAllowedWhileLocked(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
         {
@@ -542,6 +545,7 @@ namespace StrongWall
                         && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
                 case MessageType.STOP_SERVICE:
                 case MessageType.SELF_UPDATE_WINDOW:
+                case MessageType.RESET_PASSPHRASE:
                     return callerIsAdmin;
                 default:
                     return false;

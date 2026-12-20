@@ -1029,16 +1029,22 @@ namespace StrongWall
             return callerIsAdmin || requested || !current;
         }
 
-        // Requests only an elevated administrator may make, whatever RequireAdminForChanges says: stopping the service, the
-        // manual update window, and setting the password while none is set. A first password has no current one to prove
-        // who is asking, so without this the first program to arrive could choose it and lock the machine's users out.
+        // Requests only an elevated administrator may make: stopping the service, the manual update window, resetting a
+        // forgotten password, and setting the first password while RequireAdminForChanges is off.
+        // The first password has no current one to prove who is asking, so the first program to arrive could choose it.
+        // With RequireAdminForChanges on (new installations), that program still could not change anything without
+        // elevation: at worst it locks the user out of managing StrongWall, which the user sees at once (StrongWall asks
+        // for the password on its first start and says one is already set) and an administrator undoes with a reset. So
+        // the user sets it without an administrator. With the option off, a program that chose the password would control
+        // the firewall, so the first password needs an administrator there.
         // Changing a password that is set needs the current one instead (checked with the change, counting towards the
         // cooldown) and no elevation. Checked on the pipe thread and again on the service thread, against the state then.
-        internal static bool RequiresAdministrator(MessageType type, bool passwordSet)
+        internal static bool RequiresAdministrator(MessageType type, bool passwordSet, bool requireAdminForChanges)
         {
             return (type == MessageType.STOP_SERVICE)
                 || (type == MessageType.SELF_UPDATE_WINDOW)
-                || ((type == MessageType.SET_PASSPHRASE) && !passwordSet);
+                || (type == MessageType.RESET_PASSPHRASE)
+                || ((type == MessageType.SET_PASSPHRASE) && !passwordSet && !requireAdminForChanges);
         }
 
         // Checks, on the service thread and against the current state, what a change carries. The service is never
@@ -2754,8 +2760,9 @@ namespace StrongWall
                     }
                 case MessageType.SET_PASSPHRASE:
                     {
-                        // The first password needs an administrator; a change was authorized above with the current one.
-                        if (!request.CallerIsAdmin && RequiresAdministrator(req.Type, PasswordLock.HasPassword))
+                        // The first password may need an administrator (RequiresAdministrator); a change was authorized above
+                        // with the current one.
+                        if (!request.CallerIsAdmin && RequiresAdministrator(req.Type, PasswordLock.HasPassword, ActiveConfig.Service.RequireAdminForChanges))
                             return TwMessageError.Instance;
 
                         var args = (TwMessageSetPassword)req;
@@ -2771,6 +2778,32 @@ namespace StrongWall
                             // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
                             AutoLearnGrants.Clear();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            return args.CreateResponse();
+                        }
+                        catch
+                        {
+                            return TwMessageError.Instance;
+                        }
+                    }
+                case MessageType.RESET_PASSPHRASE:
+                    {
+                        // An administrator's way back in after a forgotten password, keeping the settings. Needs no current
+                        // password; the service checks the new one as for any password.
+                        if (!request.CallerIsAdmin)
+                            return TwMessageError.Instance;
+
+                        var args = (TwMessageResetPassword)req;
+                        if (!PasswordLock.IsAcceptablePassword(args.Password))
+                            return TwMessageError.Instance;
+                        using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
+                        try
+                        {
+                            PasswordLock.SetPass(args.Password);
+                            // The cooldown that a forgotten password usually built up ends with the reset.
+                            PasswordLock.ResetRateLimit();
+                            AutoLearnGrants.Clear();
+                            GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();
                         }
                         catch
@@ -3438,10 +3471,11 @@ namespace StrongWall
                 // Internal-only messages cannot be accepted from external IPC clients
                 return TwMessageError.Instance;
             }
-            if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type, PasswordLock.HasPassword))
+            if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type, PasswordLock.HasPassword, ActiveConfig.Service.RequireAdminForChanges))
             {
-                // Stopping the service, the manual update window and the first password need an administrator; see
-                // RequiresAdministrator. Changing a password that is set needs the current one, checked with the change.
+                // Stopping the service, the manual update window, a password reset and, with RequireAdminForChanges off,
+                // the first password need an administrator; see RequiresAdministrator. Changing a password that is set
+                // needs the current one, checked with the change.
                 return TwMessageError.Instance;
             }
             if (NeedsElevation(reqMsg.Type, VisibleState.Mode, (reqMsg as TwMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, callerIsAdmin))

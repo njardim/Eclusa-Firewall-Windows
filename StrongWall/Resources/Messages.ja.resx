@@ -476,6 +476,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>パスワードを設定しました。今後、StrongWall は変更のたびにパスワードを要求します。</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>パスワードを忘れた場合 (管理者)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>パスワードは既に設定されています。「プロパティ」で変更できます。</value>
   </data>

@@ -456,6 +456,9 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Parola ayarlandı. StrongWall artık her değişiklikten önce parolayı soracak.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Parolayı mı unuttunuz? (yönetici)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Zaten bir parola ayarlı. Parolayı Yönet bölümünden değiştirebilirsiniz.</value>
   </data>

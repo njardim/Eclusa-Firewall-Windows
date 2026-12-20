@@ -477,6 +477,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>암호가 설정되었습니다. 이제 StrongWall은 변경할 때마다 암호를 요청합니다.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>암호를 잊으셨나요? (관리자)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>암호가 이미 설정되어 있습니다. 설정 관리에서 변경할 수 있습니다.</value>
   </data>

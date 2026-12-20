@@ -457,6 +457,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Паролата е зададена. Отсега StrongWall я изисква преди всяка промяна.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Забравена парола? (администратор)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Вече е зададена парола. Можете да я промените в „Настройки“.</value>
   </data>

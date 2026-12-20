@@ -459,6 +459,9 @@ Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de pa
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Le mot de passe a été défini. StrongWall le demande désormais avant chaque modification.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Mot de passe oublié ? (administrateur)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Un mot de passe est déjà défini. Vous pouvez le modifier dans Gérer.</value>
   </data>

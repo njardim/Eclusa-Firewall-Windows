@@ -457,6 +457,9 @@ Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unic
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La password è stata impostata. Da ora StrongWall la chiede prima di ogni modifica.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Password dimenticata? (amministratore)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>È già impostata una password. Puoi modificarla in Imposta.</value>
   </data>

@@ -477,6 +477,9 @@
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>שכחת את הסיסמה? (מנהל)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>כבר הוגדרה סיסמה. ניתן לשנות אותה בחלון ניהול.</value>
   </data>

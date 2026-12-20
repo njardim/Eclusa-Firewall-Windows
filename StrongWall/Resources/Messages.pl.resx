@@ -459,6 +459,9 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Hasło zostało ustawione. Od teraz StrongWall prosi o nie przed każdą zmianą.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Nie pamiętasz hasła? (administrator)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Hasło jest już ustawione. Możesz je zmienić w Opcjach.</value>
   </data>

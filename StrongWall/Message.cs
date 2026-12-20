@@ -26,6 +26,7 @@ namespace StrongWall
                 MessageType.UNLOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageUnlock>(ref reader, SourceGenerationContext.Default.TwMessageUnlock),
                 MessageType.MODE_SWITCH => (TwMessage?)JsonSerializer.Deserialize<TwMessageModeSwitch>(ref reader, SourceGenerationContext.Default.TwMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSetPassword>(ref reader, SourceGenerationContext.Default.TwMessageSetPassword),
+                MessageType.RESET_PASSPHRASE => (TwMessage?)JsonSerializer.Deserialize<TwMessageResetPassword>(ref reader, SourceGenerationContext.Default.TwMessageResetPassword),
                 MessageType.AUTOLEARN_ALLOW => (TwMessage?)JsonSerializer.Deserialize<TwMessageAutoLearnAllow>(ref reader, SourceGenerationContext.Default.TwMessageAutoLearnAllow),
                 MessageType.REINIT => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.LOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
@@ -68,6 +69,8 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageModeSwitch>(writer, typedVal, SourceGenerationContext.Default.TwMessageModeSwitch); break;
                 case TwMessageSetPassword typedVal:
                     JsonSerializer.Serialize<TwMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageSetPassword); break;
+                case TwMessageResetPassword typedVal:
+                    JsonSerializer.Serialize<TwMessageResetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageResetPassword); break;
                 case TwMessageAutoLearnAllow typedVal:
                     JsonSerializer.Serialize<TwMessageAutoLearnAllow>(writer, typedVal, SourceGenerationContext.Default.TwMessageAutoLearnAllow); break;
                 case TwMessageApplyDatabaseUpdate typedVal:
@@ -414,6 +417,33 @@ namespace StrongWall
         public TwMessageAutoLearnAllow CreateResponse()
         {
             return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, new List<FirewallExceptionV3>());
+        }
+    }
+
+    // An administrator's reset of a forgotten password: the new password, without the current one. The service accepts it
+    // only from an elevated administrator (StrongWallServer.RequiresAdministrator).
+    public record TwMessageResetPassword : TwMessage
+    {
+        public string Password { get; }
+
+        [JsonConstructor]
+        public TwMessageResetPassword(string password) :
+            base(MessageType.RESET_PASSPHRASE)
+        {
+            Password = password;
+        }
+
+        public static TwMessageResetPassword CreateRequest(string pwd)
+        {
+            return new TwMessageResetPassword(pwd);
+        }
+
+#pragma warning disable IDE0079 // Remove unnecessary suppression
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
+#pragma warning restore IDE0079 // Remove unnecessary suppression
+        public TwMessageResetPassword CreateResponse()
+        {
+            return new TwMessageResetPassword(string.Empty);
         }
     }
 

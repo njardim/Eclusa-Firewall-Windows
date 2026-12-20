@@ -461,6 +461,9 @@ Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, k
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Het wachtwoord is ingesteld. StrongWall vraagt er nu om vóór elke wijziging.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Paswoord vergeten? (beheerder)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Er is al een wachtwoord ingesteld. U kunt het wijzigen via Beheer.</value>
   </data>

@@ -456,6 +456,9 @@ Establecerla requiere derechos de administrador. Si olvida la contraseña, la ú
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La contraseña se ha establecido. A partir de ahora, StrongWall la pide antes de cada cambio.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>¿Olvidó la contraseña? (administrador)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Ya hay una contraseña establecida. Puede cambiarla en Configurar.</value>
   </data>
