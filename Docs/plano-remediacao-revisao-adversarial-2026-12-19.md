@@ -242,7 +242,7 @@ Pedida pelo utilizador ("avança com a fase 2"), com D2–D6 aprovadas por omiss
 
 Pedida pelo utilizador ("avança para a fase 3 num pr à parte"), num ramo próprio (`claude/phase3-authorization`, criado a partir do ramo das Fases 1 e 2) e num PR separado. Testes novos em `StrongWall.Tests/Phase3HardeningTests.cs`.
 
-**Verificação:** ver o registo de CI no fim desta secção. **Não verificado:** comportamento em Windows real, ou seja, as experiências E1–E5 e, nesta fase, a interface (proposta do Manage, nova checkbox e nota na "Password protection"), a entrega de `SERVICE_CONTROL_SESSIONCHANGE` pelo SCM e o `SystemEvents.SessionSwitch` do controlador.
+**Verificação:** CI do GitHub em `windows-2025`, disparado à mão no ramo (`workflow_dispatch`, porque o workflow só corre em PRs para `main`), run 50622985557 (commit `f6908dd`): Debug e Release compilam, os 114 testes MSTest passam nas duas, `resx-optimizer /compare` passa, e os MSI e o ZIP são gerados. As duas execuções anteriores falharam por erros meus nos testes novos, não no código da aplicação, que compilou nas duas: inferência genérica errada em `Deserialize` (CS0311, run 50622494560) e duas configurações de teste sem perfil ativo, que o getter de `ActiveProfile` recusa ao serializar (run 50622700851). Nenhum teste foi saltado nem enfraquecido. **Não verificado:** comportamento em Windows real, ou seja, as experiências E1–E5 e, nesta fase, a interface (proposta do Manage, nova checkbox e nota na "Password protection"), a entrega de `SERVICE_CONTROL_SESSIONCHANGE` pelo SCM e o `SystemEvents.SessionSwitch` do controlador.
 
 | Item | Estado | Notas |
 |---|---|---|
