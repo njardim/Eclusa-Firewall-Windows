@@ -552,7 +552,7 @@ StrongWall nimmt Änderungen dann nur noch von einem Administrator mit erhöhten
     <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Aus: Das Passwort, das Sie beim Start des Lernmodus eingeben, erlaubt diesem StrongWall-Fenster, mit „Erlauben“ zu antworten, ohne erneut zu fragen, bis es 15 Minuten unbenutzt bleibt, die Sitzung gesperrt wird oder der Lernmodus endet. Ein: Jedes „Erlauben“ fragt nach dem Passwort. Sicherer, wenn jemand anderes diese Sitzung nutzen kann; langsamer, wenn viele Programme gleichzeitig fragen.</value>
+    <value>Aus: Das Passwort, das Sie beim Start des Lernmodus eingeben, erlaubt diesem StrongWall-Fenster, mit „Erlauben“ zu antworten, ohne erneut zu fragen, für 10 Minuten, sofern nicht vorher die Sitzung gesperrt wird oder der Lernmodus endet; danach fragt StrongWall erneut nach dem Passwort. Ein: Jedes „Erlauben“ fragt nach dem Passwort. Sicherer, wenn jemand anderes diese Sitzung nutzen kann; langsamer, wenn viele Programme gleichzeitig fragen.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Das Passwort kann geändert, aber nicht entfernt werden. Es muss mindestens {0} Zeichen lang sein.</value>

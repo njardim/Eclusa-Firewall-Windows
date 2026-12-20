@@ -357,8 +357,8 @@ namespace StrongWall
 
         // In the response to entering AutoLearn: a random key that authorizes this controller's reading of the prompts
         // and, unless every Allow asks for the password, its Allow answers (AUTOLEARN_ALLOW), and nothing else. Accepted
-        // only from the process it was issued to, in its session, until it goes unused for 15 minutes, the session locks,
-        // or AutoLearn ends (see AutoLearnKeys). The service stays locked during AutoLearn. Never in requests.
+        // only from the process it was issued to, in its session, for 10 minutes from when the password was given (use
+        // does not extend it), and less if the session locks or AutoLearn ends first (see AutoLearnKeys). The service stays locked during AutoLearn. Never in requests.
         public string? AutoLearnKey { get; }
 
         [JsonConstructor]

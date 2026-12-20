@@ -554,7 +554,7 @@ StrongWall accetterà modifiche solo da un amministratore con privilegi elevati.
     <value>Autoapprendimento: chiedi la password a ogni "Permetti"</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Disattivata: la password inserita all'avvio dell'autoapprendimento permette a questa finestra di StrongWall di rispondere "Permetti" senza chiederla di nuovo, finché resta inutilizzata per 15 minuti, la sessione si blocca o l'autoapprendimento termina. Attivata: ogni "Permetti" chiede la password. Più sicuro se qualcun altro può usare questa sessione; più lento quando molti programmi chiedono insieme.</value>
+    <value>Disattivata: la password inserita all'avvio dell'autoapprendimento permette a questa finestra di StrongWall di rispondere "Permetti" senza chiederla di nuovo per 10 minuti, a meno che prima la sessione si blocchi o l'autoapprendimento termini; poi la chiede di nuovo. Attivata: ogni "Permetti" chiede la password. Più sicuro se qualcun altro può usare questa sessione; più lento quando molti programmi chiedono insieme.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>La password si può cambiare, ma non rimuovere. Deve contenere almeno {0} caratteri.</value>

@@ -553,7 +553,7 @@ StrongWall pak přijímá změny jen od správce se zvýšenými oprávněními.
     <value>Autotrénink: heslo při každém „Povolit“</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Vypnuto: heslo zadané při spuštění režimu Autotrénink umožní tomuto oknu StrongWall odpovídat „Povolit“ bez dalšího dotazu, dokud se 15 minut nepoužije, relace se nezamkne nebo Autotrénink neskončí. Zapnuto: každé „Povolit“ vyžádá heslo. Bezpečnější, pokud tuto relaci může použít někdo jiný; pomalejší, když se ptá mnoho programů najednou.</value>
+    <value>Vypnuto: heslo zadané při spuštění režimu Autotrénink umožní tomuto oknu StrongWall odpovídat „Povolit“ bez dalšího dotazu po dobu 10 minut, pokud se dříve nezamkne relace nebo neskončí Autotrénink; potom si heslo vyžádá znovu. Zapnuto: každé „Povolit“ vyžádá heslo. Bezpečnější, pokud tuto relaci může použít někdo jiný; pomalejší, když se ptá mnoho programů najednou.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Heslo lze změnit, ale ne odebrat. Musí mít alespoň {0} znaků.</value>

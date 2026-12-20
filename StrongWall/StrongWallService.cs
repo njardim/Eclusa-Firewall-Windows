@@ -1035,12 +1035,12 @@ namespace StrongWall
 
             // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
             // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
-            // the password. An accepted Allow starts the key's idle time again.
+            // the password. Using it does not extend it.
             if (AutoLearnKeys.LooksLikeKey(authorization))
             {
                 return (msg.Type == MessageType.AUTOLEARN_ALLOW)
                     && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
-                    && IsValidAutoLearnKey(authorization, request, touch: true);
+                    && IsValidAutoLearnKey(authorization, request);
             }
 
             using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
@@ -1081,8 +1081,8 @@ namespace StrongWall
 
         // AutoLearn keys (see AutoLearnKeys): issued to the controller process that gives the password when it enters
         // AutoLearn or confirms the password during it; revoked when AutoLearn ends, on Lock, when the password changes,
-        // after AutoLearnKeys.IdleLifetime unused, and when the session they were issued in locks, logs off or
-        // disconnects. A key lets that one process read its session's prompts and, unless every Allow asks for the
+        // AutoLearnKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
+        // in locks, logs off or disconnects. A key lets that one process read its session's prompts and, unless every Allow asks for the
         // password (AutoLearnPasswordEveryAllow), answer them without the password, while the service stays locked for
         // everything else.
         private readonly AutoLearnKeys AutoLearnGrants = new();
@@ -1098,10 +1098,10 @@ namespace StrongWall
             return AutoLearnGrants.Issue(request.CallerProcessId.Value, request.CallerSessionId, DateTime.UtcNow);
         }
 
-        private bool IsValidAutoLearnKey(string? key, TwRequest request, bool touch)
+        private bool IsValidAutoLearnKey(string? key, TwRequest request)
         {
             return (VisibleState.Mode == FirewallMode.Learning)
-                && AutoLearnGrants.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow, touch);
+                && AutoLearnGrants.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
         }
 
         // Called by the service when a session locks, logs off or disconnects (any thread).
@@ -2442,16 +2442,13 @@ namespace StrongWall
                         // set), and not to one whose answer the service would refuse (RequireAdminForChanges without
                         // elevation): dequeuing them there would lose the prompts. Report how many are waiting so the
                         // controller can tell the user what to do instead.
-                        // Polling does not keep a key alive; a batch handed out does, since the user is about to answer it.
-                        bool keyAccepted = !PasswordLock.IsLocked || IsValidAutoLearnKey(args.Authorization, request, touch: false);
+                        bool keyAccepted = !PasswordLock.IsLocked || IsValidAutoLearnKey(args.Authorization, request);
                         if (!keyAccepted || (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin))
                         {
                             return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), AutoLearnQueue.CountPending(request.CallerSessionId));
                         }
 
                         AutoLearnCandidate[] batch = AutoLearnQueue.DequeueBatch(32, request.CallerSessionId, out int remaining);
-                        if ((batch.Length > 0) && PasswordLock.IsLocked)
-                            IsValidAutoLearnKey(args.Authorization, request, touch: true);
                         return args.CreateResponse(batch, remaining);
                     }
                 case MessageType.IS_LOCKED:

@@ -494,7 +494,7 @@ O StrongWall passa a aceitar alterações apenas de um administrador com privil�
     <value>AutoLearn: pedir a palavra-passe em cada "Permitir"</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Desligada: a palavra-passe que dá ao iniciar o AutoLearn permite a esta janela do StrongWall responder "Permitir" sem voltar a perguntar, até ficar 15 minutos sem uso, a sessão ser bloqueada ou o AutoLearn terminar. Ligada: cada "Permitir" pede a palavra-passe. Mais seguro se outra pessoa puder usar esta sessão; mais lento quando muitos programas perguntam ao mesmo tempo.</value>
+    <value>Desligada: a palavra-passe que dá ao iniciar o AutoLearn permite a esta janela do StrongWall responder "Permitir" sem voltar a perguntar durante 10 minutos, a menos que antes a sessão seja bloqueada ou o AutoLearn termine; depois volta a pedi-la. Ligada: cada "Permitir" pede a palavra-passe. Mais seguro se outra pessoa puder usar esta sessão; mais lento quando muitos programas perguntam ao mesmo tempo.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>A palavra-passe pode ser alterada, mas não removida. Tem de ter pelo menos {0} caracteres.</value>

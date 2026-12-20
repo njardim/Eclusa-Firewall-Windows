@@ -98,10 +98,10 @@ namespace StrongWall.Tests
             string key = keys.Issue(processId: 100, sessionId: 1, T0);
 
             Assert.IsTrue(AutoLearnKeys.LooksLikeKey(key));
-            Assert.IsTrue(keys.Validate(key, 100, 1, T0, touch: false));
-            Assert.IsFalse(keys.Validate(key, 101, 1, T0, touch: false), "Another process, even another StrongWall.exe, cannot use it.");
-            Assert.IsFalse(keys.Validate(key, 100, 2, T0, touch: false), "Nor the same process id in another session.");
-            Assert.IsFalse(keys.Validate(key, null, 1, T0, touch: false), "An unknown caller holds no key.");
+            Assert.IsTrue(keys.Validate(key, 100, 1, T0));
+            Assert.IsFalse(keys.Validate(key, 101, 1, T0), "Another process, even another StrongWall.exe, cannot use it.");
+            Assert.IsFalse(keys.Validate(key, 100, 2, T0), "Nor the same process id in another session.");
+            Assert.IsFalse(keys.Validate(key, null, 1, T0), "An unknown caller holds no key.");
         }
 
         [TestMethod]
@@ -111,40 +111,52 @@ namespace StrongWall.Tests
             string first = keys.Issue(100, 1, T0);
             string other = keys.Issue(200, 1, T0);
 
-            Assert.IsFalse(keys.Validate(other, 100, 1, T0, false), "A key of another process.");
-            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + "not base64!", 100, 1, T0, false));
-            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + Convert.ToBase64String(new byte[32]), 100, 1, T0, false));
-            Assert.IsFalse(keys.Validate(first.Substring(AutoLearnKeys.Prefix.Length), 100, 1, T0, false), "Without the prefix it is not a key.");
-            Assert.IsFalse(keys.Validate(null, 100, 1, T0, false));
+            Assert.IsFalse(keys.Validate(other, 100, 1, T0), "A key of another process.");
+            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + "not base64!", 100, 1, T0));
+            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + Convert.ToBase64String(new byte[32]), 100, 1, T0));
+            Assert.IsFalse(keys.Validate(first.Substring(AutoLearnKeys.Prefix.Length), 100, 1, T0), "Without the prefix it is not a key.");
+            Assert.IsFalse(keys.Validate(null, 100, 1, T0));
 
             string second = keys.Issue(100, 1, T0);
             Assert.AreNotEqual(first, second);
-            Assert.IsFalse(keys.Validate(first, 100, 1, T0, false), "A new key replaces the process's old one.");
-            Assert.IsTrue(keys.Validate(second, 100, 1, T0, false));
+            Assert.IsFalse(keys.Validate(first, 100, 1, T0), "A new key replaces the process's old one.");
+            Assert.IsTrue(keys.Validate(second, 100, 1, T0));
         }
 
         [TestMethod]
-        public void AutoLearnKey_ExpiresAfterFifteenMinutesUnused()
+        public void AutoLearnKey_ExpiresTenMinutesAfterThePasswordIsGiven()
         {
-            Assert.AreEqual(TimeSpan.FromMinutes(15), AutoLearnKeys.IdleLifetime);
+            Assert.AreEqual(TimeSpan.FromMinutes(10), AutoLearnKeys.Lifetime);
             var keys = new AutoLearnKeys();
             string key = keys.Issue(100, 1, T0);
 
-            Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(14), touch: false), "Polling does not count as use.");
-            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + AutoLearnKeys.IdleLifetime, touch: false));
+            Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1)));
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + AutoLearnKeys.Lifetime));
             Assert.AreEqual(0, keys.Count, "An expired key is revoked.");
-            Assert.IsFalse(keys.Validate(key, 100, 1, T0, touch: false), "And stays revoked.");
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0), "And stays revoked.");
         }
 
         [TestMethod]
-        public void AutoLearnKey_UseStartsItsIdleTimeAgain()
+        public void AutoLearnKey_UseDoesNotExtendIt()
         {
             var keys = new AutoLearnKeys();
             string key = keys.Issue(100, 1, T0);
 
-            Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(10), touch: true));
-            Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(24), touch: false), "Ten minutes after the last use plus fourteen.");
-            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(25), touch: false));
+            for (int minute = 0; minute < 10; ++minute)
+                Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(minute)), $"Used at minute {minute}.");
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(10)), "Ten minutes after the password, however often it was used.");
+        }
+
+        [TestMethod]
+        public void AutoLearnKey_GivingThePasswordAgainStartsANewWindow()
+        {
+            var keys = new AutoLearnKeys();
+            string first = keys.Issue(100, 1, T0);
+            string second = keys.Issue(100, 1, T0 + TimeSpan.FromMinutes(9));
+
+            Assert.IsFalse(keys.Validate(first, 100, 1, T0 + TimeSpan.FromMinutes(9)), "The new key replaces the old one.");
+            Assert.IsTrue(keys.Validate(second, 100, 1, T0 + TimeSpan.FromMinutes(18)));
+            Assert.IsFalse(keys.Validate(second, 100, 1, T0 + TimeSpan.FromMinutes(19)));
         }
 
         [TestMethod]
@@ -152,7 +164,7 @@ namespace StrongWall.Tests
         {
             var keys = new AutoLearnKeys();
             string key = keys.Issue(100, 1, T0);
-            Assert.IsFalse(keys.Validate(key, 100, 1, T0 - TimeSpan.FromMinutes(1), touch: false));
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0 - TimeSpan.FromMinutes(1)));
         }
 
         [TestMethod]
@@ -163,8 +175,8 @@ namespace StrongWall.Tests
             string inTwo = keys.Issue(200, 2, T0);
 
             Assert.IsTrue(keys.RevokeSession(1));
-            Assert.IsFalse(keys.Validate(inOne, 100, 1, T0, false));
-            Assert.IsTrue(keys.Validate(inTwo, 200, 2, T0, false));
+            Assert.IsFalse(keys.Validate(inOne, 100, 1, T0));
+            Assert.IsTrue(keys.Validate(inTwo, 200, 2, T0));
             Assert.IsFalse(keys.RevokeSession(1), "Nothing left to revoke there.");
 
             keys.Clear();
@@ -172,19 +184,31 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void AutoLearnKey_KeepsAtMostAFewKeysDroppingTheLeastRecentlyUsed()
+        public void AutoLearnKey_KeepsAtMostAFewKeysDroppingTheOldest()
         {
             var keys = new AutoLearnKeys();
             var issued = new List<string>();
             for (uint pid = 1; pid <= AutoLearnKeys.MaxKeys; ++pid)
                 issued.Add(keys.Issue(pid, 1, T0 + TimeSpan.FromSeconds(pid)));
-            // Process 1 used its key most recently; process 2's is now the least recently used.
-            Assert.IsTrue(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(1), touch: true));
+            // Using process 1's key does not make it younger: it was still issued first.
+            Assert.IsTrue(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(1)));
 
             keys.Issue(1000, 1, T0 + TimeSpan.FromMinutes(2));
             Assert.AreEqual(AutoLearnKeys.MaxKeys, keys.Count);
-            Assert.IsFalse(keys.Validate(issued[1], 2, 1, T0 + TimeSpan.FromMinutes(2), false));
-            Assert.IsTrue(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(2), false));
+            Assert.IsFalse(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(2)));
+            Assert.IsTrue(keys.Validate(issued[1], 2, 1, T0 + TimeSpan.FromMinutes(2)));
+        }
+
+        [TestMethod]
+        public void AutoLearn_StartingItAlwaysNeedsThePasswordAndLeavingItRevokesEveryKey()
+        {
+            // Entering AutoLearn is not a restricting switch, so neither the service (IsAllowedWhileLocked) nor the
+            // controller (SetMode) lets it through without the password, every time it starts. Leaving it is restricting
+            // and needs none; the service then revokes every key (MODE_SWITCH), so the next start asks again.
+            Assert.IsFalse(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Normal, FirewallMode.Learning));
+            Assert.IsFalse(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.Learning), "Not even re-entering it.");
+            Assert.IsTrue(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.Normal));
+            Assert.IsTrue(PasswordLock.IsRestrictingModeSwitch(FirewallMode.Learning, FirewallMode.BlockAll));
         }
 
         [TestMethod]
@@ -204,7 +228,7 @@ namespace StrongWall.Tests
             var allow = TwMessageAutoLearnAllow.CreateRequest(@"C:\Apps\tool.exe", false, new List<FirewallExceptionV3>(), key);
             var back = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(allow), TwMessageComError.Instance);
             Assert.AreEqual(key, back.Authorization, "The control character in the prefix survives the pipe's JSON.");
-            Assert.IsTrue(keys.Validate(back.Authorization, 100, 1, T0, false));
+            Assert.IsTrue(keys.Validate(back.Authorization, 100, 1, T0));
         }
 
         [TestMethod]
@@ -239,7 +263,8 @@ namespace StrongWall.Tests
             ForEveryLanguage("AutoLearnPasswordEveryAllowToolTip", (culture, value) =>
             {
                 Assert.IsTrue(value.Contains(allowButton[culture]), $"{culture}: quotes '{allowButton[culture]}'.");
-                Assert.IsTrue(value.Contains("15"), $"{culture}: says how long the key lasts.");
+                Assert.IsTrue(value.Contains("10"), $"{culture}: says how long the key lasts.");
+                Assert.IsFalse(value.Contains("15"), $"{culture}: no longer the old lifetime.");
             });
         }
 

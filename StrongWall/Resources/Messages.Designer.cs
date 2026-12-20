@@ -1180,7 +1180,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Off: the password you give when AutoLearn starts lets this StrongWall window answer "Allow" without asking again, until it goes unused for 15 minutes, the session locks or AutoLearn ends. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once..
+        ///   Looks up a localized string similar to Off: the password you give when AutoLearn starts lets this StrongWall window answer "Allow" without asking again for 10 minutes, unless the session locks or AutoLearn ends first; then it asks again. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once..
         /// </summary>
         internal static string AutoLearnPasswordEveryAllowToolTip {
             get {

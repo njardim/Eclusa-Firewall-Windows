@@ -553,7 +553,7 @@ StrongWall bundan sonra değişiklikleri yalnızca yetkisi yükseltilmiş bir y�
     <value>Otomatik öğrenme: her "İzin ver" için parola sor</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Kapalı: Otomatik öğrenme başlarken girdiğiniz parola, bu StrongWall penceresinin yeniden sormadan "İzin ver" ile yanıt vermesini sağlar; 15 dakika kullanılmayana, oturum kilitlenene ya da Otomatik öğrenme bitene kadar geçerlidir. Açık: her "İzin ver" parola ister. Bu oturumu başka biri kullanabiliyorsa daha güvenli; birçok program aynı anda sorduğunda daha yavaş.</value>
+    <value>Kapalı: Otomatik öğrenme başlarken girdiğiniz parola, bu StrongWall penceresinin yeniden sormadan "İzin ver" ile yanıt vermesini sağlar; parolayı girdikten sonra 10 dakika geçerlidir; oturum daha önce kilitlenirse ya da Otomatik öğrenme daha önce biterse o ana kadar. Sonra parola yeniden istenir. Açık: her "İzin ver" parola ister. Bu oturumu başka biri kullanabiliyorsa daha güvenli; birçok program aynı anda sorduğunda daha yavaş.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Parola değiştirilebilir ama kaldırılamaz. En az {0} karakter olmalıdır.</value>

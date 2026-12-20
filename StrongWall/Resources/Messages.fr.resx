@@ -556,7 +556,7 @@ StrongWall n'accepte alors les modifications que d'un administrateur aux droits 
     <value>Auto-apprentissage : mot de passe à chaque « Autoriser »</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Désactivée : le mot de passe saisi au démarrage de l'auto-apprentissage permet à cette fenêtre de StrongWall de répondre « Autoriser » sans redemander, jusqu'à 15 minutes sans utilisation, le verrouillage de la session ou la fin de l'auto-apprentissage. Activée : chaque « Autoriser » demande le mot de passe. Plus sûr si quelqu'un d'autre peut utiliser cette session ; plus lent quand de nombreux programmes demandent en même temps.</value>
+    <value>Désactivée : le mot de passe saisi au démarrage de l'auto-apprentissage permet à cette fenêtre de StrongWall de répondre « Autoriser » sans redemander pendant 10 minutes, sauf si la session se verrouille ou si l'auto-apprentissage se termine avant. Ensuite, le mot de passe est redemandé. Activée : chaque « Autoriser » demande le mot de passe. Plus sûr si quelqu'un d'autre peut utiliser cette session ; plus lent quand de nombreux programmes demandent en même temps.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Le mot de passe peut être changé, mais pas supprimé. Il doit comporter au moins {0} caractères.</value>

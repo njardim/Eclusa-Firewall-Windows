@@ -8,10 +8,12 @@ namespace StrongWall
     /// The AutoLearn keys the service has issued. A key lets the one controller process that gave the password read the
     /// AutoLearn prompts of its session and, unless every Allow asks for the password, answer them with Allow without
     /// the password each time. It is accepted only from that process (by the client process id the kernel reports for
-    /// the pipe, never one the message carries), in that session, and only until one of these happens: it goes unused
-    /// for <see cref="IdleLifetime"/>, the session locks, logs off or disconnects, the password changes, Lock, or
-    /// AutoLearn ends. Then the next prompt asks for the password again. Kept in memory only. Thread-safe: the service
-    /// thread checks keys while the SCM's thread revokes them when a session locks.
+    /// the pipe, never one the message carries), in that session, and only until one of these happens:
+    /// <see cref="Lifetime"/> passes from when the password was given, however much the key is used; the session
+    /// locks, logs off or disconnects; the password changes; Lock; or AutoLearn ends. Then the next prompt asks for the
+    /// password again, and giving it issues a new key with a new <see cref="Lifetime"/>. Starting AutoLearn always asks
+    /// for the password, so every AutoLearn session begins with a new key. Kept in memory only. Thread-safe: the
+    /// service thread checks keys while the SCM's thread revokes them when a session locks.
     /// </summary>
     internal sealed class AutoLearnKeys
     {
@@ -20,9 +22,10 @@ namespace StrongWall
         // cannot produce the control character, so no password the user can type is taken for a key.
         internal const string Prefix = "\u0001alk:";
 
-        // An unused key expires after this long. Reading prompts does not count as use (the controller polls on its
-        // own); an Allow the service accepts and a batch of prompts it hands out do.
-        internal static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(15);
+        // A key expires this long after it was issued, that is, after the password was given. Use does not extend it:
+        // the user asked for the password again after a fixed window, which is enough to answer the prompts of a burst
+        // of new programs.
+        internal static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
         // One key per controller process; more than a few at once only happens with several sessions in AutoLearn.
         internal const int MaxKeys = 8;
@@ -31,16 +34,16 @@ namespace StrongWall
 
         private sealed class Grant
         {
-            internal Grant(byte[] key, uint? sessionId, DateTime lastUsedUtc)
+            internal Grant(byte[] key, uint? sessionId, DateTime issuedUtc)
             {
                 Key = key;
                 SessionId = sessionId;
-                LastUsedUtc = lastUsedUtc;
+                IssuedUtc = issuedUtc;
             }
 
             internal readonly byte[] Key;
             internal readonly uint? SessionId;
-            internal DateTime LastUsedUtc;
+            internal readonly DateTime IssuedUtc;
         }
 
         private readonly Dictionary<uint, Grant> Grants = new();
@@ -61,7 +64,7 @@ namespace StrongWall
 
         /// <summary>
         /// Issues a new key to <paramref name="processId"/> in <paramref name="sessionId"/>, replacing any key that process
-        /// had. Beyond <see cref="MaxKeys"/>, the key unused for longest is revoked.
+        /// had. Beyond <see cref="MaxKeys"/>, the key issued first is revoked.
         /// </summary>
         internal string Issue(uint processId, uint? sessionId, DateTime nowUtc)
         {
@@ -76,13 +79,13 @@ namespace StrongWall
                 while (Grants.Count > MaxKeys)
                 {
                     uint oldest = 0;
-                    DateTime oldestUse = DateTime.MaxValue;
+                    DateTime oldestIssue = DateTime.MaxValue;
                     foreach (KeyValuePair<uint, Grant> g in Grants)
                     {
-                        if (g.Value.LastUsedUtc < oldestUse)
+                        if (g.Value.IssuedUtc < oldestIssue)
                         {
                             oldest = g.Key;
-                            oldestUse = g.Value.LastUsedUtc;
+                            oldestIssue = g.Value.IssuedUtc;
                         }
                     }
                     Grants.Remove(oldest);
@@ -93,9 +96,9 @@ namespace StrongWall
 
         /// <summary>
         /// Whether <paramref name="key"/> is the live key of <paramref name="processId"/> in <paramref name="sessionId"/>.
-        /// With <paramref name="touch"/>, a valid key's idle time starts again. An expired key is revoked.
+        /// Checking a key never extends it. An expired key is revoked.
         /// </summary>
-        internal bool Validate(string? key, uint? processId, uint? sessionId, DateTime nowUtc, bool touch)
+        internal bool Validate(string? key, uint? processId, uint? sessionId, DateTime nowUtc)
         {
             if (!LooksLikeKey(key) || (processId is null))
                 return false;
@@ -121,11 +124,7 @@ namespace StrongWall
                 }
                 if (grant.SessionId != sessionId)
                     return false;
-                if (!Pbkdf2.FixedTimeEquals(grant.Key, presented))
-                    return false;
-                if (touch)
-                    grant.LastUsedUtc = nowUtc;
-                return true;
+                return Pbkdf2.FixedTimeEquals(grant.Key, presented);
             }
         }
 
@@ -155,8 +154,8 @@ namespace StrongWall
         // A clock set back counts as expired too, rather than stretching the key's life.
         private static bool IsExpired(Grant grant, DateTime nowUtc)
         {
-            TimeSpan idle = nowUtc - grant.LastUsedUtc;
-            return (idle < TimeSpan.Zero) || (idle >= IdleLifetime);
+            TimeSpan age = nowUtc - grant.IssuedUtc;
+            return (age < TimeSpan.Zero) || (age >= Lifetime);
         }
 
         private void RemoveExpired(DateTime nowUtc)

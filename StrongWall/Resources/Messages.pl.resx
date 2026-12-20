@@ -556,7 +556,7 @@ StrongWall będzie przyjmował zmiany tylko od administratora z podniesionymi up
     <value>Tryb uczenia: pytaj o hasło przy każdym „Zezwól”</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Wyłączone: hasło podane przy uruchomieniu trybu uczenia pozwala temu oknu StrongWall odpowiadać „Zezwól” bez ponownego pytania, dopóki nie pozostanie nieużywane przez 15 minut, sesja nie zostanie zablokowana lub tryb uczenia się nie zakończy. Włączone: każde „Zezwól” wymaga hasła. Bezpieczniej, jeśli ktoś inny może używać tej sesji; wolniej, gdy wiele programów pyta naraz.</value>
+    <value>Wyłączone: hasło podane przy uruchomieniu trybu uczenia pozwala temu oknu StrongWall odpowiadać „Zezwól” bez ponownego pytania przez 10 minut, chyba że wcześniej sesja zostanie zablokowana lub tryb uczenia się zakończy; potem hasło jest wymagane ponownie. Włączone: każde „Zezwól” wymaga hasła. Bezpieczniej, jeśli ktoś inny może używać tej sesji; wolniej, gdy wiele programów pyta naraz.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Hasło można zmienić, ale nie usunąć. Musi mieć co najmniej {0} znaków.</value>

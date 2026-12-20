@@ -558,7 +558,7 @@ StrongWall aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rech
     <value>Auto leren: bij elke 'Toestaan' om het wachtwoord vragen</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
-    <value>Uit: met het wachtwoord dat u geeft bij het starten van Auto leren kan dit StrongWall-venster 'Toestaan' antwoorden zonder opnieuw te vragen, tot het 15 minuten ongebruikt blijft, de sessie vergrendelt of Auto leren stopt. Aan: elke 'Toestaan' vraagt om het wachtwoord. Veiliger als iemand anders deze sessie kan gebruiken; trager als veel programma's tegelijk vragen.</value>
+    <value>Uit: met het wachtwoord dat u geeft bij het starten van Auto leren kan dit StrongWall-venster 'Toestaan' antwoorden zonder opnieuw te vragen, gedurende 10 minuten, tenzij de sessie eerder vergrendelt of Auto leren eerder stopt; daarna wordt het opnieuw gevraagd. Aan: elke 'Toestaan' vraagt om het wachtwoord. Veiliger als iemand anders deze sessie kan gebruiken; trager als veel programma's tegelijk vragen.</value>
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Het wachtwoord kan worden gewijzigd, maar niet verwijderd. Het moet minstens {0} tekens bevatten.</value>

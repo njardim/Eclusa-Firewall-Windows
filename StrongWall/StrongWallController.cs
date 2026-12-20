@@ -578,9 +578,9 @@ namespace StrongWall
         }
 
         // Asked when Manage opens while a database update waits: the update changes what special exceptions in use
-        // allow, so it is applied only with the user's yes and the password, asked then. Saying no keeps the current
-        // rules and asks again the next time Manage opens.
-        private void OfferPendingDatabase()
+        // allow, so it is applied only with the user's yes, sent with the password Manage asked for when it opened.
+        // Saying no keeps the current rules and asks again the next time Manage opens.
+        private void OfferPendingDatabase(string? password)
         {
             List<string> changed = FirewallState.PendingDatabaseChanges ?? new List<string>();
             if ((changed.Count == 0) || ChangesNeedElevation())
@@ -600,7 +600,7 @@ namespace StrongWall
             if (dialog.Show() != (int)DialogResult.Yes)
                 return;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, null, out MessageType resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
                 return;
             if (resp != MessageType.APPLY_DATABASE_UPDATE)
                 DefaultPopups(resp);
@@ -610,9 +610,9 @@ namespace StrongWall
         // Asked once per user, when Manage opens, on an installation that predates "Require admin rights for changes" being
         // on by default: with it, a program running as the user cannot change the firewall even if it learns the
         // password, because the service only takes changes from an elevated administrator. Only an elevated administrator
-        // can turn it on, so a controller without elevation does not ask (it asks once it is elevated). Asked again if the
-        // user says yes but cancels the password.
-        private void OfferRequireAdminForChanges()
+        // can turn it on, so a controller without elevation does not ask (it asks once it is elevated). The change is sent
+        // with the password Manage asked for when it opened. Asked again if the change does not go through.
+        private void OfferRequireAdminForChanges(string? password)
         {
             if (ActiveConfig.Service.RequireAdminForChanges || ActiveConfig.Controller.RequireAdminOffered || !Utils.RunningAsAdmin())
                 return;
@@ -633,7 +633,7 @@ namespace StrongWall
             {
                 ServerConfiguration conf = Utils.DeepClone(ActiveConfig.Service);
                 conf.RequireAdminForChanges = true;
-                TwMessage resp = ApplyFirewallSettings(conf);
+                TwMessage resp = ApplyFirewallSettings(conf, knownPassword: password);
                 if (resp.Type != MessageType.PUT_SETTINGS)
                     return;
             }
@@ -899,21 +899,19 @@ namespace StrongWall
                 return;
             }
 
-            // Manage opens without the password: nothing changes until OK, and what it shows can be read without one.
-            // OK asks for it when it would change the service (configuration or password) and checks it before the
-            // window closes, so that a wrong password does not lose the edits. The password then lives only until the
-            // changes are sent, instead of for as long as Manage stays open. (A .NET string cannot be wiped; the aim is
-            // to keep it short-lived, not to erase it.) Without a password set nothing can be changed, so Manage first
-            // offers to set one, as every change does.
+            // Manage asks for the password before it opens, every time, because it shows what StrongWall allows and
+            // blocks. That password serves only the offers made while Manage opens and is then dropped: it is not kept
+            // while Manage stays open. OK asks for it again when it would change the service (configuration or
+            // password) and checks it before the window closes, so that a wrong password does not lose the edits; that
+            // one lives only until the changes are sent. (A .NET string cannot be wiped; the aim is to keep it
+            // short-lived, not to erase it.) Without a password set nothing can be changed, so Manage first offers to
+            // set one, as every change does, and does not open.
             LoadSettingsFromServer(out _, force: true);
-            this.Locked = GlobalInstances.Controller.IsServerLocked;
-            if (!this.Locked)
-            {
-                OfferPasswordSetupForChange();
+            if (!BeginChange(out string? openPassword))
                 return;
-            }
-            OfferRequireAdminForChanges();
-            OfferPendingDatabase();
+            OfferRequireAdminForChanges(openPassword);
+            OfferPendingDatabase(openPassword);
+            openPassword = null;
 
             string? managePassword = null;
             using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
@@ -1135,11 +1133,12 @@ namespace StrongWall
         // password and the service checks it with that change alone; it never unlocks for it, so no other program can
         // slip a change of its own in. The password is asked when a change starts, and nothing changes before it is
         // applied:
-        //  * Manage asks when it opens, however long it then stays open. The password is kept only in mnuManage_Click,
-        //    sent with each change Manage applies on OK, and forgotten when Manage closes; opening it again asks again.
+        //  * Manage asks when it opens, every time, since it shows what is allowed and blocked; that password is used
+        //    for the offers made while it opens and then dropped. OK asks again when it changes the service.
         //  * Tray actions ask when they start (before any picker) and send the password with the change.
-        //  * AutoLearn asks when it starts; the service then stays unlocked until AutoLearn ends, so that each Allow
-        //    does not ask again.
+        //  * AutoLearn asks every time it starts. The service then gives this controller an AutoLearn key, which lets it
+        //    answer Allow without the password for AutoLearnKeys.Lifetime (10 minutes) from when the password was given,
+        //    unless every Allow asks for it; then the password is asked again. The service stays locked meanwhile.
         // The password is mandatory: while none is set the service accepts no change that could open access, and every
         // change offers to set one instead (OfferPasswordSetupForChange).
 
