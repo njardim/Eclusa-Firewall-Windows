@@ -544,7 +544,20 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>StrongWall 每两天通过 HTTPS 连接 github.com 检查更新。只有以管理员身份运行的 StrongWall 可以建立此连接，且仅在此选项开启时。关闭时，“更新”按钮会将其开放 10 分钟。</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>更改是否需要管理员权限？
+StrongWall 将只接受权限已提升的管理员所做的更改。以您的账户运行的程序即使知道您的密码也无法更改，因为没有 Windows 提示它无法获得管理员权限。全部阻止、退出自动学习和锁定仍对所有人开放。此计算机上没有管理员权限的账户需使用“提升”和管理员凭据进行更改。新安装默认开启此选项；以后可通过“更改需要管理员权限”将其关闭。</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>此版本的 StrongWall 不再提供“禁用防火墙”、“允许发送”和“取消LAN流量拦截”，它们会向所有程序开放网络。你的设置使用了它们：StrongWall 现在以“普通保护”启动，本地网络也不再向所有程序开放。若要只允许某个程序使用本地网络，请勾选“只限于本地网络”来允许它。</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>自动学习：每次“允许”都询问密码</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>关闭：启动自动学习时输入的密码让此 StrongWall 窗口无需再次询问即可回答“允许”，直到 15 分钟未使用、会话锁定或自动学习结束。开启：每次“允许”都询问密码。如果其他人可能使用此会话，会更安全；许多程序同时询问时会更慢。</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>密码可以更改，但不能删除。密码至少需要 {0} 个字符。</value>
   </data>
 </root>

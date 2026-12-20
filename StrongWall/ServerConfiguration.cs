@@ -266,10 +266,19 @@ namespace StrongWall
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;
 
         // When true, the service accepts configuration changes (mode switches, settings, exceptions) only from
-        // an elevated administrator. Off by default, which keeps the inherited model: any interactive user may
-        // change the firewall unless a passphrase is set. Turning it on or off itself requires an administrator.
+        // an elevated administrator; Lock and the switches that can only restrict (to Block all, leaving AutoLearn) stay
+        // open to everyone (StrongWallServer.NeedsElevation). New installations start with it on
+        // (StrongWallServer.CreateDefaultConfig); the property's own default stays false so that a configuration read
+        // from disk or imported keeps what it says, and the controller offers to turn it on where it is off. Turning it
+        // on or off itself requires an administrator.
         [DataMember(EmitDefaultValue = false)]
         public bool RequireAdminForChanges { get; set; } = false;
+
+        // AutoLearn: every Allow asks for the password, instead of the AutoLearn key letting the controller that gave it
+        // answer prompts for a while (AutoLearnKeys). Off by default: with many prompts the password would be asked for
+        // each one. The key then only lets that controller read its prompts.
+        [DataMember(EmitDefaultValue = false)]
+        public bool AutoLearnPasswordEveryAllow { get; set; } = false;
 
         // AutoLearn: also ask when an application that already has an exception tries to accept incoming connections
         // (listen) on a port its exception does not open. Off by default: those attempts stay blocked without a prompt.

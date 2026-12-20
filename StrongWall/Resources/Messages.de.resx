@@ -541,7 +541,20 @@ Schalten Sie dies nur ein, wenn Sie WSL 2 verwenden und den Programmen vertrauen
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Alle zwei Tage verbindet sich StrongWall über HTTPS mit github.com, um nach Updates zu suchen. Nur StrongWall mit Administratorrechten darf diese Verbindung herstellen, und nur solange diese Option aktiviert ist. Ist sie deaktiviert, öffnet die Schaltfläche „Aktualisieren“ sie für 10 Minuten.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Administratorrechte für Änderungen verlangen?
+StrongWall nimmt Änderungen dann nur noch von einem Administrator mit erhöhten Rechten an. Ein Programm, das unter Ihrem Konto läuft, kann sie nicht vornehmen, selbst wenn es Ihr Passwort kennt, denn ohne die Windows-Abfrage erhält es keine Administratorrechte. Alles blockieren, den Lernmodus verlassen und Sperren bleiben für alle möglich. Konten ohne Administratorrechte auf diesem Computer verwenden dann „Als Administrator ausführen“ und die Anmeldedaten eines Administrators, um Änderungen vorzunehmen. Neue Installationen beginnen mit dieser Option; Sie können sie später mit „Änderungen nur als Administrator“ ausschalten.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Diese StrongWall-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: StrongWall startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Aus: Das Passwort, das Sie beim Start des Lernmodus eingeben, erlaubt diesem StrongWall-Fenster, mit „Erlauben“ zu antworten, ohne erneut zu fragen, bis es 15 Minuten unbenutzt bleibt, die Sitzung gesperrt wird oder der Lernmodus endet. Ein: Jedes „Erlauben“ fragt nach dem Passwort. Sicherer, wenn jemand anderes diese Sitzung nutzen kann; langsamer, wenn viele Programme gleichzeitig fragen.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Das Passwort kann geändert, aber nicht entfernt werden. Es muss mindestens {0} Zeichen lang sein.</value>
   </data>
 </root>

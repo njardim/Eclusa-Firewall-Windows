@@ -82,6 +82,11 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public bool EnableGlobalHotkeys = true;
 
+        // Whether Manage already offered this user to turn on "Require admin rights for changes" (an installation from
+        // before it was on by default). Asked once; not an option the user edits.
+        [DataMember(EmitDefaultValue = false)]
+        public bool RequireAdminOffered = false;
+
         // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
         [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();

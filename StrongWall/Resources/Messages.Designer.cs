@@ -1162,6 +1162,42 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Require administrator rights for changes?.
+        /// </summary>
+        internal static string RequireAdminOfferPrompt {
+            get {
+                return ResourceManager.GetString("RequireAdminOfferPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AutoLearn: ask for the password on every "Allow".
+        /// </summary>
+        internal static string AutoLearnPasswordEveryAllow {
+            get {
+                return ResourceManager.GetString("AutoLearnPasswordEveryAllow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off: the password you give when AutoLearn starts lets this StrongWall window answer "Allow" without asking again, until it goes unused for 15 minutes, the session locks or AutoLearn ends. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once..
+        /// </summary>
+        internal static string AutoLearnPasswordEveryAllowToolTip {
+            get {
+                return ResourceManager.GetString("AutoLearnPasswordEveryAllowToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password can be changed but not removed. It must have at least {0} characters..
+        /// </summary>
+        internal static string PasswordPolicyNote {
+            get {
+                return ResourceManager.GetString("PasswordPolicyNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network"..
         /// </summary>
         internal static string RetiredModesNotice {

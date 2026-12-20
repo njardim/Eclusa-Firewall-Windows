@@ -223,7 +223,8 @@ namespace StrongWall.Utilities
         [System.Runtime.CompilerServices.MethodImpl(
             System.Runtime.CompilerServices.MethodImplOptions.NoInlining |
             System.Runtime.CompilerServices.MethodImplOptions.NoOptimization)]
-        private static bool FixedTimeEquals(byte[] left, byte[] right)
+        // Also used for the AutoLearn key. Only the length is compared early: it is not secret (fixed-size hashes, keys).
+        internal static bool FixedTimeEquals(byte[] left, byte[] right)
         {
             if (left.Length != right.Length)
                 return false;

@@ -193,6 +193,30 @@ namespace StrongWall.Windows.Services
         SC_STATUS_PROCESS_INFO = 0
     }
 
+    // The reason SERVICE_CONTROL_SESSIONCHANGE gives (WTS_CONSOLE_CONNECT ... WTS_SESSION_TERMINATE, winuser.h).
+    public enum SessionChangeReason
+    {
+        ConsoleConnect = 0x1,
+        ConsoleDisconnect = 0x2,
+        RemoteConnect = 0x3,
+        RemoteDisconnect = 0x4,
+        SessionLogon = 0x5,
+        SessionLogoff = 0x6,
+        SessionLock = 0x7,
+        SessionUnlock = 0x8,
+        SessionRemoteControl = 0x9,
+        SessionCreate = 0xA,
+        SessionTerminate = 0xB,
+    }
+
+    // What lpEventData points to for SERVICE_CONTROL_SESSIONCHANGE.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct WTSSESSION_NOTIFICATION
+    {
+        public int cbSize;
+        public uint dwSessionId;
+    }
+
     public enum PowerEventType
     {
         PowerStatusChange = 10,

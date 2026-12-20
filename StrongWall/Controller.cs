@@ -90,8 +90,8 @@ namespace StrongWall
             return resp.Type;
         }
 
-        // AutoLearn's Allow for one prompt (see TwMessageAutoLearnAllow). authorization: the AutoLearn key, or null when
-        // no password is set.
+        // AutoLearn's Allow for one prompt (see TwMessageAutoLearnAllow). authorization: the AutoLearn key, or the password
+        // when every Allow asks for it.
         public MessageType AllowAutoLearnCandidate(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
         {
             return Endpoint.QueueMessage(TwMessageAutoLearnAllow.CreateRequest(appPath, isInboundRequest, exceptions, authorization)).Response.Type;

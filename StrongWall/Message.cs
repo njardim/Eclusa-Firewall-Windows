@@ -321,8 +321,9 @@ namespace StrongWall
     {
         public string Password { get; }
 
-        // In the response, during AutoLearn: the AutoLearn key (see TwMessageModeSwitch.AutoLearnKey), so that a
-        // controller whose key is missing or was revoked can go on answering prompts. Never in requests.
+        // In the response, during AutoLearn: a new AutoLearn key for the process that gave the password (see
+        // TwMessageModeSwitch.AutoLearnKey), so that a controller whose key is missing, expired or was revoked can go on
+        // answering prompts. Never in requests.
         public string? AutoLearnKey { get; }
 
         [JsonConstructor]
@@ -354,9 +355,10 @@ namespace StrongWall
         // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
         public string? Authorization { get; }
 
-        // In the response to entering AutoLearn: a random key, valid until AutoLearn ends, that authorizes this
-        // controller's Allow answers (AUTOLEARN_ALLOW) and its reading of the prompts, and nothing else. The service
-        // stays locked during AutoLearn; the key replaces asking the password for every Allow. Never in requests.
+        // In the response to entering AutoLearn: a random key that authorizes this controller's reading of the prompts
+        // and, unless every Allow asks for the password, its Allow answers (AUTOLEARN_ALLOW), and nothing else. Accepted
+        // only from the process it was issued to, in its session, until it goes unused for 15 minutes, the session locks,
+        // or AutoLearn ends (see AutoLearnKeys). The service stays locked during AutoLearn. Never in requests.
         public string? AutoLearnKey { get; }
 
         [JsonConstructor]

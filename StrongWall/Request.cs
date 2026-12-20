@@ -15,6 +15,10 @@ namespace StrongWall
         // or when the request originates inside the service itself.
         public uint? CallerSessionId { get; init; }
 
+        // Process id of the IPC client as reported by the kernel for the pipe connection (never taken from the message);
+        // null when unknown or when the request originates inside the service itself. The AutoLearn key is bound to it.
+        public uint? CallerProcessId { get; init; }
+
         // True for requests that came in through the pipe from a controller, as opposed to ones the service makes itself.
         // Only these are checked against the password lock.
         public bool FromPipe { get; init; }
