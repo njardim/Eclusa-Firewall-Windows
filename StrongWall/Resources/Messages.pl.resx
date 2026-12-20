@@ -374,7 +374,7 @@ Wybrany plik wykonywalny może być częścią {0}, który używa także program
 Czy chcesz je przejrzeć przed zmianą trybu?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Ustawienie, zmiana lub usunięcie hasła wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
+    <value>Ustawienie pierwszego hasła wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>

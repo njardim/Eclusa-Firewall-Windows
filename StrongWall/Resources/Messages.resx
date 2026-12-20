@@ -157,7 +157,7 @@ The server might be down, or please make sure that StrongWall has been granted i
     <value>Password fields do not match. Please verify your input.</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Setting, changing or removing the password requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
+    <value>Setting the first password requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>This change requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>

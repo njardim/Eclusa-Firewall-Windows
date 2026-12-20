@@ -16,7 +16,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void Elevation_WithRequireAdminEveryChangeNeedsAnElevatedCaller()
         {
-            foreach (MessageType change in new[] { MessageType.PUT_SETTINGS, MessageType.AUTOLEARN_ALLOW, MessageType.APPLY_DATABASE_UPDATE, MessageType.SET_PASSPHRASE })
+            foreach (MessageType change in new[] { MessageType.PUT_SETTINGS, MessageType.AUTOLEARN_ALLOW, MessageType.APPLY_DATABASE_UPDATE })
             {
                 Assert.IsTrue(StrongWallServer.NeedsElevation(change, FirewallMode.Normal, null, requireAdminForChanges: true, callerIsAdmin: false), change.ToString());
                 Assert.IsFalse(StrongWallServer.NeedsElevation(change, FirewallMode.Normal, null, requireAdminForChanges: true, callerIsAdmin: true), change.ToString());
@@ -85,6 +85,52 @@ namespace StrongWall.Tests
             var settings = new ControllerSettings { RequireAdminOffered = true };
             ControllerSettings roundTripped = SerializationHelper.Deserialize(SerializationHelper.Serialize(settings), new ControllerSettings());
             Assert.IsTrue(roundTripped.RequireAdminOffered);
+        }
+
+        [TestMethod]
+        public void Elevation_TheUserChangesTheirOwnPasswordWithTheCurrentOneAndNoAdministrator()
+        {
+            // A password that is set changes with the current one: no elevation, even with RequireAdminForChanges.
+            Assert.IsFalse(StrongWallServer.NeedsElevation(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, requireAdminForChanges: true, callerIsAdmin: false));
+            Assert.IsFalse(StrongWallServer.RequiresAdministrator(MessageType.SET_PASSPHRASE, passwordSet: true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, false), "It still needs the current password.");
+
+            // The first password has no current one to prove who asks: an administrator sets it.
+            Assert.IsTrue(StrongWallServer.RequiresAdministrator(MessageType.SET_PASSPHRASE, passwordSet: false));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, false));
+        }
+
+        [TestMethod]
+        public void Elevation_StoppingTheServiceAndTheManualUpdateWindowAlwaysNeedAnAdministrator()
+        {
+            foreach (bool passwordSet in new[] { false, true })
+            {
+                Assert.IsTrue(StrongWallServer.RequiresAdministrator(MessageType.STOP_SERVICE, passwordSet));
+                Assert.IsTrue(StrongWallServer.RequiresAdministrator(MessageType.SELF_UPDATE_WINDOW, passwordSet));
+                foreach (MessageType other in new[] { MessageType.PUT_SETTINGS, MessageType.MODE_SWITCH, MessageType.LOCK, MessageType.AUTOLEARN_ALLOW, MessageType.APPLY_DATABASE_UPDATE, MessageType.UNLOCK, MessageType.READ_FW_LOG })
+                    Assert.IsFalse(StrongWallServer.RequiresAdministrator(other, passwordSet), other.ToString());
+            }
+        }
+
+        [TestMethod]
+        public void Elevation_TurningTheAdminOptionOnIsFreeAndTurningItOffNeedsAnAdministrator()
+        {
+            Assert.IsTrue(StrongWallServer.MayChangeRequireAdmin(current: false, requested: true, callerIsAdmin: false), "On only tightens.");
+            Assert.IsFalse(StrongWallServer.MayChangeRequireAdmin(current: true, requested: false, callerIsAdmin: false), "Off loosens.");
+            Assert.IsTrue(StrongWallServer.MayChangeRequireAdmin(current: true, requested: false, callerIsAdmin: true));
+            Assert.IsTrue(StrongWallServer.MayChangeRequireAdmin(current: false, requested: false, callerIsAdmin: false), "Unchanged.");
+            Assert.IsTrue(StrongWallServer.MayChangeRequireAdmin(current: true, requested: true, callerIsAdmin: false), "Unchanged (NeedsElevation refuses the rest).");
+        }
+
+        [TestMethod]
+        public void Texts_TheElevationMessageSpeaksOnlyOfTheFirstPassword()
+        {
+            ForEveryLanguage("ChangingPasswordRequiresElevation", (culture, value) =>
+            {
+                string elevate = FormLabel("MainForm", culture, "mnuElevate.Text");
+                Assert.IsTrue(value.Contains(elevate), $"{culture}: still points to '{elevate}'.");
+            });
+            Assert.IsTrue(ReadMessages("ChangingPasswordRequiresElevation")[""].StartsWith("Setting the first password", StringComparison.Ordinal));
         }
 
         // ---- P3.2: AutoLearn keys are bound to a process and a session, and expire ----

@@ -438,7 +438,7 @@ A kiválasztott futtatható fájl a(z) {0} része lehet, amely az alább felsoro
 Szeretné áttekinteni őket a módváltás előtt?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>A jelszó beállításához, módosításához vagy eltávolításához rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
+    <value>Az első jelszó beállításához rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>

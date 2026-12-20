@@ -368,7 +368,7 @@ Vybraný spustitelný soubor může být součástí {0}, která používá i n�
 Chcete je před změnou režimu zkontrolovat?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Nastavení, změna nebo odstranění hesla vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
+    <value>Nastavení prvního hesla vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Tato změna vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>

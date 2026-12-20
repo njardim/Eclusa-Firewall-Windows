@@ -395,7 +395,7 @@ L'exécutable sélectionné fait peut-être partie de {0}, qui utilise aussi les
 Voulez-vous les examiner avant de changer de mode ?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Définir, modifier ou supprimer le mot de passe nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
+    <value>Définir le premier mot de passe nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Cette modification nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>

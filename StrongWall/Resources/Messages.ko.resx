@@ -392,7 +392,7 @@
 모드를 변경하기 전에 검토하시겠습니까?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>암호를 설정, 변경 또는 제거하려면 관리자 권한이 필요합니다. 알림 영역 메뉴에서 "권한 상승"을 사용한 후 다시 시도하세요.</value>
+    <value>처음 암호를 설정하려면 관리자 권한이 필요합니다. 알림 영역 메뉴에서 "권한 상승"을 사용한 후 다시 시도하세요.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>이 변경에는 관리자 권한이 필요합니다. 알림 영역 메뉴에서 "권한 상승"을 사용한 후 다시 시도하세요.</value>

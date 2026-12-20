@@ -93,7 +93,7 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
     <value>Os campos da palavra-passe não coincidem. Verifique os dados introduzidos.</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Definir, alterar ou remover a palavra-passe requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
+    <value>Definir a primeira palavra-passe requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Esta alteração requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>

@@ -420,10 +420,8 @@ namespace StrongWall
 
             // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
             // elevate and retry, instead of closing the form and losing the edits to a generic error.
-            // Turning the option on or off always needs an administrator; while it is on, so does any other change.
-            if (!Utils.RunningAsAdmin()
-                && ((TmpConfig.Service.RequireAdminForChanges != m_OriginalRequireAdminForChanges)
-                    || (m_OriginalRequireAdminForChanges && serviceChanged)))
+            // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
+            if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
             {
                 MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
@@ -432,14 +430,8 @@ namespace StrongWall
             // Check password input
             if (chkChangePassword.Checked)
             {
-                // The service only accepts passphrase changes from an elevated administrator.
-                // Say so here instead of letting the request fail with a generic error after saving.
-                if (!Utils.RunningAsAdmin())
-                {
-                    MessageBox.Show(this, Resources.Messages.ChangingPasswordRequiresElevation, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-                    return;
-                }
-
+                // Changing the password needs no administrator: the current one, asked below before the window closes,
+                // goes with the change and the service checks it. Only the first password needs an administrator.
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);

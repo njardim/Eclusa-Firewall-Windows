@@ -371,7 +371,7 @@ Seçilen yürütülebilir dosya, aşağıda listelenen programları da kullanan 
 Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Parolayı ayarlamak, değiştirmek veya kaldırmak yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
+    <value>İlk parolayı ayarlamak yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Bu değişiklik yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>

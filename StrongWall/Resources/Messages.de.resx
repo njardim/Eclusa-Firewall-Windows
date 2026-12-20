@@ -406,7 +406,7 @@ Die ausgewählte ausführbare Datei gehört möglicherweise zu {0}, das auch die
 Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Zum Festlegen, Ändern oder Entfernen des Passworts sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
+    <value>Zum Festlegen des ersten Passworts sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Für diese Änderung sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>

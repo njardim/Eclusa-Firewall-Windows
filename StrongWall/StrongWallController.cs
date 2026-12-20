@@ -609,12 +609,13 @@ namespace StrongWall
 
         // Asked once per user, when Manage opens, on an installation that predates "Require admin rights for changes" being
         // on by default: with it, a program running as the user cannot change the firewall even if it learns the
-        // password, because the service only takes changes from an elevated administrator. Only an elevated administrator
-        // can turn it on, so a controller without elevation does not ask (it asks once it is elevated). The change is sent
-        // with the password Manage asked for when it opened. Asked again if the change does not go through.
+        // password, because the service only takes changes from an elevated administrator. Turning it on needs only the
+        // password (turning it off needs an administrator), so it is offered whether or not this controller is elevated;
+        // the offer's text says that changes then need "Elevate". The change is sent with the password Manage asked for
+        // when it opened. Asked again if the change does not go through.
         private void OfferRequireAdminForChanges(string? password)
         {
-            if (ActiveConfig.Service.RequireAdminForChanges || ActiveConfig.Controller.RequireAdminOffered || !Utils.RunningAsAdmin())
+            if (ActiveConfig.Service.RequireAdminForChanges || ActiveConfig.Controller.RequireAdminOffered)
                 return;
 
             Utils.SplitFirstLine(Resources.Messages.RequireAdminOfferPrompt, out string firstLine, out string content);
@@ -1134,7 +1135,9 @@ namespace StrongWall
         // slip a change of its own in. The password is asked when a change starts, and nothing changes before it is
         // applied:
         //  * Manage asks when it opens, every time, since it shows what is allowed and blocked; that password is used
-        //    for the offers made while it opens and then dropped. OK asks again when it changes the service.
+        //    for the offers made while it opens and then dropped. OK asks again when it changes the service. Changing
+        //    the password there needs the current one, not an administrator; only the first password needs one.
+        //  * Connections asks when it opens, every time, since it shows what is blocked, and drops the password.
         //  * Tray actions ask when they start (before any picker) and send the password with the change.
         //  * AutoLearn asks every time it starts. The service then gives this controller an AutoLearn key, which lets it
         //    answer Allow without the password for AutoLearnKeys.Lifetime (10 minutes) from when the password was given,
@@ -1184,6 +1187,22 @@ namespace StrongWall
 
             password = AskVerifiedPassword();
             return password is not null;
+        }
+
+        /// <summary>
+        /// Before a window that only shows what StrongWall allows or blocks (Connections): asks for the password and has
+        /// the service check it, then drops it, so it is not kept while the window is open; an action taken there asks
+        /// again. With no password set there is nothing to ask, and the window opens (the tray asks to set one). False if
+        /// the user cancels or the password is wrong (the user is told). This guards the window, not the data: the
+        /// service still answers reads of the settings and the firewall log without a password.
+        /// </summary>
+        private bool AskPasswordToView()
+        {
+            bool locked = GlobalInstances.Controller.IsServerLocked;
+            this.Locked = locked;
+            if (!locked)
+                return true;
+            return AskVerifiedPassword() is not null;
         }
 
         /// <summary>
@@ -1344,6 +1363,10 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
             if (FlashIfOpen(typeof(ConnectionsForm)))
+                return;
+
+            // Connections shows what StrongWall blocks, so it asks for the password first, as Manage does.
+            if (!AskPasswordToView())
                 return;
 
             using var cf = new ConnectionsForm(this);

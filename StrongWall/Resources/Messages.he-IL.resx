@@ -404,7 +404,7 @@
 האם לבדוק אותם לפני שינוי המצב?</value>
   </data>
   <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>הגדרה, שינוי או הסרה של הסיסמה דורשים הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+    <value>הגדרת הסיסמה הראשונה דורשת הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
   </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
