@@ -74,7 +74,7 @@ namespace StrongWall.Tests
         {
             // The property's default stays off: an existing installation is offered the option, not switched silently.
             Assert.IsFalse(new ServerConfiguration().RequireAdminForChanges);
-            ServerConfiguration saved = SerializationHelper.Deserialize(SerializationHelper.Serialize(new ServerConfiguration { RequireAdminForChanges = false }), new ServerConfiguration());
+            ServerConfiguration saved = SerializationHelper.Deserialize(SerializationHelper.Serialize(new ServerConfiguration { ActiveProfileName = "Default", RequireAdminForChanges = false }), new ServerConfiguration());
             Assert.IsFalse(saved.RequireAdminForChanges);
         }
 
@@ -211,7 +211,7 @@ namespace StrongWall.Tests
         public void AutoLearn_PasswordOnEveryAllowIsOffByDefaultAndRoundTrips()
         {
             Assert.IsFalse(new ServerConfiguration().AutoLearnPasswordEveryAllow);
-            var config = new ServerConfiguration { AutoLearnPasswordEveryAllow = true };
+            var config = new ServerConfiguration { ActiveProfileName = "Default", AutoLearnPasswordEveryAllow = true };
             Assert.IsTrue(SerializationHelper.Deserialize(SerializationHelper.Serialize(config), new ServerConfiguration()).AutoLearnPasswordEveryAllow);
         }
 
