@@ -487,6 +487,7 @@ namespace StrongWall
                 TwMessageSetPassword setPassword => setPassword.Authorization,
                 TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
                 TwMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
+                TwMessageAddExceptions addExceptions => addExceptions.Authorization,
                 _ => null,
             };
         }

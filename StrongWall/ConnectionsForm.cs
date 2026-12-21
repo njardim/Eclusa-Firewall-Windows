@@ -16,14 +16,17 @@ namespace StrongWall
     internal partial class ConnectionsForm : Form
     {
         private readonly StrongWallController Controller;
+        private ServiceKey View;
         private readonly AsyncIconScanner IconScanner;
         private readonly Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private readonly DarkModeCS? DarkMode;
         private readonly WmPaintFilter? ListRepaintFilter;
         private bool EnableListUpdate = false;
 
-        internal ConnectionsForm(StrongWallController ctrl)
+        // view: the service's key for reading the firewall log, given back when this window closes.
+        internal ConnectionsForm(StrongWallController ctrl, ServiceKey view)
         {
+            View = view;
             InitializeComponent();
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
@@ -79,7 +82,7 @@ namespace StrongWall
             }
 
             IconScanner.CancelScan();
-            var fwLogRequest = GlobalInstances.Controller.BeginReadFwLog();
+            var fwLogRequest = GlobalInstances.Controller.BeginReadFwLog(View.Value);
 
             var packageList = new UwpPackageList();
             var itemColl = new List<ListViewItem>();
@@ -132,7 +135,21 @@ namespace StrongWall
             }
 
             // Finished reading tables, continues with log processing
-            var fwLog = StrongWall.Controller.EndReadFwLog(fwLogRequest.Response);
+            var fwLog = StrongWall.Controller.EndReadFwLog(fwLogRequest.Response, out bool refused);
+            if (refused)
+            {
+                // The view key lasts a few minutes, less if the session was locked: the password renews it, and without it
+                // this window has nothing to show.
+                ServiceKey? renewed = Controller.BeginView();
+                if (renewed is null)
+                {
+                    BeginInvoke(new Action(Close));
+                    return;
+                }
+                View.Dispose();
+                View = renewed;
+                fwLog = StrongWall.Controller.EndReadFwLog(GlobalInstances.Controller.BeginReadFwLog(View.Value).Response, out _);
+            }
 
             // Show log entries if requested by user
             if (chkShowBlocked.Checked)
@@ -337,6 +354,7 @@ namespace StrongWall
 
         private void ConnectionsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            View.Dispose();
             ActiveConfig.Controller.ConnFormWindowState = this.WindowState;
             if (this.WindowState == FormWindowState.Normal)
             {
@@ -470,7 +488,8 @@ namespace StrongWall
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
             // The password, if the service needs it, is asked when the change starts and sent with it.
-            if (!Controller.BeginChange(out string? password))
+            using ServiceKey? action = Controller.BeginTrayAction();
+            if (action is null)
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -478,7 +497,7 @@ namespace StrongWall
             {
                 selection.Add((ProcessInfo)li.Tag);
             }
-            Controller.WhitelistProcesses(selection, password);
+            Controller.WhitelistProcesses(selection, action);
         }
 
         private void mnuCopyRemoteAddress_Click(object sender, EventArgs e)

@@ -1062,7 +1062,9 @@ namespace StrongWall
             // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
             // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
             // the password. Using it does not extend it.
-            if (AutoLearnKeys.LooksLikeKey(authorization))
+            if (msg.Type == MessageType.ADD_EXCEPTIONS)
+                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
+            if (CallerKeys.LooksLikeKey(authorization))
             {
                 return (msg.Type == MessageType.AUTOLEARN_ALLOW)
                     && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
@@ -1105,13 +1107,64 @@ namespace StrongWall
             return true;
         }
 
-        // AutoLearn keys (see AutoLearnKeys): issued to the controller process that gives the password when it enters
+        // AutoLearn keys (see CallerKeys): issued to the controller process that gives the password when it enters
         // AutoLearn or confirms the password during it; revoked when AutoLearn ends, on Lock, when the password changes,
-        // AutoLearnKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
+        // CallerKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
         // in locks, logs off or disconnects. A key lets that one process read its session's prompts and, unless every Allow asks for the
         // password (AutoLearnPasswordEveryAllow), answer them without the password, while the service stays locked for
         // everything else.
-        private readonly AutoLearnKeys AutoLearnGrants = new();
+        private readonly CallerKeys AutoLearnGrants = new();
+
+        // Keys for one tray change and for viewing the exceptions and the log. The kernel says which process and session
+        // is calling (request.CallerProcessId), so a key is worth nothing to any other process.
+        private readonly CallerKeys TrayActionKeys = CallerKeys.ForTrayActions();
+        private readonly CallerKeys ViewKeys = CallerKeys.ForViews();
+
+        private const int MaxTrayExceptions = 256;
+
+        // After the password was verified. Null when the caller may not have the key: its process is unknown, no password
+        // is set, or it would be refused the change anyway.
+        private string? IssueKey(KeyPurpose purpose, TwRequest request)
+        {
+            if ((request.CallerProcessId is not uint pid) || !PasswordLock.HasPassword)
+                return null;
+
+            switch (purpose)
+            {
+                case KeyPurpose.View:
+                    return ViewKeys.Issue(pid, request.CallerSessionId, DateTime.UtcNow);
+                case KeyPurpose.TrayAction:
+                    if (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin)
+                        return null;
+                    return TrayActionKeys.Issue(pid, request.CallerSessionId, DateTime.UtcNow);
+                default:
+                    return null;
+            }
+        }
+
+        // Every key in every session: a new password, or a Lock from an unknown session.
+        private void RevokeAllKeys()
+        {
+            AutoLearnGrants.Clear();
+            TrayActionKeys.Clear();
+            ViewKeys.Clear();
+        }
+
+        // A tray action allows particular programs, services or packages. What would open the network for every program
+        // is never one of them, whatever the controller sends.
+        internal static bool IsValidTrayAddition(List<FirewallExceptionV3> exceptions)
+        {
+            if ((exceptions.Count == 0) || (exceptions.Count > MaxTrayExceptions))
+                return false;
+            foreach (FirewallExceptionV3 ex in exceptions)
+            {
+                if ((ex?.Policy is null) || !((ex.Subject is ExecutableSubject) || (ex.Subject is AppContainerSubject)))
+                    return false;
+                if ((ex.Subject is ExecutableSubject exe) && Utils.IsNullOrEmpty(exe.ExecutablePath))
+                    return false;
+            }
+            return true;
+        }
 
         // Null when the caller cannot use a key: its process is unknown, or changes need elevation and it has none, so
         // that its answers would be refused anyway.
@@ -1133,6 +1186,8 @@ namespace StrongWall
         // Called by the service when a session locks, logs off or disconnects (any thread).
         internal void RevokeAutoLearnKeysOfSession(uint sessionId, string why)
         {
+            TrayActionKeys.RevokeSession(sessionId);
+            ViewKeys.RevokeSession(sessionId);
             if (AutoLearnGrants.RevokeSession(sessionId))
                 Utils.Log($"Revoked the AutoLearn key of session {sessionId} ({why}); the next prompt asks for the password.", Utils.LOG_ID_SERVICE);
         }
@@ -2449,6 +2504,9 @@ namespace StrongWall
                 case MessageType.READ_FW_LOG:
                     {
                         var args = (TwMessageReadFwLog)req;
+                        // What is blocked tells what runs on this computer: only for a window the password opened.
+                        if (!ViewKeys.Validate(args.Authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow))
+                            return TwMessageLocked.Instance;
                         FirewallLogEntry[] entries;
                         lock (FirewallLogEntries)
                         {
@@ -2568,6 +2626,7 @@ namespace StrongWall
 
                             try
                             {
+                                args.Config.RestoreOmittedExceptions(ActiveConfig.Service);
                                 // Pins are the service's to take: keep only those the current configuration already has.
                                 var currentExceptions = new List<FirewallExceptionV3>();
                                 foreach (var profile in ActiveConfig.Service.Profiles)
@@ -2602,7 +2661,38 @@ namespace StrongWall
 
                         VisibleState.HasPassword = PasswordLock.HasPassword;
                         VisibleState.Locked = PasswordLock.IsLocked;
-                        return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, VisibleState, warning);
+                        return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service.WithoutExceptions(), VisibleState, warning);
+                    }
+                case MessageType.ADD_EXCEPTIONS:
+                    {
+                        // The user chose a window, a process or an executable. The one-use key was checked and used up
+                        // (IsAuthorized); only these exceptions are added, to the configuration as it is now.
+                        var args = (TwMessageAddExceptions)req;
+                        if (!IsValidTrayAddition(args.Exceptions))
+                        {
+                            Utils.Log("Refused exceptions from the tray that are not for particular programs.", Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+
+                        try
+                        {
+                            var currentExceptions = new List<FirewallExceptionV3>();
+                            foreach (var profile in ActiveConfig.Service.Profiles)
+                                currentExceptions.AddRange(profile.AppExceptions);
+                            ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
+
+                            GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            ActiveConfig.Service.ActiveProfile.AddExceptions(args.Exceptions);
+                            ActiveConfig.Service.ClearRetiredExceptionFlags();
+                            SaveServerConfig();
+                            InstallFirewallRules();
+                        }
+                        catch (Exception e)
+                        {
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+                        return TwMessageAddExceptions.CreateResponse();
                     }
                 case MessageType.AUTOLEARN_ALLOW:
                     {
@@ -2674,6 +2764,11 @@ namespace StrongWall
                     {
                         var args = (TwMessageGetSettings)req;
 
+                        // Manage opening: the whole configuration, for editing. Without the state, whose notifications are
+                        // for the tray's own reads.
+                        if (ViewKeys.Validate(args.Authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow))
+                            return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, null);
+
                         // A change in what is wrong with Windows Firewall (the second barrier) is a change of state.
                         List<string> firewallProblems = WindowsFirewall.GetProblems();
                         if (!new HashSet<string>(firewallProblems).SetEquals(VisibleState.WindowsFirewallProblems))
@@ -2688,7 +2783,12 @@ namespace StrongWall
                             VisibleState.HasPassword = PasswordLock.HasPassword;
                             VisibleState.Locked = PasswordLock.IsLocked;
 
-                            var ret = args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, Utils.DeepClone(VisibleState));
+                            // Anyone may ask for the state the tray shows. Which programs are allowed goes only to a
+                            // controller answering AutoLearn prompts, which compares each prompt with them.
+                            ServerConfiguration config = IsValidAutoLearnKey(args.Authorization, request)
+                                ? ActiveConfig.Service
+                                : ActiveConfig.Service.WithoutExceptions();
+                            var ret = args.CreateResponse(GlobalInstances.ServerChangeset, config, Utils.DeepClone(VisibleState));
                             VisibleState.ClientNotifs.Clear();
                             return ret;
                         }
@@ -2721,16 +2821,24 @@ namespace StrongWall
                         bool success = PasswordLock.Verify(args.Password);
                         if (success)
                         {
+                            string? key = IssueKey(args.Purpose, request);
                             if (VisibleState.Mode != FirewallMode.Learning)
-                                return args.CreateResponse();
+                                return args.CreateResponse(null, key);
 
                             // A new key for this controller process, replacing the one it had (if any).
-                            return args.CreateResponse(IssueAutoLearnKey(request));
+                            return args.CreateResponse(IssueAutoLearnKey(request), key);
                         }
                         else
                         {
                             return TwMessageError.Instance;
                         }
+                    }
+                case MessageType.RELEASE_KEY:
+                    {
+                        var args = (TwMessageReleaseKey)req;
+                        TrayActionKeys.Release(args.Key, request.CallerProcessId);
+                        ViewKeys.Release(args.Key, request.CallerProcessId);
+                        return new TwMessageReleaseKey(null);
                     }
                 case MessageType.LOCK:
                     {
@@ -2739,9 +2847,15 @@ namespace StrongWall
                         // them when its session is unknown), so that answering prompts there needs the password again. A
                         // program in another session cannot revoke this user's key.
                         if (request.CallerSessionId is uint lockSession)
+                        {
                             AutoLearnGrants.RevokeSession(lockSession);
+                            TrayActionKeys.RevokeSession(lockSession);
+                            ViewKeys.RevokeSession(lockSession);
+                        }
                         else
-                            AutoLearnGrants.Clear();
+                        {
+                            RevokeAllKeys();
+                        }
                         GlobalInstances.ServerChangeset = Guid.NewGuid();
                         return args.CreateResponse();
                     }
@@ -2772,7 +2886,7 @@ namespace StrongWall
                             PasswordLock.SetPass(args.Password);
 
                             // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
-                            AutoLearnGrants.Clear();
+                            RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             return args.CreateResponse();
                         }
@@ -2797,7 +2911,7 @@ namespace StrongWall
                             PasswordLock.SetPass(args.Password);
                             // The cooldown that a forgotten password usually built up ends with the reset.
                             PasswordLock.ResetRateLimit();
-                            AutoLearnGrants.Clear();
+                            RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();

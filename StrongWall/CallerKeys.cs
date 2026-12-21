@@ -15,8 +15,31 @@ namespace StrongWall
     /// for the password, so every AutoLearn session begins with a new key. Kept in memory only. Thread-safe: the
     /// service thread checks keys while the SCM's thread revokes them when a session locks.
     /// </summary>
-    internal sealed class AutoLearnKeys
+    internal sealed class CallerKeys
     {
+        private readonly string _prefix;
+        private readonly TimeSpan _lifetime;
+        private readonly bool _oneUse;
+
+        private CallerKeys(string prefix, TimeSpan lifetime, bool oneUse)
+        {
+            _prefix = prefix;
+            _lifetime = lifetime;
+            _oneUse = oneUse;
+        }
+
+        // The AutoLearn keys, described above.
+        internal CallerKeys() : this(Prefix, Lifetime, false) { }
+
+        /// <summary>
+        /// One change from the tray (allow by window, process or executable, or unblock in Connections): given when the
+        /// action starts, against the password, used up by the change (ADD_EXCEPTIONS).
+        /// </summary>
+        internal static CallerKeys ForTrayActions() => new("\u0001act:", TimeSpan.FromMinutes(2), true);
+
+        /// <summary>Reading what StrongWall allows and blocks, while Manage or Connections is open. Changes nothing.</summary>
+        internal static CallerKeys ForViews() => new("\u0001view:", Lifetime, false);
+
         // Starts every key, so that the service can tell a key from a password without checking the password: a stale or
         // revoked key the controller still sends must not count as a wrong password towards the cooldown. A password box
         // cannot produce the control character, so no password the user can type is taken for a key.
@@ -50,7 +73,7 @@ namespace StrongWall
 
         internal static bool LooksLikeKey(string? value)
         {
-            return (value is not null) && value.StartsWith(Prefix, StringComparison.Ordinal);
+            return (value is not null) && (value.Length > 0) && (value[0] == Prefix[0]);
         }
 
         internal int Count
@@ -91,7 +114,7 @@ namespace StrongWall
                     Grants.Remove(oldest);
                 }
             }
-            return Prefix + Convert.ToBase64String(key);
+            return _prefix + Convert.ToBase64String(key);
         }
 
         /// <summary>
@@ -100,18 +123,9 @@ namespace StrongWall
         /// </summary>
         internal bool Validate(string? key, uint? processId, uint? sessionId, DateTime nowUtc)
         {
-            if (!LooksLikeKey(key) || (processId is null))
+            byte[]? presented = Decode(key);
+            if ((presented is null) || (processId is null))
                 return false;
-
-            byte[] presented;
-            try
-            {
-                presented = Convert.FromBase64String(key!.Substring(Prefix.Length));
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
 
             lock (Grants)
             {
@@ -124,7 +138,42 @@ namespace StrongWall
                 }
                 if (grant.SessionId != sessionId)
                     return false;
-                return Pbkdf2.FixedTimeEquals(grant.Key, presented);
+                if (!Pbkdf2.FixedTimeEquals(grant.Key, presented))
+                    return false;
+                if (_oneUse)
+                    Grants.Remove(processId.Value);
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// The process gives its key back before it expires. Only that very key: one issued to the process since stays.
+        /// </summary>
+        internal void Release(string? key, uint? processId)
+        {
+            byte[]? presented = Decode(key);
+            if ((presented is null) || (processId is null))
+                return;
+
+            lock (Grants)
+            {
+                if (Grants.TryGetValue(processId.Value, out Grant? grant) && Pbkdf2.FixedTimeEquals(grant.Key, presented))
+                    Grants.Remove(processId.Value);
+            }
+        }
+
+        // Null for anything that is not a key of this kind.
+        private byte[]? Decode(string? key)
+        {
+            if ((key is null) || !key.StartsWith(_prefix, StringComparison.Ordinal))
+                return null;
+            try
+            {
+                return Convert.FromBase64String(key.Substring(_prefix.Length));
+            }
+            catch (FormatException)
+            {
+                return null;
             }
         }
 
@@ -152,10 +201,10 @@ namespace StrongWall
         }
 
         // A clock set back counts as expired too, rather than stretching the key's life.
-        private static bool IsExpired(Grant grant, DateTime nowUtc)
+        private bool IsExpired(Grant grant, DateTime nowUtc)
         {
             TimeSpan age = nowUtc - grant.IssuedUtc;
-            return (age < TimeSpan.Zero) || (age >= Lifetime);
+            return (age < TimeSpan.Zero) || (age >= _lifetime);
         }
 
         private void RemoveExpired(DateTime nowUtc)

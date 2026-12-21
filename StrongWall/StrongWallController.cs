@@ -35,7 +35,7 @@ namespace StrongWall
         private int _autoLearnLockedPendingNotified;
         // The AutoLearn key the service gave this controller process when it entered AutoLearn with the password (or
         // confirmed the password during it): it lets this process read the prompts and, unless every Allow asks for the
-        // password, send its Allow answers, and nothing else (see AutoLearnKeys). The service stays locked during
+        // password, send its Allow answers, and nothing else (see CallerKeys). The service stays locked during
         // AutoLearn. Memory only; forgotten when AutoLearn ends, on Lock, when the session locks, or when the service
         // refuses it (expired or revoked).
         private string? _autoLearnKey;
@@ -437,9 +437,13 @@ namespace StrongWall
         // Returns true if the local copy of the settings have been updated.
         private bool LoadSettingsFromServer(out bool comError, bool force = false)
         {
+            // The tray gets the configuration without the exceptions. Answering AutoLearn prompts needs them, and the
+            // AutoLearn key gets them: read again when the copy at hand was read before that key was given.
+            string? sentKey = _autoLearnKey;
+            force |= (sentKey is not null) && ActiveConfig.Service.ExceptionsOmitted;
             Guid inChangeset = force ? Guid.Empty : GlobalInstances.ClientChangeset;
             Guid outChangeset = inChangeset;
-            MessageType ret = GlobalInstances.Controller.GetServerConfig(out ServerConfiguration? config, out ServerState? state, ref outChangeset);
+            MessageType ret = GlobalInstances.Controller.GetServerConfig(out ServerConfiguration? config, out ServerState? state, ref outChangeset, sentKey);
 
             comError = (MessageType.COM_ERROR == ret);
             bool updated = (inChangeset != outChangeset);
@@ -449,7 +453,12 @@ namespace StrongWall
                 // Update our config based on what we received
                 GlobalInstances.ClientChangeset = outChangeset;
                 if (config is not null)
+                {
                     ActiveConfig.Service = config;
+                    // The service did not take the AutoLearn key: it expired, was revoked, or AutoLearn ended.
+                    if (config.ExceptionsOmitted && (sentKey is not null) && ReferenceEquals(sentKey, _autoLearnKey))
+                        _autoLearnKey = null;
+                }
                 if (state is not null)
                     FirewallState = state;
             }
@@ -461,7 +470,7 @@ namespace StrongWall
                 // changeset is invalidated so that the next successful poll downloads the real configuration again
                 // instead of being answered "unchanged" while the placeholder is still displayed.
                 GlobalInstances.ClientChangeset = Guid.Empty;
-                ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default };
+                ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default, ExceptionsOmitted = true };
             }
 
             // See if there is a new notification for the client
@@ -711,7 +720,8 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            if (!BeginChange(out string? password))
+            using ServiceKey? action = BeginTrayAction();
+            if (action is null)
                 return;
 
             using var dummy = new Form();
@@ -727,11 +737,11 @@ namespace StrongWall
             }
 
             var subj = new ExecutableSubject(PathMapper.Instance.ConvertPathIgnoreErrors(ofd.FileName, PathFormat.Win32));
-            AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), knownPassword: password);
+            AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), action);
         }
 
-        // password: from BeginChange, called by the caller when the action started.
-        public void WhitelistProcesses(List<ProcessInfo> list, string? password)
+        // action: from BeginTrayAction, when the caller's action started.
+        public void WhitelistProcesses(List<ProcessInfo> list, ServiceKey action)
         {
             var exceptions = new List<FirewallExceptionV3>();
             foreach (var sel in list)
@@ -770,7 +780,7 @@ namespace StrongWall
                 }
             }
 
-            AddExceptions(exceptions, knownPassword: password);
+            AddExceptions(exceptions, action);
         }
 
         private void mnuWhitelistByProcess_Click(object sender, EventArgs e)
@@ -778,7 +788,8 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            if (!BeginChange(out string? password))
+            using ServiceKey? action = BeginTrayAction();
+            if (action is null)
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -798,7 +809,7 @@ namespace StrongWall
                     ActiveForms.Remove(pf);
                 }
             }
-            WhitelistProcesses(selection, password);
+            WhitelistProcesses(selection, action);
         }
 
         // knownPassword: the password the user gave when the change started (Manage, tray actions); if there is none and
@@ -912,10 +923,29 @@ namespace StrongWall
                 return;
             OfferRequireAdminForChanges(openPassword);
             OfferPendingDatabase(openPassword);
+
+            // The service gives the exceptions only to a process that showed the password: the key is asked for with the
+            // one just typed, used for this one read and given back.
+            ServerConfiguration? fullConfig = null;
+            LoadSettingsFromServer();
+            if (openPassword is not null)
+            {
+                GlobalInstances.Controller.TryUnlockServer(openPassword, KeyPurpose.View, out _, out string? viewKey);
+                if (viewKey is not null)
+                {
+                    using var view = new ServiceKey(GlobalInstances.Controller, viewKey);
+                    fullConfig = GlobalInstances.Controller.GetFullServerConfig(view.Value);
+                }
+            }
             openPassword = null;
+            if (fullConfig is null)
+            {
+                DefaultPopups(MessageType.RESPONSE_ERROR);
+                return;
+            }
 
             string? managePassword = null;
-            using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
+            using var sf = new SettingsForm(fullConfig, Utils.DeepClone(ActiveConfig.Controller))
             {
                 WindowsFirewallProblems = new List<string>(FirewallState.WindowsFirewallProblems ?? new List<string>()),
                 AuthorizeApply = AskVerifiedPassword,
@@ -977,16 +1007,26 @@ namespace StrongWall
             }
         }
 
+        // Allow by window, from the password until the window is clicked or the user cancels.
+        private ServiceKey? _windowAction;
+
         private void mnuWhitelistByWindow_Click(object sender, EventArgs e)
         {
             if (!MouseInterceptor.IsStarted)
             {
+                // The password comes first: the mouse is not hooked, and no window can be picked, without it.
+                _windowAction?.Dispose();
+                _windowAction = BeginTrayAction();
+                if (_windowAction is null)
+                    return;
                 MouseInterceptor.Start();
                 ShowBalloonTip(Resources.Messages.ClickOnAWindowWhitelisting, ToolTipIcon.Info);
             }
             else
             {
                 MouseInterceptor.Stop();
+                _windowAction?.Dispose();
+                _windowAction = null;
                 ShowBalloonTip(Resources.Messages.WhitelistingCancelled, ToolTipIcon.Info);
             }
         }
@@ -1012,6 +1052,11 @@ namespace StrongWall
                 {
                     MouseInterceptor.Stop();
 
+                    using ServiceKey? action = _windowAction;
+                    _windowAction = null;
+                    if (action is null)
+                        return;
+
                     var pid = Utils.GetPidUnderCursor(x, y);
                     var exePath = Utils.GetPathOfProcessUseTwService(pid, GlobalInstances.Controller);
                     var packageList = new UwpPackageList();
@@ -1032,10 +1077,7 @@ namespace StrongWall
                         subj = new ExecutableSubject(exePath);
                     }
 
-                    // The change starts once the window is picked: ask here, before the exception details form.
-                    if (!BeginChange(out string? password))
-                        return;
-                    AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), knownPassword: password);
+                    AddExceptions(GlobalInstances.AppDatabase.GetExceptionsForApp(subj, true, out _), action);
                 });
             });
         }
@@ -1043,7 +1085,8 @@ namespace StrongWall
         // Called when a user double-clicks on a popup to edit the most recent exception
         private void EditRecentException(object sender, AnyEventArgs e)
         {
-            if (!BeginChange(out string? password))
+            using ServiceKey? action = BeginTrayAction();
+            if (action is null)
                 return;
 
             using var f = new ApplicationExceptionForm((FirewallExceptionV3)e.Arg!);
@@ -1052,14 +1095,14 @@ namespace StrongWall
 
             // Add exceptions, along with other files that belong to this app. The form already warned about programs
             // that run other programs' code.
-            AddExceptions(f.ExceptionSettings, false, password, confirmedInForm: true);
+            AddExceptions(f.ExceptionSettings, action, false, confirmedInForm: true);
         }
 
-        // knownPassword: from BeginChange when the action started; if null and the service needs it, it is asked when the
-        // change is applied.
+        // action: from BeginTrayAction. Only these exceptions are sent, with that one-use key; the service adds them to its
+        // own configuration, which the tray neither has nor sends.
         // confirmedInForm: the caller showed the exception form, which already warned about programs that run other
         // programs' code.
-        internal void AddExceptions(List<FirewallExceptionV3> list, bool showEditUi = true, string? knownPassword = null, bool confirmedInForm = false)
+        internal void AddExceptions(List<FirewallExceptionV3> list, ServiceKey action, bool showEditUi = true, bool confirmedInForm = false)
         {
             if (list.Count == 0)
                 // Nothing to do
@@ -1085,24 +1128,25 @@ namespace StrongWall
             if (!confirmedInForm && !Utils.ConfirmCodeRunnerExceptions(list))
                 return;
 
-            ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
-            confCopy.ActiveProfile.AddExceptions(list);
-
-            if (!single)
+            TwMessage resp = GlobalInstances.Controller.AddExceptions(list, action.Value);
+            if (resp.Type == MessageType.RESPONSE_LOCKED)
             {
-                ApplyFirewallSettings(confCopy, true, knownPassword);
-                return;
+                // The key expired while the user was choosing, or a Lock revoked it: ask again rather than lose the choice.
+                using ServiceKey? renewed = BeginTrayAction();
+                if (renewed is null)
+                    return;
+                resp = GlobalInstances.Controller.AddExceptions(list, renewed.Value);
+                if (resp.Type == MessageType.ADD_EXCEPTIONS)
+                    renewed.MarkUsed();
             }
-
-            var resp = ApplyFirewallSettings(confCopy, false, knownPassword);
             switch (resp.Type)
             {
-                case MessageType.PUT_SETTINGS:
-                    var respArgs = (TwMessagePutSettings)resp;
-                    if (respArgs.Warning)
+                case MessageType.ADD_EXCEPTIONS:
+                    action.MarkUsed();
+                    LoadSettingsFromServer();
+                    if (!single)
                     {
-                        // We tell the user to re-do his changes to the settings to prevent overwriting the wrong configuration.
-                        ShowBalloonTip(Resources.Messages.SettingHaveChangedRetry, ToolTipIcon.Warning);
+                        ShowBalloonTip(Resources.Messages.TheFirewallSettingsHaveBeenUpdated, ToolTipIcon.Info);
                     }
                     else
                     {
@@ -1140,7 +1184,7 @@ namespace StrongWall
         //  * Connections asks when it opens, every time, since it shows what is blocked, and drops the password.
         //  * Tray actions ask when they start (before any picker) and send the password with the change.
         //  * AutoLearn asks every time it starts. The service then gives this controller an AutoLearn key, which lets it
-        //    answer Allow without the password for AutoLearnKeys.Lifetime (10 minutes) from when the password was given,
+        //    answer Allow without the password for CallerKeys.Lifetime (10 minutes) from when the password was given,
         //    unless every Allow asks for it; then the password is asked again. The service stays locked meanwhile.
         // The password is mandatory: while none is set the service accepts no change that could open access, and every
         // change offers to set one instead (OfferPasswordSetupForChange).
@@ -1190,31 +1234,61 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Before a window that only shows what StrongWall allows or blocks (Connections): asks for the password and has
-        /// the service check it, then drops it, so it is not kept while the window is open; an action taken there asks
-        /// again. With no password set there is nothing to ask, and the window opens (the tray asks to set one). False if
-        /// the user cancels or the password is wrong (the user is told). This guards the window, not the data: the
-        /// service still answers reads of the settings and the firewall log without a password.
+        /// Starts an action that allows something chosen in the tray or in Connections: asks for the password and gets the
+        /// service's key for one change by this process, before the user chooses anything. The password is not kept. Null
+        /// if the user cancels or may not make changes (the user is told). Dispose it when the action ends.
         /// </summary>
-        private bool AskPasswordToView()
+        internal ServiceKey? BeginTrayAction()
         {
-            bool locked = GlobalInstances.Controller.IsServerLocked;
-            this.Locked = locked;
-            if (!locked)
-                return true;
-            return AskVerifiedPassword() is not null;
+            if (ChangesNeedElevation())
+            {
+                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                return null;
+            }
+            return AskForKey(KeyPurpose.TrayAction);
+        }
+
+        /// <summary>
+        /// Before Connections, which shows what StrongWall blocks: asks for the password and gets the service's key for
+        /// reading it. The service refuses the firewall log to any process without one. Null if the user cancels.
+        /// </summary>
+        internal ServiceKey? BeginView()
+        {
+            return AskForKey(KeyPurpose.View);
+        }
+
+        private ServiceKey? AskForKey(KeyPurpose purpose)
+        {
+            this.Locked = GlobalInstances.Controller.IsServerLocked;
+            if (!this.Locked)
+            {
+                OfferPasswordSetupForChange();
+                return null;
+            }
+
+            if (AskVerifiedPassword(purpose, out string? key) is null)
+                return null;
+            if (key is null)
+            {
+                DefaultPopups(MessageType.RESPONSE_ERROR);
+                return null;
+            }
+            return new ServiceKey(GlobalInstances.Controller, key);
         }
 
         /// <summary>
         /// Asks for the password and has the service check it, without unlocking it. Null if the user cancels or the
         /// password is wrong (the user is told). Manage calls it from OK, before closing.
         /// </summary>
-        private string? AskVerifiedPassword()
+        private string? AskVerifiedPassword() => AskVerifiedPassword(KeyPurpose.None, out _);
+
+        private string? AskVerifiedPassword(KeyPurpose purpose, out string? key)
         {
+            key = null;
             if (!AskPassword(out string? typed) || (typed is null))
                 return null;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, out string? autoLearnKey);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, purpose, out string? autoLearnKey, out key);
             switch (resp)
             {
                 case MessageType.UNLOCK:
@@ -1366,10 +1440,11 @@ namespace StrongWall
                 return;
 
             // Connections shows what StrongWall blocks, so it asks for the password first, as Manage does.
-            if (!AskPasswordToView())
+            ServiceKey? view = BeginView();
+            if (view is null)
                 return;
 
-            using var cf = new ConnectionsForm(this);
+            using var cf = new ConnectionsForm(this, view);
             try
             {
                 ActiveForms.Add(cf);
@@ -1547,6 +1622,11 @@ namespace StrongWall
         // Whether a prompt is still worth showing, given the exceptions as they are now.
         private static bool IsAutoLearnCandidateStillOpen(AutoLearnCandidate candidate)
         {
+            // The AutoLearn key expired and the configuration was read without the exceptions: it cannot be told, and
+            // Allow asks for the password first.
+            if (ActiveConfig.Service.ExceptionsOmitted)
+                return true;
+
             return candidate.IsInboundRequest
                 ? CanOfferInbound(candidate.AppPath, out _)
                 : !IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath);
@@ -1624,6 +1704,9 @@ namespace StrongWall
 
         private void EnqueueFetchedAutoLearnCandidates(AutoLearnCandidate[] fetched)
         {
+            if ((fetched.Length > 0) && ActiveConfig.Service.ExceptionsOmitted)
+                LoadSettingsFromServer();
+
             for (int i = 0; i < fetched.Length; ++i)
             {
                 AutoLearnCandidate candidate = fetched[i];
@@ -1667,7 +1750,7 @@ namespace StrongWall
             if (!AskPassword(out string? typed) || (typed is null))
                 return false;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, out string? key);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, KeyPurpose.None, out string? key, out _);
             if ((resp == MessageType.UNLOCK) && (key is not null))
             {
                 _autoLearnKey = key;
@@ -1853,7 +1936,14 @@ namespace StrongWall
             List<FirewallExceptionV3> exceptions;
             if (candidate.IsInboundRequest)
             {
-                // The application keeps its exception; Allow adds listening, which merges into it (same subject).
+                // The application keeps its exception; Allow adds listening, which merges into it (same subject). Without
+                // the exceptions (the AutoLearn key expired), the password gets them first.
+                if (ActiveConfig.Service.ExceptionsOmitted && !ChangesNeedElevation())
+                {
+                    if (!RenewAutoLearnKey())
+                        return;
+                    LoadSettingsFromServer();
+                }
                 if (!CanOfferInbound(candidate.AppPath, out bool localNetworkOnly))
                     return;
                 exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly)) };

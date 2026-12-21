@@ -13,7 +13,7 @@ namespace StrongWall
             Endpoint = new PipeClientEndpoint(serverEndpoint);
         }
 
-        public MessageType GetServerConfig(out ServerConfiguration? serverConfig, out ServerState? serverState, ref Guid clientChangeset)
+        public MessageType GetServerConfig(out ServerConfiguration? serverConfig, out ServerState? serverState, ref Guid clientChangeset, string? autoLearnKey = null)
         {
             // Detect if server settings have changed in comparison to ours and download
             // settings only if we need them. Settings are "version numbered" using the "changeset"
@@ -23,7 +23,7 @@ namespace StrongWall
             serverConfig = null;
             serverState = null;
 
-            var resp = Endpoint.QueueMessage(TwMessageGetSettings.CreateRequest(clientChangeset)).Response;
+            var resp = Endpoint.QueueMessage(TwMessageGetSettings.CreateRequest(clientChangeset, autoLearnKey)).Response;
             if (resp.Type == MessageType.GET_SETTINGS)
             {
                 var respArgs = (TwMessageGetSettings)resp;
@@ -44,13 +44,32 @@ namespace StrongWall
             return Endpoint.QueueMessage(TwMessagePutSettings.CreateRequest(clientChangeset, serverConfig, authorization)).Response;
         }
 
-        public TwRequest BeginReadFwLog()
+        /// <summary>The whole configuration, exceptions included. Null if the service refuses the view key.</summary>
+        public ServerConfiguration? GetFullServerConfig(string? viewKey)
         {
-            return Endpoint.QueueMessage(TwMessageReadFwLog.CreateRequest());
+            var resp = Endpoint.QueueMessage(TwMessageGetSettings.CreateRequest(Guid.Empty, viewKey)).Response as TwMessageGetSettings;
+            return ((resp?.Config is null) || resp.Config.ExceptionsOmitted) ? null : resp.Config;
         }
 
-        public static FirewallLogEntry[] EndReadFwLog(TwMessage twResp)
+        public TwMessage AddExceptions(List<FirewallExceptionV3> exceptions, string? actionKey)
         {
+            return Endpoint.QueueMessage(TwMessageAddExceptions.CreateRequest(exceptions, actionKey)).Response;
+        }
+
+        public void ReleaseKey(string key)
+        {
+            _ = Endpoint.QueueMessage(new TwMessageReleaseKey(key)).Response;
+        }
+
+        public TwRequest BeginReadFwLog(string? viewKey)
+        {
+            return Endpoint.QueueMessage(TwMessageReadFwLog.CreateRequest(viewKey));
+        }
+
+        // refused: the view key is missing, expired or was revoked.
+        public static FirewallLogEntry[] EndReadFwLog(TwMessage twResp, out bool refused)
+        {
+            refused = (twResp.Type == MessageType.RESPONSE_LOCKED);
             if (twResp is TwMessageReadFwLog fwLog)
                 return fwLog.Entries;
             else
@@ -142,14 +161,16 @@ namespace StrongWall
         // Outside AutoLearn this only checks the password: the service stays locked. In AutoLearn it unlocks.
         public MessageType TryUnlockServer(string pwd)
         {
-            return TryUnlockServer(pwd, out _);
+            return TryUnlockServer(pwd, KeyPurpose.None, out _, out _);
         }
 
         // autoLearnKey: during AutoLearn, the AutoLearn key for this controller when the password is right.
-        public MessageType TryUnlockServer(string pwd, out string? autoLearnKey)
+        // key: the key for purpose, if the service gives this controller one.
+        public MessageType TryUnlockServer(string pwd, KeyPurpose purpose, out string? autoLearnKey, out string? key)
         {
-            TwMessage resp = Endpoint.QueueMessage(TwMessageUnlock.CreateRequest(pwd)).Response;
+            TwMessage resp = Endpoint.QueueMessage(TwMessageUnlock.CreateRequest(pwd, purpose)).Response;
             autoLearnKey = (resp as TwMessageUnlock)?.AutoLearnKey;
+            key = (resp as TwMessageUnlock)?.Key;
             return resp.Type;
         }
 

@@ -64,6 +64,8 @@ StrongWall Changelog
 - The password note in Manage no longer says the password can be removed (it can only be changed) and shows the minimum length
 - Connections asks for the password every time before it opens, since it shows what StrongWall blocks
 - The first password is mandatory: StrongWall asks for it when it first starts (no "Not now"; closing the window closes the tray, the firewall keeps blocking) and needs no administrator, on new installations and upgrades alike
+- Allowing by window, process or executable, and unblocking in Connections, ask for the password first and get a one-use key for that action, valid only for the StrongWall process that asked; only the chosen exceptions are sent, never the whole configuration
+- The service no longer tells which programs are allowed, nor gives the log of blocked traffic, to a process that has not shown the password
 - An administrator can reset a forgotten password, keeping the settings: "Forgot the password?" in the password prompt, or StrongWall.exe reset-password (elevated)
 - Changing your own password in Manage needs only the current password, no administrator, even with "Require admin rights for changes" on; setting the first password, stopping the service and uninstalling still need an administrator
 - Updated dependencies: System.Text.Json 10.0.16 (the .NET 8 line it replaces is out of support since 10 November 2026), System.Memory 4.6.3 and their runtime packages (new System.IO.Pipelines.dll); MSTest 4.5.3. The CI installs WiX 3.14.1 from nuget.org checked against a fixed SHA-256 instead of Chocolatey, and Dependabot now also watches NuGet packages and GitHub Actions
