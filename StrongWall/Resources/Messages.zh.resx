@@ -372,9 +372,6 @@
 
 是否要在更改模式前审查它们？</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>设置首个密码需要管理员权限。请使用通知区域菜单中的“提升”，然后重试。</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>此更改需要管理员权限。请使用通知区域菜单中的“提升”，然后重试。</value>
   </data>

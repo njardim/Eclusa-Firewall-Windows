@@ -2008,9 +2008,8 @@ namespace StrongWall
 
         // Offered once per process (the controller restarts itself in-process after a language change), as soon as the
         // service is reachable, whenever no password is set. The password is mandatory: until it is set, the service
-        // accepts no change that could open access. Setting it needs elevation (see PasswordSetup).
+        // accepts no change that could open access. Setting it needs no elevation (StrongWallServer.RequiresAdministrator).
         private static bool _passwordSetupOffered;
-        private Process? _passwordSetupProcess;
 
         private const int ID_SET_PASSWORD = 100;
 
@@ -2020,58 +2019,31 @@ namespace StrongWall
                 return;
             _passwordSetupOffered = true;
 
-            // Mandatory where this controller can set it itself (elevated, or RequireAdminForChanges on): the form has no
-            // "Not now", and closing it shows why the password is needed; dismissing that too closes StrongWall's tray (the
-            // firewall keeps blocking) and the next start asks again. Where an administrator must set it, it is offered
-            // with elevation and cannot be forced on a user who has no administrator to ask.
-            if (CanSetFirstPasswordHere())
+            // Mandatory, and without elevation (StrongWallServer.RequiresAdministrator): the form has no "Not now", and
+            // closing it shows why the password is needed; dismissing that too closes StrongWall's tray (the firewall keeps
+            // blocking) and the next start asks again.
+            while (!FirewallState.HasPassword)
             {
-                while (!FirewallState.HasPassword)
+                if (PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
                 {
-                    if (PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
-                    {
-                        if (resp != MessageType.SET_PASSPHRASE)
-                            DefaultPopups(resp);
-                        LoadSettingsFromServer(out _, force: true);
-                        continue;
-                    }
-                    if (!ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
-                    {
-                        ExitThread();
-                        return;
-                    }
+                    if (resp != MessageType.SET_PASSPHRASE)
+                        DefaultPopups(resp);
+                    LoadSettingsFromServer(out _, force: true);
+                    continue;
                 }
-                ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
-                UpdateDisplay();
-                return;
+                if (!ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
+                {
+                    ExitThread();
+                    return;
+                }
             }
-
-            if (ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
-                StartPasswordSetup();
-        }
-
-        // The service takes the first password from this controller without elevation while RequireAdminForChanges is on
-        // (StrongWallServer.RequiresAdministrator); otherwise only from an administrator.
-        private static bool CanSetFirstPasswordHere()
-        {
-            return Utils.RunningAsAdmin() || ActiveConfig.Service.RequireAdminForChanges;
-        }
-
-        // A change was started with no password set. The service would refuse it: nobody could tell it from a change made
-        // by another program. Offers to set the password; the change itself is cancelled (always false) and the user
-        // repeats it once the password is set.
-        private bool OfferPasswordSetupForChange()
-        {
-            Utils.SplitFirstLine(Resources.Messages.PasswordRequiredForChange, out string firstLine, out string content);
-            if (ShowPasswordSetupDialog(firstLine, content, true))
-                StartPasswordSetup();
-            return false;
+            ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+            UpdateDisplay();
         }
 
         // True if the user chose "Set password".
         private static bool ShowPasswordSetupDialog(string instruction, string content, bool withCancel)
         {
-            bool elevated = CanSetFirstPasswordHere();
             var dialog = new TaskDialog
             {
                 CustomMainIcon = Resources.Icons.firewall,
@@ -2084,60 +2056,19 @@ namespace StrongWall
             };
             if (withCancel)
                 dialog.CommonButtons = TaskDialogCommonButtons.Cancel;
-            if (!elevated)
-            {
-                // The UAC shield tells the user that "Set password" will ask for elevation.
-                dialog.Callback = (activeDialog, args, data) =>
-                {
-                    if (args.Notification == TaskDialogNotification.Created)
-                        activeDialog.SetButtonElevationRequiredState(ID_SET_PASSWORD, true);
-                    return false;
-                };
-            }
             return dialog.Show() == ID_SET_PASSWORD;
         }
 
         private void StartPasswordSetup()
         {
-            if (CanSetFirstPasswordHere())
-            {
-                if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
-                    return;
-                if (resp == MessageType.SET_PASSPHRASE)
-                    ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
-                else
-                    DefaultPopups(resp);
-                LoadSettingsFromServer(out _, force: true);
-                UpdateDisplay();
+            if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
                 return;
-            }
-
-            try
-            {
-                string language = Thread.CurrentThread.CurrentUICulture.Name;
-                string args = Utils.IsNullOrEmpty(language) ? PasswordSetup.CommandName : $"{PasswordSetup.CommandName} /language {language}";
-                Process? proc = Utils.StartProcess(AppPaths.ExecutablePath, args, true);
-                if (proc is null)
-                    return;
-
-                // Show the new state once the elevated process ends, without blocking the tray meanwhile.
-                _passwordSetupProcess?.Dispose();
-                _passwordSetupProcess = proc;
-                // Subscribe before enabling the events, so that an exit in between is not missed.
-                proc.Exited += (sender, e) => SyncCtx?.Post(delegate
-                {
-                    if (ReferenceEquals(_passwordSetupProcess, proc))
-                        _passwordSetupProcess = null;
-                    proc.Dispose();
-                    LoadSettingsFromServer(out _, force: true);
-                    UpdateDisplay();
-                }, null);
-                proc.EnableRaisingEvents = true;
-            }
-            catch (Win32Exception)
-            {
-                // The user declined the elevation prompt: nothing changes.
-            }
+            if (resp == MessageType.SET_PASSPHRASE)
+                ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+            else
+                DefaultPopups(resp);
+            LoadSettingsFromServer(out _, force: true);
+            UpdateDisplay();
         }
     }
 

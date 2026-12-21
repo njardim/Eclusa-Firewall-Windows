@@ -348,9 +348,6 @@ Het geselecteerde uitvoerbare bestand maakt mogelijk deel uit van {0}, dat ook d
 
 Wilt u ze beoordelen voordat u van modus wisselt?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Voor het instellen van het eerste paswoord zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Voor deze wijziging zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
   </data>

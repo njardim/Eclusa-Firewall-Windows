@@ -389,9 +389,6 @@ L'eseguibile selezionato potrebbe far parte di {0}, che usa anche i programmi el
 
 Vuoi esaminarle prima di cambiare modalità?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Impostare la prima password richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Questa modifica richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
   </data>

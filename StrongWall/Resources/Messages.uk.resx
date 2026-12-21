@@ -408,9 +408,6 @@
 
 Переглянути їх перед зміною режиму?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Для встановлення першого пароля потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Для цієї зміни потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
   </data>

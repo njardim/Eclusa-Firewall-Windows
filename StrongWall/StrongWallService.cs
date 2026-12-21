@@ -1029,22 +1029,18 @@ namespace StrongWall
             return callerIsAdmin || requested || !current;
         }
 
-        // Requests only an elevated administrator may make: stopping the service, the manual update window, resetting a
-        // forgotten password, and setting the first password while RequireAdminForChanges is off.
-        // The first password has no current one to prove who is asking, so the first program to arrive could choose it.
-        // With RequireAdminForChanges on (new installations), that program still could not change anything without
-        // elevation: at worst it locks the user out of managing StrongWall, which the user sees at once (StrongWall asks
-        // for the password on its first start and says one is already set) and an administrator undoes with a reset. So
-        // the user sets it without an administrator. With the option off, a program that chose the password would control
-        // the firewall, so the first password needs an administrator there.
-        // Changing a password that is set needs the current one instead (checked with the change, counting towards the
-        // cooldown) and no elevation. Checked on the pipe thread and again on the service thread, against the state then.
-        internal static bool RequiresAdministrator(MessageType type, bool passwordSet, bool requireAdminForChanges)
+        // Stopping the service, the manual update window and a reset of a forgotten password need an elevated
+        // administrator. The first password needs none, on a new installation as on an upgrade, so that the user enters
+        // one password, not two: it is asked for on StrongWall's first start. A program that set it first could at worst
+        // lock the user out of managing StrongWall, which the user sees at once and an administrator undoes with a reset;
+        // with RequireAdminForChanges off (upgrades keep the setting they had) it could also authorize changes, until
+        // that reset. Changing a password that is set needs the current one instead (checked with the change, counting
+        // towards the cooldown) and no elevation. Checked on the pipe thread and again on the service thread.
+        internal static bool RequiresAdministrator(MessageType type)
         {
             return (type == MessageType.STOP_SERVICE)
                 || (type == MessageType.SELF_UPDATE_WINDOW)
-                || (type == MessageType.RESET_PASSPHRASE)
-                || ((type == MessageType.SET_PASSPHRASE) && !passwordSet && !requireAdminForChanges);
+                || (type == MessageType.RESET_PASSPHRASE);
         }
 
         // Checks, on the service thread and against the current state, what a change carries. The service is never
@@ -2760,9 +2756,9 @@ namespace StrongWall
                     }
                 case MessageType.SET_PASSPHRASE:
                     {
-                        // The first password may need an administrator (RequiresAdministrator); a change was authorized above
-                        // with the current one.
-                        if (!request.CallerIsAdmin && RequiresAdministrator(req.Type, PasswordLock.HasPassword, ActiveConfig.Service.RequireAdminForChanges))
+                        // The first password needs no administrator (RequiresAdministrator); a change was authorized above with
+                        // the current one.
+                        if (!request.CallerIsAdmin && RequiresAdministrator(req.Type))
                             return TwMessageError.Instance;
 
                         var args = (TwMessageSetPassword)req;
@@ -3471,10 +3467,10 @@ namespace StrongWall
                 // Internal-only messages cannot be accepted from external IPC clients
                 return TwMessageError.Instance;
             }
-            if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type, PasswordLock.HasPassword, ActiveConfig.Service.RequireAdminForChanges))
+            if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type))
             {
-                // Stopping the service, the manual update window, a password reset and, with RequireAdminForChanges off,
-                // the first password need an administrator; see RequiresAdministrator. Changing a password that is set
+                // Stopping the service, the manual update window and a password reset need an administrator; see
+                // RequiresAdministrator. Changing a password that is set
                 // needs the current one, checked with the change.
                 return TwMessageError.Instance;
             }

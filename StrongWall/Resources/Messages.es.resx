@@ -385,9 +385,6 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
 
 ¿Desea revisarlos antes de cambiar de modo?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Establecer la primera contraseña requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación e inténtelo de nuevo.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Este cambio requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación e inténtelo de nuevo.</value>
   </data>

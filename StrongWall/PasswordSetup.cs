@@ -7,11 +7,9 @@ using System.Windows.Forms;
 namespace StrongWall
 {
     // Setting the first password, and an administrator's reset of a forgotten one. The controller asks for the first
-    // password when it starts and none is set. While "Require admin rights for changes" is on (new installations) the
-    // controller sets it itself; with the option off the service takes the first password only from an administrator, so
-    // a controller that is not elevated starts "StrongWall.exe set-password" with elevation (UAC). A reset always runs
-    // in an elevated "StrongWall.exe reset-password". The elevated process shows the password form itself: the password
-    // never travels on a command line, where other programs could read it.
+    // password when it starts and none is set, and sets it itself: the first password needs no administrator, on a new
+    // installation as on an upgrade. A reset runs in an elevated "StrongWall.exe reset-password", which shows the password
+    // form itself: the password never travels on a command line, where other programs could read it.
     internal static class PasswordSetup
     {
         internal const string CommandName = "set-password";
@@ -34,7 +32,7 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// The elevated "set-password" command. <paramref name="language"/>: the UI language of the controller that
+        /// The "set-password" command (no elevation needed). <paramref name="language"/>: the UI language of the controller that
         /// started it (an elevation with another account's credentials would otherwise use that account's settings).
         /// </summary>
         internal static Program.ExitCode RunCommand(string? language)
@@ -54,12 +52,6 @@ namespace StrongWall
                     Application.CurrentCulture = culture;
                 }
                 catch (CultureNotFoundException) { }
-            }
-
-            if (!Utils.RunningAsAdmin())
-            {
-                MessageBox.Show(Resources.Messages.ChangingPasswordRequiresElevation, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-                return Program.ExitCode.InsufficientPrivileges;
             }
 
             var service = new Controller("StrongWallController");

@@ -383,9 +383,6 @@
 
 Желаете ли да ги прегледате, преди да смените режима?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Задаването на първата парола изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Тази промяна изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
   </data>
