@@ -2041,6 +2041,17 @@ namespace StrongWall
             UpdateDisplay();
         }
 
+        // A change was started with no password set. The service would refuse it: nobody could tell it from a change made
+        // by another program. Offers to set the password; the change itself is cancelled (always false) and the user
+        // repeats it once the password is set.
+        private bool OfferPasswordSetupForChange()
+        {
+            Utils.SplitFirstLine(Resources.Messages.PasswordRequiredForChange, out string firstLine, out string content);
+            if (ShowPasswordSetupDialog(firstLine, content, true))
+                StartPasswordSetup();
+            return false;
+        }
+
         // True if the user chose "Set password".
         private static bool ShowPasswordSetupDialog(string instruction, string content, bool withCancel)
         {
