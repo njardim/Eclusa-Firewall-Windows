@@ -1181,8 +1181,9 @@ namespace StrongWall
         //  * Manage asks when it opens, every time, since it shows what is allowed and blocked; that password is used
         //    for the offers made while it opens and then dropped. OK asks again when it changes the service. Changing
         //    the password there needs the current one, not an administrator; nor does setting the first one.
-        //  * Connections asks when it opens, every time, since it shows what is blocked, and drops the password.
-        //  * Tray actions ask when they start (before any picker) and send the password with the change.
+        //  * Connections asks when it opens, every time, since it shows what is blocked, and keeps only a view key.
+        //  * Tray actions ask when they start (before any picker) and keep only a one-use key for that change
+        //    (BeginTrayAction).
         //  * AutoLearn asks every time it starts. The service then gives this controller an AutoLearn key, which lets it
         //    answer Allow without the password for CallerKeys.Lifetime (10 minutes) from when the password was given,
         //    unless every Allow asks for it; then the password is asked again. The service stays locked meanwhile.

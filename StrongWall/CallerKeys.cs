@@ -5,7 +5,8 @@ using StrongWall.Utilities;
 namespace StrongWall
 {
     /// <summary>
-    /// The AutoLearn keys the service has issued. A key lets the one controller process that gave the password read the
+    /// Keys the service has issued against the password, each kind for one purpose: AutoLearn (below), one tray action
+    /// (<see cref="ForTrayActions"/>) and viewing (<see cref="ForViews"/>). An AutoLearn key lets the one controller process that gave the password read the
     /// AutoLearn prompts of its session and, unless every Allow asks for the password, answer them with Allow without
     /// the password each time. It is accepted only from that process (by the client process id the kernel reports for
     /// the pipe, never one the message carries), in that session, and only until one of these happens:
