@@ -5,7 +5,7 @@ O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O
 ## Preparação
 
 - Windows 11 x64 com duas contas: uma de administrador e uma normal. Faça um snapshot antes de instalar.
-- Instalador: em Actions, a execução mais recente de "Build & Package StrongWall (Windows)" no ramo `claude/phase3b-bound-actions`, artefacto `...-Packages`. Não está assinado, por isso o SmartScreen avisa.
+- Instalador: em Actions, a execução mais recente de "Build & Package StrongWall (Windows)" no ramo `claude/phase3b-bound-actions`, artefacto `StrongWall-1.1.0-...-Packages`. Não está assinado, por isso o SmartScreen avisa.
 - Um programa que aceite ligações, para o teste A13 (por exemplo `iperf3 -s`), e outro computador na mesma rede.
 - Use as contas de teste e uma password só para isto.
 
@@ -47,12 +47,16 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 **Falha, atualização e remoção**
 
 - [ ] **A20.** Terminar o processo do serviço no Gestor de Tarefas: a rede continua bloqueada, o serviço volta sozinho e os programas permitidos funcionam. Em PowerShell, `Get-NetFirewallProfile | Select Name, Enabled, DefaultInboundAction, DefaultOutboundAction` mostra `True`, `Block` e `Block` nos três perfis.
-- [ ] **A21.** Atualizar por cima de uma versão anterior com exceções e password: ambas se mantêm, e a rede não abre durante a instalação. **Só é possível com um instalador de versão superior a 1.0.0** (ver abaixo).
+- [ ] **A21.** Atualizar a partir do snapshot limpo, duas vezes, cada uma com a password definida e duas exceções criadas antes. Nas duas, a password e as exceções mantêm-se e "Aplicações instaladas" mostra um só StrongWall, 1.1.0.
+  - **a)** De [1.0.0 com o código dos três PRs](https://github.com/njardim/StrongWall/actions/runs/50938112172) para 1.1.0: a rede **não abre** durante a instalação.
+  - **b)** De [1.0.0 do `main`](https://github.com/njardim/StrongWall/actions/runs/50419304368) para 1.1.0: a rede pode abrir enquanto a versão antiga é removida, porque quem a remove é o código antigo. É um limite conhecido; no fim tem de estar bloqueada.
 - [ ] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
 
-### Nota sobre a versão
+Para ver se a rede abre no A21, deixe isto a correr em PowerShell durante a instalação. Cada linha deve mostrar um código diferente de 0; um 0 quer dizer que o `curl.exe`, que não tem permissão, chegou à Internet:
 
-O `main` e os três PRs têm a versão 1.0.0, e o instalador só substitui versões inferiores à sua. Não instale este MSI por cima de outro 1.0.0: desinstale primeiro. Antes de publicar é preciso subir a versão, e o A21 faz-se com esse instalador.
+```powershell
+while ($true) { curl.exe -s -o NUL -m 2 https://example.com; "$(Get-Date -Format T) $LASTEXITCODE"; Start-Sleep -Milliseconds 500 }
+```
 
 ## B. Recolhem factos, não bloqueiam
 
