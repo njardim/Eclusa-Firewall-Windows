@@ -57,3 +57,8 @@ coverage/
 /MsiSetup/obj/
 /MsiSetup/bin/
 /MsiSetup/Sources/
+
+# VM tests
+/StrongWall.VmTests/**/bin/
+/StrongWall.VmTests/**/obj/
+__pycache__/

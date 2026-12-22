@@ -1,0 +1,77 @@
+name: VM tests (Windows 11)
+
+# Runs block A of Docs/testes-vm.md in a throwaway Windows 11 virtual machine. Hosted Linux runners offer KVM, so the VM can
+# restart, show UAC prompts and be cut off from the network without the job losing its own connection.
+# Windows is Microsoft's evaluation edition; the unattended setup accepts its licence terms.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/phase3b-bound-actions
+    paths:
+      - 'StrongWall.VmTests/**'
+      - '.github/workflows/vm-tests.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: vm-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WINDOWS_ISO: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
+
+jobs:
+  vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Prepare the runner
+        run: |
+          nproc; free -g | sed -n 2p; df -h / /mnt | cat
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift &
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils genisoimage
+          wait
+          ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
+
+      - name: Build the test agent
+        run: dotnet build StrongWall.VmTests/agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+
+      - name: Find the installed Windows of an earlier run
+        id: image
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/windows.qcow2
+          key: win11-${{ hashFiles('StrongWall.VmTests/image/*', 'StrongWall.VmTests/build_image.py') }}
+
+      - name: Install Windows
+        if: steps.image.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/windows.iso" "$WINDOWS_ISO"
+          sha256sum "$RUNNER_TEMP/windows.iso"
+          python3 StrongWall.VmTests/build_image.py "$RUNNER_TEMP/windows.iso" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/build"
+          rm "$RUNNER_TEMP/windows.iso"
+
+      - name: Keep the installed Windows for the next run
+        if: steps.image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/windows.qcow2
+          key: ${{ steps.image.outputs.cache-primary-key }}
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: vm-tests
+          path: |
+            ${{ runner.temp }}/build/shots/
+            ${{ runner.temp }}/build/qemu.log
+            ${{ runner.temp }}/results/
+          if-no-files-found: ignore
