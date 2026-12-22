@@ -284,14 +284,6 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto-apprentissage</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Voulez-vous démarrer le mode d'auto-apprentissage ?
-En mode d'auto-apprentissage, StrongWall continue de bloquer toute application qui n'est pas déjà autorisée par vos exceptions. Lorsqu'une application bloquée tente d'accéder au réseau, StrongWall vous demande quoi faire : elle n'obtient l'accès au réseau qu'après un clic sur « Autoriser », ce qui l'ajoute à vos exceptions. « Bloquer » la maintient bloquée et « Arrêter l'auto-apprentissage » quitte immédiatement ce mode. Les règles ne peuvent pas être apprises pour les « Exceptions spéciales ».
-
-N'autorisez que les applications que vous connaissez et en lesquelles vous avez confiance.
-
-Voulez-vous passer en mode d'auto-apprentissage maintenant ?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Souhaitez-vous désinstaller StrongWall ?</value>
   </data>
@@ -437,9 +429,6 @@ Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de pa
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Définir</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annuler</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Mot de passe :</value>

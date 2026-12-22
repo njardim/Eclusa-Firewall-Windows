@@ -249,10 +249,10 @@ $MSBuild = To-Absolute $MSBuild
 $StrongWallProject = To-Absolute 'StrongWall\StrongWall.csproj'
 $StrongWallTestsProject = To-Absolute 'StrongWall.Tests\StrongWall.Tests.csproj'
 
-Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore' -f $MSBuild, $StrongWallProject)
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore /p:RestoreLockedMode=true' -f $MSBuild, $StrongWallProject)
 Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Rebuild{2}' -f $MSBuild, $StrongWallProject, $KeyArg)
 
-Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore' -f $MSBuild, $StrongWallTestsProject)
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore /p:RestoreLockedMode=true' -f $MSBuild, $StrongWallTestsProject)
 Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Rebuild{2}' -f $MSBuild, $StrongWallTestsProject, $KeyArg)
 
 $DotnetCmd = Get-Command dotnet.exe -ErrorAction SilentlyContinue

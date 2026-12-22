@@ -294,14 +294,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Tanuló mód</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Szeretnéd elindítani a tanuló módot?
-Tanuló módban a StrongWall továbbra is blokkol minden olyan alkalmazást, amelyet a kivételeid még nem engedélyeznek. Ha egy blokkolt alkalmazás hozzá próbál férni a hálózathoz, a StrongWall megkérdezi, mi történjen: az alkalmazás csak azután kap hálózati hozzáférést, hogy az „Engedélyezés” gombra kattintasz, és ezzel bekerül a kivételeid közé. A „Blokkolás” blokkolva hagyja, a „Tanuló mód leállítása” pedig azonnal kilép a tanuló módból. A különleges kivételekhez nem lehet szabályokat tanulni.
-
-Csak olyan alkalmazásokat engedélyezz, amelyeket ismersz, és amelyekben megbízol.
-
-Szeretnél most tanuló módba lépni?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Te kezdeményezted a StrongWall eltávolítását vagy frissítését?</value>
   </data>
@@ -456,9 +448,6 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Beállítás</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Mégse</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Jelszó:</value>

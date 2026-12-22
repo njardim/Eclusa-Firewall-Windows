@@ -99,9 +99,10 @@ jobs:
       - name: Restore NuGet packages
         shell: pwsh
         run: |
-          dotnet restore StrongWall/StrongWall.csproj
+          # Locked: the packages must be exactly those in each packages.lock.json (see Directory.Build.props).
+          dotnet restore StrongWall/StrongWall.csproj --locked-mode
           if ($LASTEXITCODE -ne 0) { throw "dotnet restore StrongWall.csproj failed." }
-          dotnet restore StrongWall.Tests/StrongWall.Tests.csproj
+          dotnet restore StrongWall.Tests/StrongWall.Tests.csproj --locked-mode
           if ($LASTEXITCODE -ne 0) { throw "dotnet restore StrongWall.Tests.csproj failed." }
 
       - name: Build StrongWall & Unit Tests

@@ -175,21 +175,6 @@ namespace StrongWall.Windows.WFP
             get; private set;
         }
 
-        public SessionCollection GetSessions()
-        {
-            return new SessionCollection(this);
-        }
-
-        public ProviderCollection GetProviders()
-        {
-            return new ProviderCollection(this);
-        }
-
-        public SublayerCollection GetSublayers()
-        {
-            return new SublayerCollection(this);
-        }
-
         public FilterEnumerator EnumerateFilters(bool getFilterConditions)
         {
             return new FilterEnumerator(this, null, getFilterConditions);

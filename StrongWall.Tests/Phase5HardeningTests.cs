@@ -1,0 +1,181 @@
+using System;
+using System.IO;
+using System.IO.Pipes;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace StrongWall.Tests
+{
+    // Tests for the findings R-07, R-08 and R-11 of the 2026-12-22 adversarial review.
+    [TestClass]
+    public class Phase5HardeningTests
+    {
+        // ---- R-07: a slow or silent service does not make the tray repeat a change ----
+
+        // Sends one request to a service that reads it and hangs up without answering, and counts how often it arrived.
+        private static int DeliveriesWithoutAnswer(TwMessage request)
+        {
+            string name = "StrongWallTests-" + Guid.NewGuid().ToString("N");
+            int deliveries = 0;
+            using var stop = new CancellationTokenSource();
+            using var ready = new ManualResetEventSlim();
+            Task service = Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 2, PipeTransmissionMode.Message, PipeOptions.Asynchronous);
+                    ready.Set();
+                    try { await pipe.WaitForConnectionAsync(stop.Token); }
+                    catch (OperationCanceledException) { return; }
+
+                    if (await pipe.ReadAsync(new byte[64 * 1024], 0, 64 * 1024) > 0)
+                        Interlocked.Increment(ref deliveries);
+                }
+            });
+            Assert.IsTrue(ready.Wait(5000));
+
+            TwMessage response = new PipeClientEndpoint(name).QueueMessage(request).Response;
+            Assert.AreEqual(MessageType.COM_ERROR, response.Type);
+
+            stop.Cancel();
+            Assert.IsTrue(service.Wait(5000));
+            return deliveries;
+        }
+
+        [TestMethod]
+        public void Client_ARequestTheServiceReceivedIsRepeatedOnlyIfItJustReads()
+        {
+            Assert.AreEqual(1, DeliveriesWithoutAnswer(TwMessageModeSwitch.CreateRequest(FirewallMode.BlockAll)));
+            Assert.AreEqual(1, DeliveriesWithoutAnswer(TwMessageSimple.CreateRequest(MessageType.LOCK)));
+            Assert.AreEqual(2, DeliveriesWithoutAnswer(TwMessageIsLocked.CreateRequest()));
+        }
+
+        [TestMethod]
+        public void Client_ResendRule()
+        {
+            // A password check counts wrong passwords, so it is not repeated either.
+            foreach (MessageType type in new[] { MessageType.UNLOCK, MessageType.ADD_EXCEPTIONS, MessageType.AUTOLEARN_ALLOW, MessageType.PUT_SETTINGS, MessageType.SET_PASSPHRASE })
+            {
+                Assert.IsFalse(PipeClientEndpoint.MayResend(type, delivered: true), type.ToString());
+                Assert.IsTrue(PipeClientEndpoint.MayResend(type, delivered: false), type.ToString());
+            }
+            Assert.IsTrue(PipeClientEndpoint.MayResend(MessageType.GET_SETTINGS, delivered: true));
+        }
+
+        [TestMethod]
+        public void Client_NoAnswerIsNotTakenAsNoPasswordSet()
+        {
+            Assert.IsNull(new Controller("StrongWallTests-" + Guid.NewGuid().ToString("N")).IsServerLocked);
+        }
+
+        [TestMethod]
+        public void UpdateFiles_CannotComeThroughThePipe()
+        {
+            TwMessage message = new TwMessageUpdateDownloaded(new UpdateDescriptor(), new byte[] { 1 }, null);
+            Assert.IsTrue((int)message.Type > 4095, "The pipe refuses internal messages by number.");
+            Assert.ThrowsExactly<JsonException>(() => SerializationHelper.Serialize(message));
+        }
+
+        // ---- R-08: the audit policy AutoLearn changes is put back even after a crash ----
+
+        private sealed class SavedPolicyFile : IDisposable
+        {
+            private readonly string _previous = FirewallLogWatcher.SavedAuditPolicyPath;
+            private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sw-audit-" + Guid.NewGuid().ToString("N"));
+
+            public SavedPolicyFile()
+            {
+                Directory.CreateDirectory(_folder);
+                FirewallLogWatcher.SavedAuditPolicyPath = Path;
+            }
+
+            public string Path => System.IO.Path.Combine(_folder, "auditpolicy");
+
+            public void Dispose()
+            {
+                FirewallLogWatcher.SavedAuditPolicyPath = _previous;
+                Directory.Delete(_folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void AuditPolicy_TheSavedValueSurvivesAndADamagedOneMeansNoAuditing()
+        {
+            using var file = new SavedPolicyFile();
+            Assert.IsNull(FirewallLogWatcher.ReadSavedAuditPolicy());
+
+            for (uint policy = 0; policy <= 4; ++policy)
+            {
+                FirewallLogWatcher.WriteSavedAuditPolicy(policy);
+                Assert.AreEqual(policy, FirewallLogWatcher.ReadSavedAuditPolicy());
+            }
+
+            foreach (string damaged in new[] { "", "x", "-1", "8", "99999999999" })
+            {
+                File.WriteAllText(file.Path, damaged);
+                Assert.AreEqual(4u, FirewallLogWatcher.ReadSavedAuditPolicy(), $"'{damaged}'");
+            }
+        }
+
+        [TestMethod]
+        public void AuditPolicy_IsPutBackAtTheNextStartAfterACrashDuringAutoLearn()
+        {
+            if ((Environment.OSVersion.Platform != PlatformID.Win32NT) || !Utils.RunningAsAdmin())
+                Assert.Inconclusive("Needs Windows and an elevated administrator.");
+
+            const uint SUCCESS_AND_FAILURE = 3;
+            using var file = new SavedPolicyFile();
+            uint? before = FirewallLogWatcher.QueryAuditPolicy() & SUCCESS_AND_FAILURE;
+            Assert.IsNotNull(before);
+
+            // The first watcher is only disposed at the end: until then it stands for a service that went down.
+            using var crashed = new FirewallLogWatcher();
+            crashed.Enabled = true;
+            Assert.AreNotEqual(0u, FirewallLogWatcher.QueryAuditPolicy() & 2, "AutoLearn audits blocked connections.");
+            Assert.IsTrue(File.Exists(file.Path));
+
+            using var restarted = new FirewallLogWatcher();
+            Assert.AreEqual(before, FirewallLogWatcher.QueryAuditPolicy() & SUCCESS_AND_FAILURE);
+            Assert.IsFalse(File.Exists(file.Path));
+        }
+
+        // ---- R-11: one way to hash a file and one answer for the profiles folder ----
+
+        [TestMethod]
+        public void Hash_AProgramOpenForWritingCanBeHashedButOurOwnFilesMayNotBe()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(path, "abc");
+                const string sha256 = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
+                Assert.AreEqual(sha256, Hasher.HashFile(path), true);
+
+                using (new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    Assert.AreEqual(sha256, Hasher.HashFileInUse(path), true);
+                    Assert.AreEqual(sha256, ExecutablePins.HashSha256(path), true);
+                    Assert.ThrowsExactly<IOException>(() => Hasher.HashFile(path));
+                }
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+            Assert.IsNull(ExecutablePins.HashSha256(path), "A missing program has no hash, and so never matches its pin.");
+        }
+
+        [TestMethod]
+        public void ProfilesFolder_IsAlwaysKnownAndNoWildcardMayStandForAUser()
+        {
+            string root = WildcardPathMatcher.UserProfilesRoot;
+            Assert.IsTrue(Utils.IsPathFullyQualified(root), root);
+            Assert.IsFalse(root.EndsWith("\\", StringComparison.Ordinal), root);
+
+            Assert.AreNotEqual(WildcardValidation.Success, WildcardPathMatcher.IsPatternSyntaxValid(root + @"\*\AppData\Local\Tool\tool.exe"));
+            Assert.AreEqual(WildcardValidation.Success, WildcardPathMatcher.IsPatternSyntaxValid(root + @"\alice\AppData\Local\Tool\app-*\tool.exe"));
+        }
+    }
+}

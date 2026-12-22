@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Every NuGet package, indirect ones included, is fixed by version and content hash in each project's
+         packages.lock.json. The CI and build.ps1 restore in locked mode: they fail if a lock file does not match.
+         After changing a package reference, run "dotnet restore StrongWall.sln" and commit the lock files it updates. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Use the installed .NET Framework 4.8 targeting pack. Without this, a machine that lacks it adds a package of
+         reference assemblies on its own, and the lock files would depend on the machine. -->
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+  </PropertyGroup>
+</Project>

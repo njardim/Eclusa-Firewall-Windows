@@ -37,6 +37,10 @@ StrongWall Changelog
 - A change that cannot be saved (for example with the disk full) is reported as failed and changes nothing, instead of being reported as done. Block all blocks even then, and the tray says if the mode will not survive a restart
 - "Block while the display is off" only ever narrows exceptions: one limited to certain addresses keeps those that are in the local network, instead of being widened to all of it
 - An upgrade that fails or is cancelled puts the previous version back instead of leaving the computer without StrongWall. A removal that is cancelled puts the service back too; removing 1.0.0 does not have this yet, so if an upgrade from it is cancelled, open StrongWall as administrator or run the installer again
+- The automatic update check downloads in the background, so a slow connection no longer holds up Block all, Allow and the rest. The tray repeats a request only if the service never received it or if it only reads, so a slow answer no longer spends a one-use key or counts a wrong password twice; a service that does not answer is reported as such, instead of StrongWall offering to set a password that already exists
+- Windows' audit policy for blocked connections, which AutoLearn turns on, is put back at the next start (or when uninstalling) if the service or the computer went down during AutoLearn
+- No AutoLearn alert opens over a password prompt any more
+- Removed code, texts and images nothing used, and merged duplicated helpers. NuGet packages, indirect ones included, are fixed by content hash in lock files that the CI and build.ps1 enforce
 
 1.0.0 - StrongWall initial release
 - Rebranded and migrated project to StrongWall (StrongWall.exe, StrongWall Service, new MSI UpgradeCode and WFP Provider GUID)

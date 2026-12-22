@@ -264,14 +264,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Lernmodus</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Möchten Sie den Lernmodus starten?
-Im Lernmodus blockiert StrongWall weiterhin jede Anwendung, die nicht bereits durch Ihre Ausnahmen erlaubt ist. Versucht eine blockierte Anwendung, auf das Netzwerk zuzugreifen, fragt StrongWall Sie, was geschehen soll: Die Anwendung erhält erst Netzwerkzugriff, wenn Sie auf „Erlauben“ klicken; sie wird dann zu Ihren Ausnahmen hinzugefügt. „Blockieren“ lässt sie blockiert, und „Lernmodus beenden“ verlässt den Lernmodus sofort. Für spezielle Ausnahmen können keine Regeln gelernt werden.
-
-Erlauben Sie nur Anwendungen, die Sie kennen und denen Sie vertrauen.
-
-Möchten Sie den Lernmodus jetzt starten?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Haben Sie die Deinstallation/Aktualisierung von StrongWall gestartet?</value>
   </data>
@@ -433,9 +425,6 @@ Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort verge
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Festlegen</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Abbrechen</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Passwort:</value>

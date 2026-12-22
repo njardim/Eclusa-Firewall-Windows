@@ -304,14 +304,6 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autolearn</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Do you want to start AutoLearn mode?
-In AutoLearn mode StrongWall keeps blocking every application that your exceptions do not already allow. When a blocked application tries to access the network, StrongWall asks you what to do: the application gets network access only after you click "Allow", which adds it to your exceptions. "Block" keeps it blocked, and "Stop AutoLearn" leaves AutoLearn mode immediately. Rules cannot be learned for "Special Exceptions".
-
-Only allow applications you know and trust.
-
-Do you want to enter AutoLearn mode now?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Did you initiate the uninstall/update of StrongWall?</value>
   </data>
@@ -466,9 +458,6 @@ Setting it requires administrator rights. If you forget the password, the only w
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Set password</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Password:</value>

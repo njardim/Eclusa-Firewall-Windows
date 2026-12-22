@@ -279,14 +279,6 @@
   <data name="TheFirewallIsNowLearning" xml:space="preserve">
     <value>Защитната стена е в режим на авто-обучение: новите приложения остават блокирани, докато не ги позволите.</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Искате ли да стартирате режим на авто-обучение?
-В режим на авто-обучение StrongWall продължава да блокира всяко приложение, което вашите изключения все още не позволяват. Когато блокирано приложение се опита да достъпи мрежата, StrongWall ви пита какво да направи: приложението получава достъп до мрежата едва след като натиснете „Позволи“, с което се добавя към вашите изключения. „Блокирай“ го оставя блокирано, а „Спри авто-обучението“ излиза веднага от режима на авто-обучение. Правила не могат да бъдат научени за „Специални изключения“.
-
-Позволявайте само приложения, които познавате и на които имате доверие.
-
-Искате ли да влезете в режим на авто-обучение сега?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Започнахте ли деинсталация/ъпдейт на StrongWall?</value>
   </data>
@@ -435,9 +427,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Задаване</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Отказ</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Парола:</value>

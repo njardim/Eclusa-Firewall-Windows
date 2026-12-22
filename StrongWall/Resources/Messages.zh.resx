@@ -282,14 +282,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>自动学习</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>您要启动自动学习模式吗？
-在自动学习模式下，StrongWall 会继续拦截所有尚未被您的例外允许的应用程序。当被拦截的应用程序尝试访问网络时，StrongWall 会询问您如何处理：只有在您点击“允许”后，该应用程序才能访问网络，并会被添加到您的例外中。“拦截”会使其保持被拦截状态，“停止自动学习”会立即退出自动学习模式。无法为“特殊例外”学习规则。
-
-请只允许您了解并信任的应用程序。
-
-您希望立即进入自动学习模式吗？</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>您希望卸载StrongWall吗？</value>
   </data>
@@ -436,9 +428,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>设置</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>取消</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>密码：</value>

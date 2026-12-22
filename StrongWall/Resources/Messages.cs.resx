@@ -277,14 +277,6 @@ Server může být vypnutý, ale prosím ujistěte se, že StrongWall má přís
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autotrénink</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Chcete spustit režim Autotrénink?
-V režimu Autotrénink StrongWall dál blokuje každou aplikaci, kterou vaše výjimky ještě nepovolují. Když se blokovaná aplikace pokusí o přístup k síti, StrongWall se vás zeptá, co dělat: aplikace získá přístup k síti až poté, co kliknete na „Povolit“, čímž se přidá k vašim výjimkám. „Blokovat“ ji ponechá blokovanou a „Zastavit Autotrénink“ režim Autotrénink okamžitě ukončí. Pro „Speciální výjimky“ se pravidla naučit nelze.
-
-Povolujte pouze aplikace, které znáte a kterým důvěřujete.
-
-Chcete nyní přejít do režimu Autotrénink?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Vyvolal jste odinstalaci/aktualizaci aplikace StrongWall?</value>
   </data>
@@ -434,9 +426,6 @@ Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedino
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Nastavit</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Zrušit</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Heslo:</value>

@@ -280,14 +280,6 @@ El servidor puede estar caído, verificar que StrongWall no tenga bloqueado el a
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto aprendizaje</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>¿Desea iniciar el modo de auto aprendizaje?
-En el modo de auto aprendizaje, StrongWall sigue bloqueando todas las aplicaciones que sus excepciones aún no permiten. Cuando una aplicación bloqueada intenta acceder a la red, StrongWall le pregunta qué hacer: la aplicación solo obtiene acceso a la red después de que haga clic en «Permitir», lo que la añade a sus excepciones. «Bloquear» la mantiene bloqueada y «Detener auto aprendizaje» sale de inmediato del modo de auto aprendizaje. No se pueden aprender reglas para las «Excepciones especiales».
-
-Permita solo aplicaciones que conozca y en las que confíe.
-
-¿Desea entrar ahora en el modo de auto aprendizaje?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>¿Se inició la desinstalación/actualización de StrongWall?</value>
   </data>
@@ -434,9 +426,6 @@ Establecerla requiere derechos de administrador. Si olvida la contraseña, la ú
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Establecer</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Cancelar</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Contraseña:</value>

@@ -1,4 +1,5 @@
 ﻿using StrongWall.Windows;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,7 +38,9 @@ namespace StrongWall
 
         private static readonly char[] WildcardCharacters = { '*', '?' };
         private static readonly HashSet<string> ProtectedPathRoots = BuildProtectedPathRoots();
-        private static readonly string? UserProfileDirectoryRoot = GetUserProfileDirectoryRoot();
+
+        // The folder that holds the profile folders of all local users, such as C:\Users, without a trailing separator.
+        internal static string UserProfilesRoot { get; } = GetUserProfilesRoot();
 
         public static WildcardValidation IsPatternSyntaxValid(string pattern)
         {
@@ -305,9 +308,7 @@ namespace StrongWall
                 return true;
             }
 
-            string? profileRoot = UserProfileDirectoryRoot;
-            if (Utils.IsNullOrEmpty(profileRoot))
-                return false;
+            string profileRoot = UserProfilesRoot;
 
             // Walk the profiles root and the pattern segment-by-segment
             int rootIndex = 0;
@@ -338,20 +339,34 @@ namespace StrongWall
             return nameSegment.IndexOfAny(WildcardCharacters) >= 0;
         }
 
-        // The directory that contains the user profile directories of all local users
-        // (e.g. C:\Users), or null if it could not be determined.
-        private static string? GetUserProfileDirectoryRoot()
+        // Never gives up: what depends on it (a wildcard over all users, a file any user may replace) must not be skipped
+        // because Windows did not answer. It is asked first, then the registry value it reads, then its default.
+        private static string GetUserProfilesRoot()
         {
-            var profileDir = new StringBuilder(260);
-            uint size = (uint)profileDir.Capacity;
-            if (!SafeNativeMethods.GetProfilesDirectory(profileDir, ref size))
-                return null;
+            static string? Usable(string? path)
+            {
+                path = path?.TrimEnd('\\');
+                return (!string.IsNullOrWhiteSpace(path) && Utils.IsPathFullyQualified(path)) ? path : null;
+            }
 
-            string path = profileDir.ToString();
-            if (Utils.IsNullOrEmpty(path) || !Utils.IsPathFullyQualified(path))
-                return null;
+            try
+            {
+                var profileDir = new StringBuilder(260);
+                uint size = (uint)profileDir.Capacity;
+                if (SafeNativeMethods.GetProfilesDirectory(profileDir, ref size) && (Usable(profileDir.ToString()) is string fromWindows))
+                    return fromWindows;
+            }
+            catch { }
 
-            return path;
+            try
+            {
+                string? value = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList", "ProfilesDirectory", null) as string;
+                if ((value is not null) && (Usable(Environment.ExpandEnvironmentVariables(value)) is string fromRegistry))
+                    return fromRegistry;
+            }
+            catch { }
+
+            return @"C:\Users";
         }
 
         private static readonly List<string> ProgramAndWindowsRoots = BuildProgramAndWindowsRoots();

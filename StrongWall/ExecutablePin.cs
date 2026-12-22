@@ -189,25 +189,9 @@ namespace StrongWall
             return false;
         }
 
-        private static string? _profilesDirectory;
-
         private static bool IsUnderUserProfiles(string fullPath)
         {
-            if (_profilesDirectory is null)
-            {
-                string dir = @"C:\Users";
-                try
-                {
-                    if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList", "ProfilesDirectory", null) is string value
-                        && !string.IsNullOrWhiteSpace(value))
-                    {
-                        dir = Environment.ExpandEnvironmentVariables(value);
-                    }
-                }
-                catch { }
-                _profilesDirectory = dir.TrimEnd('\\') + "\\";
-            }
-            return fullPath.StartsWith(_profilesDirectory, StringComparison.OrdinalIgnoreCase);
+            return fullPath.StartsWith(WildcardPathMatcher.UserProfilesRoot + "\\", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Subject of the signer of a valid embedded Authenticode signature, or null.</summary>
@@ -264,9 +248,7 @@ namespace StrongWall
         {
             try
             {
-                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                using var sha = SHA256.Create();
-                return Utils.HexEncode(sha.ComputeHash(fs));
+                return Hasher.HashFileInUse(path);
             }
             catch
             {

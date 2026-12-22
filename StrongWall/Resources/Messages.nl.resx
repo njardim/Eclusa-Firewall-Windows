@@ -262,14 +262,6 @@ de server kan momenteel onberijkbaar zijn, of StrongWall heeft zelf geen toegang
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto leren</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Wilt u de modus Auto leren starten?
-In de modus Auto leren blijft StrongWall elke toepassing blokkeren die nog niet door uw uitzonderingen is toegestaan. Wanneer een geblokkeerde toepassing toegang tot het netwerk probeert te krijgen, vraagt StrongWall wat u wilt doen: de toepassing krijgt pas netwerktoegang nadat u op 'Toestaan' klikt, waarmee ze aan uw uitzonderingen wordt toegevoegd. 'Blokkeren' houdt ze geblokkeerd en 'Auto leren stoppen' verlaat de modus Auto leren onmiddellijk. Voor speciale uitzonderingen kunnen geen regels worden geleerd.
-
-Sta alleen toepassingen toe die u kent en vertrouwt.
-
-Wilt u nu naar de modus Auto leren gaan?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Heeft u de desinstallatie van StrongWall opgestart?</value>
   </data>
@@ -439,9 +431,6 @@ Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, k
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Instellen</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annuleren</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Wachtwoord:</value>

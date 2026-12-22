@@ -728,7 +728,7 @@ namespace StrongWall
 
             TrayMenuShowing = true;
 
-            this.Locked = GlobalInstances.Controller.IsServerLocked;
+            this.Locked = GlobalInstances.Controller.IsServerLocked ?? this.Locked;
             UpdateDisplay();
         }
 
@@ -1221,17 +1221,56 @@ namespace StrongWall
         // The password is mandatory: while none is set the service accepts no change that could open access, and every
         // change offers to set one instead (OfferPasswordSetupForChange).
 
+        // Password prompts on screen. No AutoLearn alert opens over one (see ProcessNextAutoLearnCandidate): it would take
+        // the focus, and the keys typed for the password would answer the alert.
+        private int _passwordPromptsOpen;
+
         // Shows the password prompt. False if the user cancels.
-        private static bool AskPassword(out string? password)
+        private bool AskPassword(out string? password)
         {
             password = null;
             using var pf = new PasswordForm();
             pf.BringToFront();
             pf.Activate();
-            if (pf.ShowDialog() != DialogResult.OK)
-                return false;
+            ++_passwordPromptsOpen;
+            try
+            {
+                if (pf.ShowDialog() != DialogResult.OK)
+                    return false;
+            }
+            finally
+            {
+                --_passwordPromptsOpen;
+                ShowNextAutoLearnAlertLater();
+            }
 
             password = pf.Passphrase;
+            return true;
+        }
+
+        // Shows the next AutoLearn alert, if one waits, once the caller is done.
+        private void ShowNextAutoLearnAlertLater()
+        {
+            int sessionId = _autoLearnSessionId;
+            SyncCtx?.Post(delegate
+            {
+                if ((sessionId == _autoLearnSessionId) && (FirewallState.Mode == FirewallMode.Learning))
+                    ProcessNextAutoLearnCandidate();
+            }, null);
+        }
+
+        // Asks the service whether changes need the password. False if it does not answer (the user is told): without an
+        // answer, neither the password prompt nor the offer to set a first password would be right.
+        private bool TryReadLocked(out bool locked)
+        {
+            bool? answer = GlobalInstances.Controller.IsServerLocked;
+            locked = answer ?? true;
+            if (answer is null)
+            {
+                DefaultPopups(MessageType.COM_ERROR);
+                return false;
+            }
+            this.Locked = locked;
             return true;
         }
 
@@ -1240,8 +1279,8 @@ namespace StrongWall
         private bool AskPasswordIfLocked(out string? password)
         {
             password = null;
-            bool locked = GlobalInstances.Controller.IsServerLocked;
-            this.Locked = locked;
+            if (!TryReadLocked(out bool locked))
+                return false;
             if (!locked)
                 return OfferPasswordSetupForChange();
             return AskPassword(out password);
@@ -1256,8 +1295,8 @@ namespace StrongWall
         internal bool BeginChange(out string? password)
         {
             password = null;
-            bool locked = GlobalInstances.Controller.IsServerLocked;
-            this.Locked = locked;
+            if (!TryReadLocked(out bool locked))
+                return false;
             if (!locked)
                 return OfferPasswordSetupForChange();
 
@@ -1291,8 +1330,9 @@ namespace StrongWall
 
         private ServiceKey? AskForKey(KeyPurpose purpose)
         {
-            this.Locked = GlobalInstances.Controller.IsServerLocked;
-            if (!this.Locked)
+            if (!TryReadLocked(out bool locked))
+                return null;
+            if (!locked)
             {
                 OfferPasswordSetupForChange();
                 return null;
@@ -1328,7 +1368,7 @@ namespace StrongWall
                     // controller a new AutoLearn key, which it keeps for answering prompts.
                     if (autoLearnKey is not null)
                         _autoLearnKey = autoLearnKey;
-                    this.Locked = GlobalInstances.Controller.IsServerLocked;
+                    this.Locked = GlobalInstances.Controller.IsServerLocked ?? this.Locked;
                     return typed;
                 case MessageType.RESPONSE_ERROR:
                     ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
@@ -1815,7 +1855,7 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Called (with the service already unlocked) before leaving AutoLearn mode. Leaving discards every
+        /// Called before leaving AutoLearn mode, which needs no password. Leaving discards every
         /// pending prompt on both sides, so if any exist the user is asked first; returns false when the user
         /// chooses to review them, in which case they are queued for display and the mode is NOT changed.
         /// </summary>
@@ -1863,7 +1903,7 @@ namespace StrongWall
                 return;
             }
 
-            if (_autoLearnProcessingCurrent || (_activeAutoLearnForm is not null))
+            if (_autoLearnProcessingCurrent || (_activeAutoLearnForm is not null) || (_passwordPromptsOpen > 0))
                 return;
 
             while (_clientAutoLearnQueue.Count > 0)
@@ -1919,10 +1959,15 @@ namespace StrongWall
         {
             AutoLearnAlertForm? closedForm = _activeAutoLearnForm;
             _activeAutoLearnForm = null;
-            _autoLearnProcessingCurrent = false;
             closedForm?.Dispose();
 
-            if ((sessionId != _autoLearnSessionId) || (FirewallState.Mode != FirewallMode.Learning))
+            // AutoLearn restarted meanwhile: what follows belongs to the new session.
+            if (sessionId != _autoLearnSessionId)
+                return;
+
+            if ((FirewallState.Mode != FirewallMode.Learning) || (decision == AutoLearnDecision.StopAutoLearn))
+                _autoLearnProcessingCurrent = false;
+            if (FirewallState.Mode != FirewallMode.Learning)
                 return;
 
             if (decision == AutoLearnDecision.StopAutoLearn)
@@ -1933,18 +1978,20 @@ namespace StrongWall
                 return;
             }
 
-            if (decision == AutoLearnDecision.Allow)
+            // Allow may ask for the password. Until it is done this prompt still counts as being answered, so that polling
+            // does not open the next alert over it.
+            try
             {
-                AllowAutoLearnCandidateImmediately(candidate);
+                if (decision == AutoLearnDecision.Allow)
+                    AllowAutoLearnCandidateImmediately(candidate);
             }
-
-            SyncCtx?.Post(delegate
+            finally
             {
-                if ((sessionId == _autoLearnSessionId) && (FirewallState.Mode == FirewallMode.Learning))
-                {
-                    ProcessNextAutoLearnCandidate();
-                }
-            }, null);
+                // If AutoLearn ended or restarted meanwhile, the flag belongs to the new session.
+                if (sessionId == _autoLearnSessionId)
+                    _autoLearnProcessingCurrent = false;
+                ShowNextAutoLearnAlertLater();
+            }
         }
 
         // "Stop AutoLearn" in the alert: leave AutoLearn at once for Normal mode, which filters exactly like AutoLearn, so

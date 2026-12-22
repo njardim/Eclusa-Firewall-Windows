@@ -215,6 +215,9 @@ namespace StrongWall
                 }
             }
 
+            // The service undoes this when it stops, unless it was not running because it had gone down during AutoLearn.
+            FirewallLogWatcher.RestoreAuditPolicyLeftOn(Utils.LOG_ID_INSTALLER);
+
             if (forUpgrade)
             {
                 AppPaths.EmptyFolder(AppPaths.PrivateTemp, true);

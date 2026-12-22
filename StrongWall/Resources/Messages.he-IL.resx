@@ -297,14 +297,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>למידה-אוטומטית</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>להפעיל את מצב הלמידה-האוטומטית?
-במצב למידה-אוטומטית, כל יישום שכללי-החריגה עדיין אינם מתירים נשאר חסום. כאשר יישום חסום מנסה לגשת לרשת, תוצג שאלה מה לעשות: היישום מקבל גישה לרשת רק לאחר לחיצה על "מתן רשות", ואז הוא מתווסף לכללי-החריגה. "חסימה" משאירה אותו חסום, ו"עצירת למידה-אוטומטית" יוצאת מיד ממצב הלמידה-האוטומטית. לא ניתן ללמוד כללים עבור "חריגים מיוחדים".
-
-יש לתת רשות רק ליישומים מוכרים ומהימנים.
-
-לעבור עכשיו למצב למידה-אוטומטית?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>הפעלת עדכון/הסרה של StrongWall?</value>
   </data>
@@ -455,9 +447,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>הגדרה</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>ביטול</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>סיסמה:</value>

@@ -13,6 +13,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace StrongWall
 {
@@ -1046,8 +1047,8 @@ namespace StrongWall
         // Checked on the pipe thread for a quick refusal and again on the service thread against the mode at the moment
         // the change is applied, so that a switch that was restricting when it arrived is not applied once it no longer is.
         // Changing the password is left out too: it needs the current password, which the service checks with the change,
-        // and opens nothing, so the user can change their own password without an administrator. Setting the first
-        // password still needs one (RequiresAdministrator).
+        // and opens nothing, so the user can change their own password without an administrator. The first password needs
+        // none either.
         internal static bool NeedsElevation(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool requireAdminForChanges, bool callerIsAdmin)
         {
             if (!requireAdminForChanges || callerIsAdmin || ((int)type <= 2047))
@@ -2329,46 +2330,98 @@ namespace StrongWall
             }
         }
 
-        private void UpdaterMethod()
+        // The automatic update check that is running, if any, and what stops it when the service stops.
+        private Task UpdateDownload = Task.CompletedTask;
+        private readonly CancellationTokenSource UpdateDownloadCancel = new();
+
+        // Starts an automatic update check. A download can take minutes on a slow connection, so it runs outside the service
+        // thread, which goes on answering (Block all, Allow); what arrives is installed on that thread
+        // (InstallDownloadedUpdate), as only it may change the rules and the state.
+        private void StartUpdateDownload()
         {
-            // This is an automatic update check in the background.
-            // If we fail (for whatever reason, no internet, server down etc.), do it silently.
-            UpdateDescriptor? update = null;
-            try { update = UpdateChecker.GetDescriptor(); }
-            catch { return; }
-            if (update is null)
+            if (!UpdateDownload.IsCompleted)
                 return;
 
-            VisibleState.Update = update;
-            GlobalInstances.ServerChangeset = Guid.NewGuid();
-
-            try
+            CancellationToken cancel = UpdateDownloadCancel.Token;
+            UpdateDownload = Task.Run(() =>
             {
-                var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
-                if (hostsUpdate is not null)
-                {
-                    if (!string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
-                        GetCompressedUpdate(hostsUpdate, HostsUpdateInstall);
-                }
-            }
-            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+                // If the check fails (for whatever reason, no internet, server down etc.), do it silently.
+                UpdateDescriptor? update = null;
+                try { update = UpdateChecker.GetDescriptor(cancel); }
+                catch { return; }
+                if (update is null)
+                    return;
 
-            try
-            {
-                var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
-                if (databaseUpdate is not null)
+                byte[]? hosts = null;
+                try
                 {
-                    bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
-                    bool isPending = File.Exists(PendingDatabasePath)
-                        && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
-                    if (!isCurrent && !isPending)
-                        GetCompressedUpdate(databaseUpdate, DatabaseUpdateInstall);
+                    var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
+                    if ((hostsUpdate is not null)
+                        && !string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        hosts = DownloadCompressedUpdate(hostsUpdate, cancel);
+                    }
                 }
-            }
-            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+                catch (Exception e) { LogUpdateFailure(e, cancel); }
+
+                byte[]? database = null;
+                try
+                {
+                    var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
+                    if (databaseUpdate is not null)
+                    {
+                        bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
+                        bool isPending = File.Exists(PendingDatabasePath)
+                            && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
+                        if (!isCurrent && !isPending)
+                            database = DownloadCompressedUpdate(databaseUpdate, cancel);
+                    }
+                }
+                catch (Exception e) { LogUpdateFailure(e, cancel); }
+
+                try
+                {
+                    if (!cancel.IsCancellationRequested)
+                        Q.Add(new TwRequest(new TwMessageUpdateDownloaded(update, hosts, database)), cancel);
+                }
+                catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
+                {
+                    // The service is stopping (the queue may already be gone); the next check downloads again.
+                }
+            });
         }
 
-        private static void GetCompressedUpdate(UpdateModule module, Action<Stream> installMethod)
+        private static void LogUpdateFailure(Exception e, CancellationToken cancel)
+        {
+            if (!cancel.IsCancellationRequested)
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+        }
+
+        // Service thread: installs what an automatic update check downloaded.
+        private void InstallDownloadedUpdate(TwMessageUpdateDownloaded update)
+        {
+            VisibleState.Update = update.Descriptor;
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+
+#if !DEBUG  // don't install anything during debug
+            try
+            {
+                if (update.HostsFile is not null)
+                    HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+
+            try
+            {
+                if (update.DatabaseFile is not null)
+                    DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+#endif
+        }
+
+        // The decompressed module, or null if it is not the file the signed descriptor names.
+        private static byte[]? DownloadCompressedUpdate(UpdateModule module, CancellationToken cancel)
         {
             if (!Utils.TryParseHttpsUri(module.UpdateURL, out Uri? updateUri))
             {
@@ -2378,21 +2431,18 @@ namespace StrongWall
             var compressedData = UpdateChecker.DownloadBytesHttps(
                 updateUri,
                 UpdateChecker.MAX_COMPRESSED_MODULE_BYTES,
-                TimeSpan.FromSeconds(60));
+                TimeSpan.FromSeconds(60),
+                null,
+                cancel);
 
             using var compressedStream = new MemoryStream(compressedData, false);
             using var decompressedStream = new MemoryStream();
             Utils.DecompressDeflate(compressedStream, decompressedStream);
             decompressedStream.Position = 0;
 
-            if (!Utils.IsNullOrEmpty(module.DownloadHash)
-                && Hasher.HashStream(decompressedStream).Equals(module.DownloadHash, StringComparison.OrdinalIgnoreCase))
-            {
-#if !DEBUG  // don't install anything during debug
-                decompressedStream.Position = 0;
-                installMethod(decompressedStream);
-#endif
-            }
+            bool hashMatches = !Utils.IsNullOrEmpty(module.DownloadHash)
+                && Hasher.HashStream(decompressedStream).Equals(module.DownloadHash, StringComparison.OrdinalIgnoreCase);
+            return hashMatches ? decompressedStream.ToArray() : null;
         }
 
         private void HostsUpdateInstall(Stream sourceStream)
@@ -3180,10 +3230,15 @@ namespace StrongWall
                         if (ActiveConfig.Service.AutoUpdateCheck && (DateTime.Now - LastUpdateCheck >= TimeSpan.FromDays(2)))
                         {
                             LastUpdateCheck = DateTime.Now;
-                            UpdaterMethod();
+                            StartUpdateDownload();
                         }
 
                         return args.CreateResponse();
+                    }
+                case MessageType.UPDATE_DOWNLOADED:
+                    {
+                        InstallDownloadedUpdate((TwMessageUpdateDownloaded)req);
+                        return req;
                     }
                 case MessageType.REENUMERATE_ADDRESSES:
                     {
@@ -3786,6 +3841,10 @@ namespace StrongWall
                 MinuteTimer.Dispose(wh);
                 wh.WaitOne();
             }
+
+            // Stop a background update download; it adds to Q, which goes away below.
+            UpdateDownloadCancel.Cancel();
+            try { UpdateDownload.Wait(2000); } catch { }
 
             AutoLearnQueue.SetActive(false);
 

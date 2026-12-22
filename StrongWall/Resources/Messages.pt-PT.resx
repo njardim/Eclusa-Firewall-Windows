@@ -224,14 +224,6 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Aprendizagem automática</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Pretende iniciar o modo AutoLearn?
-No modo AutoLearn, o StrongWall continua a bloquear todas as aplicações que as suas exceções ainda não permitem. Quando uma aplicação bloqueada tenta aceder à rede, o StrongWall pergunta-lhe o que fazer: a aplicação só obtém acesso à rede depois de clicar em "Permitir", o que a adiciona às suas exceções. "Bloquear" mantém-na bloqueada e "Parar AutoLearn" sai de imediato do modo AutoLearn. Não é possível aprender regras para "Exceções Especiais".
-
-Permita apenas aplicações que conhece e em que confia.
-
-Pretende entrar no modo AutoLearn agora?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Iniciou a desinstalação/atualização do StrongWall?</value>
   </data>
@@ -375,9 +367,6 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Definir</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Cancelar</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Palavra-passe:</value>

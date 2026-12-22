@@ -902,15 +902,6 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Do you want to start AutoLearn mode? [rest of string was truncated].
-        /// </summary>
-        internal static string YouAreAboutToEnterLearningMode {
-            get {
-                return ResourceManager.GetString("YouAreAboutToEnterLearningMode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to StrongWall AutoLearn Alert.
         /// </summary>
         internal static string AutoLearnAlertTitle {
@@ -1033,15 +1024,6 @@ namespace StrongWall.Resources {
         internal static string PasswordSetupDefine {
             get {
                 return ResourceManager.GetString("PasswordSetupDefine", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Cancel.
-        /// </summary>
-        internal static string PasswordSetupNotNow {
-            get {
-                return ResourceManager.GetString("PasswordSetupNotNow", resourceCulture);
             }
         }
         

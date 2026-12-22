@@ -75,11 +75,6 @@ namespace StrongWall.Utilities
             }
         }
 
-        public FileStream GetStream(string filePath)
-        {
-            return LockedFiles[filePath].Stream;
-        }
-
         public bool IsLocked(string filePath)
         {
             return LockedFiles.ContainsKey(filePath);

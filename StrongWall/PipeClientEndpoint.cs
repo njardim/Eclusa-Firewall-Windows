@@ -22,12 +22,15 @@ namespace StrongWall
                 // retry a small number of times.
                 for (int i = 0; i < 2; ++i)
                 {
-                    var resp = SendRequest(req.Request);
+                    var resp = SendRequest(req.Request, out bool delivered);
                     if (resp.Type != MessageType.COM_ERROR)
                     {
                         ret = resp;
                         break;
                     }
+
+                    if (!MayResend(req.Request.Type, delivered))
+                        break;
 
                     Thread.Sleep(200);
                 }
@@ -36,8 +39,20 @@ namespace StrongWall
             req.Response = ret;
         }
 
-        private TwMessage SendRequest(TwMessage msg)
+        /// <summary>
+        /// Whether a request that got no answer may be sent again. One the service received may still be carried out, and
+        /// carrying out a change twice is not harmless: a one-use key is already spent, and a wrong password would count
+        /// twice. Only a request that was never delivered, or one that only reads, is repeated.
+        /// </summary>
+        internal static bool MayResend(MessageType type, bool delivered)
         {
+            return !delivered || ((int)type < (int)MessageType.UNLOCK);
+        }
+
+        // delivered: the whole request was written to the service, whether or not an answer came.
+        private TwMessage SendRequest(TwMessage msg, out bool delivered)
+        {
+            delivered = false;
             try
             {
                 using var pipeClient = new NamedPipeClientStream(".", m_PipeName, PipeDirection.InOut, PipeOptions.WriteThrough, System.Security.Principal.TokenImpersonationLevel.Impersonation);
@@ -46,6 +61,7 @@ namespace StrongWall
 
                 // Send command
                 SerializationHelper.SerializeToPipe<TwMessage>(pipeClient, msg);
+                delivered = true;
 
                 // Get response
                 return SerializationHelper.DeserializeFromPipe<TwMessage>(pipeClient, 35000, TwMessageComError.Instance);

@@ -57,6 +57,7 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
    msbuild StrongWall/StrongWall.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
    msbuild StrongWall.Tests/StrongWall.Tests.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
    ```
+   Every NuGet package, indirect ones included, is fixed in each project's `packages.lock.json`; the CI and `build.ps1` refuse any other. After changing a package reference, run `dotnet restore StrongWall.sln` and commit the lock files it updates.
 2. Run the automated unit and security test suite:
    ```powershell
    dotnet test StrongWall.Tests/StrongWall.Tests.csproj -c Release --no-build

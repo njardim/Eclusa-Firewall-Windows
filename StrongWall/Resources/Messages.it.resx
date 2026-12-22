@@ -284,14 +284,6 @@ Il server potrebbe essere assente o assicurarsi che a StrongWall sia stato conce
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autoapprendimento</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Vuoi avviare la modalità di autoapprendimento?
-In modalità di autoapprendimento StrongWall continua a bloccare ogni applicazione non ancora consentita dalle tue eccezioni. Quando un'applicazione bloccata tenta di accedere alla rete, StrongWall ti chiede cosa fare: l'applicazione ottiene l'accesso alla rete solo dopo che hai fatto clic su "Permetti", che la aggiunge alle tue eccezioni. "Blocca" la mantiene bloccata e "Interrompi autoapprendimento" esce subito dalla modalità di autoapprendimento. Non è possibile apprendere regole per le "Eccezioni speciali".
-
-Consenti solo applicazioni che conosci e di cui ti fidi.
-
-Vuoi entrare ora in modalità di autoapprendimento?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>E' stata avviata la procedura di disinstallazione ?</value>
   </data>
@@ -438,9 +430,6 @@ Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unic
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Imposta</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annulla</value>
   </data>
   <data name="PasswordSetupConfirmLabel" xml:space="preserve">
     <value>Ripeti password:</value>

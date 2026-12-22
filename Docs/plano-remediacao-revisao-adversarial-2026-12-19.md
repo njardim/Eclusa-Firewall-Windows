@@ -293,7 +293,7 @@ PR à parte, sobre a Fase 3. Uma password verificada dá ao processo que a mostr
 
 **Limites:** código injetado no processo do StrongWall usa as chaves dele (numa conta standard é possível; com o tabuleiro elevado, não a partir de um programa sem elevação). O estado público ainda inclui avisos com nomes: programas bloqueados por terem mudado e exceções especiais afetadas por uma base de dados pendente. Falta a E6: se uma conta standard lê as regras copiadas para a Windows Firewall.
 
-### Segunda revisão (2026-12-22): R-01 a R-06 desta revisão
+### Segunda revisão (2026-12-22): R-01 a R-12 desta revisão
 
 Os números são os da revisão de 22 de dezembro, não os da primeira. Implementados no PR #16:
 
@@ -306,4 +306,9 @@ Os números são os da revisão de 22 de dezembro, não os da primeira. Implemen
 
 **Mantido de propósito:** uma instalação nova continua a apagar as definições antigas (`RemoveAppDataDir`), como o FAQ diz. Com o R-04, uma atualização cancelada já não passa por aí, porque a versão antiga continua instalada.
 
-**Por fazer:** R-07 a R-12.
+- **R-07, atualizações lentas.** A verificação automática descarrega em segundo plano e só a instalação passa pela thread do serviço, que continua a responder. O tabuleiro só repete um pedido que não chegou ao serviço ou que apenas lê. Um serviço que não responde deixou de ser tomado por "sem password".
+- **R-08, auditoria.** O valor que a aprendizagem altera fica guardado em disco enquanto durar, e é reposto no arranque seguinte ou na desinstalação.
+- **R-09, alertas.** Nenhum alerta da aprendizagem abre enquanto houver um pedido de password no ecrã, venha ele de onde vier.
+- **R-10, sem uso.** Removidos o código, os dois textos e 17 imagens. Os 10 ficheiros de `icon-src` ficam: são os originais do ícone atual.
+- **R-11, duplicados.** Uma só função para o SHA-256 (com a partilha do ficheiro explícita: os ficheiros da StrongWall não podem estar abertos para escrita, os programas dos outros sim), uma só para a pasta dos perfis, que já não desiste se o Windows não responder, e uma só cópia dos `SafeHandles` comuns.
+- **R-12, comentários e dependências.** Comentários corrigidos. Cada projeto tem um `packages.lock.json`, e a CI e o `build.ps1` recusam pacotes diferentes dos fixados. O Dependabot atualiza estes ficheiros desde setembro de 2024 ([dependabot-core#1303](https://github.com/dependabot/dependabot-core/issues/1303)); se um PR dele falhar no restore, corre-se `dotnet restore StrongWall.sln` e junta-se o resultado.

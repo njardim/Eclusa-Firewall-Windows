@@ -276,14 +276,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Автообучение.</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Включить режим автообучения?
-В режиме автообучения StrongWall продолжает блокировать все приложения, которые ещё не разрешены вашими исключениями. Когда заблокированное приложение пытается получить доступ к сети, StrongWall спрашивает вас, что делать: приложение получает доступ к сети только после того, как вы нажмёте «Разрешить», и тогда оно добавляется в ваши исключения. «Блокировать» оставляет его заблокированным, а «Остановить автообучение» немедленно выключает режим автообучения. Правила для «Специальных исключений» не создаются.
-
-Разрешайте только те приложения, которые вы знаете и которым доверяете.
-
-Включить режим автообучения сейчас?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Удалить StrongWall?</value>
   </data>
@@ -435,9 +427,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Задать</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Отмена</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Пароль:</value>

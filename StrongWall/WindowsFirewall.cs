@@ -397,8 +397,7 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Adds permissions granted on the fly (child processes inheriting an exception, wildcard matches, temporary
-        /// exceptions) until the next full rule installation replaces the sets.
+        /// Adds permissions granted on the fly (wildcard matches) until the next full rule installation replaces the sets.
         /// </summary>
         internal static void AddAllows(HashSet<InboundAllow> inbound, HashSet<OutboundAllow> outbound)
         {

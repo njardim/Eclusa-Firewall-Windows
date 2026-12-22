@@ -283,14 +283,6 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>nauka</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Czy chcesz uruchomić tryb uczenia?
-W trybie uczenia StrongWall nadal blokuje każdą aplikację, na którą nie zezwalają jeszcze Twoje wyjątki. Gdy zablokowana aplikacja próbuje uzyskać dostęp do sieci, StrongWall pyta, co zrobić: aplikacja otrzymuje dostęp do sieci dopiero po kliknięciu „Zezwól”, co dodaje ją do Twoich wyjątków. „Blokuj” pozostawia ją zablokowaną, a „Zatrzymaj naukę” natychmiast kończy tryb uczenia. Dla „Wyjątków specjalnych” nie można uczyć się reguł.
-
-Zezwalaj tylko na aplikacje, które znasz i którym ufasz.
-
-Czy chcesz teraz przejść do trybu uczenia?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Czy rozpocząć dezinstalację/aktualizację StrongWall?</value>
   </data>
@@ -437,9 +429,6 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Ustaw</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Anuluj</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Hasło:</value>

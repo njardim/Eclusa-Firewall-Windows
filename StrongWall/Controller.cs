@@ -131,15 +131,13 @@ namespace StrongWall
             return Endpoint.QueueMessage(TwMessageSimple.CreateRequest(MessageType.STOP_SERVICE)).Response.Type;
         }
 
-        public bool IsServerLocked
+        // Whether changes need the password. Null if the service did not answer: that is not "no password is set".
+        public bool? IsServerLocked
         {
             get
             {
                 var resp = Endpoint.QueueMessage(TwMessageIsLocked.CreateRequest()).Response;
-                if (resp is TwMessageIsLocked isLockedResp)
-                    return isLockedResp.LockedStatus;
-                else
-                    return false;
+                return (resp as TwMessageIsLocked)?.LockedStatus;
             }
         }
 

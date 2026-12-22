@@ -280,14 +280,6 @@ Sunucu kapalı olabilir yada StrongWall'ın kendine internet erişimi verdiğind
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Otomatik Öğren</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Otomatik öğrenme modunu başlatmak istiyor musunuz?
-Otomatik öğrenme modunda StrongWall, istisnalarınızın henüz izin vermediği her uygulamayı engellemeye devam eder. Engellenen bir uygulama ağa erişmeye çalıştığında StrongWall size ne yapılacağını sorar: uygulama ancak "İzin ver" düğmesine tıkladıktan sonra ağ erişimi elde eder ve istisnalarınıza eklenir. "Engelle" uygulamayı engelli tutar, "Otomatik öğrenmeyi durdur" ise otomatik öğrenme modundan hemen çıkar. "Özel istisnalar" için kural öğrenilemez.
-
-Yalnızca tanıdığınız ve güvendiğiniz uygulamalara izin verin.
-
-Şimdi otomatik öğrenme moduna girmek istiyor musunuz?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall'ın kaldırılıp güncellenmesi başlasın mı?</value>
   </data>
@@ -434,9 +426,6 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Ayarla</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>İptal</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Parola:</value>

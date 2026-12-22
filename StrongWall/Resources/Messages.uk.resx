@@ -298,14 +298,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Автонавічання</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Увімкнути режим автонавчання?
-У режимі автонавчання StrongWall і далі блокує всі програми, які ще не дозволені вашими винятками. Коли заблокована програма намагається отримати доступ до мережі, StrongWall запитує вас, що робити: програма отримує доступ до мережі лише після того, як ви натиснете «Дозволити», і тоді її буде додано до ваших винятків. «Блокувати» залишає її заблокованою, а «Зупинити автонавчання» негайно вимикає режим автонавчання. Правила для «Спеціальних винятків» не створюються.
-
-Дозволяйте лише програми, які ви знаєте і яким довіряєте.
-
-Увімкнути режим автонавчання зараз?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Ви ініціювали видалення/оновлення StrongWall?</value>
   </data>
@@ -457,9 +449,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Встановити</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Скасувати</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Пароль:</value>

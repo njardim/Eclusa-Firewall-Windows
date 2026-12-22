@@ -11,7 +11,7 @@ O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O
 
 ## A. Bloqueiam a integração
 
-Os testes A23 a A27 foram acrescentados com as correções da segunda revisão; os outros mantêm o número.
+Os testes A23 a A29 foram acrescentados com as correções da segunda revisão; os outros mantêm o número.
 
 **Primeiro arranque e bloqueio por omissão**
 
@@ -39,6 +39,7 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [ ] **A24.** Permitir um programa sem assinatura em `C:\ProgramData\Teste\` (por exemplo uma cópia de um programa seu). Apagar a pasta e, na conta normal, criá-la de novo com outro programa com o mesmo nome: esse programa **não tem rede** e o tabuleiro avisa que o ficheiro mudou.
 - [ ] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
 - [ ] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
+- [ ] **A28.** Em Gerir, ligar 'AutoLearn: pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
 - [ ] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
 
 **Password e administrador**
@@ -57,6 +58,7 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [ ] **A25.** Atualização cancelada. Partir do 1.0.0 do A21 a), com password e duas exceções, abrir o instalador 1.1.0 e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar o StrongWall 1.0.0 e a rede continua bloqueada. Abrir o StrongWall como administrador repõe o serviço (o 1.0.0 ainda não o faz sozinho); a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
 - [ ] **A26.** Desinstalação cancelada, com o 1.1.0. Desinstalar, responder Sim e carregar logo em Cancelar. O StrongWall continua instalado e, passados uns segundos e **sem abrir nada**, `Get-Service StrongWall` mostra `Running`. É este código que protege a próxima atualização.
 - [ ] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name StrongWall -Force`, e logo a seguir `Set-Content C:\ProgramData\StrongWall\config 'x'`. Quando o serviço voltar, abrir o StrongWall: avisa que usou a cópia, e as duas exceções estão no Gerir.
+- [ ] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name StrongWall -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
 - [ ] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
 
 Para ver se a rede abre no A21, deixe isto a correr em PowerShell durante a instalação. Cada linha deve mostrar um código diferente de 0; um 0 quer dizer que o `curl.exe`, que não tem permissão, chegou à Internet:

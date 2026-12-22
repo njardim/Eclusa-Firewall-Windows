@@ -298,14 +298,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>자동 학습</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>자동 학습 모드를 시작하시겠습니까?
-자동 학습 모드에서 StrongWall은 예외로 아직 허용되지 않은 모든 응용 프로그램을 계속 차단합니다. 차단된 응용 프로그램이 네트워크에 접근하려고 하면 StrongWall이 어떻게 할지 묻습니다. 응용 프로그램은 '허용'을 클릭한 후에만 네트워크에 접근할 수 있으며, 이때 예외 목록에 추가됩니다. '차단'은 계속 차단하고, '자동 학습 중지'는 즉시 자동 학습 모드를 종료합니다. "특수 예외"에 대해서는 규칙을 학습할 수 없습니다.
-
-알고 있고 신뢰하는 응용 프로그램만 허용하세요.
-
-지금 자동 학습 모드로 진입하시겠습니까?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall의 제거/업데이트를 시작했습니까?</value>
   </data>
@@ -455,9 +447,6 @@
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>설정</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>취소</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>암호:</value>

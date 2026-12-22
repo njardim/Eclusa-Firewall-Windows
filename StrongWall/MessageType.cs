@@ -51,5 +51,7 @@ namespace StrongWall
         RELOAD_WFP_FILTERS = 4097,
         DISPLAY_POWER_EVENT,
         QUEUE_WILDCARD_SCAN,
+        // The files of an automatic update check, downloaded in the background, for the service thread to install.
+        UPDATE_DOWNLOADED,
     }
 }

@@ -625,6 +625,23 @@ namespace StrongWall
         }
     }
 
+    // What an automatic update check downloaded in the background. Only ever passed inside the service: it has no serialized
+    // form, so it can neither be sent nor received through the pipe.
+    internal record TwMessageUpdateDownloaded : TwMessage
+    {
+        public UpdateDescriptor Descriptor { get; }
+        public byte[]? HostsFile { get; }       // null: up to date, or not downloaded
+        public byte[]? DatabaseFile { get; }    // null: up to date, or not downloaded
+
+        public TwMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile) :
+            base(MessageType.UPDATE_DOWNLOADED)
+        {
+            Descriptor = descriptor;
+            HostsFile = hostsFile;
+            DatabaseFile = databaseFile;
+        }
+    }
+
     public record TwMessageDisplayPowerEvent : TwMessage
     {
         public bool PowerOn { get; }
