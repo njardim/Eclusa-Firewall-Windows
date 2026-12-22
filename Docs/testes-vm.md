@@ -1,0 +1,85 @@
+# Testes na VM antes de integrar os PRs #14, #15 e #16
+
+O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O bloco A decide a integração: qualquer falha é para corrigir antes. O bloco B recolhe factos e não bloqueia.
+
+## Preparação
+
+- Windows 11 x64 com duas contas: uma de administrador e uma normal. Faça um snapshot antes de instalar.
+- Instalador: em Actions, a execução mais recente de "Build & Package StrongWall (Windows)" no ramo `claude/phase3b-bound-actions`, artefacto `...-Packages`. Não está assinado, por isso o SmartScreen avisa.
+- Um programa que aceite ligações, para o teste A13 (por exemplo `iperf3 -s`), e outro computador na mesma rede.
+- Use as contas de teste e uma password só para isto.
+
+## A. Bloqueiam a integração
+
+**Primeiro arranque e bloqueio por omissão**
+
+- [ ] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não".
+- [ ] **A2.** Fechar essa janela: aparece a explicação. Fechá-la também: o tabuleiro fecha e `curl.exe https://example.com` continua a falhar. Abrir de novo o StrongWall: volta a pedir a password.
+- [ ] **A3.** Uma password com menos de 10 caracteres é recusada; uma com 10 ou mais é aceite.
+- [ ] **A4.** Reiniciar. `ipconfig` mostra um endereço válido, e nenhum programa sem permissão tem rede.
+
+**Desbloquear**
+
+Numa instalação nova, "Exigir administrador para alterações" vem ligada, por isso A5 a A17 fazem-se com o tabuleiro elevado. Na conta de administrador já arranca assim depois do reinício do A4; se não, use "Elevar privilégios". No fim, desligue a opção e repita A5 a A7 sem elevação, como numa instalação antiga.
+
+- [ ] **A5.** Por executável: a password é pedida antes de escolher o ficheiro. Depois, só esse programa tem rede.
+- [ ] **A6.** Por processo: igual, com um programa já aberto.
+- [ ] **A7.** Por janela: a password vem antes de poder clicar na janela. Escolher a opção outra vez cancela, e nada muda.
+- [ ] **A8.** Cancelar a password, ou a escolha, em cada um dos três: nenhuma exceção nova em Gerir.
+- [ ] **A9.** Deixar a janela de escolha aberta mais de 2 minutos e só depois escolher: a password é pedida outra vez e a escolha não se perde.
+
+**Gerir e Mostrar ligações**
+
+- [ ] **A10.** Gerir pede a password ao abrir e mostra todas as exceções criadas em A5 a A7.
+- [ ] **A11.** Mudar uma exceção e carregar em OK com a password errada: as alterações continuam na janela. Com a certa, ficam gravadas.
+- [ ] **A12.** Ligar e desligar "Ativar listas de bloqueio" no tabuleiro e voltar a Gerir: **todas as exceções continuam lá**. É o teste mais importante do #16.
+- [ ] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
+- [ ] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
+- [ ] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
+
+**Password e administrador**
+
+- [ ] **A16.** "Esqueceu a palavra-passe?" abre o UAC. Recusar não muda nada. Aceitar permite definir outra: a antiga deixa de servir e as exceções mantêm-se.
+- [ ] **A17.** Mudar a password em Gerir pede a atual e não pede administrador.
+- [ ] **A18.** Na conta normal, com "Exigir administrador para alterações" ligada: desbloquear é recusado com uma explicação, "Bloquear tudo" funciona, e "Elevar privilégios" permite alterar.
+- [ ] **A19.** Ligar a opção de administrador basta com a password; desligá-la sem elevação é recusado.
+
+**Falha, atualização e remoção**
+
+- [ ] **A20.** Terminar o processo do serviço no Gestor de Tarefas: a rede continua bloqueada, o serviço volta sozinho e os programas permitidos funcionam. Em PowerShell, `Get-NetFirewallProfile | Select Name, Enabled, DefaultInboundAction, DefaultOutboundAction` mostra `True`, `Block` e `Block` nos três perfis.
+- [ ] **A21.** Atualizar por cima de uma versão anterior com exceções e password: ambas se mantêm, e a rede não abre durante a instalação. **Só é possível com um instalador de versão superior a 1.0.0** (ver abaixo).
+- [ ] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
+
+### Nota sobre a versão
+
+O `main` e os três PRs têm a versão 1.0.0, e o instalador só substitui versões inferiores à sua. Não instale este MSI por cima de outro 1.0.0: desinstale primeiro. Antes de publicar é preciso subir a versão, e o A21 faz-se com esse instalador.
+
+## B. Recolhem factos, não bloqueiam
+
+- [ ] **B1 (E6).** Na conta normal: `reg query "HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules" /f StrongWall`. Se mostrar regras com caminhos de programas, a lista do que é permitido lê-se por aí sem password.
+- [ ] **B2 (E1).** Em PowerShell como administrador, ver se remover por nome apaga uma ou as duas regras:
+
+```powershell
+$fw = New-Object -ComObject HNetCfg.FwPolicy2
+1..2 | ForEach-Object { $r = New-Object -ComObject HNetCfg.FWRule; $r.Name = 'SWTest'; $r.Enabled = $false; $fw.Rules.Add($r) }
+$fw.Rules.Remove('SWTest')
+@($fw.Rules | Where-Object Name -eq 'SWTest').Count
+$fw.Rules.Remove('SWTest')
+```
+
+- [ ] **B3 (E3).** Com DNS manual e, se possível, uma VPN ativa: os nomes resolvem, e não há avisos sobre a Windows Firewall no tabuleiro nem no registo.
+- [ ] **B4 (E5).** Com o servidor DHCP noutra sub-rede (relay): a VM obtém endereço depois de reiniciar.
+- [ ] **B5.** Ecrã a 150% e 200%: textos e botões inteiros na janela da password, em Gerir e nos pedidos da aprendizagem automática.
+- [ ] **B6 (E2).** Só com um programa de teste próprio: um processo sem elevação não consegue ler a memória do tabuleiro elevado nem as teclas escritas nele.
+
+O E4 já está respondido: a suite passa no CI com o `System.Text.Json` 10.
+
+## Se algo falhar
+
+Anote o número do teste, o que aconteceu e a hora, e junte as linhas dessa hora de `C:\ProgramData\StrongWall\logs\service.log`. O registo contém caminhos de programas, por isso reveja-o antes de o partilhar.
+
+## Integrar
+
+1. #14 em `main`; mudar a base do #15 para `main` e integrar; mudar a base do #16 para `main` e integrar.
+2. Usar sempre "Create a merge commit". Com squash, o #15 e o #16 passam a ter conflitos com o que já foi integrado.
+3. Integrar não publica nada: só uma tag `v*` cria uma release.
