@@ -1449,6 +1449,8 @@ namespace StrongWall.Tests
                 WindowsFirewall.NormalizeAddressList("FF02::/16, fe80::/10,239.0.0.0/255.0.0.0,224.0.0.0/255.255.255.0,169.254.0.0/255.255.0.0,255.255.255.255/255.255.255.255,localsubnet"));
             Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList(WindowsFirewall.LOCAL_NETWORK_ADDRESSES), WindowsFirewall.NormalizeAddressList("LocalSubnet"));
             Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList("10.0.0.0/8"), WindowsFirewall.NormalizeAddressList("10.0.0.0/16"));
+            Assert.AreEqual(WindowsFirewall.NormalizeAddressList("10.0.0.1,fe80::1"), WindowsFirewall.NormalizeAddressList("FE80::1-fe80::1,10.0.0.1-10.0.0.1"), "Windows Firewall writes one address as a range.");
+            Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList("10.0.0.1"), WindowsFirewall.NormalizeAddressList("10.0.0.1-10.0.0.2"));
             Assert.IsNull(WindowsFirewall.NormalizeAddressList("*"));
             Assert.IsNull(WindowsFirewall.NormalizeAddressList(null));
             Assert.AreEqual("10.0.0.0/255.0.255.0", WindowsFirewall.NormalizeAddressList("10.0.0.0/255.0.255.0"), "A mask with gaps is kept as written.");

@@ -793,6 +793,10 @@ namespace StrongWall
             // Keywords (LocalSubnet, DNS...) and ranges are compared without case.
             if ((addressPart.IndexOf('.') < 0) && (addressPart.IndexOf(':') < 0))
                 return token.ToLowerInvariant();
+            // Windows Firewall gives a single address back as a range from it to itself.
+            int dash = addressPart.IndexOf('-');
+            if ((dash > 0) && string.Equals(addressPart.Substring(0, dash).Trim(), addressPart.Substring(dash + 1).Trim(), StringComparison.OrdinalIgnoreCase))
+                addressPart = addressPart.Substring(0, dash).Trim();
             if (!System.Net.IPAddress.TryParse(addressPart, out System.Net.IPAddress? address))
                 return token.ToLowerInvariant();
 
