@@ -36,6 +36,7 @@ namespace StrongWall
         private void AddForgotLink()
         {
             int gap = Math.Max(4, btnOK.Height / 6);
+            int buttonsTop = btnOK.Top;
             var link = new LinkLabel
             {
                 Name = "lnkForgot",
@@ -50,6 +51,9 @@ namespace StrongWall
             };
             Controls.Add(link);
             ClientSize = new System.Drawing.Size(ClientSize.Width, Math.Max(ClientSize.Height, link.Bottom + gap));
+            // The buttons are anchored to the bottom: growing the window moved them down, over the link.
+            btnOK.Top = buttonsTop;
+            btnCancel.Top = buttonsTop;
         }
 
         private void btnOK_Click(object sender, EventArgs e)

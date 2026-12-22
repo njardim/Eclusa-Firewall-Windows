@@ -503,7 +503,7 @@ namespace StrongWall
         private static RuleSpec SpecOf(OutboundAllow a) => new(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_OUT, a.Application, a.ServiceName, a.PackageSid, a.Protocol, a.RemotePorts, a.RemoteAddresses, a.InterfaceAlias, a.IcmpTypes, a.LocalUserSid);
 
         // Limits Windows Firewall refused on a rule (by name), which the rule then goes without: it is broader than
-        // StrongWall's filter there, never narrower, and RuleMatches expects it that way.
+        // StrongWall's filter there, never narrower, and DifferenceFrom expects it that way.
         [Flags]
         private enum Relaxation
         {
@@ -865,10 +865,12 @@ namespace StrongWall
             }
         }
 
-        // Whether a rule in Windows Firewall still allows exactly what StrongWall wants, and nothing more: a rule changed
-        // by someone else is replaced.
-        private static bool RuleMatches(INetFwRule rule, WantedRule wanted)
+        // What a rule in Windows Firewall has that StrongWall did not give it, for the log; null when it still allows exactly
+        // what StrongWall wants, and nothing more. A rule that differs is replaced.
+        private static string? DifferenceFrom(INetFwRule rule, WantedRule wanted)
         {
+            string? Differs(string what, string? found, string? expected, StringComparison comparison = StringComparison.OrdinalIgnoreCase)
+                => string.Equals(found, expected, comparison) ? null : $"{what}: '{found}' instead of '{expected}'";
             try
             {
                 const int ALL_PROFILES = (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PRIVATE | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_PUBLIC | (int)NET_FW_PROFILE_TYPE2_.NET_FW_PROFILE2_DOMAIN;
@@ -877,36 +879,37 @@ namespace StrongWall
                 if ((rule.Direction != spec.Direction) || (rule.Action != NET_FW_ACTION_.NET_FW_ACTION_ALLOW) || !rule.Enabled
                     || ((rule.Profiles & ALL_PROFILES) != ALL_PROFILES) || !string.Equals(rule.Grouping, RULE_GROUPING, StringComparison.Ordinal)
                     || (rule.Protocol != spec.Protocol))
-                    return false;
+                    return "direction, action, state, profiles, group or protocol";
                 if (inbound && (rule.EdgeTraversal != AllowEdgeTraversal))
-                    return false;
-                if (!string.Equals(Norm(rule.ApplicationName, false), Norm(spec.Application, false), StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(Norm(rule.serviceName, false), Norm(spec.ServiceName, false), StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(NormalizeAddressList(rule.RemoteAddresses), NormalizeAddressList(spec.RemoteAddresses), StringComparison.Ordinal))
-                    return false;
-                if ((spec.Protocol == (int)Protocol.TCP) || (spec.Protocol == (int)Protocol.UDP))
+                    return "edge traversal";
+                string? difference = Differs("program", Norm(rule.ApplicationName, false), Norm(spec.Application, false))
+                    ?? Differs("service", Norm(rule.serviceName, false), Norm(spec.ServiceName, false))
+                    ?? Differs("remote addresses", NormalizeAddressList(rule.RemoteAddresses), NormalizeAddressList(spec.RemoteAddresses), StringComparison.Ordinal);
+                if ((difference is null) && ((spec.Protocol == (int)Protocol.TCP) || (spec.Protocol == (int)Protocol.UDP)))
                 {
-                    if (!string.Equals(Norm(rule.LocalPorts, true), inbound ? Norm(spec.Ports, true) : null, StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(Norm(rule.RemotePorts, true), inbound ? null : Norm(spec.Ports, true), StringComparison.OrdinalIgnoreCase))
-                        return false;
+                    difference = Differs("local ports", Norm(rule.LocalPorts, true), inbound ? Norm(spec.Ports, true) : null)
+                        ?? Differs("remote ports", Norm(rule.RemotePorts, true), inbound ? null : Norm(spec.Ports, true));
                 }
-                if (!string.Equals(InterfaceOf(rule), spec.InterfaceAlias, StringComparison.OrdinalIgnoreCase))
-                    return false;
-                if (((spec.Protocol == (int)Protocol.ICMPv4) || (spec.Protocol == (int)Protocol.ICMPv6))
-                    && !string.Equals(NormalizeIcmpList(rule.IcmpTypesAndCodes), NormalizeIcmpList(spec.IcmpTypes), StringComparison.Ordinal))
-                    return false;
+                difference ??= Differs("interface", InterfaceOf(rule), spec.InterfaceAlias);
+                if ((difference is null) && ((spec.Protocol == (int)Protocol.ICMPv4) || (spec.Protocol == (int)Protocol.ICMPv6)))
+                    difference = Differs("ICMP types", NormalizeIcmpList(rule.IcmpTypesAndCodes), NormalizeIcmpList(spec.IcmpTypes), StringComparison.Ordinal);
                 INetFwRule3? rule3 = rule as INetFwRule3;
                 string? expectedUsers = (spec.LocalUserSid is null) ? null : AllowedSidsOf(LocalUserSddl(spec.LocalUserSid));
-                if (!string.Equals(AllowedSidsOf(rule3?.LocalUserAuthorizedList), expectedUsers, StringComparison.OrdinalIgnoreCase))
-                    return false;
-                string? package = rule3?.LocalAppPackageId;
-                return string.Equals(Norm(package, false), Norm(spec.PackageSid, false), StringComparison.OrdinalIgnoreCase);
+                return difference
+                    ?? Differs("users", AllowedSidsOf(rule3?.LocalUserAuthorizedList), expectedUsers)
+                    ?? Differs("app package", Norm(rule3?.LocalAppPackageId, false), Norm(spec.PackageSid, false));
             }
-            catch
+            catch (Exception e)
             {
-                return false;
+                return e.Message;
             }
         }
+
+        // For the tests: what Windows Firewall gives back that differs from what StrongWall would set, or null. Nothing is
+        // added to the policy.
+        internal static string? ReadBackDifference(InboundAllow allow) => ReadBackDifference(InboundRuleName(allow, AllowEdgeTraversal), SpecOf(allow));
+        internal static string? ReadBackDifference(OutboundAllow allow) => ReadBackDifference(OutboundRuleName(allow), SpecOf(allow));
+        private static string? ReadBackDifference(string name, RuleSpec spec) => DifferenceFrom(CreateRule(name, spec), new WantedRule(name, spec));
 
         // Where the default actions found before StrongWall set them to Block are kept ("Inbound.Domain=0" lines, the value
         // a NET_FW_ACTION_) until they are put back. Written once: after a crash the file still holds the values from
@@ -1072,12 +1075,13 @@ namespace StrongWall
                     }
                     if (wanted.TryGetValue(ruleName, out WantedRule? w))
                     {
-                        if (!duplicate && RuleMatches(rule, w))
+                        string? difference = duplicate ? "there is another rule of that name" : DifferenceFrom(rule, w);
+                        if (difference is null)
                         {
                             keep.Add(ruleName);
                             continue;
                         }
-                        Utils.Log($"The Windows Firewall rule '{ruleName}' was changed outside StrongWall; restoring it.", Utils.LOG_ID_SERVICE);
+                        Utils.Log($"The Windows Firewall rule '{ruleName}' is not as StrongWall set it ({difference}); restoring it.", Utils.LOG_ID_SERVICE);
                     }
                     if (!remove.Contains(ruleName))
                         remove.Add(ruleName);

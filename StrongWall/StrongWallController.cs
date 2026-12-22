@@ -976,6 +976,10 @@ namespace StrongWall
                     managePassword = sf.TakeApplyPassword();
                     var oldLang = ActiveConfig.Controller.Language;
 
+                    // Whoever changes this option in Manage has decided: Manage does not offer it afterwards.
+                    if (sf.TmpConfig.Service.RequireAdminForChanges != ActiveConfig.Service.RequireAdminForChanges)
+                        ActiveConfig.Controller.RequireAdminOffered = true;
+
                     // Save settings. Only the options edited in Manage are taken from its working copy: replacing the
                     // whole object would throw away the window layouts saved while Manage was open.
                     ActiveConfig.Controller.ApplyUserOptionsFrom(sf.TmpConfig.Controller);
@@ -1059,8 +1063,16 @@ namespace StrongWall
             }
         }
 
+        private static readonly uint OwnProcessId = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+
         internal void MouseInterceptor_MouseLButtonDown(int x, int y)
         {
+            // Read now: by the time the code below runs, this click may have closed or moved the window. StrongWall's own
+            // windows cannot be chosen; the click only goes to them, so that the tray menu can cancel the choice.
+            uint pid = Utils.GetPidUnderCursor(x, y);
+            if (pid == OwnProcessId)
+                return;
+
             // So, this looks crazy, doesn't it?
             // Call a method in a parallel thread just so that it can be called
             // on this same thread again?
@@ -1085,7 +1097,6 @@ namespace StrongWall
                     if (action is null)
                         return;
 
-                    var pid = Utils.GetPidUnderCursor(x, y);
                     var exePath = Utils.GetPathOfProcessUseTwService(pid, GlobalInstances.Controller);
                     var packageList = new UwpPackageList();
                     var package = packageList.FindPackageForProcess(pid);

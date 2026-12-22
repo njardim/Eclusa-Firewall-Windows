@@ -177,5 +177,17 @@ namespace StrongWall.Tests
             Assert.AreNotEqual(WildcardValidation.Success, WildcardPathMatcher.IsPatternSyntaxValid(root + @"\*\AppData\Local\Tool\tool.exe"));
             Assert.AreEqual(WildcardValidation.Success, WildcardPathMatcher.IsPatternSyntaxValid(root + @"\alice\AppData\Local\Tool\app-*\tool.exe"));
         }
+
+        [TestMethod]
+        public void WindowsFirewall_GivesBackTheLimitsStrongWallSetsInAFormItRecognises()
+        {
+            // Otherwise the service would take its own rules for changed ones, and replace them at every check.
+            string svchost = System.IO.Path.Combine(System.Environment.SystemDirectory, "svchost.exe");
+            Assert.IsNull(WindowsFirewall.ReadBackDifference(new InboundAllow(svchost, "dhcp", null, (int)Protocol.UDP, "68", WindowsFirewall.LOCAL_NETWORK_ADDRESSES)));
+            Assert.IsNull(WindowsFirewall.ReadBackDifference(new OutboundAllow(svchost, "dhcp", null, (int)Protocol.UDP, "67", WindowsFirewall.LOCAL_NETWORK_ADDRESSES)));
+            Assert.IsNull(WindowsFirewall.ReadBackDifference(new OutboundAllow(svchost, null, null, (int)Protocol.TCP, "80,443,1000-2000", "10.0.0.0/8,192.168.1.7,2001:db8::/32")));
+            Assert.IsNull(WindowsFirewall.ReadBackDifference(new InboundAllow(null, null, null, (int)Protocol.ICMPv6, null, null, null, "135:*")));
+            Assert.IsNull(WindowsFirewall.ReadBackDifference(new OutboundAllow(svchost, null, null, (int)Protocol.TCP, "443", null, null, null, "S-1-5-32-544")));
+        }
     }
 }
