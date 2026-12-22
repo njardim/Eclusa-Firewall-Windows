@@ -28,12 +28,16 @@ class Vm:
     # ---- the machine ----
 
     def start(self):
+        # Fresh UEFI settings: Windows also leaves its boot loader where firmware looks by default. qcow2, or there are no snapshots.
+        subprocess.run(["qemu-img", "convert", "-O", "qcow2", "/usr/share/OVMF/OVMF_VARS_4M.fd", str(self.work / "uefi-vars.qcow2")], check=True)
         for name in ("com1.sock", "qmp.sock"):
             (self.work / name).unlink(missing_ok=True)
         command = [
             "qemu-system-x86_64", "-name", "win11", "-machine", "q35,accel=kvm", "-m", self.memory, "-smp", str(os.cpu_count()),
             "-cpu", "host,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_vpindex,hv_runtime,hv_time,hv_synic,hv_stimer",
             "-rtc", "base=utc", "-display", "none", "-vga", "std",
+            "-drive", "if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+            "-drive", f"if=pflash,format=qcow2,unit=1,file={self.work}/uefi-vars.qcow2",
             "-device", "qemu-xhci", "-device", "usb-tablet",
             "-drive", f"file={self.disk},if=none,id=disk,format=qcow2,cache=unsafe,discard=unmap,detect-zeroes=unmap",
             "-device", "ide-hd,drive=disk,bus=ide.0,bootindex=1,rotation_rate=1",
@@ -112,10 +116,10 @@ class Vm:
         time.sleep(0.15)
 
     def type_keys(self, text):
-        names = {"-": "minus", " ": "spc", ".": "dot", "\n": "ret"}
+        names = {"-": "minus", " ": "spc", ".": "dot", "\n": "ret", "\\": "backslash", "/": "slash", ":": "semicolon"}
         for c in text:
             key = names.get(c, c.lower())
-            self.press(*(["shift", key] if c.isupper() else [key]))
+            self.press(*(["shift", key] if c.isupper() or c == ":" else [key]))
 
     # ---- the agents in it ----
 

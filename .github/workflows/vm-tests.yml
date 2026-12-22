@@ -42,7 +42,7 @@ jobs:
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift &
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils genisoimage
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils ovmf genisoimage ntfs-3g
           wait
           ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
 
@@ -82,6 +82,22 @@ jobs:
           sha256sum "$RUNNER_TEMP/windows.iso"
           python3 StrongWall.VmTests/build_image.py "$RUNNER_TEMP/windows.iso" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/build"
           rm "$RUNNER_TEMP/windows.iso"
+
+      - name: Collect the logs of a failed installation
+        if: failure() && steps.image.outputs.cache-hit != 'true'
+        run: |
+          disk="$RUNNER_TEMP/build/install.qcow2"; [ -f "$disk" ] || exit 0
+          sudo modprobe nbd max_part=8 && sudo qemu-nbd -r -c /dev/nbd0 "$disk" && sleep 3
+          lsblk /dev/nbd0 || true
+          mkdir -p "$RUNNER_TEMP/build/shots/logs" /tmp/win
+          sudo mount -t ntfs-3g -o ro /dev/nbd0p3 /tmp/win
+          for d in pe-logs '$WINDOWS.~BT/Sources/Panther' Windows/Panther Windows/INF vmtest; do
+            [ -d "/tmp/win/$d" ] || continue
+            to="$RUNNER_TEMP/build/shots/logs/$(echo "$d" | tr -c 'A-Za-z0-9\n' _)"; mkdir -p "$to"
+            sudo find "/tmp/win/$d" -maxdepth 3 -type f \( -name '*.log' -o -name '*.xml' -o -name '*.txt' \) -size -20M -exec cp {} "$to/" \;
+          done
+          sudo chmod -R a+rX "$RUNNER_TEMP/build/shots/logs"; sudo umount /tmp/win; sudo qemu-nbd -d /dev/nbd0
+          find "$RUNNER_TEMP/build/shots/logs" -name setuperr.log -size +0 -exec tail -n 40 {} \;
 
       - name: Keep the installed Windows for the next run
         if: steps.image.outputs.cache-hit != 'true'

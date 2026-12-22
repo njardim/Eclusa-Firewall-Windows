@@ -1,11 +1,12 @@
 """Installs Windows 11 (Microsoft's evaluation edition) without anybody at the keyboard and leaves a clean qcow2 image."""
+import hashlib
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-from vm import Vm
+from vm import Vm, VmError
 
 here = Path(__file__).parent
 
@@ -36,8 +37,18 @@ def main(windows_iso, agent, output, work):
     vm = Vm(disk, [windows_iso, work / "tools.iso"], work, work / "shots")
     vm.start()
     try:
+        for _ in range(25):         # "Press any key to boot from CD or DVD"
+            vm.press("spc")
+            time.sleep(0.6)
+        still = {"screen": None, "minutes": 0}
+
         def progress():
-            print(f"{(time.time() - began) / 60:.0f} min, {vm.screenshot('install').name}, disk {disk.stat().st_blocks * 512 / 2**30:.1f} GB", flush=True)
+            shot = vm.screenshot("install")
+            screen = hashlib.sha256(shot.read_bytes()).digest()
+            still.update(screen=screen, minutes=still["minutes"] + 1 if screen == still["screen"] else 0)
+            print(f"{(time.time() - began) / 60:.0f} min, {shot.name}, disk {disk.stat().st_blocks * 512 / 2**30:.1f} GB", flush=True)
+            if still["minutes"] >= 8:
+                raise VmError("the screen has not changed for 8 minutes")
 
         print("system agent:", vm.wait_agent("system", 3600, progress), f"after {(time.time() - began) / 60:.1f} min", flush=True)
         time.sleep(20)
@@ -59,6 +70,12 @@ def main(windows_iso, agent, output, work):
     except BaseException:
         try:
             vm.screenshot("failed")
+            # If Setup itself failed, its logs are on a RAM disk: a command prompt copies them to the disk the workflow reads.
+            vm.press("shift", "f10")
+            time.sleep(4)
+            vm.type_keys("xcopy x:\\windows\\panther c:\\pe-logs /e /i /y\n")
+            time.sleep(8)
+            vm.screenshot("failed-logs")
         finally:
             vm.kill()
         raise
