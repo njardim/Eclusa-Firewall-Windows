@@ -40,7 +40,7 @@ def main():
     results.mkdir(parents=True, exist_ok=True)
 
     chosen = {name.upper() for name in options.only.split()}
-    makes = {saves: name for name, _, _, saves, _ in tests.TESTS if saves}
+    makes = {saves: name for name, _, _, saves, _ in tests.TESTS if saves}   # state: the test that leaves it
     for name, _, start, _, _ in reversed(tests.TESTS):
         if name.upper() in chosen and start in makes:
             chosen.add(makes[start].upper())
@@ -53,7 +53,7 @@ def main():
     vm = Vm(disk, [work / "tools.iso"], work, results / "screens")
     s = StrongWall(vm)
     vm.start()
-    outcome, states, began = [], {"clean"}, time.time()
+    outcome, states, freezes, began = [], {"clean"}, [], time.time()
     try:
         prepare(vm)
         time.sleep(20)
@@ -64,18 +64,26 @@ def main():
             if start not in states:
                 kind, problem = "not run", f"needs the state '{start}', which was not reached"
             else:
-                try:
-                    vm.load(start)
-                    s.forget()
-                    function(s)
-                    if saves:
-                        vm.save(saves)
-                        states.add(saves)
-                except Failed as e:
-                    kind, problem = "failed", str(e)
-                except Exception as e:
-                    kind, problem = "error", f"{type(e).__name__}: {e}"
-                    traceback.print_exc()
+                for attempt in (1, 2):
+                    kind, problem = "passed", ""
+                    try:
+                        vm.load(start)
+                        s.forget()
+                        function(s)
+                        if saves:
+                            vm.save(saves)
+                            states.add(saves)
+                    except Failed as e:
+                        kind, problem = "failed", str(e)
+                    except Exception as e:
+                        kind, problem = "error", f"{type(e).__name__}: {e}"
+                        traceback.print_exc()
+                    if kind != "error" or not vm.frozen():
+                        break
+                    problem = "Windows stopped responding"
+                    vm.screenshot(f"{name}-frozen-{attempt}")
+                    print(f"    Windows stopped responding (attempt {attempt}): {vm.state()}", flush=True)
+                    freezes.append(name)
                 try:
                     vm.screenshot(f"{name}-{kind}")
                     if kind in ("failed", "error"):
@@ -93,6 +101,8 @@ def main():
     lines = ["| Teste | O que verifica | Resultado | Segundos |", "|---|---|---|---|"]
     lines += [f"| {o['test']} | {o['title']} | {o['result']}{': ' + re.sub(r'[|\n]', ' ', o['problem'])[:300] if o['problem'] else ''} | {o['seconds']} |" for o in outcome]
     text = "\n".join(lines) + "\n"
+    if freezes:
+        text += f"\nWindows stopped responding and the test started again in: {', '.join(freezes)}\n"
     print("\n" + text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:

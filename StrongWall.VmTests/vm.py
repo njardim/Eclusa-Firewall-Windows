@@ -90,6 +90,22 @@ class Vm:
     def load(self, name):
         self.monitor(f"loadvm {name}")
 
+    def frozen(self):
+        """Whether Windows itself has stopped: not even the agent's ping gets an answer."""
+        for _ in range(3):
+            try:
+                self.call("system", "ping", 0)
+                return False
+            except VmError:
+                pass
+        return True
+
+    def state(self):
+        """What the virtual processors and the runner are doing, to explain a frozen Windows."""
+        registers = re.findall(r"CPU#\d+|RIP=\w+ RFL=\w+|HLT=\d", self.monitor("info registers -a"))
+        host = subprocess.run("free -m | sed -n 2p; df -m / | tail -1; uptime", shell=True, capture_output=True, text=True).stdout
+        return " ".join([self.monitor("info status").strip(), *registers]) + "\n" + host
+
     def stop(self, timeout=120):
         """Shuts Windows down and waits for the machine to go off."""
         self.qmp("system_powerdown")

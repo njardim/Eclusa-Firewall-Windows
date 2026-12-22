@@ -185,7 +185,7 @@ namespace VmTests
                 case "focus": Ui.Activate(Ui.Find(r, timeout)); return null;
                 case "tree": return Ui.Tree(Ui.Find(r, timeout), Int(r, "depth", 6));
                 case "tray": Ui.OpenTrayMenu(Str(r, "proc", "StrongWall"), timeout); return null;
-                case "notify": Ui.NotifyIconMessage(Str(r, "proc", "StrongWall"), Int(r, "message", 0)); return null;
+                case "notify": Ui.NotifyIconMessage(Str(r, "proc", "StrongWall"), Int(r, "message", 0), timeout); return null;
                 case "foreground": return Ui.Describe(AutomationElement.FromHandle(Native.GetForegroundWindow()));
                 case "lock": return Native.LockWorkStation();
                 case "dump": return Ui.Windows(null).Where(w => w.Current.ClassName is not ("Progman" or "Shell_TrayWnd" or "WorkerW")).Select(w => Ui.Tree(w, 6)).ToList();
@@ -423,10 +423,16 @@ namespace VmTests
 
         // Windows 11 hides new icons in an overflow area, so the click on the icon is replaced by the message Windows would
         // send for it. Everything after that is the program's own code.
-        internal static void NotifyIconMessage(string proc, int message)
+        internal static void NotifyIconMessage(string proc, int message, int timeout)
+        {
+            // A program that has just started may not have its icon yet.
+            for (var clock = Stopwatch.StartNew(); !TryNotifyIconMessage(proc, message); Thread.Sleep(300))
+                if (clock.Elapsed.TotalSeconds > timeout) throw new Exception("no notification icon window of " + proc);
+        }
+
+        static bool TryNotifyIconMessage(string proc, int message)
         {
             var pids = new HashSet<int>(Process.GetProcessesByName(proc).Where(p => p.SessionId == Process.GetCurrentProcess().SessionId).Select(p => p.Id));
-            if (pids.Count == 0) throw new Exception(proc + " is not running in this session");
             int sent = 0;
             Native.EnumWindows((h, _) =>
             {
@@ -437,14 +443,14 @@ namespace VmTests
                     ++sent;
                 return true;
             }, IntPtr.Zero);
-            if (sent == 0) throw new Exception("no notification icon window; last error " + Marshal.GetLastWin32Error());
+            return sent > 0;
         }
 
         internal static void OpenTrayMenu(string proc, int timeout)
         {
             var area = Screen.PrimaryScreen.WorkingArea;
             Native.SetCursorPos(area.Right - 40, area.Bottom - 40);
-            NotifyIconMessage(proc, 0x0205 /* WM_RBUTTONUP */);
+            NotifyIconMessage(proc, 0x0205 /* WM_RBUTTONUP */, timeout);
         }
     }
 

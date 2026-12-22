@@ -104,6 +104,15 @@ def a4(s):
     s.expect_curl_blocked("after the restart")
     s.expect_blocked("alpha", "after the restart")
     s.check(s.wait_tray()["elevated"], "an administrator's tray starts elevated")
+    end = time.time() + 60
+    while (wsl := wsl_defaults(s)) != "Block Block" and time.time() < end:
+        time.sleep(3)
+    s.check(wsl == "Block Block", f"the Hyper-V firewall blocks WSL 2 even before it is installed: {wsl or 'nothing set'}")
+
+
+def wsl_defaults(s):
+    return s.ps("""$x = Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -ErrorAction SilentlyContinue
+        if ($x) { "$($x.DefaultInboundAction) $($x.DefaultOutboundAction)" }; exit 0""", check=False)
 
 
 def restart(s, user="ana"):
@@ -140,6 +149,12 @@ def by_process(s):
     s.close_window("beta")
 
 
+def wait_pick(s):
+    """The service takes a moment to check the password; a balloon then says that a window can be clicked."""
+    time.sleep(5)
+    s.vm.screenshot("click-a-window")
+
+
 def by_window(s):
     s.open_window("gamma")
     s.expect_blocked("gamma", "before it is allowed")
@@ -148,14 +163,14 @@ def by_window(s):
     s.ui("click", win="gamma window")
     s.expect_blocked("gamma", "a click on its window before the password allows nothing")
     s.give_password()
-    time.sleep(1)
+    wait_pick(s)
     s.tray("Whitelist by window")
     s.check(bool(s.toast("cancelled")), "choosing the option again cancels it")
     s.ui("click", win="gamma window")
     s.expect_blocked("gamma", "the choice was cancelled")
     s.tray("Whitelist by window")
     s.give_password()
-    time.sleep(1)
+    wait_pick(s)
     s.ui("click", win="gamma window")
     s.expect_network("gamma", "its window was clicked")
     s.expect_blocked("delta", "nobody chose it")
@@ -164,7 +179,13 @@ def by_window(s):
 
 test("A5", "permitir por executável", "ready", "a5")(by_file)
 test("A6", "permitir por processo", "a5", "a6")(by_process)
-test("A7", "permitir por janela", "a6", "allowed")(by_window)
+test("A7", "permitir por janela", "a6")(by_window)
+
+
+@test("A7-prep", "permitir o terceiro programa, para os testes seguintes", "a6", "allowed")
+def third(s):
+    s.allow_by_file(rf"{APPS}\gamma.exe")
+    s.expect_network("gamma", "it was chosen")
 
 
 @test("A5-A7b", "o mesmo sem elevação, com a opção de administrador desligada", "ready")
@@ -680,6 +701,7 @@ def a22(s):
     s.check(s.ps("@(Get-NetFirewallRule | ? Group -eq 'StrongWall').Count") == "0", "no Windows Firewall rule is left")
     left = s.ps(r"netsh wfp show filters file=C:\vmtest\out\wfp.xml | Out-Null; @(Select-String C:\vmtest\out\wfp.xml -Pattern 'StrongWall').Count")
     s.check(left == "0", f"no filter is left ({left})")
+    s.check("Block" not in wsl_defaults(s), f"the Hyper-V firewall no longer blocks WSL 2 ({wsl_defaults(s) or 'nothing set'})")
     s.check(s.ps(r"Test-Path C:\ProgramData\StrongWall") == "False" or not s.ps(r"Get-ChildItem C:\ProgramData\StrongWall -Recurse -File | % FullName"), "no settings are left")
 
 
