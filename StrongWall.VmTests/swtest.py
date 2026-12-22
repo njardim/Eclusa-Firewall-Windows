@@ -226,11 +226,15 @@ class StrongWall:
 
     MANAGE = dict(proc="StrongWall", win="SettingsForm|StrongWall Firewall Settings")
 
-    def open_manage(self, password=PASSWORD):
+    def open_manage(self, password=PASSWORD, offer=False):
         self.tray("Manage")
         self.expect_password_prompt("Manage")
         self.check(not self.there(**self.MANAGE), "Manage is not open before the password")
         self.give_password(password)
+        if offer:
+            self.check(bool(self.there(10, proc="StrongWall", name="Require administrator rights for changes")), "Manage offers to require an administrator for changes")
+            self.vm.screenshot("offer")
+            self.ui("click", proc="StrongWall", type="Button", name="^No$")
         self.ui("find", 20, **self.MANAGE)
 
     def tab(self, name):

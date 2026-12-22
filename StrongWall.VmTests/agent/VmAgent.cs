@@ -76,6 +76,8 @@ namespace VmTests
                 lock (write) port.Write(ascii.Append('\n').ToString());
             }
 
+            // Requests by number, with the answer once there is one: the other end repeats a request whose answer got lost.
+            var answers = new Dictionary<int, Json>();
             Reply(new Json { ["hello"] = Environment.OSVersion.VersionString });
             while (true)
             {
@@ -85,13 +87,32 @@ namespace VmTests
                 try { request = Program.Serializer.Deserialize<Json>(line); }
                 catch { continue; }     // the rest of a request from before a restart
 
+                int number = (int)request["req"];
+                Json known;
+                bool repeated;
+                lock (answers)
+                {
+                    repeated = answers.TryGetValue(number, out known);
+                    if (!repeated) answers[number] = null;
+                }
+                if (repeated)
+                {
+                    if (known != null) Reply(known);
+                    continue;
+                }
+
                 new Thread(() =>
                 {
                     string to = (string)request["to"];
                     Json answer;
                     try { answer = to == "system" ? Program.Handle(to, request) : Forward(to, line); }
                     catch (Exception e) { answer = new Json { ["ok"] = false, ["error"] = $"{to}: no agent: {e.Message}" }; }
-                    answer["req"] = request["req"];
+                    answer["req"] = number;
+                    lock (answers)
+                    {
+                        answers[number] = answer;
+                        answers.Remove(number - 50);
+                    }
                     Reply(answer);
                 }) { IsBackground = true }.Start();
             }

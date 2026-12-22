@@ -150,11 +150,17 @@ class Vm:
             self._next_id += 1
             number = self._next_id
         request = {"req": number, "to": to, "op": op, "timeout": timeout, **{k: v for k, v in arguments.items() if v is not None}}
-        self._serial.sendall(json.dumps(request).encode("ascii") + b"\n")
-        with self._arrived:
-            if not self._arrived.wait_for(lambda: number in self._answers, timeout + 20):
+        # The serial line can lose characters while Windows is busy. Asking again is safe: the agent runs a request once, and
+        # repeats the answer it gave.
+        end = time.time() + timeout + 20
+        while True:
+            self._serial.sendall(json.dumps(request).encode("ascii") + b"\n")
+            with self._arrived:
+                if self._arrived.wait_for(lambda: number in self._answers, max(0, min(10, end - time.time()))):
+                    answer = self._answers.pop(number)
+                    break
+            if time.time() >= end:
                 raise VmError(f"{to} did not answer {op} within {timeout + 20} s")
-            answer = self._answers.pop(number)
         if not answer["ok"]:
             raise VmError(answer["error"])
         return answer.get("result")

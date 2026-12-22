@@ -227,6 +227,9 @@ def a10(s):
     names = s.listed()
     s.vm.screenshot("manage")
     s.check({"alpha.exe", "beta.exe", "gamma.exe"} <= set(names), f"it lists what was allowed: {names}")
+    s.check("strongwall.exe" not in names, "cancelling the choice of a window did not allow StrongWall itself")
+    log = s.ps(r"Get-Content C:\ProgramData\StrongWall\logs\service.log -ErrorAction SilentlyContinue; exit 0")
+    s.check("is not as StrongWall set it" not in log, "the service recognises its own Windows Firewall rules")
 
 
 @test("A11", "password errada em Aplicar não perde as alterações", "allowed")
@@ -697,7 +700,7 @@ def install_old(s, msi):
     s.expect_curl_blocked("in the old version")
 
 
-def upgraded(s):
+def upgraded(s, offer=False):
     products = s.products()
     s.check(len(products) == 1 and products[0][1].startswith("1.1.0"), f"one StrongWall, 1.1.0: {products}")
     s.check(s.wait_service(), "the service runs")
@@ -705,6 +708,9 @@ def upgraded(s):
     for program in ("alpha", "beta"):
         s.expect_network(program, "still allowed")
     s.start_tray(elevated=True)
+    if offer:
+        s.open_manage(offer=True)
+        s.close_manage()
     s.check({"alpha.exe", "beta.exe"} <= set(s.exceptions()), "the password and the exceptions are kept")
 
 
@@ -736,7 +742,7 @@ def a21b(s):
     tries, through = s.watched()
     s.note(f"known limit: the old version opens the network while it is removed; {len(through)} of {len(tries)} tries got through"
            + (f", from {through[0][:12]} to {through[-1][:12]}" if through else ""))
-    upgraded(s)
+    upgraded(s, offer=True)     # the main branch's version had that option off
 
 
 @test("A25", "atualização cancelada: a versão antiga fica e protege", "old-branch")
