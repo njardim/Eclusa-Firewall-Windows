@@ -431,12 +431,10 @@ def a14(s):
     s.give_password()
     s.expect_network("epsilon", "the password was given")
     s.tray("Change mode", "Normal protection")
-    if s.there(3, win="#32770", proc="StrongWall"):
-        s.vm.screenshot("leaving-autolearn")
-        s.keys("{ESC}")
-        s.tray("Change mode", "Normal protection")
+    if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
+        s.vm.screenshot("leaving-autolearn")    # programs still waiting for an answer: do not review them
         s.keys("n")
-    time.sleep(2)
+    time.sleep(3)
     start_autolearn(s)     # checks that it asks again
 
 
