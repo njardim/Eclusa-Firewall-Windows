@@ -28,28 +28,23 @@ def a1(s):
     s.check(s.curl() == "0", "control: before installing, curl.exe reaches the network")
     s.check(s.connects("alpha") == "ok", "control: before installing, alpha reaches the network")
     s.install(NEW, basic=False)
-    installed = False
-    for _ in range(25):
-        if s.ps("@(Get-Process consent -ErrorAction SilentlyContinue).Count") != "0":
-            s.uac()
-            installed = True
-            break
-        boxes = [b for b in s.there(5, proc="msiexec", type="CheckBox") if "accept" in b["name"].lower() and not b.get("checked")]
-        if boxes:
-            s.ui("click", proc="msiexec", type="CheckBox", name="accept")
-        for name in ("Install", "Next"):
-            if [b for b in s.there(0, proc="msiexec", type="Button", name=f"^&?{name}") if b["enabled"]]:
-                s.ui("click", proc="msiexec", type="Button", name=f"^&?{name}")
-                break
-        time.sleep(1)
-    s.check(installed, "the wizard gets to the elevation prompt")
+    setup = dict(proc="msiexec", win="MsiDialogCloseClass")
+    s.ui("find", 60, **setup)
+    # Welcome, warning about remote access, licence (accept, then next), folder, install.
+    for step, key in enumerate(("%n", "%n", "%a", "%n", "%n", "%i"), 1):
+        time.sleep(1.5)
+        s.ui("focus", **setup)
+        s.vm.screenshot(f"wizard-{step}")
+        s.keys(key)
+    s.uac()
     s.ui("find", 180, proc="StrongWall", id="txtConfirm")
     s.vm.screenshot("first-password")
     s.check(not s.consent_open(), "setting the first password does not ask for elevation")
     s.check(not s.wait_tray()["elevated"], "the tray that asks for it runs without elevation")
     s.check(not s.there(0, proc="StrongWall", name="Not now"), "there is no 'Not now'")
-    if s.there(20, proc="msiexec", type="Button", name="^&?Finish"):
-        s.ui("click", proc="msiexec", type="Button", name="^&?Finish")
+    s.ui("focus", **setup)
+    s.vm.screenshot("wizard-end")
+    s.keys("%f")
     s.wait_msi()
     s.check(s.products()[0][1].startswith("1.1.0"), f"installed: {s.products()}")
 

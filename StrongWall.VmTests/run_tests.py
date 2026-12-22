@@ -81,7 +81,7 @@ def main():
                     if kind in ("failed", "error"):
                         log = vm.ps(r"Get-ChildItem C:\ProgramData\StrongWall\logs -ErrorAction SilentlyContinue | % { '## ' + $_.Name; Get-Content $_.FullName -Tail 60 }; exit 0", check=False)
                         (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
-                        (results / f"{name}-windows.json").write_text(json.dumps(s.ui("windows"), indent=1), encoding="utf-8")
+                        (results / f"{name}-windows.json").write_text(json.dumps(s.ui("dump", 60), indent=1), encoding="utf-8")
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
             outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})

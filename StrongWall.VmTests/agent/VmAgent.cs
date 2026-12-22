@@ -160,13 +160,14 @@ namespace VmTests
                 case "click": Ui.Click(Ui.Find(r, timeout), Bool(r, "double"), Bool(r, "right")); return null;
                 case "clickat": Ui.ClickAt(Int(r, "x", 0), Int(r, "y", 0)); return null;
                 case "type": Ui.SetText(Ui.Find(r, timeout), Str(r, "text")); return null;
-                case "keys": SendKeys.SendWait(Str(r, "text")); return null;
+                case "keys": Keyboard.Press(Str(r, "text")); return null;
                 case "focus": Ui.Activate(Ui.Find(r, timeout)); return null;
                 case "tree": return Ui.Tree(Ui.Find(r, timeout), Int(r, "depth", 6));
                 case "tray": Ui.OpenTrayMenu(Str(r, "proc", "StrongWall"), timeout); return null;
                 case "notify": Ui.NotifyIconMessage(Str(r, "proc", "StrongWall"), Int(r, "message", 0)); return null;
                 case "foreground": return Ui.Describe(AutomationElement.FromHandle(Native.GetForegroundWindow()));
                 case "lock": return Native.LockWorkStation();
+                case "dump": return Ui.Windows(null).Where(w => w.Current.ClassName is not ("Progman" or "Shell_TrayWnd" or "WorkerW")).Select(w => Ui.Tree(w, 6)).ToList();
                 case "rows": return Ui.Rows(Ui.Find(r, timeout));
                 case "processes": return Processes(Str(r, "proc"));
                 case "desk": return Desk.Start();
@@ -395,11 +396,8 @@ namespace VmTests
         internal static void SetText(AutomationElement e, string text)
         {
             Click(e, false, false);
-            SendKeys.SendWait("^a{DEL}");
-            var keys = new StringBuilder();
-            foreach (char c in text) keys.Append("+^%~(){}[]".IndexOf(c) >= 0 ? "{" + c + "}" : c.ToString());
-            SendKeys.SendWait(keys.ToString());
-            Thread.Sleep(80);
+            Keyboard.Press("^a{DEL}");
+            Keyboard.Type(text);
         }
 
         // Windows 11 hides new icons in an overflow area, so the click on the icon is replaced by the message Windows would
@@ -426,6 +424,45 @@ namespace VmTests
             var area = Screen.PrimaryScreen.WorkingArea;
             Native.SetCursorPos(area.Right - 40, area.Bottom - 40);
             NotifyIconMessage(proc, 0x0205 /* WM_RBUTTONUP */);
+        }
+    }
+
+    // SendKeys.SendWait types and then never returns in a program without windows of its own.
+    static class Keyboard
+    {
+        static readonly Dictionary<string, byte> Named = new Dictionary<string, byte> { ["ENTER"] = 0x0D, ["ESC"] = 0x1B, ["DEL"] = 0x2E, ["TAB"] = 0x09, ["F4"] = 0x73, ["DOWN"] = 0x28 };
+
+        internal static void Type(string text)
+        {
+            foreach (char c in text)
+            {
+                Native.SendKey(0, c, 4 /* KEYEVENTF_UNICODE */);
+                Native.SendKey(0, c, 4 | 2);
+                Thread.Sleep(5);
+            }
+            Thread.Sleep(80);
+        }
+
+        // SendKeys' notation: ^ Ctrl, + Shift, % Alt before a key; {NAME} for keys without a character.
+        internal static void Press(string keys)
+        {
+            var held = new List<byte>();
+            for (int i = 0; i < keys.Length; ++i)
+            {
+                char c = keys[i];
+                if (c is '^' or '+' or '%') { held.Add((byte)(c == '^' ? 0x11 : c == '+' ? 0x10 : 0x12)); continue; }
+                byte key;
+                if (c == '{') { int end = keys.IndexOf('}', i); key = Named[keys.Substring(i + 1, end - i - 1)]; i = end; }
+                else key = (byte)Native.VkKeyScan(c);
+                foreach (byte h in held) Native.SendKey(h, '\0', 0);
+                Native.SendKey(key, '\0', 0);
+                Thread.Sleep(20);
+                Native.SendKey(key, '\0', 2 /* KEYEVENTF_KEYUP */);
+                held.Reverse();
+                foreach (byte h in held) Native.SendKey(h, '\0', 2);
+                held.Clear();
+                Thread.Sleep(80);
+            }
         }
     }
 
@@ -471,6 +508,21 @@ namespace VmTests
 
     static class Native
     {
+        [StructLayout(LayoutKind.Sequential)] struct INPUT { public int type; public KEYBDINPUT key; }
+        // The padding makes room for MOUSEINPUT, the largest member of the union this struct stands for.
+        [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort vk, scan; public uint flags, time; public IntPtr extra; readonly int pad1, pad2; }
+        [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, INPUT[] inputs, int size);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern short VkKeyScan(char c);
+        [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+
+        internal static void SendKey(byte vk, char unicode, uint flags)
+        {
+            if (vk == 0x2E || vk == 0x28) flags |= 1;    // extended keys
+            var input = new INPUT { type = 1, key = new KEYBDINPUT { vk = vk, scan = vk == 0 ? unicode : (ushort)MapVirtualKey(vk, 0), flags = flags } };
+            if (SendInput(1, new[] { input }, Marshal.SizeOf(typeof(INPUT))) != 1)
+                throw new System.ComponentModel.Win32Exception();
+        }
+
         internal static bool? IsElevated(int pid)
         {
             IntPtr process = OpenProcess(0x1000, false, pid), token = IntPtr.Zero;
