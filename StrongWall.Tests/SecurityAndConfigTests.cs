@@ -1804,7 +1804,9 @@ namespace StrongWall.Tests
 
             string block = HyperVFirewall.BuildScript(true);
             StringAssert.Contains(block, "Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block");
+            StringAssert.Contains(block, "New-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block", "Blocked before WSL is installed, too.");
             StringAssert.Contains(HyperVFirewall.BuildScript(false), "-DefaultInboundAction NotConfigured -DefaultOutboundAction NotConfigured");
+            Assert.IsFalse(HyperVFirewall.BuildScript(false).Contains("New-NetFirewall"), "Undoing the block creates nothing.");
             // The script travels inside a double-quoted -Command argument.
             Assert.IsFalse(block.Contains("\""));
         }

@@ -39,9 +39,12 @@ namespace StrongWall
         internal static string BuildScript(bool block)
         {
             string action = block ? "Block" : "NotConfigured";
+            string settings = $"-Name '{WSL_VM_CREATOR_ID}' -DefaultInboundAction {action} -DefaultOutboundAction {action}";
+            // Until WSL is installed there is nothing for Set to change: New prepares the settings WSL will find.
+            string create = block ? $"New-NetFirewallHyperVVMSetting {settings} | Out-Null" : string.Empty;
             return "$ErrorActionPreference = 'Stop'; "
                 + $"if (-not (Get-Command Set-NetFirewallHyperVVMSetting -ErrorAction SilentlyContinue)) {{ exit {EXIT_NOT_SUPPORTED} }}; "
-                + $"Set-NetFirewallHyperVVMSetting -Name '{WSL_VM_CREATOR_ID}' -DefaultInboundAction {action} -DefaultOutboundAction {action}; "
+                + $"if (Get-NetFirewallHyperVVMSetting -Name '{WSL_VM_CREATOR_ID}' -ErrorAction SilentlyContinue) {{ Set-NetFirewallHyperVVMSetting {settings} }} else {{ {create} }}; "
                 + "exit 0";
         }
 
