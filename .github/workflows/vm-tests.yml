@@ -25,7 +25,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test and the two old ones it is upgraded from (A21, A25).
   INSTALLERS: |-
-    new 51195866339 StrongWall-1.1.0-VS2026-20261222-be24bdd-Packages
+    new 51200935547 StrongWall-1.1.0-VS2026-20261222-3bf95e0-Packages
     old-branch 50938112172 StrongWall-1.0.0-VS2026-20261222-ef6689b-Packages
     old-main 50419304368 StrongWall-1.0.0-VS2026-20261219-8f65525-Packages
 
