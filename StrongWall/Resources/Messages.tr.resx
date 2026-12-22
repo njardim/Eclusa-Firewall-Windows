@@ -549,6 +549,15 @@ StrongWall bundan sonra değişiklikleri yalnızca yetkisi yükseltilmiş bir y�
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>StrongWall'ın bu sürümünde ağı tüm programlara açan "Firewall'ı etkisiz bırak", "Gidenlere izin ver" ve "Yerel ağ trafiğini engelle" artık yok. Ayarlarınız bunları kullanıyordu: StrongWall artık "Normal korunma" ile başlıyor ve yerel ağ artık tüm programlara açık değil. Bir programın yalnızca yerel ağı kullanmasına izin vermek için ona "Yerel ağı kısıtla" ile izin verin.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall ayar dosyasını okuyamadı ve bunun yerine son geçerli kopyayı kullandı. En son değişikliğiniz eksik olabilir.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall ayarlarını okuyamadı ve başlangıç ayarlarıyla başladı. İzin verdiğiniz programlar, yeniden izin verene kadar engellenir.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Mod kaydedilemedi (disk dolu mu?): yeniden başlatmadan sonra StrongWall öncekine döner.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Otomatik öğrenme: her "İzin ver" için parola sor</value>
   </data>

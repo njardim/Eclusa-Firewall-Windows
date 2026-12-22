@@ -571,6 +571,15 @@ A StrongWall ezután csak emelt jogú rendszergazdától fogad el módosítást.
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>A StrongWall ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: a StrongWall mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>A StrongWall nem tudta beolvasni a beállításfájlt, ezért az utolsó jó másolatot használta. A legutóbbi módosítás hiányozhat.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>A StrongWall nem tudta beolvasni a beállításait, ezért a kezdeti beállításokkal indult el. A korábban engedélyezett programok le vannak tiltva, amíg újra nem engedélyezi őket.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>A módot nem sikerült menteni (megtelt a lemez?): újraindítás után a StrongWall visszatér az előzőhöz.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Tanuló mód: jelszó minden „Engedélyezés” előtt</value>
   </data>

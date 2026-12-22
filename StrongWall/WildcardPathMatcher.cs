@@ -354,6 +354,37 @@ namespace StrongWall
             return path;
         }
 
+        private static readonly List<string> ProgramAndWindowsRoots = BuildProgramAndWindowsRoots();
+
+        /// <summary>
+        /// True for a path under Program Files (any of them) or the Windows folder, where a standard user can neither
+        /// create nor replace files unless an administrator changed the permissions.
+        /// </summary>
+        internal static bool IsInProgramOrWindowsFolder(string path)
+        {
+            if (!Utils.IsPathFullyQualified(path))
+                return false;
+            try { return IsPathInRootAny(Path.GetFullPath(path), ProgramAndWindowsRoots); }
+            catch { return false; }
+        }
+
+        private static List<string> BuildProgramAndWindowsRoots()
+        {
+            var roots = new List<string>();
+            foreach (string? root in new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetEnvironmentVariable("ProgramW6432"),     // the 64-bit one, seen from a 32-bit process
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            })
+            {
+                if (!string.IsNullOrWhiteSpace(root))
+                    roots.Add(root!.TrimEnd(Path.DirectorySeparatorChar));
+            }
+            return roots;
+        }
+
         private static HashSet<string> BuildProtectedPathRoots()
         {
             Environment.SpecialFolder[] folders =

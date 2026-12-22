@@ -572,6 +572,15 @@ StrongWall прийматиме зміни лише від адміністра�
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>У цій версії StrongWall більше немає «Вимкнути фаєрвол», «Дозволити вихідний» і «Розблокувати трафік LAN», які відкривали мережу всім програмам. Ваші налаштування їх використовували: тепер StrongWall запускається в режимі «Звичайний захист», а локальна мережа більше не відкрита всім програмам. Щоб дозволити програмі лише локальну мережу, дозвольте її з параметром «Обмежити локальною мережею».</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall не вдалося прочитати файл налаштувань, тому використано останню справну копію. Остання зміна могла не зберегтися.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall не вдалося прочитати налаштування, і його запущено з початковими. Дозволені вами програми заблоковано, доки ви не дозволите їх знову.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Не вдалося зберегти режим (диск заповнено?): після перезавантаження StrongWall повернеться до попереднього.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Автовивчення: пароль при кожному «Дозволити»</value>
   </data>

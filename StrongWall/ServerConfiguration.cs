@@ -247,6 +247,11 @@ namespace StrongWall
 
         public int ConfigVersion { get; set; } = CurrentConfigVersion;
 
+        // Identifies the content. The service gives it a new value with every change it saves, and refuses a changed copy
+        // (PUT_SETTINGS) that was not made from the content it has now, which would undo what changed since.
+        [DataMember(EmitDefaultValue = false)]
+        public Guid Revision { get; set; }
+
         // True in the copy the service gives to a caller that has not shown the password (WithoutExceptions): the
         // exception lists were left out, which is not the same as being empty. Never true in the service's own
         // configuration or on disk.

@@ -204,9 +204,10 @@ namespace StrongWall
             Authorization = authorization;
         }
 
-        public static TwMessagePutSettings CreateRequest(Guid clientChangeset, ServerConfiguration config, string? authorization = null)
+        // config: made from a copy the service gave, whose Revision it keeps (see ServerConfiguration.Revision).
+        public static TwMessagePutSettings CreateRequest(ServerConfiguration config, string? authorization = null)
         {
-            return new TwMessagePutSettings(clientChangeset, config, null, false, authorization);
+            return new TwMessagePutSettings(Guid.Empty, config, null, false, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -427,13 +428,17 @@ namespace StrongWall
         // does not extend it), and less if the session locks or AutoLearn ends first (see CallerKeys). The service stays locked during AutoLearn. Never in requests.
         public string? AutoLearnKey { get; }
 
+        // In responses: false if the mode is in force but could not be saved, so that the next start uses the previous one.
+        public bool Saved { get; }
+
         [JsonConstructor]
-        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null, string? autoLearnKey = null) :
+        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null, string? autoLearnKey = null, bool saved = true) :
             base(MessageType.MODE_SWITCH)
         {
             Mode = mode;
             Authorization = authorization;
             AutoLearnKey = autoLearnKey;
+            Saved = saved;
         }
 
         public static TwMessageModeSwitch CreateRequest(FirewallMode mode, string? authorization = null)
@@ -444,9 +449,9 @@ namespace StrongWall
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageModeSwitch CreateResponse(FirewallMode mode, string? autoLearnKey = null)
+        public TwMessageModeSwitch CreateResponse(FirewallMode mode, string? autoLearnKey = null, bool saved = true)
         {
-            return new TwMessageModeSwitch(mode, null, autoLearnKey);
+            return new TwMessageModeSwitch(mode, null, autoLearnKey, saved);
         }
     }
 
@@ -462,14 +467,22 @@ namespace StrongWall
         // The AutoLearn key, or the password. Never in responses.
         public string? Authorization { get; }
 
+        // In responses: the configuration's revision before and after this Allow, so that an open Manage window, which adds
+        // the same exceptions to its own copy, can tell whether that copy is still the service's current one.
+        public Guid RevisionBefore { get; }
+        public Guid RevisionAfter { get; }
+
         [JsonConstructor]
-        public TwMessageAutoLearnAllow(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization = null) :
+        public TwMessageAutoLearnAllow(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization = null,
+            Guid revisionBefore = default, Guid revisionAfter = default) :
             base(MessageType.AUTOLEARN_ALLOW)
         {
             AppPath = appPath ?? string.Empty;
             IsInboundRequest = isInboundRequest;
             Exceptions = exceptions ?? new List<FirewallExceptionV3>();
             Authorization = authorization;
+            RevisionBefore = revisionBefore;
+            RevisionAfter = revisionAfter;
         }
 
         public static TwMessageAutoLearnAllow CreateRequest(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
@@ -477,9 +490,10 @@ namespace StrongWall
             return new TwMessageAutoLearnAllow(appPath, isInboundRequest, exceptions, authorization);
         }
 
-        public TwMessageAutoLearnAllow CreateResponse()
+        // The exceptions go back as the service stored them, pinned to the file it checked.
+        public TwMessageAutoLearnAllow CreateResponse(Guid revisionBefore, Guid revisionAfter)
         {
-            return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, new List<FirewallExceptionV3>());
+            return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, Exceptions, null, revisionBefore, revisionAfter);
         }
     }
 

@@ -169,7 +169,10 @@ namespace StrongWall
         // Set when OK is pressed: true if the service configuration differs from the one the form was opened with.
         internal bool ServiceConfigChanged { get; private set; }
 
-        internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions)
+        // revisionBefore, revisionAfter: the service's configuration around this Allow. If the copy being edited is of the
+        // one before, with these exceptions it is of the one after; if not, something else changed too, and OK must not
+        // overwrite it (the service refuses a copy of an older revision).
+        internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions, Guid revisionBefore, Guid revisionAfter)
         {
             if ((exceptions is null) || (exceptions.Count == 0) || IsDisposed)
                 return;
@@ -178,6 +181,11 @@ namespace StrongWall
             // because of them alone.
             m_BaselineService.ActiveProfile.AddExceptions(exceptions.ConvertAll(Utils.DeepClone));
             TmpConfig.Service.ActiveProfile.AddExceptions(exceptions);
+            if (m_BaselineService.Revision == revisionBefore)
+            {
+                m_BaselineService.Revision = revisionAfter;
+                TmpConfig.Service.Revision = revisionAfter;
+            }
             RebuildExceptionsList();
         }
 
@@ -692,6 +700,7 @@ namespace StrongWall
                     TmpConfig.Service ??= new ServerConfiguration();
                     TmpConfig.Controller ??= new ControllerSettings();
                     TmpConfig.Service.Normalize();
+                    TmpConfig.Service.Revision = m_BaselineService.Revision;    // it replaces the settings this window opened with
                     TmpConfig.Controller.NormalizeLanguage();
                 }
                 catch

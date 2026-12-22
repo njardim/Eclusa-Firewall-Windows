@@ -551,6 +551,15 @@ StrongWall 将只接受权限已提升的管理员所做的更改。以您的账
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>此版本的 StrongWall 不再提供“禁用防火墙”、“允许发送”和“取消LAN流量拦截”，它们会向所有程序开放网络。你的设置使用了它们：StrongWall 现在以“普通保护”启动，本地网络也不再向所有程序开放。若要只允许某个程序使用本地网络，请勾选“只限于本地网络”来允许它。</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall 无法读取设置文件，已改用最后一个完好的副本。您最近的更改可能丢失。</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall 无法读取设置，已使用初始设置启动。您之前允许的程序将被阻止，直到您再次允许它们。</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>无法保存该模式（磁盘已满？）：重新启动后，StrongWall 将恢复到之前的模式。</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>自动学习：每次“允许”都询问密码</value>
   </data>

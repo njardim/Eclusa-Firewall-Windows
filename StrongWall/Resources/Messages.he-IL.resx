@@ -570,6 +570,15 @@ StrongWall יקבל שינויים רק ממנהל עם הרשאות מוגבה�
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>בגרסה זו של StrongWall כבר אין 'ביטול חומת-האש', 'מתן-רשות לתעבורת-רשת יוצאת' ו'מתן-רשות לכל תעבורת-רשת מקומית LAN', שפתחו את הרשת לכל התוכניות. ההגדרות שלך השתמשו בהן: StrongWall מופעל כעת ב'הגנה רגילה' והרשת המקומית אינה פתוחה עוד לכל התוכניות. כדי לאפשר לתוכנית רק את הרשת המקומית, אפשר אותה עם 'הגבלה לרשת-מקומית'.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>‏StrongWall לא הצליח לקרוא את קובץ ההגדרות והשתמש בעותק התקין האחרון. ייתכן שהשינוי האחרון שלך חסר.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>‏StrongWall לא הצליח לקרוא את ההגדרות והופעל עם ההגדרות ההתחלתיות. התוכניות שאישרת חסומות עד שתאשר אותן שוב.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>לא ניתן היה לשמור את המצב (האם הדיסק מלא?): לאחר הפעלה מחדש, StrongWall יחזור למצב הקודם.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>למידה אוטומטית: לבקש סיסמה בכל "מתן רשות"</value>
   </data>

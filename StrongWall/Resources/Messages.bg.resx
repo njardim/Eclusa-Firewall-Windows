@@ -550,6 +550,15 @@ WSL 2 има собствено специално изключение. Вкл�
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Тази версия на StrongWall вече няма „Спрете firewall“, „Позволи изходящ“ и „Отблокирай LAN трафик“, които отваряха мрежата за всички програми. Вашите настройки ги използваха: StrongWall вече стартира в „Обикновена защита“ и локалната мрежа вече не е отворена за всички програми. За да позволите на програма само локалната мрежа, разрешете я с „Ограничи до локалната мрежа“.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall не успя да прочете файла с настройките и използва последното изправно копие. Последната ви промяна може да липсва.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall не успя да прочете настройките си и стартира с първоначалните. Програмите, които бяхте разрешили, са блокирани, докато не ги разрешите отново.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Режимът не можа да бъде запазен (пълен ли е дискът?): след рестартиране StrongWall ще се върне към предишния.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Авто-обучение: парола при всяко „Позволи“</value>
   </data>

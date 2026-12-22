@@ -39,9 +39,9 @@ namespace StrongWall
         }
 
         // authorization: the password when the service is locked, otherwise null. See PasswordLock.AuthorizationOf.
-        public TwMessage SetServerConfig(ServerConfiguration serverConfig, Guid clientChangeset, string? authorization = null)
+        public TwMessage SetServerConfig(ServerConfiguration serverConfig, string? authorization = null)
         {
-            return Endpoint.QueueMessage(TwMessagePutSettings.CreateRequest(clientChangeset, serverConfig, authorization)).Response;
+            return Endpoint.QueueMessage(TwMessagePutSettings.CreateRequest(serverConfig, authorization)).Response;
         }
 
         /// <summary>The whole configuration, exceptions included. Null if the service refuses the view key.</summary>
@@ -95,25 +95,21 @@ namespace StrongWall
             return Array.Empty<AutoLearnCandidate>();
         }
 
-        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization = null)
-        {
-            return SwitchFirewallMode(mode, authorization, out _);
-        }
-
         // autoLearnKey: when entering AutoLearn, the key the service issued for this controller (see
-        // TwMessageModeSwitch.AutoLearnKey); null otherwise.
-        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization, out string? autoLearnKey)
+        // TwMessageModeSwitch.AutoLearnKey); null otherwise. saved: false if the mode is on but will not outlast a restart.
+        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization, out string? autoLearnKey, out bool saved)
         {
             TwMessage resp = Endpoint.QueueMessage(TwMessageModeSwitch.CreateRequest(mode, authorization)).Response;
             autoLearnKey = (resp as TwMessageModeSwitch)?.AutoLearnKey;
+            saved = (resp as TwMessageModeSwitch)?.Saved ?? true;
             return resp.Type;
         }
 
         // AutoLearn's Allow for one prompt (see TwMessageAutoLearnAllow). authorization: the AutoLearn key, or the password
         // when every Allow asks for it.
-        public MessageType AllowAutoLearnCandidate(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
+        public TwMessage AllowAutoLearnCandidate(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
         {
-            return Endpoint.QueueMessage(TwMessageAutoLearnAllow.CreateRequest(appPath, isInboundRequest, exceptions, authorization)).Response.Type;
+            return Endpoint.QueueMessage(TwMessageAutoLearnAllow.CreateRequest(appPath, isInboundRequest, exceptions, authorization)).Response;
         }
 
         // Applies the profile database update the service holds back because it changes rules in use (see

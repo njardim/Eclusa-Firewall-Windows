@@ -569,6 +569,15 @@ StrongWall は昇格した管理者からの変更だけを受け付けるよう
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>このバージョンの StrongWall には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、StrongWall は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall は設定ファイルを読み取れなかったため、最後の正常なコピーを使用しました。直近の変更が失われている可能性があります。</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall は設定を読み取れなかったため、初期設定で起動しました。許可していたプログラムは、もう一度許可するまでブロックされます。</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>モードを保存できませんでした（ディスクがいっぱいですか？）。再起動後、StrongWall は前のモードに戻ります。</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>自動学習:「許可」のたびにパスワードを確認</value>
   </data>

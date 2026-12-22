@@ -13,7 +13,7 @@ using System.Security.Principal;
 namespace StrongWall
 {
     /// <summary>
-    /// The program file an exception was granted to, for an executable in a folder that a standard user can write to.
+    /// The program file an exception was granted to, for an executable others may replace (see ExecutablePins.NeedsPin).
     /// WFP filters match a program by its path only, so without a pin any program copied over that path (by malware
     /// running as the user, for example) would inherit the exception. With a pin, the service installs the exception's
     /// rules only while the file at that path is still the one the user allowed: for a signed file, signed by the same
@@ -85,7 +85,8 @@ namespace StrongWall
             | FileSystemRights.Delete | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
 
         // On a folder above it: deleting or renaming what it contains, or taking control of its permissions. Renaming
-        // the folder itself (Delete) is checked on every folder but the root of the volume.
+        // the folder itself (Delete) is checked on every folder but the root of the volume, and so is putting something new
+        // where the program was: creating files in its own folder, or folders in the ones above.
         private const FileSystemRights FolderReplaceRights = FileSystemRights.DeleteSubdirectoriesAndFiles
             | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
 
@@ -113,10 +114,24 @@ namespace StrongWall
         }
 
         /// <summary>
+        /// True if an exception for this path must be pinned to the file there now. Only the folders where Windows keeps
+        /// administrators' programs are exempt, and there only while nobody else can write to them. Anywhere else a standard
+        /// user may be able to put another file at the path once the program is removed: by default, everyone can create
+        /// folders in C:\ and C:\ProgramData. "System" (the kernel) is not a file, and a program on a drive or share that
+        /// is not there now is pinned once it is: a pin of a missing file would block the program when it comes back.
+        /// </summary>
+        internal static bool NeedsPin(string path)
+        {
+            if (WildcardPathMatcher.IsInProgramOrWindowsFolder(path))
+                return IsUserWritable(path);
+            return Utils.IsPathFullyQualified(path) && Directory.Exists(System.IO.Path.GetPathRoot(path));
+        }
+
+        /// <summary>
         /// True if an account other than those of IsTrusted can replace the file at this path: it lies in a user
         /// profile, or the file or a folder above it is owned by such an account or grants it rights to modify, delete or
-        /// rename it, or to change its permissions. When the permissions cannot be read, the answer is true: pinning a
-        /// file that did not need it only costs a new consent after an unsigned update.
+        /// rename it, to change its permissions, or to create it again after it was removed. When the permissions cannot be
+        /// read, the answer is true: pinning a file that did not need it only costs a new consent after an unsigned update.
         /// </summary>
         internal static bool IsUserWritable(string path)
         {
@@ -129,14 +144,17 @@ namespace StrongWall
                 if (File.Exists(full) && GrantsUntrusted(File.GetAccessControl(full), FileReplaceRights))
                     return true;
 
-                string? dir = System.IO.Path.GetDirectoryName(full);
+                string? programFolder = System.IO.Path.GetDirectoryName(full);
+                string? dir = programFolder;
                 while (!string.IsNullOrEmpty(dir))
                 {
                     string? parent = System.IO.Path.GetDirectoryName(dir);
                     bool isRoot = string.IsNullOrEmpty(parent);
                     if (Directory.Exists(dir))
                     {
-                        FileSystemRights rights = isRoot ? FolderReplaceRights : (FolderReplaceRights | FileSystemRights.Delete);
+                        FileSystemRights rights = FolderReplaceRights;
+                        if (!isRoot)
+                            rights |= FileSystemRights.Delete | ((dir == programFolder) ? FileSystemRights.CreateFiles : FileSystemRights.CreateDirectories);
                         if (GrantsUntrusted(Directory.GetAccessControl(dir), rights))
                             return true;
                     }
@@ -317,12 +335,12 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Gives every allowing exception for an executable in a user-writable folder a pin of the file there now, and
+        /// Gives every allowing exception for an executable others may replace a pin of the file there now, and
         /// drops pins that no longer apply. An existing pin for the same path is kept, even if the file changed since:
         /// that is exactly the case it guards against. With <paramref name="matches"/>, a pin that NeedsRepin is taken
         /// again, but only while its file still matches it. Blocks need no pin. Returns true if any exception changed.
         /// </summary>
-        internal static bool EnsurePins(IEnumerable<FirewallExceptionV3> exceptions, Func<string, bool> isUserWritable, Func<string, bool, ExecutablePin> compute, Func<ExecutablePin, string, bool>? matches = null)
+        internal static bool EnsurePins(IEnumerable<FirewallExceptionV3> exceptions, Func<string, bool> needsPin, Func<string, bool, ExecutablePin> compute, Func<ExecutablePin, string, bool>? matches = null)
         {
             bool changed = false;
             foreach (var ex in exceptions)
@@ -349,7 +367,7 @@ namespace StrongWall
                     continue;
                 }
 
-                ExecutablePin? pin = isUserWritable(path) ? compute(path, ex.PinExactFile) : null;
+                ExecutablePin? pin = needsPin(path) ? compute(path, ex.PinExactFile) : null;
                 if ((pin is not null) || (ex.Pin is not null))
                 {
                     ex.Pin = pin;

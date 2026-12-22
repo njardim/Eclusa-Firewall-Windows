@@ -552,6 +552,15 @@ StrongWall n'accepte alors les modifications que d'un administrateur aux droits 
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Cette version de StrongWall n'a plus « Désactiver pare-feu », « Autoriser en sortie » ni « Débloquer trafic LAN », qui ouvraient le réseau à tous les programmes. Vos paramètres les utilisaient : StrongWall démarre maintenant en « Protection normale » et le réseau local n'est plus ouvert à tous les programmes. Pour qu'un programme n'utilise que le réseau local, autorisez-le avec « Restreindre au réseau local ».</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall n'a pas pu lire son fichier de paramètres et a utilisé la dernière copie valide. Votre modification la plus récente peut manquer.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall n'a pas pu lire ses paramètres et a démarré avec les paramètres initiaux. Les programmes que vous aviez autorisés sont bloqués jusqu'à ce que vous les autorisiez à nouveau.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Le mode n'a pas pu être enregistré (le disque est-il plein ?) : après un redémarrage, StrongWall reviendra au précédent.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto-apprentissage : mot de passe à chaque « Autoriser »</value>
   </data>

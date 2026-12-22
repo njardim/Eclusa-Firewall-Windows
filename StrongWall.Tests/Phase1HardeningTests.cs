@@ -139,19 +139,18 @@ namespace StrongWall.Tests
         [TestMethod]
         public void Mirror_RemoteAddressesAreKeptAndKeywordsStayBroad()
         {
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses(null, false));
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("*", false));
-            Assert.AreEqual(WindowsFirewall.LOCAL_NETWORK_ADDRESSES, WindowsFirewall.MirrorRemoteAddresses("LocalSubnet", false));
-            Assert.AreEqual(WindowsFirewall.LOCAL_NETWORK_ADDRESSES, WindowsFirewall.MirrorRemoteAddresses("203.0.113.7", true), "The display-off limit wins, as in StrongWall's filters.");
-            Assert.AreEqual("203.0.113.7,198.51.100.0/24", WindowsFirewall.MirrorRemoteAddresses("203.0.113.7, 198.51.100.0/24", false));
-            Assert.AreEqual("10.0.0.0/8", WindowsFirewall.MirrorRemoteAddresses("10.1.2.3/8", false), "Host bits are cleared.");
-            Assert.AreEqual("2001:db8::/32", WindowsFirewall.MirrorRemoteAddresses("2001:db8:1::5/32", false));
-            Assert.AreEqual(WindowsFirewall.LOCAL_NETWORK_ADDRESSES + ",203.0.113.7", WindowsFirewall.MirrorRemoteAddresses("LocalSubnet,203.0.113.7", false));
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("DNS", false), "Windows Firewall's DNS keyword may not match StrongWall's DNS servers: every address.");
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("DefaultGateway", false));
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("203.0.113.7,DNS", false), "Never narrower: one keyword makes the whole list broad.");
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("0.0.0.0/0", false));
-            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("not-an-address", false));
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses(null));
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("*"));
+            Assert.AreEqual(WindowsFirewall.LOCAL_NETWORK_ADDRESSES, WindowsFirewall.MirrorRemoteAddresses("LocalSubnet"));
+            Assert.AreEqual("203.0.113.7,198.51.100.0/24", WindowsFirewall.MirrorRemoteAddresses("203.0.113.7, 198.51.100.0/24"));
+            Assert.AreEqual("10.0.0.0/8", WindowsFirewall.MirrorRemoteAddresses("10.1.2.3/8"), "Host bits are cleared.");
+            Assert.AreEqual("2001:db8::/32", WindowsFirewall.MirrorRemoteAddresses("2001:db8:1::5/32"));
+            Assert.AreEqual(WindowsFirewall.LOCAL_NETWORK_ADDRESSES + ",203.0.113.7", WindowsFirewall.MirrorRemoteAddresses("LocalSubnet,203.0.113.7"));
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("DNS"), "Windows Firewall's DNS keyword may not match StrongWall's DNS servers: every address.");
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("DefaultGateway"));
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("203.0.113.7,DNS"), "Never narrower: one keyword makes the whole list broad.");
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("0.0.0.0/0"));
+            Assert.IsNull(WindowsFirewall.MirrorRemoteAddresses("not-an-address"));
 
             var id = Guid.NewGuid();
             var dot = new RuleDef(id, FilterGroup.User, "DoT", new ExecutableSubject(@"C:\Apps\Resolver.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "853", RemoteAddresses = "9.9.9.9,149.112.112.112" };

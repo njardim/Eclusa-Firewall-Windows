@@ -11,6 +11,8 @@ O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O
 
 ## A. Bloqueiam a integração
 
+Os testes A23 a A27 foram acrescentados com as correções da segunda revisão; os outros mantêm o número.
+
 **Primeiro arranque e bloqueio por omissão**
 
 - [ ] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não".
@@ -33,6 +35,8 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [ ] **A10.** Gerir pede a password ao abrir e mostra todas as exceções criadas em A5 a A7.
 - [ ] **A11.** Mudar uma exceção e carregar em OK com a password errada: as alterações continuam na janela. Com a certa, ficam gravadas.
 - [ ] **A12.** Ligar e desligar "Ativar listas de bloqueio" no tabuleiro e voltar a Gerir: **todas as exceções continuam lá**. É o teste mais importante do #16.
+- [ ] **A23.** Com o Gerir aberto: "Permitir por..." (menu e teclas de atalho) só faz piscar o Gerir. Escolher "Bloquear tudo", mudar uma opção no Gerir e carregar em OK. Reiniciar a VM: continua em "Bloquear tudo" e a opção ficou gravada.
+- [ ] **A24.** Permitir um programa sem assinatura em `C:\ProgramData\Teste\` (por exemplo uma cópia de um programa seu). Apagar a pasta e, na conta normal, criá-la de novo com outro programa com o mesmo nome: esse programa **não tem rede** e o tabuleiro avisa que o ficheiro mudou.
 - [ ] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
 - [ ] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
 - [ ] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
@@ -50,6 +54,9 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [ ] **A21.** Atualizar a partir do snapshot limpo, duas vezes, cada uma com a password definida e duas exceções criadas antes. Nas duas, a password e as exceções mantêm-se e "Aplicações instaladas" mostra um só StrongWall, 1.1.0.
   - **a)** De [1.0.0 com o código dos três PRs](https://github.com/njardim/StrongWall/actions/runs/50938112172) para 1.1.0: a rede **não abre** durante a instalação.
   - **b)** De [1.0.0 do `main`](https://github.com/njardim/StrongWall/actions/runs/50419304368) para 1.1.0: a rede pode abrir enquanto a versão antiga é removida, porque quem a remove é o código antigo. É um limite conhecido; no fim tem de estar bloqueada.
+- [ ] **A25.** Atualização cancelada. Partir do 1.0.0 do A21 a), com password e duas exceções, abrir o instalador 1.1.0 e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar o StrongWall 1.0.0 e a rede continua bloqueada. Abrir o StrongWall como administrador repõe o serviço (o 1.0.0 ainda não o faz sozinho); a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
+- [ ] **A26.** Desinstalação cancelada, com o 1.1.0. Desinstalar, responder Sim e carregar logo em Cancelar. O StrongWall continua instalado e, passados uns segundos e **sem abrir nada**, `Get-Service StrongWall` mostra `Running`. É este código que protege a próxima atualização.
+- [ ] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name StrongWall -Force`, e logo a seguir `Set-Content C:\ProgramData\StrongWall\config 'x'`. Quando o serviço voltar, abrir o StrongWall: avisa que usou a cópia, e as duas exceções estão no Gerir.
 - [ ] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
 
 Para ver se a rede abre no A21, deixe isto a correr em PowerShell durante a instalação. Cada linha deve mostrar um código diferente de 0; um 0 quer dizer que o `curl.exe`, que não tem permissão, chegou à Internet:

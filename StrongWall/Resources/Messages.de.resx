@@ -548,6 +548,15 @@ StrongWall nimmt Änderungen dann nur noch von einem Administrator mit erhöhten
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Diese StrongWall-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: StrongWall startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall konnte seine Einstellungsdatei nicht lesen und hat stattdessen die letzte gültige Kopie verwendet. Ihre letzte Änderung fehlt möglicherweise.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall konnte seine Einstellungen nicht lesen und ist mit den Anfangseinstellungen gestartet. Die von Ihnen erlaubten Programme sind blockiert, bis Sie sie erneut erlauben.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Der Modus konnte nicht gespeichert werden (ist der Datenträger voll?): Nach einem Neustart kehrt StrongWall zum vorherigen zurück.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>
   </data>

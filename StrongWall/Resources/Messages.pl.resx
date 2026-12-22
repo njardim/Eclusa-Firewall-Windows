@@ -552,6 +552,15 @@ StrongWall będzie przyjmował zmiany tylko od administratora z podniesionymi up
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Ta wersja StrongWall nie ma już opcji „Wyłącz zaporę”, „Tylko wychodzące” ani „Odblokuj ruch w sieci LAN”, które otwierały sieć dla wszystkich programów. Twoje ustawienia ich używały: StrongWall uruchamia się teraz w trybie „Normalny”, a sieć lokalna nie jest już otwarta dla wszystkich programów. Aby pozwolić programowi korzystać tylko z sieci lokalnej, zezwól na nią z opcją „Reguła aktywna w sieci lokalnej”.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall nie mógł odczytać pliku ustawień i użył ostatniej poprawnej kopii. Może brakować ostatniej zmiany.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall nie mógł odczytać ustawień i uruchomił się z ustawieniami początkowymi. Programy, na które zezwolono, są zablokowane do czasu ponownego zezwolenia.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Nie udało się zapisać trybu (czy dysk jest pełny?): po ponownym uruchomieniu StrongWall wróci do poprzedniego.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Tryb uczenia: pytaj o hasło przy każdym „Zezwól”</value>
   </data>

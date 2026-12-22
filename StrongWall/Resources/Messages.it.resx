@@ -550,6 +550,15 @@ StrongWall accetterà modifiche solo da un amministratore con privilegi elevati.
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Questa versione di StrongWall non ha più "Disabilita firewall", "Permetti traffico in uscita" e "Sblocca traffico LAN", che aprivano la rete a tutti i programmi. Le tue impostazioni li usavano: StrongWall ora si avvia in "Protezione normale" e la rete locale non è più aperta a tutti i programmi. Per consentire a un programma solo la rete locale, consentilo con "Restringi al network locale".</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall non è riuscito a leggere il file delle impostazioni e ha usato l'ultima copia valida. La modifica più recente potrebbe mancare.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall non è riuscito a leggere le impostazioni e si è avviato con quelle iniziali. I programmi che avevi consentito sono bloccati finché non li consenti di nuovo.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Impossibile salvare la modalità (il disco è pieno?): dopo un riavvio, StrongWall tornerà a quella precedente.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Autoapprendimento: chiedi la password a ogni "Permetti"</value>
   </data>

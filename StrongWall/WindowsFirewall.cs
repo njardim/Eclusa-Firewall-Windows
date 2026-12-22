@@ -165,14 +165,12 @@ namespace StrongWall
 
         /// <summary>
         /// The inbound permissions in StrongWall's rules: allow rules with an inbound direction. TCP+UDP rules become
-        /// one permission per protocol; local ports are kept for TCP and UDP only. With <paramref name="localSubnetOnly"/>
-        /// (blocking while the display is off), a permission for every program is limited to the local subnet, as
-        /// StrongWall's own filters are.
+        /// one permission per protocol; local ports are kept for TCP and UDP only.
         /// </summary>
-        internal static HashSet<InboundAllow> CollectInboundAllows(IEnumerable<RuleDef> rules, bool localSubnetOnly = false)
+        internal static HashSet<InboundAllow> CollectInboundAllows(IEnumerable<RuleDef> rules)
         {
             var result = new HashSet<InboundAllow>();
-            foreach (var p in CollectPermissions(rules, RuleDirection.In, localSubnetOnly))
+            foreach (var p in CollectPermissions(rules, RuleDirection.In))
                 result.Add(new InboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote, null, p.Icmp, p.User));
             return result;
         }
@@ -181,15 +179,15 @@ namespace StrongWall
         /// The outbound permissions in StrongWall's rules: allow rules with an outbound direction, built the same way as
         /// <see cref="CollectInboundAllows"/> with remote ports in place of local ports.
         /// </summary>
-        internal static HashSet<OutboundAllow> CollectOutboundAllows(IEnumerable<RuleDef> rules, bool localSubnetOnly = false)
+        internal static HashSet<OutboundAllow> CollectOutboundAllows(IEnumerable<RuleDef> rules)
         {
             var result = new HashSet<OutboundAllow>();
-            foreach (var p in CollectPermissions(rules, RuleDirection.Out, localSubnetOnly))
+            foreach (var p in CollectPermissions(rules, RuleDirection.Out))
                 result.Add(new OutboundAllow(p.App, p.Service, p.Package, p.Protocol, p.Ports, p.Remote, null, p.Icmp, p.User));
             return result;
         }
 
-        private static IEnumerable<(string? App, string? Service, string? Package, int Protocol, string? Ports, string? Remote, string? Icmp, string? User)> CollectPermissions(IEnumerable<RuleDef> rules, RuleDirection direction, bool localSubnetOnly)
+        private static IEnumerable<(string? App, string? Service, string? Package, int Protocol, string? Ports, string? Remote, string? Icmp, string? User)> CollectPermissions(IEnumerable<RuleDef> rules, RuleDirection direction)
         {
             foreach (RuleDef r in rules)
             {
@@ -199,7 +197,7 @@ namespace StrongWall
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;
                 string? package = Utils.IsNullOrEmpty(r.AppContainerSid) ? null : r.AppContainerSid;
-                string? remote = MirrorRemoteAddresses(r.RemoteAddresses, localSubnetOnly);
+                string? remote = MirrorRemoteAddresses(r.RemoteAddresses);
                 string? user = MirrorLocalUser(r.LocalUserSid);
 
                 string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
@@ -242,16 +240,13 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// A rule's remote addresses in Windows Firewall's form. The local network is <see cref="LOCAL_NETWORK_ADDRESSES"/>
-        /// (also for every rule while the display is off, <paramref name="localSubnetOnly"/>), addresses and subnets are
-        /// kept as they are. Null (every address) when the list is empty, names the DNS servers or the default gateway
-        /// (Windows Firewall's keywords for those may not cover the same addresses StrongWall finds, and the rule must
-        /// never be narrower), or holds anything StrongWall would read differently.
+        /// A rule's remote addresses in Windows Firewall's form. The local network is <see cref="LOCAL_NETWORK_ADDRESSES"/>,
+        /// addresses and subnets are kept as they are. Null (every address) when the list is empty, names the DNS servers or
+        /// the default gateway (Windows Firewall's keywords for those may not cover the same addresses StrongWall finds, and
+        /// the rule must never be narrower), or holds anything StrongWall would read differently.
         /// </summary>
-        internal static string? MirrorRemoteAddresses(string? remoteAddresses, bool localSubnetOnly)
+        internal static string? MirrorRemoteAddresses(string? remoteAddresses)
         {
-            if (localSubnetOnly)
-                return LOCAL_NETWORK_ADDRESSES;
             if (Utils.IsNullOrEmpty(remoteAddresses) || (remoteAddresses.Trim() == "*"))
                 return null;
 

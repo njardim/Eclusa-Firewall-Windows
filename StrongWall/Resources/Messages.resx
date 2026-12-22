@@ -605,6 +605,18 @@ StrongWall then accepts changes only from an elevated administrator. A program r
     <value>This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
     <comment>Balloon after upgrading, when the settings used a retired mode or option. Quotes the old menu labels, the Normal mode label and the exception window's local-network option label.</comment>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall could not read its settings file and used the last good copy instead. Your most recent change may be missing.</value>
+    <comment>Balloon, once: the service could not read its settings file at start and used its spare copy.</comment>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall could not read its settings and started with the initial ones. The programs you had allowed are blocked until you allow them again.</value>
+    <comment>Balloon, once: neither the settings file nor its spare copy could be read at start.</comment>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>The mode could not be saved (is the disk full?): after a restart, StrongWall goes back to the previous one.</value>
+    <comment>Second line of the balloon that announces a new mode: the mode is on, but saving it failed.</comment>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>AutoLearn: ask for the password on every "Allow"</value>
     <comment>Checkbox in Manage &gt; General &gt; Password protection. Quote the AutoLearn Allow button (AutoLearnAllowButton) as the UI shows it. Keep short: one line.</comment>

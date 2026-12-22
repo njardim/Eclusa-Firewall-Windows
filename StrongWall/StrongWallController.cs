@@ -380,9 +380,10 @@ namespace StrongWall
             }
 
             string? newAutoLearnKey = null;
+            bool saved = true;
             MessageType SendModeSwitch(string? pwd)
             {
-                MessageType r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key);
+                MessageType r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key, out saved);
                 newAutoLearnKey = key;
                 return r;
             }
@@ -407,7 +408,10 @@ namespace StrongWall
                     SyncAutoLearnPollingState();
                     if (mode == FirewallMode.Learning)
                         _autoLearnKey = newAutoLearnKey;
-                    ShowBalloonTip(usermsg, ToolTipIcon.Info);
+                    if (saved)
+                        ShowBalloonTip(usermsg, ToolTipIcon.Info);
+                    else
+                        ShowBalloonTip(usermsg + Environment.NewLine + Resources.Messages.ModeNotSavedNotice, ToolTipIcon.Warning, 10000);
                     break;
                 default:
                     SyncAutoLearnPollingState();
@@ -489,6 +493,7 @@ namespace StrongWall
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
             NotifyInheritanceRemoved(FirewallState.InheritanceRemoved ?? new List<string>());
             NotifyRetiredModes(FirewallState.RetiredModes ?? new List<string>());
+            NotifyConfigRecovery(FirewallState.ConfigRecovery);
             NotifyPendingDatabase(FirewallState.PendingDatabaseChanges ?? new List<string>());
             NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
 
@@ -556,6 +561,18 @@ namespace StrongWall
                 return;
             _retiredModesNotified = true;
             ShowBalloonTip(Resources.Messages.RetiredModesNotice, ToolTipIcon.Info, 15000);
+        }
+
+        // The service could not read its settings file when it started: told once per controller session.
+        private bool _configRecoveryNotified;
+
+        private void NotifyConfigRecovery(ConfigRecovery recovery)
+        {
+            if (_configRecoveryNotified || (recovery == ConfigRecovery.None))
+                return;
+            _configRecoveryNotified = true;
+            string text = (recovery == ConfigRecovery.Reset) ? Resources.Messages.ConfigResetNotice : Resources.Messages.ConfigRestoredNotice;
+            ShowBalloonTip(text, ToolTipIcon.Warning, 15000);
         }
 
         // A downloaded database the service holds back because it changes special exceptions in use: told once per set of
@@ -820,8 +837,7 @@ namespace StrongWall
             if ((password is null) && !AskPasswordIfLocked(out password))
                 return TwMessageLocked.Instance;
 
-            Guid changeset = GlobalInstances.ClientChangeset;
-            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, changeset, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out TwMessage resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out TwMessage resp))
                 return TwMessageLocked.Instance;
             switch (resp.Type)
             {
@@ -910,6 +926,8 @@ namespace StrongWall
                 FlashIfOpen(ActiveForms[0]);
                 return;
             }
+            // An "allow by window" still waiting for its click would add an exception behind Manage's back.
+            CancelWindowPick();
 
             // Manage asks for the password before it opens, every time, because it shows what StrongWall allows and
             // blocks. That password serves only the offers made while Manage opens and is then dropped: it is not kept
@@ -1010,9 +1028,26 @@ namespace StrongWall
         // Allow by window, from the password until the window is clicked or the user cancels.
         private ServiceKey? _windowAction;
 
-        private void mnuWhitelistByWindow_Click(object sender, EventArgs e)
+        private bool CancelWindowPick()
         {
             if (!MouseInterceptor.IsStarted)
+                return false;
+            MouseInterceptor.Stop();
+            _windowAction?.Dispose();
+            _windowAction = null;
+            return true;
+        }
+
+        private void mnuWhitelistByWindow_Click(object sender, EventArgs e)
+        {
+            if (FlashIfOpen(typeof(SettingsForm)))
+                return;
+
+            if (CancelWindowPick())
+            {
+                ShowBalloonTip(Resources.Messages.WhitelistingCancelled, ToolTipIcon.Info);
+            }
+            else
             {
                 // The password comes first: the mouse is not hooked, and no window can be picked, without it.
                 _windowAction?.Dispose();
@@ -1021,13 +1056,6 @@ namespace StrongWall
                     return;
                 MouseInterceptor.Start();
                 ShowBalloonTip(Resources.Messages.ClickOnAWindowWhitelisting, ToolTipIcon.Info);
-            }
-            else
-            {
-                MouseInterceptor.Stop();
-                _windowAction?.Dispose();
-                _windowAction = null;
-                ShowBalloonTip(Resources.Messages.WhitelistingCancelled, ToolTipIcon.Info);
             }
         }
 
@@ -1085,6 +1113,9 @@ namespace StrongWall
         // Called when a user double-clicks on a popup to edit the most recent exception
         private void EditRecentException(object sender, AnyEventArgs e)
         {
+            if (FlashIfOpen(typeof(SettingsForm)))
+                return;
+
             using ServiceKey? action = BeginTrayAction();
             if (action is null)
                 return;
@@ -1368,6 +1399,9 @@ namespace StrongWall
 
         private void mnuEnableHostsBlocklist_Click(object sender, EventArgs e)
         {
+            if (FlashIfOpen(typeof(SettingsForm)))
+                return;
+
             LoadSettingsFromServer();
 
             // Copy, so that settings are not changed if they cannot be saved
@@ -1965,7 +1999,7 @@ namespace StrongWall
                 exceptions[i].Timer = AppExceptionTimer.Permanent;
             _clientAutoLearnSeen.Add(candidate.PromptKey);
 
-            MessageType resp;
+            TwMessage resp;
             if (ActiveConfig.Service.AutoLearnPasswordEveryAllow)
             {
                 // Manage > General: every Allow asks for the password; the key only lets this controller read prompts.
@@ -1973,7 +2007,7 @@ namespace StrongWall
                 if (!AskPassword(out string? allowPassword) || (allowPassword is null))
                     return;
                 resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, allowPassword);
-                if (resp == MessageType.RESPONSE_LOCKED)
+                if (resp.Type == MessageType.RESPONSE_LOCKED)
                 {
                     ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
                     return;
@@ -1982,7 +2016,7 @@ namespace StrongWall
             else
             {
                 resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
-                if ((resp == MessageType.RESPONSE_LOCKED) && !ChangesNeedElevation() && RenewAutoLearnKey())
+                if ((resp.Type == MessageType.RESPONSE_LOCKED) && !ChangesNeedElevation() && RenewAutoLearnKey())
                 {
                     // The key was missing, had expired or had been revoked; the user pressed Allow, so retry once with
                     // the new one.
@@ -1990,14 +2024,15 @@ namespace StrongWall
                 }
             }
 
-            switch (resp)
+            switch (resp.Type)
             {
                 case MessageType.AUTOLEARN_ALLOW:
+                    var allowed = (TwMessageAutoLearnAllow)resp;
                     LoadSettingsFromServer(out _, force: true);
                     for (int i = 0; i < ActiveForms.Count; ++i)
                     {
                         if (ActiveForms[i] is SettingsForm sf && !sf.IsDisposed)
-                            sf.AddLearnedExceptionsLive(exceptions.ConvertAll(Utils.DeepClone));
+                            sf.AddLearnedExceptionsLive(allowed.Exceptions.ConvertAll(Utils.DeepClone), allowed.RevisionBefore, allowed.RevisionAfter);
                     }
                     break;
                 case MessageType.RESPONSE_LOCKED:
@@ -2008,7 +2043,7 @@ namespace StrongWall
                     ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
                     break;
                 default:
-                    DefaultPopups(resp);
+                    DefaultPopups(resp.Type);
                     break;
             }
         }

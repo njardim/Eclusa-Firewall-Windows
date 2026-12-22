@@ -490,6 +490,15 @@ O StrongWall passa a aceitar alterações apenas de um administrador com privil�
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versão do StrongWall já não tem "Desativar firewall", "Permitir tráfego de saída" nem "Desbloquear tráfego LAN", que abriam a rede a todos os programas. As suas definições usavam-nos: o StrongWall arranca agora em "Proteção normal" e a rede local deixou de estar aberta a todos os programas. Para deixar um programa usar só a rede local, permita-o com "Restringir à rede local".</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>O StrongWall não conseguiu ler o ficheiro de definições e usou a última cópia válida. A sua alteração mais recente pode faltar.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>O StrongWall não conseguiu ler as definições e arrancou com as iniciais. Os programas que tinha permitido estão bloqueados até os permitir de novo.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Não foi possível guardar o modo (o disco está cheio?): depois de reiniciar, o StrongWall volta ao anterior.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>AutoLearn: pedir a palavra-passe em cada "Permitir"</value>
   </data>

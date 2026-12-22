@@ -554,6 +554,15 @@ StrongWall aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rech
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Deze versie van StrongWall heeft geen "Firewall uitzetten", "Sta uitgaand toe" of "Deblokkeer LAN verkeer" meer, die het netwerk voor alle programma's openden. Uw instellingen gebruikten ze: StrongWall start nu in "Normale beveiliging" en het lokale netwerk staat niet meer open voor alle programma's. Om een programma alleen het lokale netwerk te laten gebruiken, staat u het toe met "Beperk tot LAN".</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall kon het instellingenbestand niet lezen en heeft de laatste goede kopie gebruikt. Uw laatste wijziging ontbreekt mogelijk.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall kon de instellingen niet lezen en is gestart met de begininstellingen. De programma's die u had toegestaan, zijn geblokkeerd totdat u ze opnieuw toestaat.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>De modus kon niet worden opgeslagen (is de schijf vol?): na een herstart gaat StrongWall terug naar de vorige.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto leren: bij elke 'Toestaan' om het wachtwoord vragen</value>
   </data>

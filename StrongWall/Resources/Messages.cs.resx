@@ -549,6 +549,15 @@ StrongWall pak přijímá změny jen od správce se zvýšenými oprávněními.
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Tato verze StrongWallu už nemá „Vypnout firewall“, „Povolit odchozí“ ani „Odblokovat LAN komunikaci“, které otevíraly síť všem programům. Vaše nastavení je používalo: StrongWall nyní startuje v režimu „Normální ochrana“ a místní síť už není otevřená všem programům. Chcete-li programu povolit jen místní síť, povolte ho s volbou „Omezit na lokální síť“.</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall nemohl načíst soubor s nastavením a použil poslední platnou kopii. Vaše poslední změna může chybět.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall nemohl načíst nastavení a spustil se s výchozím nastavením. Programy, které jste povolili, jsou blokovány, dokud je znovu nepovolíte.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Režim se nepodařilo uložit (není plný disk?): po restartu se StrongWall vrátí k předchozímu.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Autotrénink: heslo při každém „Povolit“</value>
   </data>

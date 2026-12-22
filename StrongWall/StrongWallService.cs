@@ -101,8 +101,8 @@ namespace StrongWall
         private readonly HashSet<string> UnwatchedPinFolders = new(StringComparer.OrdinalIgnoreCase);
         private int LoggedUnwatchedPinFolders;
         private readonly Dictionary<string, FileSystemWatcher> PinWatchers = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, bool> UserWritableCache = new(StringComparer.OrdinalIgnoreCase);
-        private DateTime UserWritableCacheTime = DateTime.MinValue;
+        private readonly Dictionary<string, bool> NeedsPinCache = new(StringComparer.OrdinalIgnoreCase);
+        private DateTime NeedsPinCacheTime = DateTime.MinValue;
         private int PinReloadPending;
 
         // Lock object to synchronize wildcard processing from multiple threads
@@ -228,22 +228,6 @@ namespace StrongWall
         private void InstallRules(List<RuleDef> rules, bool startNewWfpTransaction, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
             using var timer = new HierarchicalStopwatch("InstallRules()");
-
-            #region Block internet during display power-save
-            if (DisplayBlockActive)
-            {
-                timer.NewSubTask("Adjusting rules due to display power-save");
-
-                // Modify all allow-rules to only allow local subnet
-                foreach (var r in rules)
-                {
-                    if (r.Action == RuleAction.Allow)
-                    {
-                        r.RemoteAddresses = RuleDef.LOCALSUBNET_ID;
-                    }
-                }
-            }
-            #endregion
 
             timer.NewSubTask("Mapping paths to NT format");
             foreach (RuleDef r in rules)
@@ -408,20 +392,76 @@ namespace StrongWall
         // Whether allow rules are limited to the local subnet because the display is off.
         private bool DisplayBlockActive => ActiveConfig.Service.ActiveProfile.DisplayOffBlock && !DisplayCurrentlyOn;
 
-        private bool IsUserWritableCached(string path)
+        // Called on new rules before Windows Firewall's copy and the WFP filters are made from them, so that both get the
+        // same limit.
+        private void ApplyDisplayBlock(List<RuleDef> rules)
+        {
+            if (!DisplayBlockActive)
+                return;
+
+            for (int i = rules.Count - 1; i >= 0; --i)
+            {
+                if (rules[i].Action != RuleAction.Allow)
+                    continue;
+                string? left = LimitToLocalNetwork(rules[i].RemoteAddresses, LocalSubnetAddreses, GatewayAddresses, DnsAddresses);
+                if (left is null)
+                    rules.RemoveAt(i);
+                else
+                    rules[i].RemoteAddresses = left;
+            }
+        }
+
+        // The part of a rule's remote addresses that is in the local network: all of the local network for a rule without
+        // a limit, and never an address the rule did not already allow. Null when nothing is left.
+        internal static string? LimitToLocalNetwork(string? remoteAddresses, IEnumerable<IpAddrMask> localNetwork, IEnumerable<IpAddrMask> gateways, IEnumerable<IpAddrMask> dnsServers)
+        {
+            if (Utils.IsNullOrEmpty(remoteAddresses) || (remoteAddresses.Trim() == "*"))
+                return RuleDef.LOCALSUBNET_ID;
+
+            var left = new List<string>();
+            foreach (string item in remoteAddresses.Split(','))
+            {
+                string token = item.Trim();
+                IEnumerable<IpAddrMask> allowed;
+                if (token == RuleDef.LOCALSUBNET_ID)
+                    return RuleDef.LOCALSUBNET_ID;
+                else if (token == "DefaultGateway")
+                    allowed = gateways;
+                else if (token == "DNS")
+                    allowed = dnsServers;
+                else
+                {
+                    try { allowed = new[] { IpAddrMask.Parse(token) }; }
+                    catch { continue; }     // ConstructFilter skips it as well
+                }
+
+                foreach (IpAddrMask address in allowed)
+                {
+                    foreach (IpAddrMask local in localNetwork)
+                    {
+                        string? common = address.Intersect(local)?.ToString();
+                        if ((common is not null) && !left.Contains(common))
+                            left.Add(common);
+                    }
+                }
+            }
+            return (left.Count == 0) ? null : string.Join(",", left);
+        }
+
+        private bool NeedsPinCached(string path)
         {
             // Permissions rarely change; re-read them every PinRecheckInterval.
-            if (DateTime.UtcNow - UserWritableCacheTime > PinRecheckInterval)
+            if (DateTime.UtcNow - NeedsPinCacheTime > PinRecheckInterval)
             {
-                UserWritableCache.Clear();
-                UserWritableCacheTime = DateTime.UtcNow;
+                NeedsPinCache.Clear();
+                NeedsPinCacheTime = DateTime.UtcNow;
             }
-            if (!UserWritableCache.TryGetValue(path, out bool writable))
+            if (!NeedsPinCache.TryGetValue(path, out bool needsPin))
             {
-                writable = ExecutablePins.IsUserWritable(path);
-                UserWritableCache[path] = writable;
+                needsPin = ExecutablePins.NeedsPin(path);
+                NeedsPinCache[path] = needsPin;
             }
-            return writable;
+            return needsPin;
         }
 
         // Whether a remembered check of a pinned file still stands: the file's state is unchanged and the check is younger
@@ -633,17 +673,15 @@ namespace StrongWall
             LastRuleReloadTime = DateTime.Now;
             PathMapper.Instance.RebuildCache();
 
-            // Pin allowing exceptions for executables in user-writable folders to the file there now (new exceptions, and
-            // ones from before pins existed); an exception whose file changed since keeps its pin and is blocked below.
+            // Pin allowing exceptions for executables a user may replace (ExecutablePins.NeedsPin) to the file there now
+            // (new exceptions, and ones from before they needed a pin); an exception whose file changed since keeps its pin
+            // and is blocked below.
             try
             {
-                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, IsUserWritableCached, ExecutablePins.Compute, ExecutablePins.Matches);
+                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, NeedsPinCached, ExecutablePins.Compute, ExecutablePins.Matches);
                 pinsChanged |= RemoveSupersededPinnedExceptions();
                 if (pinsChanged)
-                {
-                    GlobalInstances.ServerChangeset = Guid.NewGuid();
                     SaveServerConfig();
-                }
             }
             catch (Exception e)
             {
@@ -661,10 +699,11 @@ namespace StrongWall
                 WildcardScanCache.Clear();
                 CreateDefaultRules(rules);
             }
+            ApplyDisplayBlock(rules);
 
             // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
-            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
-            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules, DisplayBlockActive);
+            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules);
+            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules);
             AddWslInterfaceAllows(inboundAllows, outboundAllows);
 
             // Publish which pinned programs are blocked because their file changed, and watch the pinned folders.
@@ -2005,32 +2044,105 @@ namespace StrongWall
             }
         }
 
-        private static string ConfigSavePath
+        // Set only by tests.
+        internal static string ConfigSavePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "config");
+
+        // Written after every save of the file above, and read only if that one cannot be.
+        private static string ConfigCopyPath => ConfigSavePath + ".bak";
+
+        // The last settings file that could not be read, kept for diagnosis.
+        private static string ConfigUnreadablePath => ConfigSavePath + ".unreadable";
+
+        // Saves the configuration in force after changing it in place. sameRevision: for changes the service makes again by
+        // itself in any copy it is sent (removing what expired), which must not make the user's open copy out of date.
+        internal static void SaveServerConfig(bool sameRevision = false)
         {
-            get
-            {
-                return Path.Combine(AppPaths.AppDataPath, "config");
-            }
+            if (!sameRevision || (ActiveConfig.Service.Revision == Guid.Empty))
+                ActiveConfig.Service.Revision = Guid.NewGuid();
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+            WriteServerConfig(ActiveConfig.Service);
         }
 
-        private static void SaveServerConfig()
+        // Saves a changed configuration and only then makes it the one in force: if it cannot be saved, nothing changes,
+        // neither now nor at the next start, and the exception tells the caller.
+        internal static void CommitServerConfig(ServerConfiguration changed)
         {
-            ActiveConfig.Service.Save(ConfigSavePath);
+            changed.Revision = Guid.NewGuid();
+            WriteServerConfig(changed);
+            ActiveConfig.Service = changed;
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+        }
+
+        private static void WriteServerConfig(ServerConfiguration config)
+        {
+            config.Save(ConfigSavePath);
 #if !DEBUG
             FilesystemProtection.EnsureFile(ConfigSavePath, UserAccess.None);
 #endif
+            try
+            {
+                config.Save(ConfigCopyPath);
+#if !DEBUG
+                FilesystemProtection.EnsureFile(ConfigCopyPath, UserAccess.None);
+#endif
+            }
+            catch (Exception e)
+            {
+                // The settings are saved; only the spare copy is not.
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
         }
 
-        private static ServerConfiguration LoadServerConfig()
+        internal static ServerConfiguration LoadServerConfig(out ConfigRecovery recovery)
+        {
+            recovery = ConfigRecovery.None;
+            bool found = false;
+            foreach (string path in new[] { ConfigSavePath, ConfigCopyPath })
+            {
+                if (!File.Exists(path))
+                    continue;
+                found = true;
+                try
+                {
+                    ServerConfiguration config = ServerConfiguration.Load(path);
+                    if (path == ConfigCopyPath)
+                    {
+                        recovery = ConfigRecovery.FromCopy;
+                        Utils.Log("The settings file was missing or unreadable; its last copy is used instead.", Utils.LOG_ID_SERVICE);
+                    }
+                    return config;
+                }
+                catch (Exception e)
+                {
+                    Utils.Log($"The settings in {path} could not be read. For details see next log entry.", Utils.LOG_ID_SERVICE);
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    if (path == ConfigSavePath)
+                        KeepUnreadableConfig();
+                }
+            }
+
+            // Neither exists on a new installation.
+            if (found)
+            {
+                recovery = ConfigRecovery.Reset;
+                Utils.Log("Started with the initial settings: programs allowed before are blocked until they are allowed again.", Utils.LOG_ID_SERVICE);
+            }
+            return CreateDefaultConfig(GlobalInstances.AppDatabase);
+        }
+
+        private static void KeepUnreadableConfig()
         {
             try
             {
-                return ServerConfiguration.Load(ConfigSavePath);
+#if !DEBUG
+                FilesystemProtection.EnsureFile(ConfigUnreadablePath, UserAccess.None);
+#endif
+                File.Copy(ConfigSavePath, ConfigUnreadablePath, true);
             }
-            catch { }
-
-            // Load from file failed, prepare default config instead
-            return CreateDefaultConfig(GlobalInstances.AppDatabase);
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
         }
 
         // The configuration of a new installation (or of one whose configuration cannot be read). Changes are accepted
@@ -2065,7 +2177,9 @@ namespace StrongWall
         {
             using var timer = new HierarchicalStopwatch("InitFirewall()");
             LoadDatabase();
-            ActiveConfig.Service = LoadServerConfig();
+            ActiveConfig.Service = LoadServerConfig(out ConfigRecovery recovery);
+            if (recovery != ConfigRecovery.None)
+                VisibleState.ConfigRecovery = recovery;
             bool upgraded = (ActiveConfig.Service.ConfigVersion < ServerConfiguration.CurrentConfigVersion);
             ConfigUpgradeReport upgrade = ActiveConfig.Service.UpgradeToCurrentVersion();
             if (upgrade.RetiredSpecialExceptions.Count > 0)
@@ -2087,7 +2201,7 @@ namespace StrongWall
                 Utils.Log($"Turned off retired settings that allowed traffic for every program: {string.Join(", ", retiredModes)}.", Utils.LOG_ID_SERVICE);
                 VisibleState.RetiredModes = retiredModes;
             }
-            if (upgraded || (stillInheriting.Count > 0) || (retiredModes.Count > 0))
+            if (upgraded || (stillInheriting.Count > 0) || (retiredModes.Count > 0) || !File.Exists(ConfigSavePath) || !File.Exists(ConfigCopyPath) || (recovery != ConfigRecovery.None))
             {
                 try { SaveServerConfig(); }
                 catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
@@ -2097,8 +2211,11 @@ namespace StrongWall
             SyncLogWatcherWithMode();
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
-            if (PruneExpiredRules())
-                SaveServerConfig();
+            if (PruneExpiredRules(ActiveConfig.Service, HasSystemRebooted()))
+            {
+                try { SaveServerConfig(); }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }    // pruned again at the next start
+            }
 
             ReapplySettings();
             InstallFirewallRules();
@@ -2459,12 +2576,11 @@ namespace StrongWall
             }
         }
 
-        private static bool PruneExpiredRules()
+        internal static bool PruneExpiredRules(ServerConfiguration config, bool system_rebooted)
         {
-            bool system_rebooted = HasSystemRebooted();
             bool config_changed = false;
 
-            List<FirewallExceptionV3> exs = ActiveConfig.Service.ActiveProfile.AppExceptions;
+            List<FirewallExceptionV3> exs = config.ActiveProfile.AppExceptions;
             for (int i = exs.Count - 1; i >= 0; --i)
             {
                 // Timer values above zero are the number of minutes to stay active
@@ -2479,12 +2595,6 @@ namespace StrongWall
                     exs.RemoveAt(i);
                     config_changed = true;
                 }
-            }
-
-            if (config_changed)
-            {
-                GlobalInstances.ServerChangeset = Guid.NewGuid();
-                ActiveConfig.Service.ActiveProfile.AppExceptions = exs;
             }
 
             return config_changed;
@@ -2588,25 +2698,48 @@ namespace StrongWall
                             AutoLearnQueue.SetActive(true);
                         }
 
-                        bool save_needed = false;
+                        // First in force, then saved, so that a full disk never keeps "Block all" from blocking.
+                        FirewallMode previousMode = VisibleState.Mode;
                         VisibleState.Mode = newMode;
-                        if ((ActiveConfig.Service.StartupMode != VisibleState.Mode) &&
-                            (VisibleState.Mode != FirewallMode.Learning))
+                        try
                         {
-                            ActiveConfig.Service.StartupMode = VisibleState.Mode;
-                            save_needed = true;
+                            InstallFirewallRules();
                         }
-                        if (save_needed)
-                            SaveServerConfig();
+                        catch (Exception e)
+                        {
+                            // The rules of the previous mode are still the ones in force; do not say otherwise.
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            VisibleState.Mode = previousMode;
+                            AutoLearnQueue.SetActive(previousMode == FirewallMode.Learning);
+                            SyncLogWatcherWithMode();
+                            return TwMessageError.Instance;
+                        }
 
-                        InstallFirewallRules();
+                        bool saved = true;
+                        FirewallMode previousStartupMode = ActiveConfig.Service.StartupMode;
+                        if ((newMode != FirewallMode.Learning) && (newMode != previousStartupMode))
+                        {
+                            // The revision stays: only the service writes the startup mode (see PUT_SETTINGS), so this makes
+                            // no controller's copy out of date.
+                            ActiveConfig.Service.StartupMode = newMode;
+                            try
+                            {
+                                WriteServerConfig(ActiveConfig.Service);
+                            }
+                            catch (Exception e)
+                            {
+                                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                                ActiveConfig.Service.StartupMode = previousStartupMode;
+                                saved = false;
+                            }
+                        }
 
                         // Entering AutoLearn (or switching to it again, with the password) issues this controller a new
                         // key, given only in this response; leaving revokes every key.
                         if (!enableLearning)
                         {
                             AutoLearnGrants.Clear();
-                            return args.CreateResponse(VisibleState.Mode, null);
+                            return args.CreateResponse(VisibleState.Mode, null, saved);
                         }
                         return args.CreateResponse(VisibleState.Mode, IssueAutoLearnKey(request));
                     }
@@ -2614,7 +2747,7 @@ namespace StrongWall
                     {
                         var args = (TwMessagePutSettings)req;
 
-                        bool warning = (args.Changeset != GlobalInstances.ServerChangeset);
+                        bool warning = (args.Config.Revision != ActiveConfig.Service.Revision);
                         if (!warning)
                         {
                             // Only an elevated administrator may turn the admin-only policy off; anyone with the password may
@@ -2634,7 +2767,6 @@ namespace StrongWall
                                 foreach (var profile in args.Config.Profiles)
                                     ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
 
-                                GlobalInstances.ServerChangeset = Guid.NewGuid();
                                 // The version is the service's: a controller of an older version must not make the next start
                                 // upgrade (and so undo choices in) a configuration that is already current.
                                 args.Config.ConfigVersion = ServerConfiguration.CurrentConfigVersion;
@@ -2646,17 +2778,25 @@ namespace StrongWall
                                 List<string> retiredModeSettings = args.Config.ClearRetiredModes();
                                 if (retiredModeSettings.Count > 0)
                                     Utils.Log($"Ignored retired settings that allowed traffic for every program: {string.Join(", ", retiredModeSettings)}.", Utils.LOG_ID_SERVICE);
-                                ActiveConfig.Service = args.Config;
-                                SaveServerConfig();
-                                ReapplySettings();
-                                InstallFirewallRules();
-                                // The special exceptions in use may have changed what a waiting database would change.
-                                ReviewPendingDatabase(apply: false);
+                                // The mode at start follows the last mode switch, never a copy taken before it.
+                                args.Config.StartupMode = ActiveConfig.Service.StartupMode;
+                                // The copy can hold temporary exceptions that expired while it was being edited.
+                                PruneExpiredRules(args.Config, false);
+
+                                CommitServerConfig(args.Config);
+                                // The rules follow the saved settings even if the hosts file cannot be updated.
+                                try { ReapplySettings(); }
+                                finally { InstallFirewallRules(); }
                             }
                             catch (Exception e)
                             {
                                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                                return TwMessageError.Instance;
                             }
+
+                            // The special exceptions in use may have changed what a waiting database would change.
+                            try { ReviewPendingDatabase(apply: false); }
+                            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
                         }
 
                         VisibleState.HasPassword = PasswordLock.HasPassword;
@@ -2681,10 +2821,10 @@ namespace StrongWall
                                 currentExceptions.AddRange(profile.AppExceptions);
                             ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
 
-                            GlobalInstances.ServerChangeset = Guid.NewGuid();
-                            ActiveConfig.Service.ActiveProfile.AddExceptions(args.Exceptions);
-                            ActiveConfig.Service.ClearRetiredExceptionFlags();
-                            SaveServerConfig();
+                            ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ClearRetiredExceptionFlags();
+                            CommitServerConfig(changed);
                             InstallFirewallRules();
                         }
                         catch (Exception e)
@@ -2717,14 +2857,15 @@ namespace StrongWall
                             return TwMessageError.Instance;
                         }
 
+                        Guid revisionBefore = ActiveConfig.Service.Revision;
                         try
                         {
                             // The service pins the file itself when it installs the rules.
                             foreach (var ex in args.Exceptions)
                                 ex.Pin = null;
-                            ActiveConfig.Service.ActiveProfile.AddExceptions(args.Exceptions);
-                            GlobalInstances.ServerChangeset = Guid.NewGuid();
-                            SaveServerConfig();
+                            ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            CommitServerConfig(changed);
                             InstallFirewallRules();
                         }
                         catch (Exception e)
@@ -2733,7 +2874,7 @@ namespace StrongWall
                             return TwMessageError.Instance;
                         }
 
-                        return args.CreateResponse();
+                        return args.CreateResponse(revisionBefore, ActiveConfig.Service.Revision);
                     }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
@@ -2751,8 +2892,9 @@ namespace StrongWall
                         if (dynamicRules.Count > 0)
                         {
                             using var fltCatTrx = FilterGrouping.CreateTransaction(false);
-                            var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules, DisplayBlockActive);
-                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(dynamicRules, DisplayBlockActive);
+                            ApplyDisplayBlock(dynamicRules);
+                            var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules);
+                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(dynamicRules);
                             InstallRules(dynamicRules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
                             WindowsFirewall.AddAllows(inboundAllows, outboundAllows);
@@ -2981,7 +3123,7 @@ namespace StrongWall
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                         }
 
-                        if (PruneExpiredRules())
+                        if (PruneExpiredRules(ActiveConfig.Service, HasSystemRebooted()))
                         {
                             save_needed = true;
                             rule_reload_needed = true;
@@ -3010,7 +3152,9 @@ namespace StrongWall
 
                         if (save_needed)
                         {
-                            SaveServerConfig();
+                            // What expired must stop now even if that cannot be saved.
+                            try { SaveServerConfig(sameRevision: true); }
+                            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
                         }
                         if (rule_reload_needed)
                         {
@@ -3243,22 +3387,22 @@ namespace StrongWall
             Allowed,
             CodeRunner,         // the new file runs other programs' code
             ExactPin,           // the user asked to allow every update of the program again
-            NoReferenceSigner,  // in a user-writable folder, and the template has no signer pin to compare with
-            OtherSigner,        // in a user-writable folder, and not signed by the template's publisher, CA and names
+            NoReferenceSigner,  // others may replace the file, and the template has no signer pin to compare with
+            OtherSigner,        // others may replace the file, and it is not signed by the template's publisher, CA and names
         }
 
         // Whether a wildcard template may be cloned for a new file it matched. A clone is made without asking, so it may
-        // only stand for the same program: never one that runs other programs' code, never against an exact pin, and in a
-        // folder a standard user can write to only for a file that matches the template's signer pin (publisher, CA and
-        // program names), not merely any valid signature. The signer and names are read only when needed.
-        internal static WildcardCloneDecision DecideWildcardClone(FirewallExceptionV3 template, bool targetUserWritable, bool targetIsCodeRunner,
+        // only stand for the same program: never one that runs other programs' code, never against an exact pin, and where
+        // others may replace the file (ExecutablePins.NeedsPin) only for one that matches the template's signer pin
+        // (publisher, CA and program names), not merely any valid signature. The signer and names are read only when needed.
+        internal static WildcardCloneDecision DecideWildcardClone(FirewallExceptionV3 template, bool targetNeedsPin, bool targetIsCodeRunner,
             Func<(string Subject, string Issuer)?> readSigner, Func<(string OriginalName, string InternalName)> readNames)
         {
             if (targetIsCodeRunner)
                 return WildcardCloneDecision.CodeRunner;
             if (template.PinExactFile)
                 return WildcardCloneDecision.ExactPin;
-            if (!targetUserWritable)
+            if (!targetNeedsPin)
                 return WildcardCloneDecision.Allowed;
             if (template.Pin?.Signer is null)
                 return WildcardCloneDecision.NoReferenceSigner;
@@ -3311,8 +3455,8 @@ namespace StrongWall
             if (bestMatch == null)
                 return false;
 
-            bool userWritable = IsUserWritableCached(executablePath);
-            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, userWritable, CodeRunnerPrograms.Is(executablePath),
+            bool needsPin = NeedsPinCached(executablePath);
+            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, CodeRunnerPrograms.Is(executablePath),
                 () => ExecutablePins.GetValidSignerAndIssuer(executablePath), () => ExecutablePins.GetVersionNames(executablePath));
             if (decision != WildcardCloneDecision.Allowed)
             {
@@ -3325,7 +3469,7 @@ namespace StrongWall
             concreteException.Subject = new ExecutableSubject(executablePath);
             concreteException.CreationDate = DateTime.Now;
             concreteException.RegenerateId();
-            concreteException.Pin = userWritable ? ExecutablePins.Compute(executablePath) : null;
+            concreteException.Pin = needsPin ? ExecutablePins.Compute(executablePath) : null;
             createdExceptions = new List<FirewallExceptionV3> { concreteException };
             ActiveConfig.Service.ActiveProfile.AddExceptions(createdExceptions);
 
@@ -3344,8 +3488,8 @@ namespace StrongWall
             }
 
             // Save modified config
-            GlobalInstances.ServerChangeset = Guid.NewGuid();
-            SaveServerConfig();
+            try { SaveServerConfig(); }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }    // in force; made again after a restart
             return true;
         }
 

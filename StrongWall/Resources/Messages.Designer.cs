@@ -1208,6 +1208,33 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to StrongWall could not read its settings file and used the last good copy instead. Your most recent change may be missing..
+        /// </summary>
+        internal static string ConfigRestoredNotice {
+            get {
+                return ResourceManager.GetString("ConfigRestoredNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to StrongWall could not read its settings and started with the initial ones. The programs you had allowed are blocked until you allow them again..
+        /// </summary>
+        internal static string ConfigResetNotice {
+            get {
+                return ResourceManager.GetString("ConfigResetNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The mode could not be saved (is the disk full?): after a restart, StrongWall goes back to the previous one..
+        /// </summary>
+        internal static string ModeNotSavedNotice {
+            get {
+                return ResourceManager.GetString("ModeNotSavedNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Turn on BITS?.
         /// </summary>
         internal static string BitsSpecialExceptionWarning {

@@ -292,3 +292,18 @@ PR à parte, sobre a Fase 3. Uma password verificada dá ao processo que a mostr
 **Desvios do desenho combinado:** o serviço não volta a resolver o caminho a partir do PID, nem limita o desbloqueio no Connections às aplicações que registou. Quem conseguisse usar a chave estaria dentro do processo do StrongWall e podia indicar o PID do seu próprio programa, ou fazê-lo ligar-se para ficar registado, por isso não protegeria nada; e resolver mais tarde falharia quando o processo já tivesse terminado.
 
 **Limites:** código injetado no processo do StrongWall usa as chaves dele (numa conta standard é possível; com o tabuleiro elevado, não a partir de um programa sem elevação). O estado público ainda inclui avisos com nomes: programas bloqueados por terem mudado e exceções especiais afetadas por uma base de dados pendente. Falta a E6: se uma conta standard lê as regras copiadas para a Windows Firewall.
+
+### Segunda revisão (2026-12-22): R-01 a R-06 desta revisão
+
+Os números são os da revisão de 22 de dezembro, não os da primeira. Implementados no PR #16:
+
+- **R-01, pins.** Uma exceção é fixada ao ficheiro sempre que o programa está fora de Program Files e do Windows, ou quando outros podem escrever na pasta. Antes só contava se um utilizador normal podia escrever no momento de permitir, o que deixava de fora programas removidos cujo lugar outro podia tomar.
+- **R-02, Gerir.** Cada configuração tem uma revisão que acompanha a cópia. O serviço recusa uma cópia que não seja da revisão atual. O modo de arranque passa a ser só do serviço, e expirar uma exceção temporária não invalida a cópia aberta.
+- **R-03, ficheiro ilegível.** Cada gravação chega ao disco antes de substituir o ficheiro anterior, há uma segunda cópia, e o tabuleiro avisa quando foi usada ou quando se voltou às definições iniciais.
+- **R-04, atualização.** A versão antiga é removida dentro da transação do Windows Installer, por isso uma falha repõe-na. O serviço também volta quando uma remoção é cancelada, mas só em versões que já tenham este código (não na 1.0.0).
+- **R-05, gravação falhada.** A alteração só entra em vigor depois de gravada. "Bloquear tudo" é a exceção: bloqueia primeiro e avisa se não ficou gravado.
+- **R-06, ecrã desligado.** Os endereços de cada exceção são cruzados com a rede local; nunca aumentam.
+
+**Mantido de propósito:** uma instalação nova continua a apagar as definições antigas (`RemoveAppDataDir`), como o FAQ diz. Com o R-04, uma atualização cancelada já não passa por aí, porque a versão antiga continua instalada.
+
+**Por fazer:** R-07 a R-12.

@@ -549,6 +549,15 @@ StrongWall aceptará cambios solo de un administrador con privilegios elevados. 
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versión de StrongWall ya no tiene «Desactivar cortafuegos», «Permitir tráfico saliente» ni «Desbloquear tráfico de red local», que abrían la red a todos los programas. Su configuración los usaba: StrongWall ahora se inicia en «Protección normal» y la red local ya no está abierta a todos los programas. Para que un programa use solo la red local, permítalo con «Restringir a red local».</value>
   </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall no pudo leer su archivo de configuración y usó en su lugar la última copia válida. Es posible que falte su cambio más reciente.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall no pudo leer su configuración y se inició con la configuración inicial. Los programas que había permitido están bloqueados hasta que los permita de nuevo.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>No se pudo guardar el modo (¿está lleno el disco?): tras un reinicio, StrongWall volverá al anterior.</value>
+  </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto aprendizaje: pedir la contraseña en cada «Permitir»</value>
   </data>

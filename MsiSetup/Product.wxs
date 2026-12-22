@@ -107,10 +107,15 @@
     <CustomAction Id='FoundIncompatibleVersion' Error='An older version of $(var.ProductName) is installed that cannot be automatically updated. Please uninstall the existing version first, then try again.' />
     <CustomAction Id='FoundNewerVersion' Error='A newer version of $(var.ProductName) is already installed. Installation cannot continue.' />
     <CustomAction Id='InstallCustom' FileKey='StrongWallEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
-    <CustomAction Id='InstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='rollback' Impersonate='no' />
+    <!-- A failed installation puts back what was there before, which may be an older version's filters: they stay (see
+         StrongWallDoctor.Uninstall). This installation has not installed any yet: /install runs only at its end. -->
+    <CustomAction Id='InstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/uninstall-upgrade' Return='ignore' Execute='rollback' Impersonate='no' />
     <CustomAction Id='UninstallCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='deferred' Impersonate='no' />
     <!-- Removal of this version by a newer one: stops the service but leaves the firewall filters in force (see StrongWallDoctor.Uninstall). -->
     <CustomAction Id='UninstallForUpgradeCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall-upgrade' Return='check' Execute='deferred' Impersonate='no' />
+    <!-- When a removal is cancelled or fails, by itself or as part of an upgrade: Windows Installer puts the files back, and
+         this puts the service back. -->
+    <CustomAction Id='UninstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/install' Return='ignore' Execute='rollback' Impersonate='no' />
     <CustomAction Id='StartController' FileKey='StrongWallEXE' ExeCommand='' Return='asyncNoWait' Execute='commit' />
 
     <!-- Sequencing -->
@@ -120,14 +125,18 @@
       <Custom Action='FoundIncompatibleVersion' After='FindRelatedProducts'>OLDER_INCOMPATIBLE_FOUND</Custom>
       <!-- InstallValidate -->
       <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate"></Custom>
-      <RemoveExistingProducts After='InstallValidate'>OLDER_UPGRADEABLE_FOUND</RemoveExistingProducts>
       <!-- InstallInitialize -->
+      <!-- Inside the transaction: if the new version fails to install or the user cancels, the old one is put back. Before
+           InstallInitialize, the computer would be left with neither, and the next attempt, seeing no older version, would
+           wipe the settings and the password (RemoveAppDataDir). -->
+      <RemoveExistingProducts After='InstallInitialize'>OLDER_UPGRADEABLE_FOUND</RemoveExistingProducts>
       <!-- Only on a real removal (uninstall, or the old product's removal during a major upgrade). "Installed" alone is
            also true during a maintenance repair, which then ran /uninstall without ever re-running /install. -->
       <!-- During a major upgrade UPGRADINGPRODUCTCODE is set in the old version's session: the new version takes over the
            persistent filters instead of the computer being left unfiltered between the two versions. This takes effect
            from the version that contains it onwards: an older version removes itself with its own (cached) sequence. -->
       <Custom Action='UninstallCustom' Before='UnpublishFeatures'><![CDATA[Installed AND (REMOVE~="ALL") AND NOT UPGRADINGPRODUCTCODE]]></Custom>
+      <Custom Action='UninstallCustomRollback' Before='UninstallCustom'><![CDATA[Installed AND (REMOVE~="ALL")]]></Custom>
       <Custom Action='UninstallForUpgradeCustom' After='UninstallCustom'><![CDATA[Installed AND (REMOVE~="ALL") AND UPGRADINGPRODUCTCODE]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>

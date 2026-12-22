@@ -24,6 +24,10 @@ namespace StrongWall.Utilities
 
         public void Commit()
         {
+            // On disk before it takes the old file's place: otherwise a power loss can leave the new name with no data.
+            using (var written = new FileStream(TemporaryFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+                written.Flush(true);
+
             string backup = RandomFileInSameDir(TargetFilePath);
             try
             {
