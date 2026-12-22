@@ -196,7 +196,7 @@
     <value>Информация за допълнителни изключения</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>За да премахнете паролата, изберете "Промени парола" и оставете полето празно.</value>
+    <value>Паролата може да се променя, но не и да се премахва.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Повторете:</value>

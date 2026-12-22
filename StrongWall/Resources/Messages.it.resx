@@ -426,7 +426,7 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall non accetta modifiche finché non viene impostata una password: continua a bloccare tutto ciò che non è consentito e nessun programma può modificare le regole o disattivare il firewall. Con una password, StrongWall la chiede prima di ogni modifica.
 
-Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unico modo per rimediare è disinstallare e reinstallare StrongWall, cosa che elimina anche le sue impostazioni.</value>
+Impostarla non richiede un amministratore. Se la dimentichi, un amministratore può impostarne un'altra e le tue impostazioni vengono mantenute.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Imposta</value>

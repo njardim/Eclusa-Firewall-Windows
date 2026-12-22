@@ -422,7 +422,7 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall no acepta ningún cambio hasta que se establezca una contraseña: sigue bloqueando todo lo que no está permitido y ningún programa puede cambiar las reglas ni desactivar el cortafuegos. Con una contraseña, StrongWall la pide antes de cada cambio.
 
-Establecerla requiere derechos de administrador. Si olvida la contraseña, la única forma de recuperarla es desinstalar y volver a instalar StrongWall, lo que también borra su configuración.</value>
+Establecerla no requiere un administrador. Si la olvida, un administrador puede establecer otra y su configuración se conserva.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Establecer</value>

@@ -454,7 +454,7 @@ Do you want to review them before changing the mode?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall accepts no changes until a password is set: it keeps blocking everything that is not allowed, and no program can change the rules or turn the firewall off. With a password, StrongWall asks for it before every change.
 
-Setting it requires administrator rights. If you forget the password, the only way back is to uninstall and reinstall StrongWall, which also deletes its settings.</value>
+Setting it needs no administrator. If you forget it, an administrator can set another one, and your settings are kept.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Set password</value>

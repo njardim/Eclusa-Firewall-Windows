@@ -199,7 +199,7 @@
     <value>例外详情提示</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>要删除已启用的密码保护，请检查“更改密码”并留空文本域。</value>
+    <value>密码可以更改，但不能删除。</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>重新输入：</value>

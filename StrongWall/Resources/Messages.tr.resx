@@ -422,7 +422,7 @@ Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>Parola ayarlanana kadar StrongWall hiçbir değişikliği kabul etmez: izin verilmeyen her şeyi engellemeye devam eder ve hiçbir program kuralları değiştiremez veya güvenlik duvarını kapatamaz. Parola ayarlandığında StrongWall her değişiklikten önce onu sorar.
 
-Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek çözüm StrongWall'ı kaldırıp yeniden yüklemektir; bu işlem ayarlarını da siler.</value>
+Parolayı ayarlamak için yönetici gerekmez. Unutursanız bir yönetici başka bir parola belirleyebilir ve ayarlarınız korunur.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Ayarla</value>

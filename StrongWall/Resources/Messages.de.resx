@@ -421,7 +421,7 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nimmt keine Änderungen an, solange kein Passwort festgelegt ist: Es blockiert weiterhin alles, was nicht erlaubt ist, und kein Programm kann die Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt StrongWall vor jeder Änderung danach.
 
-Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort vergessen, hilft nur, StrongWall zu deinstallieren und neu zu installieren; dabei werden auch die Einstellungen gelöscht.</value>
+Zum Festlegen ist kein Administrator nötig. Wenn Sie es vergessen, kann ein Administrator ein anderes festlegen; Ihre Einstellungen bleiben erhalten.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Festlegen</value>

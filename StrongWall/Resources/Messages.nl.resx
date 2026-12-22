@@ -427,7 +427,7 @@ Wilt u ze beoordelen voordat u van modus wisselt?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall accepteert geen wijzigingen zolang er geen wachtwoord is ingesteld: het blijft alles blokkeren wat niet is toegestaan, en geen enkel programma kan de regels wijzigen of de firewall uitschakelen. Met een wachtwoord vraagt StrongWall erom vóór elke wijziging.
 
-Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, kunt u alleen StrongWall verwijderen en opnieuw installeren, waarbij ook de instellingen worden gewist.</value>
+Voor het instellen is geen beheerder nodig. Als u het vergeet, kan een beheerder een ander instellen en blijven uw instellingen behouden.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Instellen</value>

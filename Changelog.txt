@@ -41,6 +41,7 @@ StrongWall Changelog
 - Windows' audit policy for blocked connections, which AutoLearn turns on, is put back at the next start (or when uninstalling) if the service or the computer went down during AutoLearn
 - No AutoLearn alert opens over a password prompt any more
 - Removed code, texts and images nothing used, and merged duplicated helpers. NuGet packages, indirect ones included, are fixed by content hash in lock files that the CI and build.ps1 enforce
+- Two texts said things that are no longer true: the explanation shown before the first password (setting it needs no administrator, and an administrator can replace a forgotten one) and the note in Manage on removing the password (it can only be changed)
 
 1.0.0 - StrongWall initial release
 - Rebranded and migrated project to StrongWall (StrongWall.exe, StrongWall Service, new MSI UpgradeCode and WFP Provider GUID)

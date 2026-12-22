@@ -187,7 +187,7 @@
     <value>예외 세부 정보에 대해 알림</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>사용 중인 암호 보호를 제거하려면, "암호 변경"에 체크하고 입력란을 비워둡니다.</value>
+    <value>암호는 변경할 수 있지만 제거할 수는 없습니다.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>재입력:</value>

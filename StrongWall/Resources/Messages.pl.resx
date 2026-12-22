@@ -425,7 +425,7 @@ Czy chcesz je przejrzeć przed zmianą trybu?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nie przyjmuje żadnych zmian, dopóki nie zostanie ustawione hasło: nadal blokuje wszystko, na co nie zezwolono, i żaden program nie może zmienić reguł ani wyłączyć zapory. Gdy hasło jest ustawione, StrongWall prosi o nie przed każdą zmianą.
 
-Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jedynym wyjściem jest odinstalowanie i ponowne zainstalowanie StrongWall, co usuwa także jego ustawienia.</value>
+Ustawienie hasła nie wymaga administratora. Jeśli je zapomnisz, administrator może ustawić inne, a Twoje ustawienia zostaną zachowane.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Ustaw</value>

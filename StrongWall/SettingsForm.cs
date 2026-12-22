@@ -439,7 +439,7 @@ namespace StrongWall
             if (chkChangePassword.Checked)
             {
                 // Changing the password needs no administrator: the current one, asked below before the window closes,
-                // goes with the change and the service checks it. Only the first password needs an administrator.
+                // goes with the change and the service checks it.
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);

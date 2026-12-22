@@ -202,7 +202,7 @@
     <value>Запитувати деталі винятку</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Щоб вимкнути захист паролем, увімкніть «Змінити пароль» та залиште поля порожніми.</value>
+    <value>Пароль можна змінити, але не можна видалити.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Повторіть:</value>

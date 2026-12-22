@@ -442,7 +442,7 @@
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>パスワードが設定されるまで、StrongWall は変更を一切受け付けません。許可されていないものはすべて引き続きブロックされ、どのプログラムもルールを変更したりファイアウォールを無効にしたりできません。パスワードを設定すると、StrongWall は変更のたびにパスワードを求めます。
 
-設定には管理者権限が必要です。パスワードを忘れた場合は、StrongWall をアンインストールして再インストールするしかなく、その際に設定も削除されます。</value>
+設定に管理者は必要ありません。忘れた場合は、管理者が別のパスワードを設定でき、設定内容は保持されます。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>設定</value>

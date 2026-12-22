@@ -444,7 +444,7 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>A StrongWall semmilyen módosítást nem fogad el, amíg nincs beállítva jelszó: továbbra is letilt mindent, ami nincs engedélyezve, és egyetlen program sem módosíthatja a szabályokat vagy kapcsolhatja ki a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
 
-A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót, az egyetlen megoldás a StrongWall eltávolítása és újratelepítése, ami a beállításait is törli.</value>
+A beállításához nem kell rendszergazda. Ha elfelejti, egy rendszergazda megadhat másikat, és a beállításai megmaradnak.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Beállítás</value>

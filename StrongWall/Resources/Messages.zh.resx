@@ -424,7 +424,7 @@
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>在设置密码之前，StrongWall 不接受任何更改：它会继续阻止所有未被允许的内容，任何程序都无法更改规则或关闭防火墙。设置密码后，StrongWall 会在每次更改前要求输入密码。
 
-设置密码需要管理员权限。如果忘记密码，唯一的办法是卸载并重新安装 StrongWall，这也会删除其设置。</value>
+设置密码不需要管理员。如果忘记，管理员可以设置另一个密码，您的设置会保留。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>设置</value>

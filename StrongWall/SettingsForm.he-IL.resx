@@ -199,7 +199,7 @@
     <value>הצגת פרטים על exception</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>כדי להסיר את הסיסמה, יש להכנס לשינוי סיסמה ולהשאיר את הסיסמה החדשה ריקה.</value>
+    <value>אפשר לשנות את הסיסמה, אך לא להסיר אותה.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>שוב:</value>

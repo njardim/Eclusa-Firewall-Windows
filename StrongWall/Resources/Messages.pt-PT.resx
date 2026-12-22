@@ -363,7 +363,7 @@ Pretende revê-las antes de mudar de modo?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>O StrongWall não aceita nenhuma alteração enquanto não for definida uma palavra-passe: continua a bloquear tudo o que não está autorizado, e nenhum programa consegue alterar as regras nem desligar a firewall. Com uma palavra-passe, o StrongWall pede-a antes de cada alteração.
 
-Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a única forma de recuperar é desinstalar e voltar a instalar o StrongWall, o que também apaga as suas definições.</value>
+Defini-la não requer um administrador. Se a esquecer, um administrador pode definir outra e as suas definições mantêm-se.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Definir</value>

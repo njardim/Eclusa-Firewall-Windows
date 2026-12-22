@@ -196,7 +196,7 @@
     <value>Informar sobre detalles de excepciones</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Para eliminar protección con contraseña, activar "Cambiar contraseña" y dejar los campos vacíos.</value>
+    <value>La contraseña se puede cambiar, pero no quitar.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Repetir:</value>

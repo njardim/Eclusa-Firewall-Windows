@@ -1159,7 +1159,7 @@
     <value>5</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>To remove an enabled password protection, check "Change password" and leave the text fields empty.</value>
+    <value>The password can be changed, but not removed.</value>
   </data>
   <data name="&gt;&gt;label9.Name" xml:space="preserve">
     <value>label9</value>

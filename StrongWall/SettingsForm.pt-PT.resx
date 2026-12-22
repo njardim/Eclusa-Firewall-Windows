@@ -152,7 +152,7 @@
     <value>Pedir detalhes ao criar exceções</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Para remover a proteção por palavra-passe, marque "Alterar palavra-passe" e deixe os campos de texto em branco.</value>
+    <value>A palavra-passe pode ser alterada, mas não removida.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Confirmar:</value>

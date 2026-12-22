@@ -422,7 +422,7 @@ Chcete je před změnou režimu zkontrolovat?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nepřijme žádné změny, dokud není nastaveno heslo: dál blokuje vše, co není povoleno, a žádný program nemůže měnit pravidla ani vypnout bránu firewall. S heslem si ho StrongWall vyžádá před každou změnou.
 
-Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedinou možností je StrongWall odinstalovat a znovu nainstalovat, čímž se smažou i jeho nastavení.</value>
+K nastavení není potřeba správce. Pokud heslo zapomenete, správce může nastavit jiné a vaše nastavení zůstanou zachována.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Nastavit</value>

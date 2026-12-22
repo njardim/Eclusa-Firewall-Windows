@@ -193,7 +193,7 @@
     <value>Afficher les détails des exceptions</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Pour supprimer une protection par mot de passe, cocher "changer mot de passe" et laisser les champs vides.</value>
+    <value>Le mot de passe peut être changé, mais pas supprimé.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Répéter :</value>
