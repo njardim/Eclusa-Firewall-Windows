@@ -91,7 +91,7 @@ namespace VmTests
                     Json answer;
                     try { answer = to == "system" ? Program.Handle(to, request) : Forward(to, line); }
                     catch (Exception e) { answer = new Json { ["ok"] = false, ["error"] = $"{to}: no agent: {e.Message}" }; }
-                    answer["id"] = request["id"];
+                    answer["req"] = request["req"];
                     Reply(answer);
                 }) { IsBackground = true }.Start();
             }
@@ -427,7 +427,7 @@ namespace VmTests
         }
     }
 
-    // SendKeys.SendWait types and then never returns in a program without windows of its own.
+    // SendKeys needs a message loop, which this program does not have.
     static class Keyboard
     {
         static readonly Dictionary<string, byte> Named = new Dictionary<string, byte> { ["ENTER"] = 0x0D, ["ESC"] = 0x1B, ["DEL"] = 0x2E, ["TAB"] = 0x09, ["F4"] = 0x73, ["DOWN"] = 0x28 };

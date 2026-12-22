@@ -20,6 +20,7 @@ def tools_cd(target, extra=()):
     for name in ("specialize.cmd", "boot.cmd", "tasks.ps1"):
         text = (here / "image" / name).read_text()
         (root / "vmtest" / name).write_text(text, newline="\r\n")
+    (root / "vmtest/agent.cmd").write_text((here / "agent.cmd").read_text(), newline="\r\n")
     for file in extra:
         file = Path(file)
         (shutil.copytree if file.is_dir() else shutil.copy)(file, root / "vmtest" / file.name)

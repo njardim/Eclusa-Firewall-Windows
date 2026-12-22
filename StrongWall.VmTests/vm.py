@@ -139,9 +139,9 @@ class Vm:
                     answer = json.loads(line.strip(b"\r\0 "))
                 except ValueError:
                     continue
-                if "id" in answer:
+                if "req" in answer:
                     with self._arrived:
-                        self._answers[answer["id"]] = answer
+                        self._answers[answer["req"]] = answer
                         self._arrived.notify_all()
 
     def call(self, to, op, timeout=15, **arguments):
@@ -149,7 +149,7 @@ class Vm:
         with self._arrived:
             self._next_id += 1
             number = self._next_id
-        request = {"id": number, "to": to, "op": op, "timeout": timeout, **{k: v for k, v in arguments.items() if v is not None}}
+        request = {"req": number, "to": to, "op": op, "timeout": timeout, **{k: v for k, v in arguments.items() if v is not None}}
         self._serial.sendall(json.dumps(request).encode("ascii") + b"\n")
         with self._arrived:
             if not self._arrived.wait_for(lambda: number in self._answers, timeout + 20):
@@ -175,7 +175,7 @@ class Vm:
                 with self._arrived:
                     self._next_id += 1
                     number = self._next_id
-                self._serial.sendall(json.dumps({"id": number, "to": to, "op": "ping"}).encode() + b"\n")
+                self._serial.sendall(json.dumps({"req": number, "to": to, "op": "ping"}).encode() + b"\n")
                 with self._arrived:
                     if self._arrived.wait_for(lambda: number in self._answers, 5):
                         answer = self._answers.pop(number)
