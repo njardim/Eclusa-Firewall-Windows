@@ -23,10 +23,16 @@ concurrency:
 env:
   WINDOWS_ISO: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
 
+  # File name, build.yml run and artifact: the version under test and the two old ones it is upgraded from (A21, A25).
+  INSTALLERS: |-
+    new 51045729646 StrongWall-1.1.0-VS2026-20261222-49c75fc-Packages
+    old-branch 50938112172 StrongWall-1.0.0-VS2026-20261222-ef6689b-Packages
+    old-main 50419304368 StrongWall-1.0.0-VS2026-20261219-8f65525-Packages
+
 jobs:
   vm:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
@@ -40,9 +46,27 @@ jobs:
           wait
           ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
 
-      - name: Build the test agent
+      - name: Build the test agent and the programs to allow and block
         working-directory: StrongWall.VmTests   # its global.json takes whatever SDK the runner has
-        run: dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+        run: |
+          dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+          mkdir -p "$RUNNER_TEMP/programs"
+          for name in alpha beta gamma delta epsilon watcher; do
+            dotnet build probe/Probe.csproj -c Release -p:ProbeName=$name -o "$RUNNER_TEMP/probe-$name" -v q
+            cp "$RUNNER_TEMP/probe-$name/$name.exe" "$RUNNER_TEMP/programs/"
+          done
+          ls -l "$RUNNER_TEMP/programs"
+
+      - name: Download the installers under test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/msi"
+          while read -r name run artifact; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$RUNNER_TEMP/download-$name"
+            cp "$RUNNER_TEMP/download-$name"/*-x64.msi "$RUNNER_TEMP/msi/$name.msi"
+          done <<< "$INSTALLERS"
+          (cd "$RUNNER_TEMP/msi" && sha256sum *.msi | tee -a "$GITHUB_STEP_SUMMARY")
 
       - name: Find the installed Windows of an earlier run
         id: image
@@ -66,6 +90,12 @@ jobs:
           path: ${{ runner.temp }}/windows.qcow2
           key: ${{ steps.image.outputs.cache-primary-key }}
 
+      - name: Run the tests
+        # A commit message with a line "VM-tests: A5 A12" runs only those.
+        run: |
+          only=$(git log -1 --format=%B | sed -n 's/^VM-tests: //p')
+          python3 -u StrongWall.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$only"
+
       - name: Upload the evidence
         if: always()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
@@ -74,5 +104,6 @@ jobs:
           path: |
             ${{ runner.temp }}/build/shots/
             ${{ runner.temp }}/build/qemu.log
+            ${{ runner.temp }}/run/qemu.log
             ${{ runner.temp }}/results/
           if-no-files-found: ignore

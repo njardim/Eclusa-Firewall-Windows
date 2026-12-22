@@ -1,0 +1,106 @@
+"""Runs the tests on an installed Windows image and writes what happened to <results>/."""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import traceback
+from pathlib import Path
+
+import tests
+from build_image import tools_cd
+from swtest import Failed, StrongWall
+from vm import Vm
+
+
+def prepare(vm):
+    """The programs and installers the tests use, copied from the CD to where a user would have them."""
+    for agent in ("system", "ana-high", "ana"):
+        print(agent, "=", vm.wait_agent(agent, 300), flush=True)
+    print(vm.ps(r"""
+        $cd = (Get-Volume | ? FileSystemLabel -eq 'VMTEST').DriveLetter + ':\vmtest'
+        New-Item C:\vmtest\out, C:\vmtest\msi, 'C:\Program Files\VmTest' -ItemType Directory -Force | Out-Null
+        icacls C:\vmtest\out /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
+        Copy-Item "$cd\programs\*" 'C:\Program Files\VmTest'
+        Copy-Item "$cd\msi\*" C:\vmtest\msi
+        Get-ChildItem C:\vmtest\msi, 'C:\Program Files\VmTest' -Filter *.* | ? Extension -match 'msi|exe' | % { "$($_.Name) $($_.Length)" }"""), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("image"); parser.add_argument("agent"); parser.add_argument("programs"); parser.add_argument("msi"); parser.add_argument("results")
+    parser.add_argument("--only", default="", help="names of tests, separated by spaces; what they start from runs too")
+    options = parser.parse_args()
+    results = Path(options.results)
+    work = results.parent / "run"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    results.mkdir(parents=True, exist_ok=True)
+
+    chosen = {name.upper() for name in options.only.split()}
+    makes = {saves: name for name, _, _, saves, _ in tests.TESTS if saves}
+    for name, _, start, _, _ in reversed(tests.TESTS):
+        if name.upper() in chosen and start in makes:
+            chosen.add(makes[start].upper())
+    selected = [t for t in tests.TESTS if not chosen or t[0].upper() in chosen]
+
+    disk = work / "disk.qcow2"
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", str(Path(options.image).resolve()), "-F", "qcow2", str(disk)], check=True)
+    tools_cd(work / "tools.iso", [*Path(options.agent).glob("VmAgent.exe*"), Path(options.programs), Path(options.msi)])
+
+    vm = Vm(disk, [work / "tools.iso"], work, results / "screens")
+    s = StrongWall(vm)
+    vm.start()
+    outcome, states, began = [], {"clean"}, time.time()
+    try:
+        prepare(vm)
+        time.sleep(20)
+        vm.save("clean")
+        for name, title, start, saves, function in selected:
+            print(f"\n=== {name}: {title}", flush=True)
+            clock, problem, kind = time.time(), "", "passed"
+            if start not in states:
+                kind, problem = "not run", f"needs the state '{start}', which was not reached"
+            else:
+                try:
+                    vm.load(start)
+                    s.forget()
+                    function(s)
+                    if saves:
+                        vm.save(saves)
+                        states.add(saves)
+                except Failed as e:
+                    kind, problem = "failed", str(e)
+                except Exception as e:
+                    kind, problem = "error", f"{type(e).__name__}: {e}"
+                    traceback.print_exc()
+                try:
+                    vm.screenshot(f"{name}-{kind}")
+                    if kind in ("failed", "error"):
+                        log = vm.ps(r"Get-ChildItem C:\ProgramData\StrongWall\logs -ErrorAction SilentlyContinue | % { '## ' + $_.Name; Get-Content $_.FullName -Tail 60 }; exit 0", check=False)
+                        (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
+                        (results / f"{name}-windows.json").write_text(json.dumps(s.ui("windows"), indent=1), encoding="utf-8")
+                except Exception as e:
+                    print("    could not collect evidence:", e, flush=True)
+            outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
+            print(f"=== {name} {kind.upper()} in {outcome[-1]['seconds']} s {problem}", flush=True)
+            (results / "results.json").write_text(json.dumps(outcome, indent=1, ensure_ascii=False), encoding="utf-8")
+    finally:
+        vm.kill()
+
+    lines = ["| Teste | O que verifica | Resultado | Segundos |", "|---|---|---|---|"]
+    lines += [f"| {o['test']} | {o['title']} | {o['result']}{': ' + re.sub(r'[|\n]', ' ', o['problem'])[:300] if o['problem'] else ''} | {o['seconds']} |" for o in outcome]
+    text = "\n".join(lines) + "\n"
+    print("\n" + text)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text)
+    bad = [o["test"] for o in outcome if o["result"] != "passed"]
+    print(f"{len(outcome) - len(bad)} of {len(outcome)} passed in {(time.time() - began) / 60:.0f} min" + (f"; not passed: {', '.join(bad)}" if bad else ""))
+    return 1 if bad or not outcome else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -133,7 +133,7 @@ namespace VmTests
                             pipe.WaitForPipeDrain();
                         }
                     }
-                    catch (IOException) { }
+                    catch (Exception e) when (e is IOException or ArgumentException) { }   // the caller went away
                 }) { IsBackground = true }.Start();
             }
         }
@@ -167,6 +167,9 @@ namespace VmTests
                 case "notify": Ui.NotifyIconMessage(Str(r, "proc", "StrongWall"), Int(r, "message", 0)); return null;
                 case "foreground": return Ui.Describe(AutomationElement.FromHandle(Native.GetForegroundWindow()));
                 case "lock": return Native.LockWorkStation();
+                case "rows": return Ui.Rows(Ui.Find(r, timeout));
+                case "processes": return Processes(Str(r, "proc"));
+                case "desk": return Desk.Start();
                 default: throw new ArgumentException("unknown op " + Str(r, "op"));
             }
         }
@@ -196,6 +199,11 @@ namespace VmTests
             try { File.Delete(file); } catch { }
             lock (output) lock (error)
                 return new Json { ["code"] = done ? p.ExitCode : -1, ["timedout"] = !done, ["out"] = output.ToString(), ["err"] = error.ToString() };
+        }
+
+        static List<Json> Processes(string name)
+        {
+            return Process.GetProcessesByName(name).Select(p => new Json { ["pid"] = p.Id, ["session"] = p.SessionId, ["elevated"] = Native.IsElevated(p.Id) }).ToList();
         }
 
         static int Start(string file, string args, string dir, bool hidden, bool shell)
@@ -283,6 +291,21 @@ namespace VmTests
                 throw new Exception($"not found in {timeout} s: win={Str(r, "win")} id={Str(r, "id")} name={Str(r, "name")} type={Str(r, "type")}. Open windows: {open}");
             }
             return found[index];
+        }
+
+        // The rows of a list view, each as the texts of its columns.
+        internal static List<List<string>> Rows(AutomationElement list)
+        {
+            var rows = new List<List<string>>();
+            var isRow = new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem), new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
+            foreach (AutomationElement row in list.FindAll(TreeScope.Children, isRow))
+            {
+                var cells = new List<string>();
+                foreach (AutomationElement cell in row.FindAll(TreeScope.Children, Condition.TrueCondition)) cells.Add(cell.Current.Name);
+                if (cells.Count == 0) cells.Add(row.Current.Name);
+                rows.Add(cells);
+            }
+            return rows;
         }
 
         internal static bool WaitGone(Json r, int timeout)
@@ -406,8 +429,77 @@ namespace VmTests
         }
     }
 
+    // Starts a session agent as SYSTEM on the desktop of the user at the screen. It can drive every window there, elevated or
+    // not and whoever runs it, which no program of the user could.
+    static class Desk
+    {
+        internal static string Start()
+        {
+            uint session = Native.WTSGetActiveConsoleSessionId();
+            string name = "desk" + session;
+            try
+            {
+                using var pipe = new NamedPipeClientStream(".", "vmagent-" + name, PipeDirection.InOut);
+                pipe.Connect(300);
+                return name;    // it already runs; it drops this empty connection
+            }
+            catch (TimeoutException) { }
+
+            IntPtr token = IntPtr.Zero, copy = IntPtr.Zero;
+            try
+            {
+                Check(Native.OpenProcessToken(Process.GetCurrentProcess().Handle, 0xF01FF, out token));
+                Check(Native.DuplicateTokenEx(token, 0x2000000, IntPtr.Zero, 2, 1, out copy));
+                Check(Native.SetTokenInformation(copy, 12 /* TokenSessionId */, ref session, 4));
+                var startup = new Native.STARTUPINFO { cb = Marshal.SizeOf(typeof(Native.STARTUPINFO)), lpDesktop = @"winsta0\default" };
+                Check(Native.CreateProcessAsUser(copy, null, new StringBuilder($"\"{System.Windows.Forms.Application.ExecutablePath}\" session {name}"),
+                    IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, @"C:\vmtest", ref startup, out var process));
+                Native.CloseHandle(process.hProcess);
+                Native.CloseHandle(process.hThread);
+            }
+            finally
+            {
+                Native.CloseHandle(token);
+                Native.CloseHandle(copy);
+            }
+            Thread.Sleep(1500);
+            return name;
+        }
+
+        static void Check(bool ok) { if (!ok) throw new System.ComponentModel.Win32Exception(); }
+    }
+
     static class Native
     {
+        internal static bool? IsElevated(int pid)
+        {
+            IntPtr process = OpenProcess(0x1000, false, pid), token = IntPtr.Zero;
+            try
+            {
+                if (process == IntPtr.Zero || !OpenProcessToken(process, 8, out token)) return null;
+                return GetTokenInformation(token, 20 /* TokenElevation */, out int elevated, 4, out _) ? elevated != 0 : (bool?)null;
+            }
+            finally { CloseHandle(token); CloseHandle(process); }
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct STARTUPINFO
+        {
+            public int cb; public string lpReserved, lpDesktop, lpTitle; public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+            public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+        }
+        [StructLayout(LayoutKind.Sequential)] internal struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+
+        [DllImport("kernel32.dll")] internal static extern uint WTSGetActiveConsoleSessionId();
+        [DllImport("kernel32.dll", SetLastError = true)] internal static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll")] internal static extern bool CloseHandle(IntPtr handle);
+        [DllImport("advapi32.dll", SetLastError = true)] internal static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+        [DllImport("advapi32.dll", SetLastError = true)] internal static extern bool GetTokenInformation(IntPtr token, int what, out int value, int size, out int needed);
+        [DllImport("advapi32.dll", SetLastError = true)] internal static extern bool SetTokenInformation(IntPtr token, int what, ref uint value, int size);
+        [DllImport("advapi32.dll", SetLastError = true)] internal static extern bool DuplicateTokenEx(IntPtr token, uint access, IntPtr attributes, int level, int type, out IntPtr copy);
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        internal static extern bool CreateProcessAsUser(IntPtr token, string application, StringBuilder commandLine, IntPtr processAttributes, IntPtr threadAttributes, bool inherit, uint flags, IntPtr environment, string directory, ref STARTUPINFO startup, out PROCESS_INFORMATION process);
+
         internal delegate bool EnumProc(IntPtr hwnd, IntPtr param);
         [DllImport("user32.dll")] internal static extern bool EnumWindows(EnumProc callback, IntPtr param);
         [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr hwnd);

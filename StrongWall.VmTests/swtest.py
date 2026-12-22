@@ -1,0 +1,331 @@
+"""What the tests of StrongWall share: the wizard, the tray menu, the password prompt, Manage, and whether programs reach the network."""
+import re
+import time
+
+from vm import Vm, VmError
+
+PASSWORD = "Teste-Vm-2026"          # StrongWall's; protects nothing outside the VM
+ANA, RUI = "Vm-Ana-2026", "Vm-Rui-2026"
+APPS = r"C:\Program Files\VmTest"
+SITE = "example.com"
+
+
+class Failed(Exception):
+    """The program under test did something wrong (as opposed to VmError: the test could not be carried out)."""
+
+
+class StrongWall:
+    def __init__(self, vm: Vm):
+        self.vm = vm
+        self._desk = None
+
+    # ---- reporting ----
+
+    def check(self, ok, what):
+        print(f"    {'ok  ' if ok else 'FAIL'} {what}", flush=True)
+        if not ok:
+            raise Failed(what)
+
+    def note(self, text):
+        print(f"    .    {text}", flush=True)
+
+    # ---- the screen ----
+
+    def forget(self):
+        """After a restart or a snapshot, the desktop agent may be another one."""
+        self._desk = None
+
+    def ui(self, op, timeout=15, **q):
+        for attempt in (1, 2):
+            if self._desk is None:
+                self._desk = self.vm.call("system", "desk")
+            try:
+                return self.vm.call(self._desk, op, timeout, **q)
+            except VmError as e:
+                if attempt == 2 or "no agent" not in str(e):
+                    raise
+                self._desk = None
+
+    def there(self, timeout=0, **q):
+        return self.ui("all", timeout, **q)
+
+    def type_into(self, text, **q):
+        self.ui("type", text=text, **q)
+
+    def keys(self, text):
+        self.ui("keys", text=text)
+
+    def ps(self, script, to="system", timeout=60, check=True):
+        return self.vm.ps(script, to, timeout, check)
+
+    def toast(self, pattern, timeout=12):
+        """Waits for a balloon with this text: on screen, or in Windows' own list if it stays quiet."""
+        end = time.time() + timeout
+        while time.time() < end:
+            for w in self.ui("windows"):
+                if w.get("class") == "Windows.UI.Core.CoreWindow" and "notification" in (w.get("name") or "").lower():
+                    texts = " | ".join(e.get("name") or "" for e in self.there(win="Windows.UI.Core.CoreWindow", type="Text"))
+                    if re.search(pattern, texts, re.I):
+                        return texts
+            if re.search(pattern, self._notifications(), re.I):
+                return "(in the notification list)"
+            time.sleep(0.5)
+        return None
+
+    def _notifications(self):
+        return self.ps(r"""
+            Get-ChildItem C:\Users\*\AppData\Local\Microsoft\Windows\Notifications\wpndatabase.db* -Force | % {
+                $f = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite,Delete')
+                $m = New-Object IO.MemoryStream; $f.CopyTo($m); $f.Close()
+                [regex]::Matches([Text.Encoding]::UTF8.GetString($m.ToArray()), '<text[^>]*>([^<]{4,300})</text>') | % { $_.Groups[1].Value }
+            }""", check=False)
+
+    # ---- elevation prompt (only the VM's own keyboard reaches it) ----
+
+    def consent_open(self):
+        return self.ps("@(Get-Process consent -ErrorAction SilentlyContinue).Count") != "0"
+
+    def uac(self, accept=True, password=None, timeout=40):
+        end = time.time() + timeout
+        while not self.consent_open():
+            if time.time() > end:
+                self.vm.screenshot("no-uac")
+                raise Failed("Windows did not ask for elevation")
+            time.sleep(0.3)
+        time.sleep(3)
+        self.vm.screenshot("uac")
+        if not accept:
+            self.vm.press("esc")
+        elif password:
+            self.vm.type_keys(password + "\n")
+        else:
+            self.vm.press("alt", "y")
+        for _ in range(40):
+            if not self.consent_open():
+                return
+            time.sleep(0.5)
+        self.vm.screenshot("uac-stuck")
+        raise VmError("the elevation prompt did not close")
+
+    # ---- can a program use the network? ----
+
+    def connects(self, program, to="ana", host=SITE, port=443):
+        """'ok', 'denied' (by a firewall on this computer) or 'failed <reason>'."""
+        path = program if "\\" in program else rf"{APPS}\{program}.exe"
+        return self.ps(rf"""
+            $r = "C:\vmtest\out\$([guid]::NewGuid()).txt"
+            $p = Start-Process '{path}' -ArgumentList 'connect {host} {port}', $r -PassThru
+            if (-not $p.WaitForExit(20000)) {{ $p.Kill(); 'failed hung'; exit }}
+            Get-Content $r""", to)
+
+    def expect_network(self, program, why, timeout=20, **q):
+        end, last = time.time() + timeout, None
+        while time.time() < end:
+            last = self.connects(program, **q)
+            if last == "ok":
+                break
+            time.sleep(1)
+        self.check(last == "ok", f"{program} reaches the network: {why} ({last})")
+
+    def expect_blocked(self, program, why, **q):
+        for _ in range(3):
+            r = self.connects(program, **q)
+            self.check(r != "ok", f"{program} is blocked: {why} ({r})")
+
+    def curl(self, to="ana"):
+        return self.ps(f"curl.exe -s -o NUL -m 6 https://{SITE}; $LASTEXITCODE; exit 0", to)
+
+    def expect_curl_blocked(self, why):
+        code = self.curl()
+        self.check(code != "0", f"curl.exe is blocked: {why} (exit {code})")
+
+    # A program nobody allowed that tries to connect about ten times a second.
+    def watch(self):
+        self.ps(rf"""
+            Remove-Item C:\vmtest\out\watch.log -ErrorAction SilentlyContinue
+            $ip = (Resolve-DnsName {SITE} -Type A | ? IPAddress | select -First 1).IPAddress
+            Start-Process '{APPS}\watcher.exe' -ArgumentList 'watch C:\vmtest\out\watch.log', $ip, 443""", "ana")
+
+    def watched(self, stop=True):
+        """(tries, those that got through)"""
+        if stop:
+            self.ps("Get-Process watcher -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
+        lines = self.ps(r"Get-Content C:\vmtest\out\watch.log").splitlines()
+        return lines, [line for line in lines if line.endswith(" ok")]
+
+    # ---- the tray ----
+
+    def tray_processes(self):
+        return [p for p in self.vm.call("system", "processes", proc="StrongWall") if p["session"] != 0]
+
+    def service_pid(self):
+        pids = [p["pid"] for p in self.vm.call("system", "processes", proc="StrongWall") if p["session"] == 0]
+        return pids[0] if pids else None
+
+    def wait_tray(self, elevated=None, timeout=60):
+        end = time.time() + timeout
+        while time.time() < end:
+            trays = self.tray_processes()
+            if trays and (elevated is None or trays[0]["elevated"] == elevated):
+                time.sleep(2)
+                return trays[0]
+            time.sleep(0.5)
+        raise Failed(f"StrongWall's tray is not running{'' if elevated is None else ' elevated' if elevated else ' without elevation'}")
+
+    def quit_tray(self):
+        self.ps("Get-Process StrongWall | ? SessionId -ne 0 | Stop-Process -Force; exit 0")
+
+    def start_tray(self, elevated, user="ana"):
+        """Restarts the tray as the user would from the Start menu, or 'as administrator'."""
+        self.quit_tray()
+        self.vm.call(f"{user}-high" if elevated else user, "start", file=r"C:\Program Files\StrongWall\StrongWall.exe", shell=True)
+        return self.wait_tray(elevated)
+
+    def tray(self, *path):
+        for attempt in (1, 2, 3):
+            self.ui("tray")
+            try:
+                for item in path:
+                    self.ui("click", timeout=5, proc="StrongWall", type="MenuItem", name="^" + item)
+                return
+            except VmError as e:
+                if attempt == 3 or "not found" not in str(e):
+                    raise
+                self.keys("{ESC}{ESC}")
+                time.sleep(1)
+
+    # ---- the password ----
+
+    PROMPT = dict(proc="StrongWall", win="PasswordForm|Password - StrongWall")
+
+    def asks_password(self, timeout=8):
+        return bool(self.there(timeout, id="txtPassphrase", **self.PROMPT))
+
+    def expect_password_prompt(self, why):
+        self.check(self.asks_password(), f"the password is asked: {why}")
+
+    def expect_no_password_prompt(self, why, wait=3):
+        time.sleep(wait)
+        self.check(not self.asks_password(0), f"no password is asked: {why}")
+
+    def give_password(self, password=PASSWORD):
+        self.type_into(password, id="txtPassphrase", **self.PROMPT)
+        self.ui("click", id="btnOK", **self.PROMPT)
+        self.check(self.ui("gone", 10, **self.PROMPT), "the password prompt closes")
+
+    def cancel_password(self):
+        self.ui("click", id="btnCancel", **self.PROMPT)
+        self.ui("gone", 10, **self.PROMPT)
+
+    def set_first_password(self, password=PASSWORD, repeat=None):
+        self.type_into(password, proc="StrongWall", id="txtPassword", timeout=60)
+        self.type_into(repeat or password, proc="StrongWall", id="txtConfirm")
+        self.ui("click", proc="StrongWall", id="btnDefine")
+
+    # ---- Manage ----
+
+    MANAGE = dict(proc="StrongWall", win="SettingsForm|StrongWall Firewall Settings")
+
+    def open_manage(self, password=PASSWORD):
+        self.tray("Manage")
+        self.expect_password_prompt("Manage")
+        self.check(not self.there(**self.MANAGE), "Manage is not open before the password")
+        self.give_password(password)
+        self.ui("find", 20, **self.MANAGE)
+
+    def tab(self, name):
+        self.ui("click", type="TabItem", name=f"^{name}", **self.MANAGE)
+
+    def close_manage(self):
+        self.ui("click", id="btnCancel", **self.MANAGE)
+        self.check(self.ui("gone", 10, **self.MANAGE), "Manage closes")
+
+    def apply_manage(self, password=PASSWORD):
+        self.ui("click", id="btnOK", **self.MANAGE)
+        self.expect_password_prompt("Apply in Manage")
+        self.give_password(password)
+
+    def listed(self):
+        """The exceptions in the open Manage window, as program file names."""
+        self.tab("Application Exceptions")
+        rows = self.ui("rows", id="listApplications", **self.MANAGE)
+        return sorted(r[0].lower() for r in rows)
+
+    def exceptions(self, password=PASSWORD):
+        self.open_manage(password)
+        names = self.listed()
+        self.close_manage()
+        return names
+
+    def checkbox(self, box, value=None):
+        """Reads an option of the General tab, or sets it."""
+        self.tab("General")
+        state = self.ui("find", id=box, **self.MANAGE)["checked"]
+        if value is not None and state != value:
+            self.ui("click", id=box, **self.MANAGE)
+            state = self.ui("find", id=box, **self.MANAGE)["checked"]
+            if state != value:
+                raise VmError(f"{box} did not change")
+        return state
+
+    # ---- allowing programs ----
+
+    OPEN_FILE = dict(proc="StrongWall", win="#32770|Open")
+
+    def choose_file(self, path):
+        self.ui("find", 15, id="1148", **self.OPEN_FILE)
+        time.sleep(0.7)
+        self.type_into(path, id="1148", type="Edit", **self.OPEN_FILE)
+        self.keys("{ENTER}")
+        self.check(self.ui("gone", 10, id="1148", **self.OPEN_FILE), "the file window closes")
+
+    def allow_by_file(self, path):
+        self.tray("Whitelist by executable")
+        self.expect_password_prompt("Whitelist by executable")
+        self.check(not self.there(id="1148", **self.OPEN_FILE), "no file can be chosen before the password")
+        self.give_password()
+        self.choose_file(path)
+
+    def open_window(self, program):
+        self.vm.call("ana", "start", file=rf"{APPS}\{program}.exe", args="window")
+        self.ui("find", 10, win=f"{program} window")
+
+    def close_window(self, program):
+        self.ps(f"Get-Process {program} -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
+
+    # ---- the installer ----
+
+    def install(self, msi, basic=True, password=None, wait=True):
+        """Starts an MSI from the ordinary account and answers the elevation prompt."""
+        self.ps(rf"""$p = Start-Process msiexec.exe -ArgumentList '/i {msi} {'/qb' if basic else ''} /l*v C:\vmtest\out\msi.log' -PassThru; exit 0""", "ana")
+        if basic:
+            self.uac()
+            if wait:
+                self.wait_msi()
+
+    def wait_msi(self, timeout=240):
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.ps(r"""@(Get-CimInstance Win32_Process -Filter "Name='msiexec.exe'" | ? { $_.CommandLine -match '\s/[ix]' }).Count""") == "0":
+                return
+            time.sleep(1)
+        self.vm.screenshot("msi-stuck")
+        raise VmError("the installer did not finish")
+
+    def products(self):
+        """The installed StrongWall products as [name, version, product code]."""
+        out = self.ps(r"""
+            Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+                ? DisplayName -match 'StrongWall' | % { "$($_.DisplayName)|$($_.DisplayVersion)|$($_.PSChildName)" }""")
+        return [line.split("|") for line in out.splitlines()]
+
+    def service(self):
+        return self.ps("(Get-Service StrongWall -ErrorAction SilentlyContinue).Status; exit 0")
+
+    def wait_service(self, status="Running", timeout=60):
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.service() == status:
+                return True
+            time.sleep(0.5)
+        return False
