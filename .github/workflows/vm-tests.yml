@@ -41,7 +41,8 @@ jobs:
           ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
 
       - name: Build the test agent
-        run: dotnet build StrongWall.VmTests/agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+        working-directory: StrongWall.VmTests   # its global.json takes whatever SDK the runner has
+        run: dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
 
       - name: Find the installed Windows of an earlier run
         id: image
