@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: vm-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # a run may be installing Windows for the ones after it
 
 env:
   WINDOWS_ISO: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
