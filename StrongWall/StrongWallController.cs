@@ -47,8 +47,8 @@ namespace StrongWall
         private bool TrafficRateVisible_ = true;
         private bool TrayMenuShowing_;
 
-        private EventHandler<AnyEventArgs>? BalloonClickedCallback;
-        private object? BalloonClickedCallbackArgument;
+        private readonly BalloonQueue Balloons;
+        private readonly System.Windows.Forms.Timer BalloonTimer;
         [AllowNull]
         private SynchronizationContext SyncCtx;
 
@@ -104,6 +104,11 @@ namespace StrongWall
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
             NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
             NoticeTimer.Tick += NoticeTimer_Tick;
+            // Windows says when a balloon has gone. In case it does not, the next one comes after a minute anyway.
+            Balloons = new BalloonQueue(ShowBalloon);
+            BalloonTimer = new System.Windows.Forms.Timer(components) { Interval = 60000 };
+            BalloonTimer.Tick += Tray_BalloonTipClosed;
+            Tray.BalloonTipClosed += Tray_BalloonTipClosed;
 
             System.Windows.Forms.Application.Idle += Application_Idle;
             using var p = Process.GetCurrentProcess();
@@ -1548,10 +1553,25 @@ namespace StrongWall
 
         private void ShowBalloonTip(string msg, ToolTipIcon icon, int period_ms = 5000, EventHandler<AnyEventArgs>? balloonClicked = null, object? handlerArg = null)
         {
-            BalloonClickedCallback = balloonClicked;
-            BalloonClickedCallbackArgument = handlerArg;
-            Tray.ShowBalloonTip(period_ms, "StrongWall", msg, icon);
+            // Without its icon, Windows shows nothing.
+            if (Tray.Visible)
+                Balloons.Add(new Balloon(msg, icon, period_ms, (balloonClicked is null) ? null : () => balloonClicked(Tray, new AnyEventArgs(handlerArg))));
+        }
+
+        private void ShowBalloon(Balloon balloon)
+        {
+            BalloonTimer.Stop();
+            BalloonTimer.Start();
+            Tray.ShowBalloonTip(balloon.PeriodMs, "StrongWall", balloon.Text, balloon.Icon);
             Thread.Sleep(500);
+        }
+
+        private void Tray_BalloonTipClosed(object sender, EventArgs e)
+        {
+            BalloonTimer.Stop();
+            Balloons.End();
+            // Posted: what a click on this one leads to comes first.
+            SyncCtx?.Post(delegate { if (Tray.Visible) Balloons.ShowNext(); }, null);
         }
 
         private static void SetHotkey(System.ComponentModel.ComponentResourceManager resman, ref Hotkey? hk, HandledEventHandler hkCallback, Keys keyCode, ToolStripMenuItem menu, string mnuName)
@@ -1634,6 +1654,9 @@ namespace StrongWall
 
         private void Tray_BalloonTipClicked(object sender, EventArgs e)
         {
+            Balloon? clicked = Balloons.Last;
+            Tray_BalloonTipClosed(sender, e);
+
             // Enter on the lock screen, meant to leave it, clicks a notification shown there. What that opens would lie
             // under the lock screen and take the Windows password typed next. AutoLearn's notice comes back after the unlock.
             if (Utils.IsSessionLocked())
@@ -1642,7 +1665,7 @@ namespace StrongWall
                 return;
             }
 
-            BalloonClickedCallback?.Invoke(Tray, new AnyEventArgs(BalloonClickedCallbackArgument));
+            clicked?.Clicked?.Invoke();
         }
 
         private void LoadDatabase()
@@ -1897,12 +1920,16 @@ namespace StrongWall
         private void NotifyAutoLearnPendingWhileLocked(int pendingCount)
         {
             // Announce once per lock episode, and again only if more prompts accumulate. While Windows is locked, nobody
-            // could read or answer it: the first poll after the unlock announces them.
+            // could read or answer it: the first poll after the unlock announces them. While another notice is on screen,
+            // maybe this one with fewer prompts, a later poll does.
             if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
                 return;
 
-            _autoLearnLockedPendingNotified = pendingCount;
             this.Locked = true;
+            if (Balloons.IsBusy)
+                return;
+
+            _autoLearnLockedPendingNotified = pendingCount;
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingWhileLocked, pendingCount),
                 ToolTipIcon.Warning,
@@ -1941,7 +1968,7 @@ namespace StrongWall
         private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
         {
             // Same rules as above; there is nothing to unlock, the user has to elevate.
-            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
+            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked() || Balloons.IsBusy)
                 return;
 
             _autoLearnLockedPendingNotified = pendingCount;
