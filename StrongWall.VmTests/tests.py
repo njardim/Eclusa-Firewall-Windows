@@ -706,7 +706,8 @@ def look(s, label):
     shot("exception")
     s.keys("{ESC}")     # at 150% its buttons are below the edge of this small screen
     s.check(s.ui("gone", 10, **editor), "Escape closes the exception")
-    s.close_manage()
+    s.keys("%{F4}")
+    s.check(s.ui("gone", 10, **s.MANAGE), "Alt+F4 closes Manage")
     window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
     s.connects("alpha")     # so that the list is not empty
     s.tray("Show connections")
