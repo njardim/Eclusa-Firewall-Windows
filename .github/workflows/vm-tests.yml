@@ -38,7 +38,7 @@ jobs:
 
       - name: Find the installed Windows of an earlier run
         id: image
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/windows.qcow2
           lookup-only: true
@@ -181,7 +181,7 @@ jobs:
       - name: Find the installed Windows of an earlier run
         if: steps.pick.outputs.tests != ''
         id: image
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/windows.qcow2
           key: win11-${{ hashFiles('StrongWall.VmTests/image/*', 'StrongWall.VmTests/build_image.py') }}
