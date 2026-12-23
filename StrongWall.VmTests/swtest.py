@@ -195,13 +195,20 @@ class StrongWall:
                 self.vm.screenshot("menu-still-open")
                 if attempt == 3:
                     raise Failed(f"'{path[-1]}' in the menu does not react")
-                self.keys("{ESC}{ESC}")
-                time.sleep(1)
+                self.close_menu()
             except VmError as e:
-                if attempt == 3 or not re.search("not found|no place on screen", str(e)):
+                if attempt == 3 or not re.search("not found|no place on screen|is covered by", str(e)):
                     raise
-                self.keys("{ESC}{ESC}")
-                time.sleep(1)
+                self.note(f"the menu was opened again: {str(e)[:200]}")
+                self.vm.screenshot("menu-lost")
+                self.close_menu()
+
+    def close_menu(self):
+        """Only while a menu is open: Escape would close Manage."""
+        while self.there(0, proc="StrongWall", type="MenuItem"):
+            self.keys("{ESC}")
+            time.sleep(0.5)
+        time.sleep(0.5)
 
     # ---- the password ----
 

@@ -405,8 +405,29 @@ namespace VmTests
             // Near the left edge of wide elements: the middle of a check box or list row may be empty space.
             int x = (int)(TypeName(e.Current.ControlType) is "CheckBox" or "RadioButton" ? box.Left + 8 : box.Left + Math.Min(box.Width / 2, 60));
             int y = (int)(box.Top + box.Height / 2);
+            // A balloon on top, or a menu that closed meanwhile, would send the click to something else.
+            string covering = Covering(e, x, y);
+            for (int i = 0; covering != null && i < 20 && TypeName(e.Current.ControlType) != "MenuItem"; ++i)
+            {
+                Thread.Sleep(500);
+                covering = Covering(e, x, y);
+            }
+            if (covering != null) throw new Exception($"'{e.Current.Name}' is covered by {covering}");
             ClickAt(x, y, right);
             if (twice) { Thread.Sleep(60); ClickAt(x, y, right); }
+        }
+
+        /// <summary>What a click at this point would hit instead of the element, or null if it would hit the element.</summary>
+        static string Covering(AutomationElement e, int x, int y)
+        {
+            Native.SetCursorPos(x, y);
+            Thread.Sleep(60);
+            Native.GetWindowThreadProcessId(Native.WindowFromPoint(new System.Drawing.Point(x, y)), out int pid);
+            bool menu = TypeName(e.Current.ControlType) == "MenuItem";
+            if (pid == e.Current.ProcessId && !menu) return null;
+            AutomationElement hit = AutomationElement.FromPoint(new System.Windows.Point(x, y));
+            if (pid == e.Current.ProcessId && Automation.Compare(hit, e)) return null;
+            return $"{TypeName(hit.Current.ControlType)} '{hit.Current.Name}' of process {pid}";
         }
 
         internal static void ClickAt(int x, int y, bool right = false)
@@ -595,6 +616,7 @@ namespace VmTests
         [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] internal static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] internal static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] internal static extern IntPtr WindowFromPoint(System.Drawing.Point point);
         [DllImport("user32.dll")] internal static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
         [DllImport("user32.dll")] internal static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
         [DllImport("user32.dll", SetLastError = true)] internal static extern bool LockWorkStation();
