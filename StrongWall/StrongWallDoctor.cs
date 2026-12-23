@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Configuration.Install;
 using System.Diagnostics;
+using System.Linq;
 using System.ServiceProcess;
+using System.Xml;
+using System.Xml.Linq;
 using TaskScheduler;
 using StrongWall.Windows;
 using StrongWall.Windows.Services;
@@ -279,6 +282,33 @@ namespace StrongWall
             return true;
         }
 
+        private static string? GetTaskXml(ITaskFolder folder, string name)
+        {
+            try { return folder.GetTask(name).Definition.XmlText; }
+            catch { return null; }      // it does not exist, or cannot be read: it is written again
+        }
+
+        /// <summary>
+        /// Whether two scheduled tasks start the same thing in the same way. Their registration info does not count:
+        /// Windows adds the task's own path to it.
+        /// </summary>
+        internal static bool IsSameTask(string? registeredXml, string wantedXml)
+        {
+            if (string.IsNullOrEmpty(registeredXml))
+                return false;
+
+            // The order of the settings does not matter, so every value is compared with its place in the document.
+            static IEnumerable<string> Values(string xml) => XDocument.Parse(xml).Root.Elements()
+                .Where(section => section.Name.LocalName != "RegistrationInfo")
+                .SelectMany(section => section.DescendantsAndSelf())
+                .Where(element => !element.HasElements)
+                .Select(element => string.Join("/", element.AncestorsAndSelf().Select(e => e.Name.LocalName)) + "=" + element.Value.Trim())
+                .OrderBy(value => value, StringComparer.Ordinal);
+
+            try { return Values(registeredXml!).SequenceEqual(Values(wantedXml)); }
+            catch (XmlException) { return false; }
+        }
+
         internal static void EnsureHealth(string logContext)
         {
             // Ensure that StrongWall's dependencies can be started
@@ -338,7 +368,12 @@ namespace StrongWall
                 td.Triggers.Create(_TASK_TRIGGER_TYPE2.TASK_TRIGGER_LOGON);
                 var act = (IExecAction)td.Actions.Create(_TASK_ACTION_TYPE.TASK_ACTION_EXEC);
                 act.Path = AppPaths.ExecutablePath;
-                taskService.GetFolder(@"\").RegisterTaskDefinition(CONTROLLER_START_TASKSCH_NAME, td, TASK_CREATE_OR_UPDATE, null, null, _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN);
+
+                // Only if it is missing or was changed. The service gets here while Windows starts, at about the time the user
+                // logs on: a task that is written at that moment misses the logon, and the tray does not start.
+                ITaskFolder rootFolder = taskService.GetFolder(@"\");
+                if (!IsSameTask(GetTaskXml(rootFolder, CONTROLLER_START_TASKSCH_NAME), td.XmlText))
+                    rootFolder.RegisterTaskDefinition(CONTROLLER_START_TASKSCH_NAME, td, TASK_CREATE_OR_UPDATE, null, null, _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN);
             }
             catch (System.Runtime.InteropServices.COMException e)
             {
