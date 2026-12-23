@@ -1,0 +1,558 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorCheckingForUpdates" xml:space="preserve">
+    <value>Der Update Server konnte nicht erreicht werden. Der Server könnte down sein oder stellen Sie sicher, dass Eclusa Zugriff aufs Internet hat und versuchen Sie es erneut.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Eine neue Version {0} von Eclusa ist verfügbar. Wollen Sie die Aktualisierung jetzt starten?</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>Lade Aktualisierung herunter...</value>
+  </data>
+  <data name="NoUpdateAvailable" xml:space="preserve">
+    <value>Sie benutzen die aktuellste Version von Eclusa. Keine Aktualisierung nötig.</value>
+  </data>
+  <data name="DownloadInterrupted" xml:space="preserve">
+    <value>Download unterbrochen.</value>
+  </data>
+  <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
+    <value>Eclusa ist gesperrt. Entsperren Sie und versuchen Sie es erneut.</value>
+  </data>
+  <data name="PleaseWaitWhileEclusaChecksForUpdates" xml:space="preserve">
+    <value>Bitte warten Sie während Eclusa nach Updates sucht.</value>
+  </data>
+  <data name="CouldNotWhitelistProcess" xml:space="preserve">
+    <value>Konnte Prozess {0} nicht zur Whitelist hinzufügen.</value>
+  </data>
+  <data name="CouldNotCloseProcess" xml:space="preserve">
+    <value>Konnte Prozess {0}({1}) nicht schließen.</value>
+  </data>
+  <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
+    <value>Die Passwörter stimmen nicht überein. Bitte überprüfen Sie die Eingabe.</value>
+  </data>
+  <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
+    <value>Sind Sie sich sicher, dass Sie alle Firewall Ausnahmen entfernen wollen?</value>
+  </data>
+  <data name="EclusaSettingsFileFilter" xml:space="preserve">
+    <value>Eclusa Einstellungen</value>
+  </data>
+  <data name="AllFilesFileFilter" xml:space="preserve">
+    <value>Alle Dateien</value>
+  </data>
+  <data name="ConfigurationHasBeenImported" xml:space="preserve">
+    <value>Die Konfigurationsdatei wurde erfolgreich importiert. Drücke Anwenden im Verwaltungsfenster um die neuen Einstellungen zu aktivieren.</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Die Konfigurationsdatei konnte nicht importiert werden.</value>
+  </data>
+  <data name="ConfigurationHasBeenExported" xml:space="preserve">
+    <value>Die Konfigurationsdatei wurde erfolgreich exportiert.</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Sperren</value>
+  </data>
+  <data name="UpdateAvailableBubble" xml:space="preserve">
+    <value>Eine neue Version {0} von Eclusa ist verfügbar. Klicken Sie hier um die Aktualisierung zu starten.</value>
+  </data>
+  <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
+    <value>Die Firewall befindet sich im empfohlenen Modus.</value>
+  </data>
+  <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
+    <value>Die Firewall verhindert nun sowohl eingehenden als auch ausgehenden Datenverkehr.</value>
+  </data>
+  <data name="TheEclusaServiceIsUnavailable" xml:space="preserve">
+    <value>Der Eclusa Dienst ist nicht erreichbar. Bitte vergewissern Sie sich, dass er installiert und gestartet ist und versuchen Sie es erneut.</value>
+  </data>
+  <data name="TrafficIn" xml:space="preserve">
+    <value>Eingehend</value>
+  </data>
+  <data name="TrafficOut" xml:space="preserve">
+    <value>Ausgehend</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>Das aktuelle Konfiguration hat sich geändert während Sie die Einstellungen geändert haben. Um zu verhindern, dass Sie die Einstellungen verlieren, sollten Sie die Einstellungen erneut vornehmen.</value>
+  </data>
+  <data name="TheFirewallSettingsHaveBeenUpdated" xml:space="preserve">
+    <value>Die Firewall-Einstellungen wurden erfolgreich aktualisiert.</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Erfolgreich.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>Operation fehlgeschlagen.</value>
+  </data>
+  <data name="CommunicationWithTheServiceError" xml:space="preserve">
+    <value>Es gab Probleme mit der Kommunikation zum Eclusa Dienst.</value>
+  </data>
+  <data name="ClickOnAWindowWhitelisting" xml:space="preserve">
+    <value>Klicke auf ein geöffnetes Fenster um die dazugehörige Anwendung auf die Whitelist zu setzen.</value>
+  </data>
+  <data name="WhitelistingCancelled" xml:space="preserve">
+    <value>Whitelisting abgebrochen.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>Kann den Pfad zur Anwendung nicht finden. Whitelisting fehlgeschlagen.</value>
+  </data>
+  <data name="FirewallRulesForRecognizedChanged" xml:space="preserve">
+    <value>Firewall Regeln für bekannte {0} wurden geändert. Klicke auf dieses Popup um die Ausnahme anzupassen.</value>
+  </data>
+  <data name="FirewallRulesForUnrecognizedChanged" xml:space="preserve">
+    <value>Firewall Regeln für unbekannte {0} wurden geändert. Klicke auf dieses Popup um die Ausnahme anzupassen.</value>
+  </data>
+  <data name="UnlockFailed" xml:space="preserve">
+    <value>Entsperren fehlgeschlagen. Versuchen Sie es mit einem anderen Passwort erneut.</value>
+  </data>
+  <data name="CouldNotElevatePrivileges" xml:space="preserve">
+    <value>Konnte die Rechte nicht anheben.</value>
+  </data>
+  <data name="DatabaseIsMissingOrCorrupt" xml:space="preserve">
+    <value>Die Datenbank fehlt oder ist korrupt.</value>
+  </data>
+  <data name="SearchingPath" xml:space="preserve">
+    <value>Suche: {0}</value>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>Suchergebnisse:</value>
+  </data>
+  <data name="RecognizedApplication" xml:space="preserve">
+    <value>Erkannt {0}</value>
+  </data>
+  <data name="UnknownApplication" xml:space="preserve">
+    <value>Unbekannte Anwendung</value>
+  </data>
+  <data name="UntilReboot" xml:space="preserve">
+    <value>Bis zum nächsten Neustart</value>
+  </data>
+  <data name="XHour" xml:space="preserve">
+    <value>{0} Stunde</value>
+  </data>
+  <data name="XHours" xml:space="preserve">
+    <value>{0} Stunden</value>
+  </data>
+  <data name="FirewallModeBlockAll" xml:space="preserve">
+    <value>Sperre alles</value>
+  </data>
+  <data name="FirewallModeUnknown" xml:space="preserve">
+    <value>Unbekannt</value>
+  </data>
+  <data name="CannotGetPathOfProcess" xml:space="preserve">
+    <value>Kann den Pfad zum Process nicht finden.</value>
+  </data>
+  <data name="TheFirewallIsNowLearning" xml:space="preserve">
+    <value>Die Firewall befindet sich im Lernmodus: Neue Anwendungen bleiben blockiert, bis Sie sie erlauben.</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>Lernmodus</value>
+  </data>
+  <data name="DidYouInitiateTheUninstall" xml:space="preserve">
+    <value>Haben Sie die Deinstallation/Aktualisierung von Eclusa gestartet?</value>
+  </data>
+  <data name="PortListInvalid" xml:space="preserve">
+    <value>Das Format der Portliste ist falsch.
+Sie können eine oder mehrere Nummern im Bereich von 1-65535, getrennt durch Kommas, eingeben. Ein Asterix (*) kann ebenfalls benutzt werden um alle möglichen Ports anzugeben.</value>
+  </data>
+  <data name="UnblockAppCancel" xml:space="preserve">
+    <value>Whitelisting abbrechen</value>
+  </data>
+  <data name="UnblockApp" xml:space="preserve">
+    <value>Zugehörige Dateien gefunden
+Die ausgewählte ausführbare Datei gehört möglicherweise zu {0}, das auch die unten aufgeführten Programme verwendet. Nur die ausgewählte Datei wird freigegeben, es sei denn, Sie wählen auch die anderen aus.</value>
+  </data>
+  <data name="UnblockAppShowRelated" xml:space="preserve">
+    <value>Zeige/Verstecke dazugehörige Anwendungen</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>Auch die zugehörigen Dateien freigeben</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>Erlaube nur die ausgewählte Datei</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, mögl. kompromittiert</value>
+    <comment>Exception details window banner text. Param0 is name of application.</comment>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Wegen eines internen Fehlers konnten die Einstellungen nicht übernommen werden.</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Standard</value>
+    <comment>As in, the standard, or default, if nothing else is set.</comment>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Alle Anwendungen</value>
+    <comment>Shown in settings for application exceptions that are global</comment>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Dienst</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP App</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Hell</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Dunkel</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Systemeinstellung</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Bei der Installation des Updates ist ein Problem aufgetreten. Versuchen Sie es später erneut.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Blockiert ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Standardregel</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Portscan</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw Socket</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Blockliste</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Benutzerdefinierte Regel</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>durch externe Anwendung</value>
+  </data>
+  <data name="WildcardPatternMissingWildcard" xml:space="preserve">
+    <value>Das Platzhaltermuster darf nicht leer sein und muss mindestens ein Platzhalterzeichen (* oder ?) enthalten.</value>
+  </data>
+  <data name="WildcardPatternMustMatchOriginalPath" xml:space="preserve">
+    <value>Das Platzhaltermuster muss den oben angezeigten ursprünglichen Pfad der ausführbaren Datei akzeptieren.</value>
+  </data>
+  <data name="WildcardPatternMustUseExactFilename" xml:space="preserve">
+    <value>Das Platzhaltermuster muss den exakten Dateinamen der ursprünglichen Datei verwenden.</value>
+  </data>
+  <data name="WildcardPatternDisallowedFolder" xml:space="preserve">
+    <value>Dieser Speicherort oder Pfadbestandteil lässt keine Platzhalter zu.</value>
+  </data>
+  <data name="WildcardPatternMustBeAbsolutePath" xml:space="preserve">
+    <value>Abgesehen von den Platzhalterzeichen muss das Muster ein gültiger absoluter lokaler Dateipfad sein.</value>
+  </data>
+  <data name="WildcardPatternSignatureRequired" xml:space="preserve">
+    <value>Eine gültige digitale Signatur auf der ausführbaren Datei ist erforderlich, um sie über ein Platzhaltermuster zuzulassen.</value>
+  </data>
+  <data name="WildcardPatternValidationFailed" xml:space="preserve">
+    <value>Das Platzhaltermuster konnte nicht validiert werden. Bitte überprüfen Sie es und versuchen Sie es erneut.</value>
+  </data>
+  <data name="WildcardPatternNetworkPathNotAllowed" xml:space="preserve">
+    <value>Platzhaltermuster sind für Netzwerkspeicherorte nicht zulässig, z. B. UNC-Pfade und Netzlaufwerke.</value>
+  </data>
+  <data name="WildcardPatternFileMissing" xml:space="preserve">
+    <value>Die Originaldatei muss zum Setzen eines neuen Musters existieren.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>Eclusa – Lernmodus-Hinweis</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} versucht, auf das Netzwerk zuzugreifen, und bleibt blockiert, bis Sie den Zugriff erlauben.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Pfad: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Lernmodus beenden</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Blockieren</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Erlauben</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, und das Passwort wird erneut benötigt. Klicken Sie hier, um es einzugeben und sie zu prüfen.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} im Lernmodus erkannte Anwendung(en) wurden noch nicht geprüft. Wenn Sie den Modus jetzt ändern, werden diese Anfragen verworfen und die Anwendungen nicht zu Ihren Ausnahmen hinzugefügt.
+
+Möchten Sie sie vor dem Moduswechsel prüfen?</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Für diese Änderung sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stopp</value>
+  </data>
+  <data name="EclusaUpdater" xml:space="preserve">
+    <value>Eclusa-Aktualisierung</value>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>Dauerhaft</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} Minuten</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, für die Administratorrechte erforderlich sind. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs, um sie zu prüfen.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Eclusa mit einem Passwort schützen</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Eclusa nimmt keine Änderungen an, solange kein Passwort festgelegt ist: Es blockiert weiterhin alles, was nicht erlaubt ist, und kein Programm kann die Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt Eclusa vor jeder Änderung danach.
+
+Zum Festlegen ist kein Administrator nötig. Wenn Sie es vergessen, kann ein Administrator ein anderes festlegen; Ihre Einstellungen bleiben erhalten.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Festlegen</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Passwort:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Passwort wiederholen:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Das Passwort darf nicht leer sein.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Das Passwort muss mindestens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Das Passwort wurde festgelegt. Eclusa fragt jetzt vor jeder Änderung danach.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Passwort vergessen? (Administrator)</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Es ist bereits ein Passwort festgelegt. Sie können es unter „Verwalten“ ändern.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} möchte Verbindungen von anderen Computern annehmen und bleibt blockiert, bis Sie dies erlauben.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Der Lernmodus startet nur aus dem Modus Normal
+Schalten Sie die Firewall zuerst in den Modus Normal und starten Sie dann den Lernmodus. So ändert der Start des Lernmodus nie, welche Anwendungen das Netzwerk nutzen dürfen: Das tut nur Ihr Erlauben.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} kann Code anderer Programme ausführen
+{0} führt Skripte, Befehle oder Bibliotheken aus, die andere Programme bereitstellen. Wenn Sie ihm den Netzwerkzugriff erlauben, erhält jedes Skript und jede Schadsoftware, die es verwendet, denselben Zugriff. Deshalb bietet der Lernmodus diese Programme nie an.
+
+Trotzdem erlauben?</value>
+  </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>Eclusa hat {0} blockiert: Die Programmdatei hat sich geändert, nachdem Sie sie erlaubt haben. Wenn Sie sie selbst aktualisiert haben, fügen Sie sie unter Verwalten erneut hinzu oder erlauben Sie sie im Lernmodus.</value>
+  </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>Eclusa hat diese speziellen Ausnahmen ausgeschaltet, die Windows zum Funktionieren nicht benötigt: {0}. Um sie wieder zu verwenden, schalten Sie sie unter Verwalten, Spezielle Ausnahmen ein.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Von diesen Programmen gestartete Programme erhalten über deren Ausnahme keinen Netzwerkzugriff mehr: {0}. Ein Programm, das das Netzwerk braucht, benötigt jetzt eine eigene Ausnahme.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Ein Update der Profildatenbank ändert Sonderausnahmen, die Sie verwenden ({0}). Sie behalten ihre aktuellen Regeln, bis Sie das Update unter Verwalten anwenden.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Update der Profildatenbank anwenden?
+Es ändert, was diese Sonderausnahmen erlauben oder blockieren: {0}. Wenn Sie Nein wählen, behalten sie ihre aktuellen Regeln, und Sie werden beim nächsten Öffnen von Verwalten erneut gefragt.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS einschalten?
+BITS (Intelligenter Hintergrundübertragungsdienst) überträgt Dateien im Hintergrund für jedes Programm, das ihn darum bittet. Schadsoftware nutzt ihn, um weitere Schadsoftware herunterzuladen oder Daten nach außen zu senden, ohne selbst eine Netzwerkverbindung aufzubauen. Daher kann Eclusa nicht erkennen, welches Programm hinter einer Übertragung steckt.
+
+Windows Update lädt über die Übermittlungsoptimierung herunter, die weiterhin erlaubt ist. Schalten Sie BITS nur ein, wenn ein Programm, dem Sie vertrauen, ihn benötigt.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Legen Sie zuerst ein Passwort fest
+Eclusa nimmt Änderungen erst an, wenn ein Passwort festgelegt ist, damit kein anderes Programm sie in Ihrem Namen vornehmen kann. Bis dahin blockiert es weiterhin alles, was nicht erlaubt ist.
+
+Legen Sie das Passwort fest und nehmen Sie die Änderung dann erneut vor.</value>
+  </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Weitergeleiteten Datenverkehr zulassen?
+Der Datenverkehr, den dieser Computer für andere weiterleitet, passiert dann ungefiltert: Geräte, die mit seinem mobilen Hotspot oder seiner Internetverbindungsfreigabe verbunden sind, sowie virtuelle Hyper-V-Computer und Container hinter seinem NAT. Eclusa kann nicht sehen, welches Programm ihn sendet, und keine Ihrer Ausnahmen gilt dafür.
+
+WSL 2 hat eine eigene spezielle Ausnahme. Schalten Sie dies nur ein, wenn Sie die Verbindung dieses Computers freigeben oder virtuelle Computer verwenden, die das Netzwerk benötigen.</value>
+  </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows-Firewall (zweite Barriere): aktiv</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows-Firewall (zweite Barriere): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Die Windows-Firewall arbeitet nicht mehr als zweite Barriere von Eclusa. {0} Eclusa selbst blockiert weiterhin wie konfiguriert.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Ihre Einstellungen können nicht gelesen werden.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Der Dienst Windows Defender Firewall ist beendet.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Sie ist für ein oder mehrere Netzwerkprofile deaktiviert.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Sie blockiert für ein oder mehrere Netzwerkprofile nicht standardmäßig.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Gruppenrichtlinien steuern ihre Einstellungen, daher werden die Regeln von Eclusa möglicherweise nicht angewendet.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Sie hat {0} Regeln von Eclusa abgelehnt; die betroffenen Programme bleiben blockiert.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>WSL 2 zulassen?
+Jedes Programm auf diesem Computer kann dann über jeden Port in beide Richtungen mit WSL 2 kommunizieren, und die Programme in WSL 2 erreichen das Netzwerk über diesen Computer. Eclusa kann nicht erkennen, welches Programm in WSL 2 den Datenverkehr sendet, und keine Ihrer Ausnahmen gilt dafür.
+
+Schalten Sie dies nur ein, wenn Sie WSL 2 verwenden und den Programmen vertrauen, die Sie darin ausführen.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Alle zwei Tage verbindet sich Eclusa über HTTPS mit github.com, um nach Updates zu suchen. Nur Eclusa mit Administratorrechten darf diese Verbindung herstellen, und nur solange diese Option aktiviert ist. Ist sie deaktiviert, öffnet die Schaltfläche „Aktualisieren“ sie für 10 Minuten.</value>
+  </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Administratorrechte für Änderungen verlangen?
+Eclusa nimmt Änderungen dann nur noch von einem Administrator mit erhöhten Rechten an. Ein Programm, das unter Ihrem Konto läuft, kann sie nicht vornehmen, selbst wenn es Ihr Passwort kennt, denn ohne die Windows-Abfrage erhält es keine Administratorrechte. Alles blockieren, den Lernmodus verlassen und Sperren bleiben für alle möglich. Konten ohne Administratorrechte auf diesem Computer verwenden dann „Als Administrator ausführen“ und die Anmeldedaten eines Administrators, um Änderungen vorzunehmen. Neue Installationen beginnen mit dieser Option; Sie können sie später mit „Änderungen nur als Administrator“ ausschalten.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Diese Eclusa-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: Eclusa startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>Eclusa konnte seine Einstellungsdatei nicht lesen und hat stattdessen die letzte gültige Kopie verwendet. Ihre letzte Änderung fehlt möglicherweise.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>Eclusa konnte seine Einstellungen nicht lesen und ist mit den Anfangseinstellungen gestartet. Die von Ihnen erlaubten Programme sind blockiert, bis Sie sie erneut erlauben.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Der Modus konnte nicht gespeichert werden (ist der Datenträger voll?): Nach einem Neustart kehrt Eclusa zum vorherigen zurück.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Aus: Das Passwort, das Sie beim Start des Lernmodus eingeben, erlaubt diesem Eclusa-Fenster, mit „Erlauben“ zu antworten, ohne erneut zu fragen, für 10 Minuten, sofern nicht vorher die Sitzung gesperrt wird oder der Lernmodus endet; danach fragt Eclusa erneut nach dem Passwort. Ein: Jedes „Erlauben“ fragt nach dem Passwort. Sicherer, wenn jemand anderes diese Sitzung nutzen kann; langsamer, wenn viele Programme gleichzeitig fragen.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Das Passwort kann geändert, aber nicht entfernt werden. Es muss mindestens {0} Zeichen lang sein.</value>
+  </data>
+</root>

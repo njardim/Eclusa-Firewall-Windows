@@ -1,0 +1,560 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EclusaUpdater" xml:space="preserve">
+    <value>Обнови Eclusa</value>
+  </data>
+  <data name="ErrorCheckingForUpdates" xml:space="preserve">
+    <value>Няма връзка със сървъра, спрян е, или се уверете, че Eclusa има нужните привилегии и опитайте отново.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Има нова версия на {0}Eclusa. Желаете ли ъпдейт?</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>Сваляне...</value>
+  </data>
+  <data name="NoUpdateAvailable" xml:space="preserve">
+    <value>Имате последната версия на Eclusa. Ъпдейт не е нужен.</value>
+  </data>
+  <data name="DownloadInterrupted" xml:space="preserve">
+    <value>Свалянето е прекъснато.</value>
+  </data>
+  <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
+    <value>Eclusa е блокирана. Отблокирайте и пробвайте пак.</value>
+  </data>
+  <data name="PleaseWaitWhileEclusaChecksForUpdates" xml:space="preserve">
+    <value>Проверка за нова версия, моля изчакайте.</value>
+  </data>
+  <data name="CouldNotWhitelistProcess" xml:space="preserve">
+    <value>Процес {0} не бе добавен.</value>
+  </data>
+  <data name="CouldNotCloseProcess" xml:space="preserve">
+    <value>Процесът не бе затворен {0}({1}).</value>
+  </data>
+  <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
+    <value>Паролата не съвпада. Проверете наново.</value>
+  </data>
+  <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
+    <value>Сигурни ли сте, че искате да премахните всички изключения?</value>
+  </data>
+  <data name="EclusaSettingsFileFilter" xml:space="preserve">
+    <value>Настройки Eclusa </value>
+  </data>
+  <data name="AllFilesFileFilter" xml:space="preserve">
+    <value>Всички файлове</value>
+  </data>
+  <data name="ConfigurationHasBeenImported" xml:space="preserve">
+    <value>Конфигурационният файл бе успешно въведен. Натиснете 'Приеми' в менюто 'Управлявай' за новите настройки.</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Неуспешен импорт на настройките. </value>
+  </data>
+  <data name="ConfigurationHasBeenExported" xml:space="preserve">
+    <value>Конфигурационният файл бе успешно експортиран.</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Блокирай</value>
+  </data>
+  <data name="UpdateAvailableBubble" xml:space="preserve">
+    <value>Нова версия на {0} Eclusa е налична. Натиснете за старт на ъпдейта.</value>
+  </data>
+  <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
+    <value>Апликацията сега е в препоръчан режим</value>
+  </data>
+  <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
+    <value>Апликацията сега блокира входящ и изходящ трафик.</value>
+  </data>
+  <data name="TheEclusaServiceIsUnavailable" xml:space="preserve">
+    <value>Eclusa услугата е недостъпна. Моля уверете се, че е инсталиран и пробвайте отново. </value>
+  </data>
+  <data name="TrafficIn" xml:space="preserve">
+    <value>Входящ</value>
+  </data>
+  <data name="TrafficOut" xml:space="preserve">
+    <value>Изходящ</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>Конфигурацията се промени. За да не изгубите настройките си, запазете ги отново.</value>
+  </data>
+  <data name="TheFirewallSettingsHaveBeenUpdated" xml:space="preserve">
+    <value>Настройките бяха обновени успешно.</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Успех.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>Операцията е неуспешна.</value>
+  </data>
+  <data name="CommunicationWithTheServiceError" xml:space="preserve">
+    <value>Проблем при комуникацията с услугата на Eclusa.</value>
+  </data>
+  <data name="ClickOnAWindowWhitelisting" xml:space="preserve">
+    <value>Натиснете в/у избрания прозорец за да бъде добавен в белия списък.</value>
+  </data>
+  <data name="WhitelistingCancelled" xml:space="preserve">
+    <value>Отменено добяване в бял списък.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>Не бе открит правилният път. Добавянето се провали.</value>
+  </data>
+  <data name="FirewallRulesForRecognizedChanged" xml:space="preserve">
+    <value>Правилата за {0} се промениха. Натиснете тук за да редактирате изключенията.</value>
+  </data>
+  <data name="FirewallRulesForUnrecognizedChanged" xml:space="preserve">
+    <value>Правилата за {0} се промениха. Натиснете тук за да редактирате изключенията.</value>
+  </data>
+  <data name="UnlockFailed" xml:space="preserve">
+    <value>Отблокиране неуспешно. Пробвайте с друга парола.</value>
+  </data>
+  <data name="CouldNotElevatePrivileges" xml:space="preserve">
+    <value>Привилегиите не бяха вдигнати.</value>
+  </data>
+  <data name="DatabaseIsMissingOrCorrupt" xml:space="preserve">
+    <value>Базата данни липсва или е повредена.</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Стоп</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Старт</value>
+  </data>
+  <data name="SearchingPath" xml:space="preserve">
+    <value>Търсене: {0}</value>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>Търсене резултати:</value>
+  </data>
+  <data name="RecognizedApplication" xml:space="preserve">
+    <value>Разпознати {0}</value>
+  </data>
+  <data name="UnknownApplication" xml:space="preserve">
+    <value>Неизвестно приложение</value>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>Перманентно</value>
+  </data>
+  <data name="UntilReboot" xml:space="preserve">
+    <value>До рестарт</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} минути</value>
+  </data>
+  <data name="XHour" xml:space="preserve">
+    <value>{0} час</value>
+  </data>
+  <data name="XHours" xml:space="preserve">
+    <value>{0} часове</value>
+  </data>
+  <data name="FirewallModeBlockAll" xml:space="preserve">
+    <value>Блокирай всички</value>
+  </data>
+  <data name="FirewallModeNormal" xml:space="preserve">
+    <value>Нормален</value>
+  </data>
+  <data name="FirewallModeUnknown" xml:space="preserve">
+    <value>Неизветен</value>
+  </data>
+  <data name="CannotGetPathOfProcess" xml:space="preserve">
+    <value>Пътят до процеса не бе открит.</value>
+  </data>
+  <data name="TheFirewallIsNowLearning" xml:space="preserve">
+    <value>Защитната стена е в режим на авто-обучение: новите приложения остават блокирани, докато не ги позволите.</value>
+  </data>
+  <data name="DidYouInitiateTheUninstall" xml:space="preserve">
+    <value>Започнахте ли деинсталация/ъпдейт на Eclusa?</value>
+  </data>
+  <data name="PortListInvalid" xml:space="preserve">
+    <value>Грешен формат на порта. Използвайте една или повече цифри от 1-65535, разделени със запетаи. Звезда (*) се използва за всички портове.</value>
+  </data>
+  <data name="UnblockAppCancel" xml:space="preserve">
+    <value>Отмени добавка в бял списък</value>
+  </data>
+  <data name="UnblockApp" xml:space="preserve">
+    <value>Открити са свързани файлове
+Избраният изпълним файл може да е част от {0}, което използва и програмите, изброени по-долу. Отблокира се само избраният файл, освен ако не изберете и останалите.</value>
+  </data>
+  <data name="UnblockAppShowRelated" xml:space="preserve">
+    <value>Покажи/скрий свъразните приложения</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>Отблокиране и на свързаните файлове</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>Отблокирай само избраните файлове</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, възможен проблем</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Настройките не бяха приети поради вътрешна грешка.</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Под разбиране</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Всички апликации</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Услуга</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP Пакет</value>
+  </data>
+  <data name="WildcardPatternMissingWildcard" xml:space="preserve">
+    <value>Шаблонът със заместващи знаци не може да бъде празен и трябва да съдържа поне един заместващ знак (* или ?).</value>
+  </data>
+  <data name="WildcardPatternMustMatchOriginalPath" xml:space="preserve">
+    <value>Шаблонът с универсални символи трябва да приема оригиналния път на изпълнимия файл, показан по-горе.</value>
+  </data>
+  <data name="WildcardPatternMustUseExactFilename" xml:space="preserve">
+    <value>Шаблонът със заместващи знаци трябва да използва точното име на оригиналния файл.</value>
+  </data>
+  <data name="WildcardPatternDisallowedFolder" xml:space="preserve">
+    <value>Това местоположение или компонент от пътя не позволява заместващи знаци.</value>
+  </data>
+  <data name="WildcardPatternMustBeAbsolutePath" xml:space="preserve">
+    <value>С изключение на заместващите знаци, шаблонът трябва да е валиден абсолютен път до локален файл.</value>
+  </data>
+  <data name="WildcardPatternSignatureRequired" xml:space="preserve">
+    <value>За да разрешите изпълнимия файл чрез шаблон със заместващи знаци, той трябва да има валиден цифров подпис.</value>
+  </data>
+  <data name="WildcardPatternValidationFailed" xml:space="preserve">
+    <value>Шаблонът със заместващи знаци не можа да бъде валидиран. Проверете го и опитайте отново.</value>
+  </data>
+  <data name="WildcardPatternNetworkPathNotAllowed" xml:space="preserve">
+    <value>Шаблоните със заместващи знаци не са разрешени за мрежови местоположения, като мрежови пътища (UNC) и мрежови устройства.</value>
+  </data>
+  <data name="WildcardPatternFileMissing" xml:space="preserve">
+    <value>Оригиналният файл трябва да съществува, за да се зададе нов шаблон.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>Eclusa – предупреждение в режим Авто-обучение</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>Приложението {0} се опитва да достъпи мрежата и остава блокирано, докато не го позволите.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>Път: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>Спри авто-обучението</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>Блокирай</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>Позволи</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>Приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}) и отново е необходима паролата. Щракнете тук, за да я въведете и да ги прегледате.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>Приложенията, открити в режим Авто-обучение, още не са прегледани (брой: {0}). Ако смените режима сега, тези заявки ще бъдат отхвърлени и приложенията няма да бъдат добавени към изключенията.
+
+Желаете ли да ги прегледате, преди да смените режима?</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>Тази промяна изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>Авто-обучение</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Светла</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Тъмна</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Възникна проблем, който попречи на инсталирането на обновлението. Опитайте отново по-късно.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Блокиран ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Действие по подразбиране</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Сканиране на портове</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw сокет</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Черен списък</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Потребителско правило</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>от външно приложение</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>Приложения, открити в режим Авто-обучение, очакват вашето решение (брой: {0}), което изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване, за да ги прегледате.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Защитете Eclusa с парола</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Eclusa не приема никакви промени, докато не бъде зададена парола: продължава да блокира всичко, което не е позволено, и никоя програма не може да промени правилата или да изключи защитната стена. Когато има парола, Eclusa я иска преди всяка промяна.
+
+Задаването ѝ не изисква администратор. Ако я забравите, администратор може да зададе друга и настройките ви се запазват.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>Задаване</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>Парола:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>Повторете паролата:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>Паролата не може да бъде празна.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Паролата трябва да съдържа поне {0} знака.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>Паролата е зададена. Отсега Eclusa я изисква преди всяка промяна.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Забравена парола? (администратор)</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Вече е зададена парола. Можете да я промените в „Настройки“.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>Приложението {0} иска да приема връзки от други компютри и остава блокирано, докато не го позволите.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>Авто-обучението се стартира само от режим „Нормален“
+Първо превключете защитната стена в режим „Нормален“ и след това стартирайте авто-обучението. Така стартирането му никога не променя кои приложения могат да използват мрежата: това прави само вашето „Позволи“.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} може да изпълнява код от други програми
+{0} изпълнява скриптове, команди или библиотеки, предоставени от други програми. Ако му позволите да използва мрежата, всеки скрипт или зловреден софтуер, който го използва, получава същия достъп. Затова авто-обучението никога не предлага тези програми.
+
+Да се позволи ли въпреки това?</value>
+  </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>Eclusa блокира {0}: файлът на програмата е променен, след като сте я позволили. Ако вие сте я обновили, добавете я отново в Управление или я позволете в авто-обучението.</value>
+  </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>Eclusa изключи следните специални изключения, от които Windows не се нуждае, за да работи: {0}. За да ги използвате отново, включете ги в Управление, Специални изключения.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Програмите, стартирани от тези програми, вече не получават достъп до мрежата чрез тяхното изключение: {0}. Програма, която се нуждае от мрежа, вече трябва да има собствено изключение.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Актуализация на базата с профили променя специални изключения, които използвате ({0}). Те запазват текущите си правила, докато не приложите актуализацията в „Настройки“.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Да се приложи ли актуализацията на базата с профили?
+Тя променя какво разрешават или блокират тези специални изключения: {0}. Ако изберете „Не“, те запазват текущите си правила и ще бъдете попитани отново следващия път, когато отворите „Настройки“.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>Включване на BITS?
+BITS (Фонова интелигентна услуга за прехвърляне) прехвърля файлове във фонов режим за всяка програма, която поиска това. Зловредният софтуер я използва, за да изтегля още зловреден софтуер или да изпраща данни навън, без сам да се свързва с мрежата, затова Eclusa не може да види коя програма стои зад прехвърлянето.
+
+Windows Update изтегля чрез Оптимизация на доставката, която остава разрешена. Включете BITS само ако програма, на която имате доверие, се нуждае от нея.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>Първо задайте парола
+Eclusa приема промени само след като бъде зададена парола, за да не може друга програма да ги прави от ваше име. Дотогава продължава да блокира всичко, което не е позволено.
+
+Задайте паролата и след това повторете промяната.</value>
+  </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>Разрешаване на пренасочвания трафик?
+Трафикът, който този компютър препраща за други, ще минава без филтриране: устройства, свързани към мобилната му гореща точка или към споделянето на интернет връзката, както и виртуални машини на Hyper-V и контейнери зад неговия NAT. Eclusa не може да види коя програма го изпраща и никое от вашите изключения не се прилага за него.
+
+WSL 2 има собствено специално изключение. Включете тази опция само ако споделяте връзката на този компютър или използвате виртуални машини, които се нуждаят от мрежата.</value>
+  </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Защитна стена на Windows (втора бариера): активна</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Защитна стена на Windows (втора бариера): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Защитната стена на Windows вече не работи като втора бариера на Eclusa. {0} Самата Eclusa продължава да блокира според настройките.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>Настройките ѝ не могат да бъдат прочетени.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Услугата „Защитна стена на Windows Defender“ е спряна.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>Тя е изключена за един или повече мрежови профила.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>Тя не блокира по подразбиране за един или повече мрежови профила.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>Груповите правила управляват настройките ѝ, така че правилата на Eclusa може да не се прилагат.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Тя отхвърли {0} от правилата на Eclusa; програмите, които те обхващат, остават блокирани.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Да се разреши ли WSL 2?
+Всяка програма на този компютър ще може да комуникира с WSL 2 през всеки порт, в двете посоки, а програмите в WSL 2 ще достигат мрежата през този компютър. Eclusa не може да види коя програма в WSL 2 изпраща трафика и нито едно от вашите изключения не се прилага за него.
+
+Включете това само ако използвате WSL 2 и имате доверие на програмите, които стартирате в него.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>На всеки два дни Eclusa се свързва с github.com по HTTPS, за да провери за актуализации. Само Eclusa, стартирана като администратор, може да осъществи тази връзка, и то само докато тази опция е включена. Когато е изключена, бутонът „Обнови“ я отваря за 10 минути.</value>
+  </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Да се изискват ли администраторски права за промени?
+Тогава Eclusa приема промени само от администратор с повишени права. Програма, която работи от вашето име, не може да ги прави дори ако научи паролата ви, защото не може да получи администраторски права без подканата на Windows. Блокирането на всичко, излизането от Авто-обучение и заключването остават достъпни за всички. Акаунтите на този компютър без администраторски права използват „Повиши“ и данните на администратор, за да правят промени. Новите инсталации започват с включена опция; можете да я изключите по-късно с „Промени само от администратор“.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Тази версия на Eclusa вече няма „Спрете firewall“, „Позволи изходящ“ и „Отблокирай LAN трафик“, които отваряха мрежата за всички програми. Вашите настройки ги използваха: Eclusa вече стартира в „Обикновена защита“ и локалната мрежа вече не е отворена за всички програми. За да позволите на програма само локалната мрежа, разрешете я с „Ограничи до локалната мрежа“.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>Eclusa не успя да прочете файла с настройките и използва последното изправно копие. Последната ви промяна може да липсва.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>Eclusa не успя да прочете настройките си и стартира с първоначалните. Програмите, които бяхте разрешили, са блокирани, докато не ги разрешите отново.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Режимът не можа да бъде запазен (пълен ли е дискът?): след рестартиране Eclusa ще се върне към предишния.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Авто-обучение: парола при всяко „Позволи“</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Изключено: паролата, която въвеждате при стартиране на Авто-обучение, позволява на този прозорец на Eclusa да отговаря с „Позволи“ без нов въпрос в продължение на 10 минути, освен ако преди това сесията не се заключи или Авто-обучение не приключи; след това я иска отново. Включено: всяко „Позволи“ иска паролата. По-сигурно, ако някой друг може да използва тази сесия; по-бавно, когато много програми питат едновременно.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Паролата може да се променя, но не и да се премахва. Трябва да съдържа поне {0} знака.</value>
+  </data>
+</root>

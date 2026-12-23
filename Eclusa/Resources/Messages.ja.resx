@@ -1,0 +1,579 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EclusaUpdater" xml:space="preserve">
+    <value>Eclusa アップデータ</value>
+  </data>
+  <data name="ErrorCheckingForUpdates" xml:space="preserve">
+    <value>アップデートサーバにアクセス出来ません.
+サーバがダウンしているか、または Eclusa のインターネットアクセスが許可されていない可能性があります。</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Eclusa のバージョン {0} が利用可能です. 今すぐにアップデートしますか?</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>アップデートのダウンロード...</value>
+  </data>
+  <data name="NoUpdateAvailable" xml:space="preserve">
+    <value>あなたは最新版の Eclusa を使用しています、アップデートの必要はありません</value>
+  </data>
+  <data name="DownloadInterrupted" xml:space="preserve">
+    <value>ダウンロードを中断しています.</value>
+  </data>
+  <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
+    <value>Eclusa は現在ロックされています、解除してから再試行してください</value>
+  </data>
+  <data name="PleaseWaitWhileEclusaChecksForUpdates" xml:space="preserve">
+    <value>Eclusa のアップデートを確認しています..お待ちください.</value>
+  </data>
+  <data name="CouldNotWhitelistProcess" xml:space="preserve">
+    <value>ホワイトリストプロセス {0} を処理できません</value>
+    <comment>Param0 is a file path.</comment>
+  </data>
+  <data name="CouldNotCloseProcess" xml:space="preserve">
+    <value>プロセス {0}({1}) を閉じることが出来ません.</value>
+    <comment>Param0 is name, param1 is pid of process.</comment>
+  </data>
+  <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
+    <value>パスワードに誤りがあります、再入力してください</value>
+  </data>
+  <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
+    <value>本当にすべてのファイアウォール例外を除去しますか?</value>
+  </data>
+  <data name="EclusaSettingsFileFilter" xml:space="preserve">
+    <value>Eclusa 設定</value>
+    <comment>File filter description</comment>
+  </data>
+  <data name="AllFilesFileFilter" xml:space="preserve">
+    <value>すべてのファイル</value>
+    <comment>File filter description</comment>
+  </data>
+  <data name="ConfigurationHasBeenImported" xml:space="preserve">
+    <value>構成ファイルは正常にインポートされました。設定を保存するためには、管理ウィンドウの適用を押してください</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>構成ファイルをインポートすることができません</value>
+  </data>
+  <data name="ConfigurationHasBeenExported" xml:space="preserve">
+    <value>構成ファイルは正常にエクスポートされました.</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>モード</value>
+    <comment>Tray text</comment>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>ロック</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="UpdateAvailableBubble" xml:space="preserve">
+    <value>Eclusa の新しいバージョン {0} が利用可能です、ここをクリックでアップデートを開始します</value>
+    <comment>Param0 is version number of new version</comment>
+  </data>
+  <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
+    <value>ファイアウォールは現在推奨モードで稼働しています</value>
+  </data>
+  <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
+    <value>ファイアウォールは現在すべての送信/受信トラフィックを遮断しています</value>
+  </data>
+  <data name="TheEclusaServiceIsUnavailable" xml:space="preserve">
+    <value>Eclusa のサービスを利用できません、アプリケーションを再インストールしてから再試行してみてください</value>
+  </data>
+  <data name="TrafficIn" xml:space="preserve">
+    <value>受信</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="TrafficOut" xml:space="preserve">
+    <value>送信</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>あなたは設定を変更しましたが、この構成は修正されました。設定を失わないようにするには、再度変更を行ってください。</value>
+  </data>
+  <data name="TheFirewallSettingsHaveBeenUpdated" xml:space="preserve">
+    <value>ファイアウォール設定は正常にアップデートされました</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>完了.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>操作に失敗.</value>
+  </data>
+  <data name="CommunicationWithTheServiceError" xml:space="preserve">
+    <value>Eclusa サービスとの交信中にエラーが発生しました</value>
+  </data>
+  <data name="ClickOnAWindowWhitelisting" xml:space="preserve">
+    <value>アプリケーションで開いているウィンドウ内部をクリックすることでホワイトリストとして選択されます</value>
+  </data>
+  <data name="WhitelistingCancelled" xml:space="preserve">
+    <value>ホワイトリストへの追加を中止.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>実行ファイルのパスを取得できません、リストへの追加に失敗</value>
+  </data>
+  <data name="FirewallRulesForRecognizedChanged" xml:space="preserve">
+    <value>ファイアウォール規則の認識済 {0} が変更されました. ポップアップをクリックで例外を編集</value>
+  </data>
+  <data name="FirewallRulesForUnrecognizedChanged" xml:space="preserve">
+    <value>ファイアウォール規則の未認識 {0} が変更されました. ポップアップをクリックで例外を編集</value>
+  </data>
+  <data name="UnlockFailed" xml:space="preserve">
+    <value>ロック解除に失敗. 別のパスフレーズで再試行してみてください</value>
+  </data>
+  <data name="CouldNotElevatePrivileges" xml:space="preserve">
+    <value>特権の格上げをできません.</value>
+  </data>
+  <data name="DatabaseIsMissingOrCorrupt" xml:space="preserve">
+    <value>データベースを見失ったか，または破損しています</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="SearchingPath" xml:space="preserve">
+    <value>検索中: {0}</value>
+    <comment>Param0 is a path which is being searched</comment>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>検索結果:</value>
+  </data>
+  <data name="RecognizedApplication" xml:space="preserve">
+    <value>認識済 {0}</value>
+    <comment>Exception details window banner text. Param0 is name of application.</comment>
+  </data>
+  <data name="UnknownApplication" xml:space="preserve">
+    <value>不明なアプリケーション</value>
+    <comment>Exception details window banner text</comment>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>恒久的</value>
+  </data>
+  <data name="UntilReboot" xml:space="preserve">
+    <value>再起動まで</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} 分間</value>
+    <comment>Param0 is &gt; 1</comment>
+  </data>
+  <data name="XHour" xml:space="preserve">
+    <value>{0} 時間</value>
+    <comment>Param0 is &lt;=1</comment>
+  </data>
+  <data name="XHours" xml:space="preserve">
+    <value>{0} 時間</value>
+    <comment>Param0 is &gt; 1</comment>
+  </data>
+  <data name="FirewallModeBlockAll" xml:space="preserve">
+    <value>すべて遮断</value>
+  </data>
+  <data name="FirewallModeNormal" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="FirewallModeUnknown" xml:space="preserve">
+    <value>不明</value>
+  </data>
+  <data name="CannotGetPathOfProcess" xml:space="preserve">
+    <value>プロセスのパスを取得できません</value>
+  </data>
+  <data name="TheFirewallIsNowLearning" xml:space="preserve">
+    <value>ファイアウォールは自動学習モードです。新しいアプリケーションは許可するまでブロックされたままです。</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>自動学習</value>
+  </data>
+  <data name="DidYouInitiateTheUninstall" xml:space="preserve">
+    <value>Eclusa のアンインストールを開始しますか?</value>
+  </data>
+  <data name="PortListInvalid" xml:space="preserve">
+    <value>ポートリストの書式が無効なものです
+利用可能な番号はカンマで区切られた 1-65535 の範囲、またはすべての利用可能なポートを表現するアスタリスク (*) を使用することができます</value>
+    <comment>First line is dialog main text. Rest are further information in smaller letters.</comment>
+  </data>
+  <data name="UnblockAppCancel" xml:space="preserve">
+    <value>ホワイトリストへの追加を中止</value>
+  </data>
+  <data name="UnblockApp" xml:space="preserve">
+    <value>関連ファイルが見つかりました
+選択した実行可能ファイルは {0} の一部である可能性があり、{0} は下に示すプログラムも使用します。他のファイルも選択しない限り、選択したファイルだけがブロック解除されます。</value>
+    <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
+  </data>
+  <data name="UnblockAppShowRelated" xml:space="preserve">
+    <value>実行形式に関連するファイルを表示/隠す</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>関連ファイルもブロック解除する</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>選択されたファイルのみブロック解除</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, 感染の可能性有り</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>内部エラーにより、ファイアウォール設定を適用できませんでした。</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>既定</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>すべてのアプリケーション</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>実行可能形式</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>サービス</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>UWP パッケージ</value>
+  </data>
+  <data name="WildcardPatternMissingWildcard" xml:space="preserve">
+    <value>ワイルドカード パターンは空にできず、少なくとも 1 つのワイルドカード文字 (* または ?) を含む必要があります。</value>
+  </data>
+  <data name="WildcardPatternMustMatchOriginalPath" xml:space="preserve">
+    <value>ワイルドカード パターンは、上に表示されている元の実行可能ファイルのパスを受け入れる必要があります。</value>
+  </data>
+  <data name="WildcardPatternMustUseExactFilename" xml:space="preserve">
+    <value>ワイルドカード パターンには、元のファイルの正確なファイル名を使用する必要があります。</value>
+  </data>
+  <data name="WildcardPatternDisallowedFolder" xml:space="preserve">
+    <value>この場所またはパスの構成要素ではワイルドカードを使用できません。</value>
+  </data>
+  <data name="WildcardPatternMustBeAbsolutePath" xml:space="preserve">
+    <value>ワイルドカード文字を除き、パターンは有効なローカル ファイルの絶対パスである必要があります。</value>
+  </data>
+  <data name="WildcardPatternSignatureRequired" xml:space="preserve">
+    <value>ワイルドカード パターンで許可するには、実行可能ファイルに有効なデジタル署名が必要です。</value>
+  </data>
+  <data name="WildcardPatternValidationFailed" xml:space="preserve">
+    <value>ワイルドカード パターンを検証できませんでした。確認してもう一度お試しください。</value>
+  </data>
+  <data name="WildcardPatternNetworkPathNotAllowed" xml:space="preserve">
+    <value>ワイルドカード パターンは、UNC パスやネットワーク ドライブなどのネットワーク上の場所には使用できません。</value>
+  </data>
+  <data name="WildcardPatternFileMissing" xml:space="preserve">
+    <value>新しいパターンを設定するには、元のファイルが存在している必要があります。</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>Eclusa 自動学習アラート</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>{0} がネットワークにアクセスしようとしています。許可するまでブロックされたままです。</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>パス: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>自動学習を停止</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>ブロック</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>許可</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。もう一度パスワードが必要です。ここをクリックして入力し、確認してください。</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>自動学習モードで検出された {0} 個のアプリケーションがまだ確認されていません。今モードを変更すると、これらの要求は破棄され、アプリケーションは例外に追加されません。
+
+モードを変更する前に確認しますか?</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>この変更には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>問題が発生したため、アップデートをインストールできませんでした。後でもう一度お試しください。</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>ブロック済み ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>既定の動作</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>ポートスキャン</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Raw ソケット</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>ブロックリスト</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>ユーザー規則</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>サードパーティ製アプリによる</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。判断には管理者権限が必要です。確認するには、通知領域のメニューの「権限の昇格」を使用してください。</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>Eclusa をパスワードで保護する</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>パスワードが設定されるまで、Eclusa は変更を一切受け付けません。許可されていないものはすべて引き続きブロックされ、どのプログラムもルールを変更したりファイアウォールを無効にしたりできません。パスワードを設定すると、Eclusa は変更のたびにパスワードを求めます。
+
+設定に管理者は必要ありません。忘れた場合は、管理者が別のパスワードを設定でき、設定内容は保持されます。</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>パスワード:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>パスワードの再入力:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>パスワードを空にすることはできません。</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>パスワードは {0} 文字以上にしてください。</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>パスワードを設定しました。今後、Eclusa は変更のたびにパスワードを要求します。</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>パスワードを忘れた場合 (管理者)</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>パスワードは既に設定されています。「プロパティ」で変更できます。</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>{0} が他のコンピューターからの接続を受け入れようとしています。許可するまでブロックされたままです。</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>自動学習は標準モードからのみ開始できます
+まずファイアウォールを標準モードに切り替えてから、自動学習を開始してください。こうすることで、自動学習を開始してもネットワークを使用できるアプリケーションは変わりません。変わるのは「許可」をクリックしたときだけです。</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} は他のプログラムのコードを実行できます
+{0} は、他のプログラムから渡されたスクリプト、コマンド、ライブラリを実行します。ネットワークの使用を許可すると、これを利用するスクリプトやマルウェアもすべて同じアクセス権を得ます。このため、自動学習ではこれらのプログラムは表示されません。
+
+それでも許可しますか？</value>
+  </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>Eclusa は {0} をブロックしました。許可した後にプログラム ファイルが変更されています。自分で更新した場合は、[管理] でもう一度追加するか、自動学習で許可してください。</value>
+  </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>Eclusa は、Windows の動作に必要のない次の特殊例外を無効にしました: {0}。再び使用するには、[管理] の [特殊例外] で有効にしてください。</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>これらのプログラムが起動したプログラムは、その例外を通じてネットワークにアクセスできなくなりました: {0}。ネットワークが必要なプログラムには、それ自身の例外が必要です。</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>プロファイル データベースの更新により、使用中の特別な例外 ({0}) が変わります。[プロパティ] で更新を適用するまで、現在のルールのままです。</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>プロファイル データベースの更新を適用しますか?
+次の特別な例外が許可またはブロックする内容が変わります: {0}。[いいえ] を選ぶと現在のルールのままとなり、次に [プロパティ] を開いたときに再度確認されます。</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>BITS を有効にしますか?
+BITS (バックグラウンド インテリジェント転送サービス) は、依頼したどのプログラムのためにもバックグラウンドでファイルを転送します。マルウェアはこれを使って、自分でネットワークに接続することなく別のマルウェアをダウンロードしたりデータを外部に送信したりするため、Eclusa はどのプログラムが転送を行っているかを確認できません。
+
+Windows Update は配信の最適化を通じてダウンロードし、配信の最適化は引き続き許可されます。BITS は、信頼できるプログラムが必要とする場合にのみ有効にしてください。</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>先にパスワードを設定してください
+他のプログラムがあなたに代わって変更できないように、Eclusa はパスワードが設定された後にのみ変更を受け付けます。それまでは、許可されていないものはすべて引き続きブロックされます。
+
+パスワードを設定してから、もう一度変更してください。</value>
+  </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>転送トラフィックを許可しますか?
+このコンピューターが他のために転送するトラフィックが、フィルター処理されずに通過するようになります。対象は、モバイル ホットスポットやインターネット接続の共有に接続されたデバイスと、NAT の背後にある Hyper-V 仮想マシンおよびコンテナーです。Eclusa はどのプログラムが送信しているかを確認できず、例外も適用されません。
+
+WSL 2 には専用の特殊例外があります。このコンピューターの接続を共有する場合、またはネットワークを必要とする仮想マシンを使用する場合にのみ有効にしてください。</value>
+  </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>Windows ファイアウォール (第 2 の防壁): 有効</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>Windows ファイアウォール (第 2 の防壁): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>Windows ファイアウォールが Eclusa の第 2 の防壁として機能しなくなりました。{0} Eclusa 自体は引き続き設定どおりにブロックします。</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>設定を読み取れません。</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>Windows Defender ファイアウォール サービスが停止しています。</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>1 つ以上のネットワーク プロファイルで無効になっています。</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>1 つ以上のネットワーク プロファイルで既定でブロックしていません。</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>グループ ポリシーが設定を管理しているため、Eclusa の規則が適用されない可能性があります。</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>Eclusa の規則のうち {0} 件を拒否しました。対象のプログラムはブロックされたままです。</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>WSL 2 を許可しますか?
+このコンピューター上のすべてのプログラムが、任意のポートで双方向に WSL 2 と通信できるようになり、WSL 2 内のプログラムはこのコンピューターを経由してネットワークにアクセスします。Eclusa は WSL 2 内のどのプログラムがトラフィックを送信しているかを判別できず、例外はいずれも適用されません。
+
+WSL 2 を使用し、その中で実行するプログラムを信頼している場合にのみオンにしてください。</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Eclusa は 2 日ごとに HTTPS で github.com に接続し、更新を確認します。この接続を行えるのは管理者として実行中の Eclusa だけで、このオプションがオンの間に限られます。オフの場合は、[アップデート] ボタンで 10 分間だけ接続が開きます。</value>
+  </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>変更に管理者権限を要求しますか？
+Eclusa は昇格した管理者からの変更だけを受け付けるようになります。あなたのアカウントで動くプログラムは、パスワードを知っても変更できません。Windows の確認なしに管理者権限を得られないためです。すべてのブロック、自動学習の終了、ロックは引き続き誰でも行えます。このコンピューターの管理者権限のないアカウントは、「権限の昇格」と管理者の資格情報を使って変更します。新しいインストールではこの設定がオンです。後で「変更に管理者権限を要求」でオフにできます。</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>このバージョンの Eclusa には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、Eclusa は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>Eclusa は設定ファイルを読み取れなかったため、最後の正常なコピーを使用しました。直近の変更が失われている可能性があります。</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>Eclusa は設定を読み取れなかったため、初期設定で起動しました。許可していたプログラムは、もう一度許可するまでブロックされます。</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>モードを保存できませんでした（ディスクがいっぱいですか？）。再起動後、Eclusa は前のモードに戻ります。</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>自動学習:「許可」のたびにパスワードを確認</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>オフ: 自動学習の開始時に入力したパスワードで、この Eclusa ウィンドウは再確認なしに「許可」で応答できます。パスワードの入力から 10 分間有効です（それより前にセッションがロックされるか自動学習が終わった場合はその時点まで）。その後は再びパスワードを確認します。オン: 「許可」のたびにパスワードを確認します。他の人がこのセッションを使う可能性があるなら安全ですが、多くのプログラムが同時に確認を求めると時間がかかります。</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>パスワードは変更できますが、削除はできません。{0} 文字以上にしてください。</value>
+  </data>
+</root>
