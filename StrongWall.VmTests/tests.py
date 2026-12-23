@@ -629,6 +629,22 @@ def a30(s):
     s.expect_network("delta", "the password was given")
 
 
+@test("R1", "TEMPORARY: restarts until the tray does not start", "installed")
+def r1(s):
+    began, n = time.time(), 0
+    while time.time() - began < 55 * 60:
+        n += 1
+        if n > 1 and n % 2:     # the first logon after installing, as in A4; the others are later ones
+            s.vm.load("installed")
+            s.forget()
+        restart(s)
+        try:
+            s.wait_tray(timeout=40)
+        except Failed:
+            raise Failed(f"no tray after restart {n} ({'first' if n % 2 else 'second'} logon); its task: {task_events(s)}")
+    s.note(f"the tray started after each of {n} restarts")
+
+
 @test("A32", "TEMPORARY: a notification that is not StrongWall's on the lock screen", "allowed")
 def a32(s):
     keep_notifications(s)
@@ -880,20 +896,6 @@ def task_events(s):
 
 @test("A31", "o ícone do tabuleiro arranca sempre com o Windows", "allowed")
 def a31(s):
-    s.ps("wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true")
-    # TEMPORARY: what happens when the task is written again and again while the user logs on.
-    for n in range(3):
-        s.ps(rf"""
-            Export-ScheduledTask '{TASK}' | Set-Content C:\vmtest\out\task.xml
-            Set-Content C:\vmtest\out\rewrite.ps1 "`$x = Get-Content -Raw C:\vmtest\out\task.xml; `$end = (Get-Date).AddSeconds(100); while ((Get-Date) -lt `$end) {{ Register-ScheduledTask '{TASK}' -Xml `$x -Force | Out-Null }}"
-            $a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\vmtest\out\rewrite.ps1'
-            Register-ScheduledTask rewrite -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -User SYSTEM -RunLevel Highest -Force | Out-Null""")
-        restart(s)
-        time.sleep(20)
-        events = task_events(s)
-        s.note(f"written all the time: tray running: {bool(s.tray_processes())}; {len([e for e in events if e.endswith(' 140')])} updates; the rest: "
-               + ", ".join(e for e in events if not e.endswith(" 140")))
-    s.ps("Unregister-ScheduledTask rewrite -Confirm:$false; exit 0")
     written = 0
     for _ in range(5):
         restart(s)

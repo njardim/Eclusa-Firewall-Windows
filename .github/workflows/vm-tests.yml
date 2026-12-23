@@ -116,17 +116,17 @@ jobs:
       matrix:
         include:
           - part: allowing
-            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24 R1
           - part: autolearn
-            tests: A13 A14 A28
+            tests: A13 A14 A28 R1
           - part: prompts
-            tests: A30 A15 A32
+            tests: A30 A15 A32 R1
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 R1
           - part: looks
-            tests: B5
+            tests: B5 R1
           - part: installer
-            tests: A26 A22 A21a A21b A25
+            tests: A26 A22 A21a A21b A25 R1
     name: vm (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 80

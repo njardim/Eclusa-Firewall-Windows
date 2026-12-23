@@ -55,6 +55,7 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
         icacls C:\vmtest\out /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
         Copy-Item "$cd\programs\*" 'C:\Program Files\VmTest'
         Copy-Item "$cd\msi\*" C:\vmtest\msi
+        wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true     # says why a tray did not start
         Get-ChildItem C:\vmtest\msi, 'C:\Program Files\VmTest' -Filter *.* | ? Extension -match 'msi|exe' | % { "$($_.Name) $($_.Length)" }"""), flush=True)
 
 
@@ -117,7 +118,7 @@ def main():
                 try:
                     vm.screenshot(f"{name}-{kind}")
                     if kind in ("failed", "error"):
-                        log = vm.ps(r"Get-ChildItem C:\ProgramData\StrongWall\logs -ErrorAction SilentlyContinue | % { '## ' + $_.Name; Get-Content $_.FullName -Tail 60 }; '## tray'; Get-ScheduledTaskInfo 'StrongWall Controller' -ErrorAction SilentlyContinue | Format-List LastRunTime, LastTaskResult, NumberOfMissedRuns; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2 } -MaxEvents 10 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message; exit 0", check=False)
+                        log = vm.ps(r"Get-ChildItem C:\ProgramData\StrongWall\logs -ErrorAction SilentlyContinue | % { '## ' + $_.Name; Get-Content $_.FullName -Tail 60 }; Get-ChildItem C:\Users\*\AppData\Roaming\StrongWall\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }; '## tray'; Get-ScheduledTaskInfo 'StrongWall Controller' -ErrorAction SilentlyContinue | Format-List LastRunTime, LastTaskResult, NumberOfMissedRuns; Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime } -ErrorAction SilentlyContinue | ? { $_.Message -match 'StrongWall Controller' } | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.Id) $($_.Message)" }; '## Windows errors'; Get-WinEvent -FilterHashtable @{ LogName = 'Application', 'System'; Level = 1, 2 } -MaxEvents 15 -ErrorAction SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.ProviderName) $($_.Id) $($_.Message)" }; exit 0", check=False)
                         (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
                         (results / f"{name}-windows.json").write_text(json.dumps(s.ui("dump", 60), indent=1), encoding="utf-8")
                 except Exception as e:
