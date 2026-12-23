@@ -630,6 +630,42 @@ def a30(s):
     s.expect_network("delta", "the password was given")
 
 
+@test("T14", "TEMPORARY: the balloon leads to the password, again and again", "allowed")
+def t14(s):
+    keep_notifications(s)
+    began, n, lost = time.time(), 0, 0
+    while time.time() - began < 45 * 60:
+        n += 1
+        start_autolearn(s)
+        wait_alert(s, "delta")
+        if n % 2:
+            answer(s, "btnBlock")       # A14 had answered its alerts, A30 had one open
+        lock_and_unlock(s)
+        s.expect_blocked("epsilon", "the session was locked meanwhile")
+        s.check(bool(s.there(20, **PASSWORD_BALLOON)), "the balloon comes")
+        time.sleep(1)
+        s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
+        clicked, seen, prompted = time.time(), None, False
+        while time.time() - clicked < 9 and not prompted:
+            alert = [t["name"].rsplit("\\", 1)[-1] for t in s.there(0, id="lblExecutablePath", **ALERT)]
+            balloon = [t["name"][:14] for t in s.there(0, **PASSWORD_BALLOON)]
+            prompted = bool(s.there(0, **s.PROMPT))
+            now = f"balloon {balloon}, alert {alert}, prompt {prompted}, front {s.ui('foreground')['name']!r}"
+            if now != seen:
+                s.note(f"{time.time() - clicked:.2f} s: {now}")
+                seen = now
+        if prompted:
+            s.cancel_password()
+        else:
+            lost += 1
+            s.vm.screenshot("no-prompt")
+        s.note(f"round {n}: {'the prompt came' if prompted else 'NO PROMPT'}")
+        if s.there(0, **ALERT):
+            answer(s, "btnBlock")
+        leave_autolearn(s)
+    s.check(not lost, f"the balloon led to the password in {n - lost} of {n} rounds")
+
+
 @test("R1", "TEMPORARY: restarts until the tray does not start", "installed")
 def r1(s):
     began, n = time.time(), 0
