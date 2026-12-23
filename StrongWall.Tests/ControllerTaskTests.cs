@@ -3,8 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace StrongWall.Tests
 {
     /// <summary>
-    /// The task that starts the tray is written only when it is missing or was changed: written while the user logs on, it
-    /// misses the logon.
+    /// The task that starts the tray is written only when it is missing or was changed, not at every start of Windows.
     /// </summary>
     [TestClass]
     public class ControllerTaskTests

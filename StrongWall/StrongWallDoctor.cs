@@ -369,8 +369,8 @@ namespace StrongWall
                 var act = (IExecAction)td.Actions.Create(_TASK_ACTION_TYPE.TASK_ACTION_EXEC);
                 act.Path = AppPaths.ExecutablePath;
 
-                // Only if it is missing or was changed. The service gets here while Windows starts, at about the time the user
-                // logs on: a task that is written at that moment misses the logon, and the tray does not start.
+                // Only if it is missing or was changed. The service gets here at every start of Windows, while the user logs
+                // on and this task starts the tray: there is no reason to write it again then.
                 ITaskFolder rootFolder = taskService.GetFolder(@"\");
                 if (!IsSameTask(GetTaskXml(rootFolder, CONTROLLER_START_TASKSCH_NAME), td.XmlText))
                     rootFolder.RegisterTaskDefinition(CONTROLLER_START_TASKSCH_NAME, td, TASK_CREATE_OR_UPDATE, null, null, _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN);

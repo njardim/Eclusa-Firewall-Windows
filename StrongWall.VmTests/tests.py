@@ -418,7 +418,8 @@ def click_balloon(s, again):
                         raise
                     break
                 while time.time() - clicked < 1.2:
-                    if s.there(0, **s.PROMPT) or not s.there(0, **PASSWORD_BALLOON):
+                    # Two looks: in A14 on 23 December one look missed it 1.0 s after the click, and it was on screen 8 s later.
+                    if s.there(0, **s.PROMPT) or not (s.there(0, **PASSWORD_BALLOON) or s.there(0.5, **PASSWORD_BALLOON)):
                         s.note(f"the balloon went {time.time() - clicked:.1f} s after the click")
                         return
                 s.note("the balloon is still there: Windows did not take the click")
