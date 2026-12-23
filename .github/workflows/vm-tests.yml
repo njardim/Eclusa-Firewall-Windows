@@ -100,7 +100,7 @@ jobs:
 
       - name: Upload the evidence
         if: always() && steps.image.outputs.cache-hit != 'true'
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vm-install
           path: |
@@ -196,7 +196,7 @@ jobs:
 
       - name: Upload the evidence
         if: always() && steps.pick.outputs.tests != ''
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vm-tests-${{ matrix.part }}
           path: |
