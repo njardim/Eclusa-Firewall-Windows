@@ -65,27 +65,15 @@ namespace StrongWall
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool SetForegroundWindow(IntPtr hWnd);
 
-            [DllImport("user32.dll", SetLastError = true)]
-            internal static extern uint SendInput(uint cInputs, MouseInput[] pInputs, int cbSize);
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [MarshalAs(UnmanagedType.Bool)] bool fAttach);
 
-            // INPUT with its MOUSEINPUT member, the largest of the native union
-            [StructLayout(LayoutKind.Sequential)]
-            internal struct MouseInput
-            {
-                internal uint Type;
-                internal MouseInputData Data;
-            }
+            [DllImport("kernel32.dll")]
+            internal static extern uint GetCurrentThreadId();
 
-            [StructLayout(LayoutKind.Sequential)]
-            internal struct MouseInputData
-            {
-                internal int X;
-                internal int Y;
-                internal uint MouseData;
-                internal uint Flags;
-                internal uint Time;
-                internal UIntPtr ExtraInfo;
-            }
+            [DllImport("user32.dll")]
+            internal static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
@@ -387,8 +375,9 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// If a notification of Windows has the keyboard, gives it to this window. A click on a notification leaves the
-        /// keyboard there, even after the notification has gone, and Windows then refuses a plain Activate().
+        /// If a notification of Windows has the keyboard, gives it to this window of the calling thread. A click on a
+        /// notification leaves the keyboard there, even after the notification has gone, and Windows then refuses a plain
+        /// Activate(), because the last input was not this program's.
         /// </summary>
         internal static void TakeKeyboardFromNotification(IntPtr window)
         {
@@ -398,18 +387,30 @@ namespace StrongWall
 
             var name = new System.Text.StringBuilder(256);
             _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
-            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
+            uint frontThread = unchecked((uint)SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid));
             if ((name.ToString() != "Windows.UI.Core.CoreWindow")
                 || !string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            // Windows lets the process that sent the last input change the foreground window. This input does nothing: a
-            // mouse event without movement or buttons.
-            var nothing = new SafeNativeMethods.MouseInput[1];
-            _ = SafeNativeMethods.SendInput(1, nothing, Marshal.SizeOf(typeof(SafeNativeMethods.MouseInput)));
-            _ = SafeNativeMethods.SetForegroundWindow(window);
+            // A thread that shares the input of the window in front may choose the next one.
+            uint thisThread = SafeNativeMethods.GetCurrentThreadId();
+            if (SafeNativeMethods.AttachThreadInput(thisThread, frontThread, true))
+            {
+                try { _ = SafeNativeMethods.SetForegroundWindow(window); }
+                finally { _ = SafeNativeMethods.AttachThreadInput(thisThread, frontThread, false); }
+            }
+
+            // Windows also allows it while Alt is down.
+            if (SafeNativeMethods.GetForegroundWindow() != window)
+            {
+                const byte VK_MENU = 0x12;
+                const uint KEYEVENTF_KEYUP = 0x0002;
+                SafeNativeMethods.keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+                _ = SafeNativeMethods.SetForegroundWindow(window);
+                SafeNativeMethods.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            }
         }
 
         /// <summary>

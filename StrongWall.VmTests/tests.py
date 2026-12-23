@@ -416,7 +416,9 @@ def expect_keyboard(s, what):
     end = time.time() + 3
     while not s.ui("foreground")["name"].startswith("Password") and time.time() < end:
         time.sleep(0.2)
-    s.note(f"in front after {3 - max(0, end - time.time()):.1f} s: {s.ui('foreground')['name']!r}")
+    front = s.ui("foreground")
+    s.note(f"in front after {3 - max(0, end - time.time()):.1f} s: {front['name']!r}, {front.get('class')} of "
+           + s.ps(f"(Get-Process -Id {front.get('pid') or 0}).ProcessName", check=False).strip())
     time.sleep(2)
     s.check(s.ui("foreground")["name"].startswith("Password"), what)
 
@@ -425,10 +427,20 @@ def lock_and_unlock(s):
     s.vm.call("ana", "lock")
     time.sleep(4)
     s.vm.screenshot("locked")
-    s.vm.press("ret")
-    time.sleep(3)
-    s.vm.type_keys(ANA + "\n")
-    time.sleep(6)
+    locked = "@(Get-Process LogonUI -ErrorAction SilentlyContinue).Count"
+    s.check(s.ps(locked).strip() != "0", "the session is locked")
+    time.sleep(6)       # a notification on the lock screen can take the first Enter
+    for attempt in range(1, 6):
+        s.vm.press("ret")       # leaves the picture, or the message about a wrong password of the try before
+        time.sleep(3)
+        s.vm.type_keys(ANA + "\n")
+        time.sleep(6)
+        if s.ps(locked).strip() == "0":
+            break
+        s.note(f"the session is still locked (try {attempt})")
+        s.vm.screenshot("still-locked")
+    else:
+        raise Failed("the session does not unlock")
     s.vm.screenshot("unlocked")
 
 
