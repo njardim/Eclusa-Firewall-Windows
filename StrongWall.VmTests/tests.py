@@ -657,8 +657,15 @@ def a15(s):
     s.check(not s.there(**window), "nothing is shown before the password")
     s.give_password()
     s.ui("find", 15, **window)
-    if not s.ui("find", id="chkShowBlocked", **window)["checked"]:
+    # The window may still be opening: a click that lands beside the box leaves it as it was.
+    for attempt in (1, 2, 3):
+        if s.ui("find", id="chkShowBlocked", **window)["checked"]:
+            break
+        if attempt > 1:
+            s.note(f"'Show blocked apps' is still off after click {attempt - 1}")
         s.ui("click", id="chkShowBlocked", **window)
+        time.sleep(1)
+    s.check(s.ui("find", id="chkShowBlocked", **window)["checked"], "'Show blocked apps' is on")
     s.check(s.connects("delta") == "denied", "delta is blocked")
     began = time.time()
     while not s.there(4, name=r"^delta\.exe", **window):
