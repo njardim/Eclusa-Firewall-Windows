@@ -213,10 +213,13 @@ class StrongWall:
     def close_menu(self):
         """Closes the tray menu. Escape is sent only while it is open: it would close Manage. The menu is known by its own
         item: windows with an icon have a menu item too ("System")."""
-        for _ in range(10):
+        for attempt in range(10):
             if not self.there(0, proc="StrongWall", type="MenuItem", name="^Change mode"):
                 break
-            self.keys("{ESC}")
+            if attempt < 3:
+                self.keys("{ESC}")
+            else:   # the Start menu, which Windows opens at a first logon, took the keyboard: click on the empty desktop
+                self.ui("clickat", x=1200, y=200)
             time.sleep(0.5)
         else:
             raise VmError("the tray menu does not close")
