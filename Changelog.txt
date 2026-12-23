@@ -53,6 +53,7 @@ StrongWall Changelog
 - Fixed: with WSL 2 not installed yet, StrongWall could not block it in the Hyper-V firewall, and a WSL 2 installed later stayed open there until the service started again.
 - Fixed: Manage offered to require an administrator for changes right after the user had turned that option off.
 - New images throughout: the application icon, the tray and menu icons, the banners and the installer's pictures. They are sharp on screens at 125% to 400% and readable in the light and the dark theme. The tray icon shows the same shield as the mode menu, each mode with its own sign as well as its own colour: a gate for normal protection, a bar for Block all, a question mark for AutoLearn
+- The password prompt takes the keyboard when it opens. With a Windows notification on screen it could open without it, and what was typed went to the notification
 
 1.0.0 - StrongWall initial release
 - Rebranded and migrated project to StrongWall (StrongWall.exe, StrongWall Service, new MSI UpgradeCode and WFP Provider GUID)
