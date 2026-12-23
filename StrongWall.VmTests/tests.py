@@ -649,6 +649,54 @@ def a32(s):
     wait_alert(s, "delta")
 
 
+GONE = r"""
+using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Windows.Forms;
+class P {
+    static string log; static Stopwatch clock = Stopwatch.StartNew();
+    static void Log(string s) { File.AppendAllText(log, "    " + clock.ElapsedMilliseconds + " " + s + "\r\n"); }
+    [STAThread] static void Main(string[] a) {
+        log = a[1];
+        var icon = new NotifyIcon { Icon = SystemIcons.Shield, Text = "GoneProbe", Visible = true };
+        icon.BalloonTipShown += delegate { Log("event shown"); };
+        icon.BalloonTipClosed += delegate { Log("event CLOSED"); };
+        icon.BalloonTipClicked += delegate { Log("event clicked"); };
+        Log("show"); icon.ShowBalloonTip(5000, "GoneProbe", "balloon of the probe", ToolTipIcon.Warning);
+        var t = new Timer { Interval = int.Parse(a[0]) * 1000 }; t.Tick += delegate { icon.Visible = false; Application.Exit(); }; t.Start();
+        Application.Run();
+    }
+}
+"""
+
+
+@test("X2", "TEMPORARY: does Windows say when a balloon has gone?", "clean")
+def x2(s):
+    s.vm.call("system", "ps", script="Set-Content C:\\vmtest\\out\\gone.cs @'\n" + GONE + "\n'@")
+    s.ps(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /out:C:\vmtest\out\gone.exe C:\vmtest\out\gone.cs")
+    balloon = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="balloon of the probe")
+    for seconds, how in ((5, "left alone"), (5, "left alone"), (5, "closed with its X"), (5, "closed with its X"), (30, "left alone"), (30, "closed with its X"), (5, "left alone")):
+        keep_notifications(s, seconds)
+        s.ps(r"Remove-Item C:\vmtest\out\gone.log -ErrorAction SilentlyContinue; exit 0")
+        s.vm.call("ana-high", "start", file=r"C:\vmtest\out\gone.exe", args=rf"{seconds + 20} C:\vmtest\out\gone.log")
+        seen = []
+        try:
+            s.ui("find", 15, **balloon)
+            began, last = time.time(), None
+            if how != "left alone":
+                time.sleep(1)
+                s.ui("click", 3, mouse=True, win="Windows.UI.Core.CoreWindow", type="Button", name="^Dismiss this notification")
+            while time.time() - began < seconds + 12:
+                now = bool(s.there(0, **balloon))
+                if now != last:
+                    seen.append(f"{time.time() - began:.1f} s: {'on screen' if now else 'gone'}")
+                    last = now
+        except VmError as e:
+            seen.append(str(e)[:80])
+        s.ps("$end = (Get-Date).AddSeconds(50); while ((Get-Process gone -ErrorAction SilentlyContinue) -and (Get-Date) -lt $end) { sleep -Milliseconds 300 }; exit 0", timeout=70)
+        s.note(f"## {how}, notifications stay {seconds} s: " + "; ".join(seen))
+        for line in s.ps(r"Get-Content C:\vmtest\out\gone.log").splitlines():
+            s.note(line)
+
+
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
 def a15(s):
     window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")

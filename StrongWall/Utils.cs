@@ -72,6 +72,10 @@ namespace StrongWall
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
 
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool SystemParametersInfo(uint uiAction, uint uiParam, out uint pvParam, uint fWinIni);
+
             // PULONG in the native signatures is a 32-bit ULONG on every Windows ABI, hence `out uint`.
             // Taking the SafePipeHandle (instead of DangerousGetHandle()) keeps the handle alive and
             // protected against recycling for the duration of the native call.
@@ -396,6 +400,15 @@ namespace StrongWall
             {
                 SafeNativeMethods.WTSFreeMemory(info);
             }
+        }
+
+        /// <summary>
+        /// How many seconds Windows leaves a notification on screen: 5, unless the user chose more in the accessibility settings.
+        /// </summary>
+        internal static int GetNotificationSeconds()
+        {
+            const uint SPI_GETMESSAGEDURATION = 0x2016;
+            return SafeNativeMethods.SystemParametersInfo(SPI_GETMESSAGEDURATION, 0, out uint seconds, 0) && (seconds >= 5) && (seconds <= 300) ? (int)seconds : 5;
         }
 
         /// <summary>Dots per inch of the screen, as this process sees them: 96 at 100%, 144 at 150%.</summary>

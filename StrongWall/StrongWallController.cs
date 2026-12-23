@@ -104,9 +104,8 @@ namespace StrongWall
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
             NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
             NoticeTimer.Tick += NoticeTimer_Tick;
-            // Windows says when a balloon has gone. In case it does not, the next one comes after a minute anyway.
             Balloons = new BalloonQueue(ShowBalloon);
-            BalloonTimer = new System.Windows.Forms.Timer(components) { Interval = 60000 };
+            BalloonTimer = new System.Windows.Forms.Timer(components);
             BalloonTimer.Tick += Tray_BalloonTipClosed;
             Tray.BalloonTipClosed += Tray_BalloonTipClosed;
 
@@ -1560,7 +1559,9 @@ namespace StrongWall
 
         private void ShowBalloon(Balloon balloon)
         {
+            // Windows does not always say that a balloon has gone: by then, it has.
             BalloonTimer.Stop();
+            BalloonTimer.Interval = (Utils.GetNotificationSeconds() + 2) * 1000;
             BalloonTimer.Start();
             Tray.ShowBalloonTip(balloon.PeriodMs, "StrongWall", balloon.Text, balloon.Icon);
             Thread.Sleep(500);
