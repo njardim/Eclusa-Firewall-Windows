@@ -425,18 +425,27 @@ namespace StrongWall
         /// </summary>
         internal static bool NotificationHasKeyboard()
         {
-            IntPtr front = SafeNativeMethods.GetForegroundWindow();
-            if (front == IntPtr.Zero)
+            return IsNotification(SafeNativeMethods.GetForegroundWindow()) && !IsSessionLocked();
+        }
+
+        /// <summary>True if the mouse is over a notification of Windows, which then stays on screen.</summary>
+        internal static bool MouseIsOverNotification()
+        {
+            return IsNotification(SafeNativeMethods.WindowFromPoint(System.Windows.Forms.Cursor.Position));
+        }
+
+        private static bool IsNotification(IntPtr window)
+        {
+            if (window == IntPtr.Zero)
                 return false;
 
             var name = new System.Text.StringBuilder(256);
-            _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
+            _ = SafeNativeMethods.GetClassName(window, name, name.Capacity);
             if (name.ToString() != "Windows.UI.Core.CoreWindow")
                 return false;
 
-            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
-            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)
-                && !IsSessionLocked();
+            _ = SafeNativeMethods.GetWindowThreadProcessId(window, out uint pid);
+            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

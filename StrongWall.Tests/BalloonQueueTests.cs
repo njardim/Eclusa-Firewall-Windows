@@ -16,7 +16,7 @@ namespace StrongWall.Tests
         public void ASecondNoticeWaitsUntilTheFirstIsGone()
         {
             var shown = new List<string>();
-            var queue = new BalloonQueue(b => shown.Add(b.Text));
+            var queue = new BalloonQueue(b => shown.Add(b.Text), () => 5);
 
             queue.Add(Notice("first"));
             queue.Add(Notice("second"));
@@ -43,7 +43,7 @@ namespace StrongWall.Tests
         public void AClickIsForTheNoticeOnScreenNotForTheOneThatWaits()
         {
             var clicked = new List<string>();
-            var queue = new BalloonQueue(_ => { });
+            var queue = new BalloonQueue(_ => { }, () => 5);
 
             queue.Add(Notice("first", () => clicked.Add("first")));
             queue.Add(Notice("second", () => clicked.Add("second")));
@@ -61,12 +61,69 @@ namespace StrongWall.Tests
         public void ANoticeAddedWhileNoneIsOnScreenComesAtOnce()
         {
             var shown = new List<string>();
-            var queue = new BalloonQueue(b => shown.Add(b.Text));
+            var queue = new BalloonQueue(b => shown.Add(b.Text), () => 5);
 
             queue.Add(Notice("first"));
             queue.End();
             queue.Add(Notice("second"));
             CollectionAssert.AreEqual(new[] { "first", "second" }, shown);
+        }
+
+        [TestMethod]
+        public void AWordOfWindowsAboutTheLastNoticeDoesNotEndTheNextOne()
+        {
+            var shown = new List<string>();
+            var queue = new BalloonQueue(b => shown.Add(b.Text), () => 5);
+            foreach (string text in new[] { "first", "second", "third" })
+                queue.Add(Notice(text));
+
+            queue.Tick(false);
+            queue.Closed();
+            queue.ShowNext();
+            queue.Closed();     // Windows says it twice
+            queue.ShowNext();
+            CollectionAssert.AreEqual(new[] { "first", "second" }, shown);
+            Assert.IsTrue(queue.IsBusy);
+
+            queue.Tick(false);
+            queue.Closed();
+            queue.ShowNext();
+            CollectionAssert.AreEqual(new[] { "first", "second", "third" }, shown);
+        }
+
+        [TestMethod]
+        public void ANoticeEndsWhenItsTimeIsOver()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 5);
+            queue.Add(Notice("first"));
+            for (int second = 1; second < 7; ++second)
+            {
+                queue.Tick(false);
+                Assert.IsTrue(queue.IsBusy, $"after {second} s");
+            }
+            queue.Tick(false);
+            Assert.IsFalse(queue.IsBusy);
+        }
+
+        [TestMethod]
+        public void ANoticeStaysWhileTheMouseIsOverItButNotForEver()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 5);
+            queue.Add(Notice("first"));
+            for (int second = 0; second < 20; ++second)
+                queue.Tick(true);
+            for (int second = 0; second < 6; ++second)
+                queue.Tick(false);
+            Assert.IsTrue(queue.IsBusy);
+            queue.Tick(false);
+            Assert.IsFalse(queue.IsBusy);
+
+            queue.Add(Notice("second"));
+            for (int second = 0; second < 66; ++second)
+                queue.Tick(true);
+            Assert.IsTrue(queue.IsBusy);
+            queue.Tick(true);
+            Assert.IsFalse(queue.IsBusy);
         }
     }
 }

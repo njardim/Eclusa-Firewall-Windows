@@ -104,9 +104,9 @@ namespace StrongWall
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
             NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
             NoticeTimer.Tick += NoticeTimer_Tick;
-            Balloons = new BalloonQueue(ShowBalloon);
-            BalloonTimer = new System.Windows.Forms.Timer(components);
-            BalloonTimer.Tick += Tray_BalloonTipClosed;
+            Balloons = new BalloonQueue(ShowBalloon, Utils.GetNotificationSeconds);
+            BalloonTimer = new System.Windows.Forms.Timer(components) { Interval = 1000 };
+            BalloonTimer.Tick += BalloonTimer_Tick;
             Tray.BalloonTipClosed += Tray_BalloonTipClosed;
 
             System.Windows.Forms.Application.Idle += Application_Idle;
@@ -1559,20 +1559,32 @@ namespace StrongWall
 
         private void ShowBalloon(Balloon balloon)
         {
-            // Windows does not always say that a balloon has gone: by then, it has.
             BalloonTimer.Stop();
-            BalloonTimer.Interval = (Utils.GetNotificationSeconds() + 2) * 1000;
             BalloonTimer.Start();
             Tray.ShowBalloonTip(balloon.PeriodMs, "StrongWall", balloon.Text, balloon.Icon);
             Thread.Sleep(500);
         }
 
+        private void BalloonTimer_Tick(object sender, EventArgs e)
+        {
+            Balloons.Tick(Utils.MouseIsOverNotification());
+            ShowNextBalloon();
+        }
+
         private void Tray_BalloonTipClosed(object sender, EventArgs e)
         {
+            Balloons.Closed();
+            ShowNextBalloon();
+        }
+
+        private void ShowNextBalloon()
+        {
+            if (Balloons.IsBusy)
+                return;
+
             BalloonTimer.Stop();
-            Balloons.End();
-            // Posted: what a click on this one leads to comes first.
-            SyncCtx?.Post(delegate { if (Tray.Visible) Balloons.ShowNext(); }, null);
+            if (Tray.Visible)
+                Balloons.ShowNext();
         }
 
         private static void SetHotkey(System.ComponentModel.ComponentResourceManager resman, ref Hotkey? hk, HandledEventHandler hkCallback, Keys keyCode, ToolStripMenuItem menu, string mnuName)
@@ -1656,7 +1668,9 @@ namespace StrongWall
         private void Tray_BalloonTipClicked(object sender, EventArgs e)
         {
             Balloon? clicked = Balloons.Last;
-            Tray_BalloonTipClosed(sender, e);
+            Balloons.End();
+            // Posted: what the click leads to comes first.
+            SyncCtx?.Post(delegate { ShowNextBalloon(); }, null);
 
             // Enter on the lock screen, meant to leave it, clicks a notification shown there. What that opens would lie
             // under the lock screen and take the Windows password typed next. AutoLearn's notice comes back after the unlock.
