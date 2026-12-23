@@ -466,8 +466,8 @@ def a14(s):
     s.expect_network("delta", "the password was given")
     time.sleep(605)
     # The service names no program any more; a balloon says how many wait, and leads to the password.
-    end, balloon = time.time() + 60, dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
-    while not s.there(0, **balloon) and time.time() < end:
+    end, balloon = time.time() + 120, dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
+    while not s.there(6, **balloon) and time.time() < end:      # Windows shows it for a few seconds only
         s.expect_blocked("epsilon", "10 minutes have passed")
         s.check(not [t for t in s.there(0, id="lblExecutablePath", **ALERT) if "epsilon" in t["name"].lower()], "no alert names epsilon")
         if s.there(0, **ALERT):
