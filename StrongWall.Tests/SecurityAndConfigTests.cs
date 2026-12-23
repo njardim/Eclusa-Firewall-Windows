@@ -1151,7 +1151,10 @@ namespace StrongWall.Tests
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.AllowOutgoing, false));
-            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false), "Block all never waits for the password.");
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Normal, true), "Normal opens the exceptions again.");
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Learning, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Learning, true));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));

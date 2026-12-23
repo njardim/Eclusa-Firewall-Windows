@@ -527,8 +527,8 @@ namespace StrongWall
 
         /// <summary>
         /// Privileged requests the service accepts while locked, because they can only restrict access or are the
-        /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
-        /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall
+        /// administrator's way out: LOCK; a mode switch that opens nothing (<see cref="IsRestrictingModeSwitch"/>), so that
+        /// blocking in a hurry never waits for the password; and stopping the service by an administrator, which uninstall
         /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
         /// the network: the WFP filters are persistent and stay in force until uninstall removes them. Also an
         /// administrator's manual update check, which opens only StrongWall's own HTTPS rule, for a few minutes, and only
@@ -542,8 +542,7 @@ namespace StrongWall
                 case MessageType.LOCK:
                     return true;
                 case MessageType.MODE_SWITCH:
-                    return (currentMode == FirewallMode.Learning)
-                        && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
+                    return IsRestrictingModeSwitch(currentMode, requestedMode);
                 case MessageType.STOP_SERVICE:
                 case MessageType.SELF_UPDATE_WINDOW:
                 case MessageType.RESET_PASSPHRASE:
