@@ -124,7 +124,7 @@ jobs:
           - part: password
             tests: A16 A17 A18 A19 A20 A29 A27 A31 R1
           - part: looks
-            tests: B5 R1
+            tests: B5 R1 F1
           - part: installer
             tests: A26 A22 A21a A21b A25 R1
     name: vm (${{ matrix.part }})
