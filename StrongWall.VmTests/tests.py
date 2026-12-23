@@ -383,6 +383,20 @@ def start_autolearn(s):
     time.sleep(3)
 
 
+PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
+
+
+def lock_and_unlock(s):
+    s.vm.call("ana", "lock")
+    time.sleep(4)
+    s.vm.screenshot("locked")
+    s.vm.press("ret")
+    time.sleep(3)
+    s.vm.type_keys(ANA + "\n")
+    time.sleep(6)
+    s.vm.screenshot("unlocked")
+
+
 def leave_autolearn(s):
     s.tray("Change mode", "Normal protection")
     if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
@@ -461,28 +475,21 @@ def a13(s):
 def a14(s):
     start_autolearn(s)
     wait_alert(s, "delta")
-    s.vm.call("ana", "lock")
-    time.sleep(4)
-    s.vm.screenshot("locked")
-    s.vm.press("ret")
-    time.sleep(3)
-    s.vm.type_keys(ANA + "\n")
-    time.sleep(6)
-    s.vm.screenshot("unlocked")
+    lock_and_unlock(s)
     answer(s, "btnAllow")
     s.expect_password_prompt("the session was locked meanwhile")
     s.give_password()
     s.expect_network("delta", "the password was given")
     time.sleep(605)
     # The service names no program any more; a balloon says how many wait, and leads to the password.
-    end, balloon = time.time() + 120, dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
-    while not s.there(6, **balloon) and time.time() < end:      # Windows shows it for a few seconds only
+    end = time.time() + 120
+    while not s.there(6, **PASSWORD_BALLOON) and time.time() < end:      # Windows shows it for a few seconds only
         s.expect_blocked("epsilon", "10 minutes have passed")
         s.check(not [t for t in s.there(0, id="lblExecutablePath", **ALERT) if "epsilon" in t["name"].lower()], "no alert names epsilon")
         if s.there(0, **ALERT):
             answer(s, "btnBlock")   # fetched before the 10 minutes were over
     s.vm.screenshot("password-needed-again")
-    s.ui("click", 5, **balloon)
+    s.ui("click", 5, **PASSWORD_BALLOON)
     s.expect_password_prompt("10 minutes have passed")
     s.give_password()
     wait_alert(s, "epsilon")
@@ -514,6 +521,42 @@ def a28(s):
     s.expect_network("delta", "the password was given")
     wait_alert(s, "epsilon")
     s.check(True, "the next alert comes afterwards")
+
+
+@test("A30", "o pedido de password abre à frente de um alerta e de uma notificação do Windows, com o teclado", "allowed")
+def a30(s):
+    start_autolearn(s)
+    wait_alert(s, "delta")
+    lock_and_unlock(s)      # takes back the authorization, as the 10 minutes do
+    end = time.time() + 120
+    while not s.there(6, **PASSWORD_BALLOON) and time.time() < end:
+        s.expect_blocked("epsilon", "the session was locked meanwhile")
+    s.check(bool(s.there(0, **ALERT)), "control: the alert about delta is still open")
+    s.vm.screenshot("balloon-over-alert")
+    s.ui("click", 5, **PASSWORD_BALLOON)
+    s.expect_password_prompt("the balloon was clicked with an alert open")
+    s.vm.screenshot("prompt-over-alert")
+    s.check(s.ui("foreground")["name"].startswith("Password"), "it has the keyboard")
+    s.cancel_password()
+    # Windows gives the keyboard to its own notifications at times; when the alert closes, it goes back to them.
+    s.ps(r"""
+        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+        [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+        $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+        $xml.LoadXml('<toast scenario="reminder"><visual><binding template="ToastGeneric"><text>VM test notice</text></binding></visual><actions><action content="Later" arguments="later"/></actions></toast>')
+        $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show((New-Object Windows.UI.Notifications.ToastNotification $xml))""", to="ana")
+    s.ui("focus", 20, win="Windows.UI.Core.CoreWindow", type="Text", name="VM test notice")
+    time.sleep(1)
+    s.check("notification" in s.ui("foreground")["name"].lower(), "control: a notification of Windows has the keyboard")
+    answer(s, "btnAllow")
+    s.expect_password_prompt("Allow, with the notification on screen")
+    time.sleep(1)
+    s.vm.screenshot("prompt-with-notification")
+    s.check(s.ui("foreground")["name"].startswith("Password"), "it has the keyboard, not the notification")
+    s.vm.type_keys(PASSWORD + "\n")
+    s.check(s.ui("gone", 10, **s.PROMPT), "what is typed reaches it")
+    s.expect_network("delta", "the password was given")
 
 
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")

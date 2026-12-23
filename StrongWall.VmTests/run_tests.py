@@ -41,6 +41,11 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
 }
 '@
         schtasks.exe /create /f /tn vmagent-rescue /ru SYSTEM /sc minute /mo 1 /tr 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\vmtest\rescue.ps1'"""), flush=True)
+    # Windows' own notice about programs that start with it comes minutes after a logon, takes the keyboard and answers an
+    # Enter meant for something else by opening Settings. A30 tests StrongWall with a notification in front on purpose.
+    vm.ps(r"""
+        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp'
+        New-Item $k -Force | New-ItemProperty -Name Enabled -Value 0 -PropertyType DWord -Force | Out-Null""", to="ana")
     print(vm.ps(r"""
         # OneDrive opens its own windows over the tests, for every user.
         New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive -Force | New-ItemProperty -Name DisableFileSyncNGSC -Value 1 -PropertyType DWord -Force | Out-Null
