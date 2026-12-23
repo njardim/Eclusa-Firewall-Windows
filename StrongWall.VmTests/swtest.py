@@ -92,18 +92,24 @@ class StrongWall:
                 self.vm.screenshot("no-uac")
                 raise Failed("Windows did not ask for elevation")
             time.sleep(0.3)
-        time.sleep(3)
-        self.vm.screenshot("uac")
-        if not accept:
-            self.vm.press("esc")
-        elif password:
-            self.vm.type_keys(password + "\n")
-        else:
-            self.vm.press("alt", "y")
-        for _ in range(40):
-            if not self.consent_open():
-                return
-            time.sleep(0.5)
+        for attempt in (1, 2, 3):
+            time.sleep(3)
+            self.vm.screenshot("uac")
+            if not accept:
+                self.vm.press("esc")
+            elif password:
+                self.vm.type_keys(password + "\n")
+            else:
+                self.vm.press("alt", "y")
+            for _ in range(16):
+                if not self.consent_open():
+                    return
+                time.sleep(0.5)
+            # Windows leaves the prompt flashing in the taskbar when the program that needs it is not in front.
+            buttons = [b["name"] for b in self.there(0, win="Shell_TrayWnd", type="Button")]
+            self.note(f"the elevation prompt is still open (try {attempt}); in the taskbar: {', '.join(n for n in buttons if n)}")
+            if any("User Account Control" in n for n in buttons):
+                self.ui("click", win="Shell_TrayWnd", type="Button", name="User Account Control")
         self.vm.screenshot("uac-stuck")
         raise VmError("the elevation prompt did not close")
 
