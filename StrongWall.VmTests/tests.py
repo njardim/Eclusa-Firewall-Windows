@@ -714,8 +714,8 @@ def look(s, label):
     shot("connections")
     s.keys("{ESC}")
     s.check(s.ui("gone", 5, proc="StrongWall", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
-    s.ui("click", id="btnClose", **window)
-    s.check(s.ui("gone", 10, **window), "Close closes the connections")
+    s.keys("%{F4}")     # designed 1016 wide: at 150% this 1280 screen cuts off its buttons, on the right
+    s.check(s.ui("gone", 10, **window), "Alt+F4 closes the connections")
     icon("normal")
     s.tray("Change mode", "Block all")
     time.sleep(10)      # its balloon covers the icons
