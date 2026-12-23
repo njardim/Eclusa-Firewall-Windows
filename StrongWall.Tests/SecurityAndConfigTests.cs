@@ -1745,7 +1745,8 @@ namespace StrongWall.Tests
         {
             // Setting the first password and stopping the service: administrators only.
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
-            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, false));
+            // The first password no longer needs an administrator by itself: StrongWallServer.RequiresAdministrator decides (Phase3HardeningTests).
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, false));
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.LOCK, FirewallMode.Normal, null, false));

@@ -28,6 +28,28 @@ namespace StrongWall
             this.Icon = Resources.Icons.firewall;
             this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
             this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            AddForgotLink();
+        }
+
+        // Below the buttons: an administrator's reset of a forgotten password, in an elevated process (UAC). The prompt is
+        // cancelled, so the action that asked for the password does not go on.
+        private void AddForgotLink()
+        {
+            int gap = Math.Max(4, btnOK.Height / 6);
+            var link = new LinkLabel
+            {
+                Name = "lnkForgot",
+                AutoSize = true,
+                Text = Resources.Messages.PasswordForgotLink,
+                Location = new System.Drawing.Point(txtPassphrase.Left, btnOK.Bottom + gap)
+            };
+            link.LinkClicked += (_, _) =>
+            {
+                btnCancel_Click(this, EventArgs.Empty);
+                PasswordSetup.StartReset();
+            };
+            Controls.Add(link);
+            ClientSize = new System.Drawing.Size(ClientSize.Width, Math.Max(ClientSize.Height, link.Bottom + gap));
         }
 
         private void btnOK_Click(object sender, EventArgs e)

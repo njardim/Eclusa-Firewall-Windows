@@ -156,9 +156,6 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
     <value>Password fields do not match. Please verify your input.</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Setting, changing or removing the password requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>This change requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
   </data>
@@ -488,6 +485,10 @@ Setting it requires administrator rights. If you forget the password, the only w
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>The password has been set. StrongWall now asks for it before every change.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Forgot the password? (administrator)</value>
+    <comment>Link in the password prompt: starts an administrator's reset of the password (UAC).</comment>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>A password is already set. You can change it in Manage.</value>
   </data>
@@ -595,8 +596,25 @@ Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
     <value>Every two days StrongWall connects to github.com over HTTPS to check for updates. Only StrongWall, running as administrator, may make this connection, and only while this option is on. When it is off, the Update button opens it for 10 minutes.</value>
     <comment>Tooltip of the automatic update check option in Manage.</comment>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Require administrator rights for changes?
+StrongWall then accepts changes only from an elevated administrator. A program running as you cannot make them, even if it learns your password, because it cannot get administrator rights without the Windows prompt. Blocking everything, leaving AutoLearn and locking stay open to everyone. Accounts on this computer without administrator rights then use "Elevate" and an administrator's credentials to make changes. New installations start with this on; you can turn it off later with "Require admin rights for changes".</value>
+    <comment>Asked once when Manage opens, on an installation where 'Require admin rights for changes' is off. First line is the title. Quote the Elevate menu item and the checkbox label exactly as the UI shows them.</comment>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
     <comment>Balloon after upgrading, when the settings used a retired mode or option. Quotes the old menu labels, the Normal mode label and the exception window's local-network option label.</comment>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>AutoLearn: ask for the password on every "Allow"</value>
+    <comment>Checkbox in Manage &gt; General &gt; Password protection. Quote the AutoLearn Allow button (AutoLearnAllowButton) as the UI shows it. Keep short: one line.</comment>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Off: the password you give when AutoLearn starts lets this StrongWall window answer "Allow" without asking again for 10 minutes, unless the session locks or AutoLearn ends first; then it asks again. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once.</value>
+    <comment>Tooltip of AutoLearnPasswordEveryAllow. Quote the AutoLearn Allow button (AutoLearnAllowButton) as the UI shows it.</comment>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>The password can be changed but not removed. It must have at least {0} characters.</value>
+    <comment>Note in Manage &gt; General &gt; Password protection (small area, about 100 characters). {0} is the minimum length.</comment>
   </data>
 </root>

@@ -405,9 +405,6 @@
 
 モードを変更する前に確認しますか?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>パスワードの設定、変更、削除には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>この変更には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
   </data>
@@ -475,6 +472,9 @@
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>パスワードを設定しました。今後、StrongWall は変更のたびにパスワードを要求します。</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>パスワードを忘れた場合 (管理者)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>パスワードは既に設定されています。「プロパティ」で変更できます。</value>
@@ -562,7 +562,20 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>StrongWall は 2 日ごとに HTTPS で github.com に接続し、更新を確認します。この接続を行えるのは管理者として実行中の StrongWall だけで、このオプションがオンの間に限られます。オフの場合は、[アップデート] ボタンで 10 分間だけ接続が開きます。</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>変更に管理者権限を要求しますか？
+StrongWall は昇格した管理者からの変更だけを受け付けるようになります。あなたのアカウントで動くプログラムは、パスワードを知っても変更できません。Windows の確認なしに管理者権限を得られないためです。すべてのブロック、自動学習の終了、ロックは引き続き誰でも行えます。このコンピューターの管理者権限のないアカウントは、「権限の昇格」と管理者の資格情報を使って変更します。新しいインストールではこの設定がオンです。後で「変更に管理者権限を要求」でオフにできます。</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>このバージョンの StrongWall には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、StrongWall は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>自動学習:「許可」のたびにパスワードを確認</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>オフ: 自動学習の開始時に入力したパスワードで、この StrongWall ウィンドウは再確認なしに「許可」で応答できます。パスワードの入力から 10 分間有効です（それより前にセッションがロックされるか自動学習が終わった場合はその時点まで）。その後は再びパスワードを確認します。オン: 「許可」のたびにパスワードを確認します。他の人がこのセッションを使う可能性があるなら安全ですが、多くのプログラムが同時に確認を求めると時間がかかります。</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>パスワードは変更できますが、削除はできません。{0} 文字以上にしてください。</value>
   </data>
 </root>

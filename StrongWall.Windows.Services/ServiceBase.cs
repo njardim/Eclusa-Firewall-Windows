@@ -15,6 +15,12 @@ namespace StrongWall.Windows.Services
         public int PayloadInt;
     }
 
+    public struct SessionChangeData
+    {
+        public SessionChangeReason Reason;
+        public uint SessionId;
+    }
+
     public struct DeviceEventData
     {
         public DeviceEventType Event;
@@ -349,6 +355,16 @@ namespace StrongWall.Windows.Services
             ThreadPool.QueueUserWorkItem(_ => OnDeviceEventWrapper(ded));
         }
 
+        private void ProcessSessionChange(int eventType, IntPtr eventData)
+        {
+            if ((eventData == IntPtr.Zero) || !Enum.IsDefined(typeof(SessionChangeReason), eventType))
+                return;
+
+            var notification = Marshal.PtrToStructure<WTSSESSION_NOTIFICATION>(eventData);
+            var scd = new SessionChangeData { Reason = (SessionChangeReason)eventType, SessionId = notification.dwSessionId };
+            ThreadPool.QueueUserWorkItem(_ => OnSessionChangeWrapper(scd));
+        }
+
         private int ServiceCtrlHandlerEx(int command, int eventType, IntPtr eventData, IntPtr eventContext)
         {
             const int NO_ERROR = 0;
@@ -363,6 +379,9 @@ namespace StrongWall.Windows.Services
                     break;
                 case ServiceControlCommand.SERVICE_CONTROL_DEVICEEVENT:
                     ProcessDeviceEvent(eventType, eventData);
+                    break;
+                case ServiceControlCommand.SERVICE_CONTROL_SESSIONCHANGE:
+                    ProcessSessionChange(eventType, eventData);
                     break;
                 case ServiceControlCommand.SERVICE_CONTROL_STOP:
                     if (!IsStateChangePending(CurrentState))
@@ -411,6 +430,24 @@ namespace StrongWall.Windows.Services
 
         protected virtual void OnDeviceEvent(DeviceEventData data)
         { }
+
+        // Needs SERVICE_ACCEPT_SESSIONCHANGE in AcceptedControls.
+        protected virtual void OnSessionChange(SessionChangeData data)
+        { }
+
+        private void OnSessionChangeWrapper(SessionChangeData data)
+        {
+            try
+            {
+                OnSessionChange(data);
+            }
+            catch (Exception e)
+            {
+                // Not re-thrown: this runs on a thread-pool thread, where an unhandled exception ends the process,
+                // and the SCM does not wait for this notification's result.
+                WriteEventLogEntry($"OnSessionChange() error. {e.Message}", EventLogEntryType.Error);
+            }
+        }
 
         private void OnDeviceEventWrapper(DeviceEventData data)
         {

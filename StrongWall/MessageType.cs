@@ -35,6 +35,8 @@ namespace StrongWall
         // An administrator's manual update check: opens StrongWall's own HTTPS rule for a few minutes when automatic
         // checks are off (administrators only).
         SELF_UPDATE_WINDOW = 2066,
+        // An administrator's reset of a forgotten password: sets a new one without the current one (administrators only).
+        RESET_PASSPHRASE = 2067,
 
         // Service-to-client messages
         DATABASE_UPDATED = 2056,

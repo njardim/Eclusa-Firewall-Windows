@@ -403,9 +403,6 @@
 
 האם לבדוק אותם לפני שינוי המצב?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>הגדרה, שינוי או הסרה של הסיסמה דורשים הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
   </data>
@@ -476,6 +473,9 @@
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>שכחת את הסיסמה? (מנהל)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>כבר הוגדרה סיסמה. ניתן לשנות אותה בחלון ניהול.</value>
@@ -563,7 +563,20 @@ StrongWall מקבל שינויים רק אחרי שהוגדרה סיסמה, כד
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>אחת ליומיים StrongWall מתחבר ל-github.com ב-HTTPS כדי לבדוק אם יש עדכונים. רק StrongWall שפועל כמנהל רשאי ליצור חיבור זה, ורק כל עוד אפשרות זו מופעלת. כשהיא כבויה, הכפתור 'עדכון' פותח אותו ל-10 דקות.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>לדרוש הרשאות מנהל לשינויים?
+StrongWall יקבל שינויים רק ממנהל עם הרשאות מוגבהות. תוכנית שפועלת בחשבון שלך לא תוכל לבצע אותם, גם אם תגלה את הסיסמה שלך, כי היא לא יכולה לקבל הרשאות מנהל בלי בקשת האישור של Windows. חסימת הכול, יציאה מלמידה אוטומטית ונעילה נשארות זמינות לכולם. חשבונות במחשב זה ללא הרשאות מנהל ישתמשו ב"הפעלה כמנהל" ובפרטי הכניסה של מנהל כדי לבצע שינויים. התקנות חדשות מתחילות עם אפשרות זו מופעלת; אפשר לכבות אותה מאוחר יותר באמצעות "דרישת הרשאות מנהל לשינויים".</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>בגרסה זו של StrongWall כבר אין 'ביטול חומת-האש', 'מתן-רשות לתעבורת-רשת יוצאת' ו'מתן-רשות לכל תעבורת-רשת מקומית LAN', שפתחו את הרשת לכל התוכניות. ההגדרות שלך השתמשו בהן: StrongWall מופעל כעת ב'הגנה רגילה' והרשת המקומית אינה פתוחה עוד לכל התוכניות. כדי לאפשר לתוכנית רק את הרשת המקומית, אפשר אותה עם 'הגבלה לרשת-מקומית'.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>למידה אוטומטית: לבקש סיסמה בכל "מתן רשות"</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>כבויה: הסיסמה שהוזנה בהפעלת למידה אוטומטית מאפשרת לחלון StrongWall הזה לענות "מתן רשות" בלי לשאול שוב במשך 10 דקות, אלא אם הסשן יינעל או שהלמידה האוטומטית תסתיים קודם לכן; לאחר מכן הסיסמה תתבקש שוב. מופעלת: כל "מתן רשות" מבקש את הסיסמה. בטוח יותר אם מישהו אחר עשוי להשתמש בסשן הזה; איטי יותר כשתוכניות רבות שואלות בבת אחת.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>אפשר לשנות את הסיסמה אך לא להסיר אותה. היא חייבת להכיל לפחות {0} תווים.</value>
   </data>
 </root>

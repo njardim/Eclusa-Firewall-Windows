@@ -421,14 +421,6 @@ namespace StrongWall.Resources {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Setting, changing or removing the password requires administrator rights. Use &quot;Elevate&quot; in the tray menu, then try again..
-        /// </summary>
-        internal static string ChangingPasswordRequiresElevation {
-            get {
-                return ResourceManager.GetString("ChangingPasswordRequiresElevation", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to Password fields do not match. Please verify your input..
@@ -1099,6 +1091,15 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Forgot the password? (administrator).
+        /// </summary>
+        internal static string PasswordForgotLink {
+            get {
+                return ResourceManager.GetString("PasswordForgotLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A password is already set. You can change it in Manage..
         /// </summary>
         internal static string PasswordAlreadySet {
@@ -1158,6 +1159,42 @@ namespace StrongWall.Resources {
         internal static string AutoUpdateCheckToolTip {
             get {
                 return ResourceManager.GetString("AutoUpdateCheckToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Require administrator rights for changes?.
+        /// </summary>
+        internal static string RequireAdminOfferPrompt {
+            get {
+                return ResourceManager.GetString("RequireAdminOfferPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AutoLearn: ask for the password on every "Allow".
+        /// </summary>
+        internal static string AutoLearnPasswordEveryAllow {
+            get {
+                return ResourceManager.GetString("AutoLearnPasswordEveryAllow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off: the password you give when AutoLearn starts lets this StrongWall window answer "Allow" without asking again for 10 minutes, unless the session locks or AutoLearn ends first; then it asks again. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once..
+        /// </summary>
+        internal static string AutoLearnPasswordEveryAllowToolTip {
+            get {
+                return ResourceManager.GetString("AutoLearnPasswordEveryAllowToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password can be changed but not removed. It must have at least {0} characters..
+        /// </summary>
+        internal static string PasswordPolicyNote {
+            get {
+                return ResourceManager.GetString("PasswordPolicyNote", resourceCulture);
             }
         }
         

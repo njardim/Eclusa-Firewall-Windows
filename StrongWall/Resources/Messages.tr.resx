@@ -370,9 +370,6 @@ Seçilen yürütülebilir dosya, aşağıda listelenen programları da kullanan 
 
 Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Parolayı ayarlamak, değiştirmek veya kaldırmak yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Bu değişiklik yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
   </data>
@@ -455,6 +452,9 @@ Parolayı ayarlamak yönetici hakları gerektirir. Parolayı unutursanız tek ç
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Parola ayarlandı. StrongWall artık her değişiklikten önce parolayı soracak.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Parolayı mı unuttunuz? (yönetici)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Zaten bir parola ayarlı. Parolayı Yönet bölümünden değiştirebilirsiniz.</value>
@@ -542,7 +542,20 @@ Bunu yalnızca WSL 2 kullanıyorsanız ve içinde çalıştırdığınız progra
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>StrongWall iki günde bir güncellemeleri denetlemek için HTTPS üzerinden github.com'a bağlanır. Bu bağlantıyı yalnızca yönetici olarak çalışan StrongWall kurabilir ve yalnızca bu seçenek açıkken. Kapalıyken "Güncelle" düğmesi bağlantıyı 10 dakikalığına açar.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Değişiklikler için yönetici hakları istensin mi?
+StrongWall bundan sonra değişiklikleri yalnızca yetkisi yükseltilmiş bir yöneticiden kabul eder. Hesabınızda çalışan bir program parolanızı öğrense bile değişiklik yapamaz, çünkü Windows onayı olmadan yönetici hakları alamaz. Her şeyi engelleme, Otomatik öğrenme kipinden çıkma ve kilitleme herkese açık kalır. Bu bilgisayardaki yönetici hakları olmayan hesaplar değişiklik yapmak için "Yönetici olarak çalıştır" seçeneğini ve bir yöneticinin kimlik bilgilerini kullanır. Yeni kurulumlar bu seçenek açık başlar; daha sonra "Değişiklikler için yönetici gerekli" ile kapatabilirsiniz.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>StrongWall'ın bu sürümünde ağı tüm programlara açan "Firewall'ı etkisiz bırak", "Gidenlere izin ver" ve "Yerel ağ trafiğini engelle" artık yok. Ayarlarınız bunları kullanıyordu: StrongWall artık "Normal korunma" ile başlıyor ve yerel ağ artık tüm programlara açık değil. Bir programın yalnızca yerel ağı kullanmasına izin vermek için ona "Yerel ağı kısıtla" ile izin verin.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Otomatik öğrenme: her "İzin ver" için parola sor</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Kapalı: Otomatik öğrenme başlarken girdiğiniz parola, bu StrongWall penceresinin yeniden sormadan "İzin ver" ile yanıt vermesini sağlar; parolayı girdikten sonra 10 dakika geçerlidir; oturum daha önce kilitlenirse ya da Otomatik öğrenme daha önce biterse o ana kadar. Sonra parola yeniden istenir. Açık: her "İzin ver" parola ister. Bu oturumu başka biri kullanabiliyorsa daha güvenli; birçok program aynı anda sorduğunda daha yavaş.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Parola değiştirilebilir ama kaldırılamaz. En az {0} karakter olmalıdır.</value>
   </data>
 </root>

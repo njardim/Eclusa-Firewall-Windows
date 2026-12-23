@@ -1000,6 +1000,49 @@ namespace StrongWall
                 && !PasswordLock.IsAllowedWhileLocked(msg.Type, currentMode, (msg as TwMessageModeSwitch)?.Mode, callerIsAdmin);
         }
 
+        // With RequireAdminForChanges (on by default since this version), whether a change needs an elevated caller. What
+        // can only restrict access stays open to every controller, so that a user without administrator rights can still
+        // react at once: Lock, and a mode switch that cannot open anything (to Block all; to Normal from AutoLearn or
+        // Normal). From Block all, Normal opens the exceptions again, so it needs elevation like any other change.
+        // Checked on the pipe thread for a quick refusal and again on the service thread against the mode at the moment
+        // the change is applied, so that a switch that was restricting when it arrived is not applied once it no longer is.
+        // Changing the password is left out too: it needs the current password, which the service checks with the change,
+        // and opens nothing, so the user can change their own password without an administrator. Setting the first
+        // password still needs one (RequiresAdministrator).
+        internal static bool NeedsElevation(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool requireAdminForChanges, bool callerIsAdmin)
+        {
+            if (!requireAdminForChanges || callerIsAdmin || ((int)type <= 2047))
+                return false;
+            if ((type == MessageType.LOCK) || (type == MessageType.SET_PASSPHRASE))
+                return false;
+            if ((type == MessageType.MODE_SWITCH) && PasswordLock.IsRestrictingModeSwitch(currentMode, requestedMode))
+                return false;
+            return true;
+        }
+
+        // Turning RequireAdminForChanges on only tightens who may change the firewall, so any caller with the password may
+        // do it; turning it off loosens that, so only an elevated administrator may. (While it is on, NeedsElevation already
+        // refuses every other change from a caller without elevation.) A user who turns it on without administrator
+        // credentials can no longer make changes until an administrator turns it off: that is what the option is for.
+        internal static bool MayChangeRequireAdmin(bool current, bool requested, bool callerIsAdmin)
+        {
+            return callerIsAdmin || requested || !current;
+        }
+
+        // Stopping the service, the manual update window and a reset of a forgotten password need an elevated
+        // administrator. The first password needs none, on a new installation as on an upgrade, so that the user enters
+        // one password, not two: it is asked for on StrongWall's first start. A program that set it first could at worst
+        // lock the user out of managing StrongWall, which the user sees at once and an administrator undoes with a reset;
+        // with RequireAdminForChanges off (upgrades keep the setting they had) it could also authorize changes, until
+        // that reset. Changing a password that is set needs the current one instead (checked with the change, counting
+        // towards the cooldown) and no elevation. Checked on the pipe thread and again on the service thread.
+        internal static bool RequiresAdministrator(MessageType type)
+        {
+            return (type == MessageType.STOP_SERVICE)
+                || (type == MessageType.SELF_UPDATE_WINDOW)
+                || (type == MessageType.RESET_PASSPHRASE);
+        }
+
         // Checks, on the service thread and against the current state, what a change carries. The service is never
         // unlocked by this, so there is no window in which another program could send a change of its own. AutoLearn's
         // Allow may carry the AutoLearn key instead of the password; nothing else accepts the key. Wrong passwords count
@@ -1016,8 +1059,15 @@ namespace StrongWall
             if (authorization is null)
                 return false;
 
-            if ((msg.Type == MessageType.AUTOLEARN_ALLOW) && IsValidAutoLearnKey(authorization))
-                return true;
+            // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
+            // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
+            // the password. Using it does not extend it.
+            if (AutoLearnKeys.LooksLikeKey(authorization))
+            {
+                return (msg.Type == MessageType.AUTOLEARN_ALLOW)
+                    && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
+                    && IsValidAutoLearnKey(authorization, request);
+            }
 
             using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
             return PasswordLock.Verify(authorization);
@@ -1055,33 +1105,36 @@ namespace StrongWall
             return true;
         }
 
-        // AutoLearn key: issued, only to a controller that gave the password (or to any controller when no password is
-        // set), when it enters AutoLearn or unlocks it; revoked when AutoLearn ends, on LOCK and when the password
-        // changes. It lets that controller read the prompts and send its Allow answers without the password each time,
-        // while the service stays locked for everything else. Kept in memory only, on the service thread.
-        private string? AutoLearnKey;
+        // AutoLearn keys (see AutoLearnKeys): issued to the controller process that gives the password when it enters
+        // AutoLearn or confirms the password during it; revoked when AutoLearn ends, on Lock, when the password changes,
+        // AutoLearnKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
+        // in locks, logs off or disconnects. A key lets that one process read its session's prompts and, unless every Allow asks for the
+        // password (AutoLearnPasswordEveryAllow), answer them without the password, while the service stays locked for
+        // everything else.
+        private readonly AutoLearnKeys AutoLearnGrants = new();
 
-        private static string NewAutoLearnKey()
+        // Null when the caller cannot use a key: its process is unknown, or changes need elevation and it has none, so
+        // that its answers would be refused anyway.
+        private string? IssueAutoLearnKey(TwRequest request)
         {
-            byte[] key = new byte[32];
-            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
-                rng.GetBytes(key);
-            return Convert.ToBase64String(key);
+            if (request.CallerProcessId is null)
+                return null;
+            if (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin)
+                return null;
+            return AutoLearnGrants.Issue(request.CallerProcessId.Value, request.CallerSessionId, DateTime.UtcNow);
         }
 
-        private bool IsValidAutoLearnKey(string? key)
+        private bool IsValidAutoLearnKey(string? key, TwRequest request)
         {
-            string? expected = AutoLearnKey;
-            if ((key is null) || (expected is null) || (VisibleState.Mode != FirewallMode.Learning))
-                return false;
+            return (VisibleState.Mode == FirewallMode.Learning)
+                && AutoLearnGrants.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
+        }
 
-            // Constant-time comparison, so that response timing does not reveal how much of a guess was right.
-            byte[] a = System.Text.Encoding.UTF8.GetBytes(key);
-            byte[] b = System.Text.Encoding.UTF8.GetBytes(expected);
-            int diff = a.Length ^ b.Length;
-            for (int i = 0; i < Math.Min(a.Length, b.Length); ++i)
-                diff |= a[i] ^ b[i];
-            return diff == 0;
+        // Called by the service when a session locks, logs off or disconnects (any thread).
+        internal void RevokeAutoLearnKeysOfSession(uint sessionId, string why)
+        {
+            if (AutoLearnGrants.RevokeSession(sessionId))
+                Utils.Log($"Revoked the AutoLearn key of session {sessionId} ({why}); the next prompt asks for the password.", Utils.LOG_ID_SERVICE);
         }
 
         // Raised when a filter that keeps the machine blocked cannot be installed. It is the only failure that may abort
@@ -1922,10 +1975,25 @@ namespace StrongWall
             catch { }
 
             // Load from file failed, prepare default config instead
-            var ret = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default };
+            return CreateDefaultConfig(GlobalInstances.AppDatabase);
+        }
+
+        // The configuration of a new installation (or of one whose configuration cannot be read). Changes are accepted
+        // only from an elevated administrator: a program running as the user, without elevation, cannot send changes
+        // even if it learns the password or the AutoLearn key, because the service checks the caller's token, which
+        // such a program cannot raise without the UAC prompt. Administrators run the controller elevated already (the
+        // logon task starts it with the highest available rights); standard accounts give an administrator's
+        // credentials once, with "Elevate". Switching to Block all, leaving AutoLearn and Lock stay open to everyone
+        // (NeedsElevation). Existing installations keep their setting; the controller offers to turn it on.
+        internal static ServerConfiguration CreateDefaultConfig(DatabaseClasses.AppDatabase db)
+        {
+            var ret = new ServerConfiguration
+            {
+                ActiveProfileName = Resources.Messages.Default,
+                RequireAdminForChanges = true,
+            };
 
             // Allow recommended exceptions
-            DatabaseClasses.AppDatabase db = GlobalInstances.AppDatabase;
             foreach (DatabaseClasses.Application app in db.KnownApplications)
             {
                 if (app.HasFlag("TWUI:Special") && app.HasFlag("TWUI:Recommended"))
@@ -2370,6 +2438,9 @@ namespace StrongWall
         private TwMessage ProcessCmd(TwRequest request)
         {
             TwMessage req = request.Request;
+            // Elevation first, against the current mode: the quick check on the pipe thread saw the mode of a moment ago.
+            if (request.FromPipe && NeedsElevation(req.Type, VisibleState.Mode, (req as TwMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, request.CallerIsAdmin))
+                return TwMessageError.Instance;
             if (request.FromPipe && !IsAuthorized(request))
                 return TwMessageLocked.Instance;
 
@@ -2397,7 +2468,7 @@ namespace StrongWall
                         // set), and not to one whose answer the service would refuse (RequireAdminForChanges without
                         // elevation): dequeuing them there would lose the prompts. Report how many are waiting so the
                         // controller can tell the user what to do instead.
-                        bool keyAccepted = !PasswordLock.IsLocked || IsValidAutoLearnKey(args.Authorization);
+                        bool keyAccepted = !PasswordLock.IsLocked || IsValidAutoLearnKey(args.Authorization, request);
                         if (!keyAccepted || (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin))
                         {
                             return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), AutoLearnQueue.CountPending(request.CallerSessionId));
@@ -2416,7 +2487,6 @@ namespace StrongWall
                         var args = (TwMessageModeSwitch)req;
                         FirewallMode newMode = args.Mode;
                         bool enableLearning = (FirewallMode.Learning == newMode);
-                        bool wasLearning = (VisibleState.Mode == FirewallMode.Learning);
 
                         // Only Normal, Block all and AutoLearn exist. The retired modes that allowed traffic for every
                         // program ("Allow outgoing", "Disable firewall") and Unknown, which would install no default
@@ -2473,13 +2543,14 @@ namespace StrongWall
 
                         InstallFirewallRules();
 
-                        // Entering AutoLearn issues a new key, given only in this response; staying in AutoLearn keeps
-                        // the current one; leaving revokes it.
+                        // Entering AutoLearn (or switching to it again, with the password) issues this controller a new
+                        // key, given only in this response; leaving revokes every key.
                         if (!enableLearning)
-                            AutoLearnKey = null;
-                        else if (!wasLearning || (AutoLearnKey is null))
-                            AutoLearnKey = NewAutoLearnKey();
-                        return args.CreateResponse(VisibleState.Mode, enableLearning ? AutoLearnKey : null);
+                        {
+                            AutoLearnGrants.Clear();
+                            return args.CreateResponse(VisibleState.Mode, null);
+                        }
+                        return args.CreateResponse(VisibleState.Mode, IssueAutoLearnKey(request));
                     }
                 case MessageType.PUT_SETTINGS:
                     {
@@ -2488,11 +2559,11 @@ namespace StrongWall
                         bool warning = (args.Changeset != GlobalInstances.ServerChangeset);
                         if (!warning)
                         {
-                            // Only an elevated administrator may turn the admin-only policy on or off. Otherwise a standard
-                            // user could switch it off, or switch it on to lock other standard users out. Checked only when
-                            // the configuration would be applied: a stale one is answered with a warning and the current
-                            // configuration, as for any other client, not with an error blaming missing rights.
-                            if ((args.Config.RequireAdminForChanges != ActiveConfig.Service.RequireAdminForChanges) && !request.CallerIsAdmin)
+                            // Only an elevated administrator may turn the admin-only policy off; anyone with the password may
+                            // turn it on (see MayChangeRequireAdmin). Checked only when the configuration would be applied: a
+                            // stale one is answered with a warning and the current configuration, as for any other client,
+                            // not with an error blaming missing rights.
+                            if (!MayChangeRequireAdmin(ActiveConfig.Service.RequireAdminForChanges, args.Config.RequireAdminForChanges, request.CallerIsAdmin))
                                 return TwMessageError.Instance;
 
                             try
@@ -2653,8 +2724,8 @@ namespace StrongWall
                             if (VisibleState.Mode != FirewallMode.Learning)
                                 return args.CreateResponse();
 
-                            AutoLearnKey ??= NewAutoLearnKey();
-                            return args.CreateResponse(AutoLearnKey);
+                            // A new key for this controller process, replacing the one it had (if any).
+                            return args.CreateResponse(IssueAutoLearnKey(request));
                         }
                         else
                         {
@@ -2664,9 +2735,13 @@ namespace StrongWall
                 case MessageType.LOCK:
                     {
                         var args = (TwMessageSimple)req;
-                        // The service is locked anyway; LOCK revokes the AutoLearn key, so that answering prompts needs
-                        // the password again.
-                        AutoLearnKey = null;
+                        // The service is locked anyway; LOCK revokes the AutoLearn keys of the caller's session (all of
+                        // them when its session is unknown), so that answering prompts there needs the password again. A
+                        // program in another session cannot revoke this user's key.
+                        if (request.CallerSessionId is uint lockSession)
+                            AutoLearnGrants.RevokeSession(lockSession);
+                        else
+                            AutoLearnGrants.Clear();
                         GlobalInstances.ServerChangeset = Guid.NewGuid();
                         return args.CreateResponse();
                     }
@@ -2681,7 +2756,9 @@ namespace StrongWall
                     }
                 case MessageType.SET_PASSPHRASE:
                     {
-                        if (!request.CallerIsAdmin)
+                        // The first password needs no administrator (RequiresAdministrator); a change was authorized above with
+                        // the current one.
+                        if (!request.CallerIsAdmin && RequiresAdministrator(req.Type))
                             return TwMessageError.Instance;
 
                         var args = (TwMessageSetPassword)req;
@@ -2694,9 +2771,35 @@ namespace StrongWall
                         {
                             PasswordLock.SetPass(args.Password);
 
-                            // A new password takes effect at once, and revokes the AutoLearn key given for the old one.
-                            AutoLearnKey = null;
+                            // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
+                            AutoLearnGrants.Clear();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            return args.CreateResponse();
+                        }
+                        catch
+                        {
+                            return TwMessageError.Instance;
+                        }
+                    }
+                case MessageType.RESET_PASSPHRASE:
+                    {
+                        // An administrator's way back in after a forgotten password, keeping the settings. Needs no current
+                        // password; the service checks the new one as for any password.
+                        if (!request.CallerIsAdmin)
+                            return TwMessageError.Instance;
+
+                        var args = (TwMessageResetPassword)req;
+                        if (!PasswordLock.IsAcceptablePassword(args.Password))
+                            return TwMessageError.Instance;
+                        using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
+                        try
+                        {
+                            PasswordLock.SetPass(args.Password);
+                            // The cooldown that a forgotten password usually built up ends with the reset.
+                            PasswordLock.ResetRateLimit();
+                            AutoLearnGrants.Clear();
+                            GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();
                         }
                         catch
@@ -3353,7 +3456,7 @@ namespace StrongWall
         }
 
         // Entry point for thread that listens to commands from the controller application.
-        private TwMessage PipeServerDataReceived(TwMessage reqMsg, bool callerIsAdmin, uint? callerSessionId)
+        private TwMessage PipeServerDataReceived(TwMessage reqMsg, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId)
         {
             if (((int)reqMsg.Type > 4095)
                 || (reqMsg.Type == MessageType.REINIT)
@@ -3364,19 +3467,18 @@ namespace StrongWall
                 // Internal-only messages cannot be accepted from external IPC clients
                 return TwMessageError.Instance;
             }
-            if (((reqMsg.Type == MessageType.STOP_SERVICE) || (reqMsg.Type == MessageType.SET_PASSPHRASE) || (reqMsg.Type == MessageType.SELF_UPDATE_WINDOW)) && !callerIsAdmin)
+            if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type))
             {
-                // Stopping the firewall service requires administrative privileges.
-                // So does setting, changing or removing the passphrase: otherwise any standard user could
-                // install a passphrase of their own choosing and lock the machine's administrators out of
-                // the firewall's configuration, service shutdown and uninstall.
+                // Stopping the service, the manual update window and a password reset need an administrator; see
+                // RequiresAdministrator. Changing a password that is set
+                // needs the current one, checked with the change.
                 return TwMessageError.Instance;
             }
-            if (((int)reqMsg.Type > 2047) && (reqMsg.Type != MessageType.LOCK) && !callerIsAdmin && ActiveConfig.Service.RequireAdminForChanges)
+            if (NeedsElevation(reqMsg.Type, VisibleState.Mode, (reqMsg as TwMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, callerIsAdmin))
             {
-                // Optional hardening (Settings > General): configuration changes are accepted only from an elevated
-                // administrator. Checked before the passphrase lock, since unlocking would not help this caller.
-                // LOCK stays open to everyone because it can only restrict access.
+                // Settings > General, on by default: changes are accepted only from an elevated administrator. Checked
+                // before the passphrase lock, since unlocking would not help this caller. What can only restrict access
+                // (Lock, Block all, leaving AutoLearn) stays open to everyone; see NeedsElevation.
                 return TwMessageError.Instance;
             }
             // Quick refusal of a change that needs the password and carries none, or that no password can authorize because
@@ -3390,7 +3492,7 @@ namespace StrongWall
             else
             {
                 // Process and wait for response
-                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId, FromPipe = true };
+                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId, CallerProcessId = callerProcessId, FromPipe = true };
                 Q.Add(req);
 
                 // Send response back to pipe
@@ -3488,6 +3590,8 @@ namespace StrongWall
         {
             this.AcceptedControls = ServiceAcceptedControl.SERVICE_ACCEPT_SHUTDOWN;
             this.AcceptedControls |= ServiceAcceptedControl.SERVICE_ACCEPT_POWEREVENT;
+            // To revoke a session's AutoLearn key when it locks, logs off or disconnects.
+            this.AcceptedControls |= ServiceAcceptedControl.SERVICE_ACCEPT_SESSIONCHANGE;
 #if DEBUG
             this.AcceptedControls |= ServiceAcceptedControl.SERVICE_ACCEPT_STOP;
 #endif
@@ -3574,6 +3678,20 @@ namespace StrongWall
                     Server?.MountedVolumesChangedEvent();
                 }
             }
+        }
+
+        protected override void OnSessionChange(SessionChangeData data)
+        {
+            string? why = data.Reason switch
+            {
+                SessionChangeReason.SessionLock => "the session locked",
+                SessionChangeReason.SessionLogoff => "the user logged off",
+                SessionChangeReason.ConsoleDisconnect => "the session was disconnected",
+                SessionChangeReason.RemoteDisconnect => "the session was disconnected",
+                _ => null,
+            };
+            if (why is not null)
+                Server?.RevokeAutoLearnKeysOfSession(data.SessionId, why);
         }
 
         protected override void OnPowerEvent(PowerEventData data)

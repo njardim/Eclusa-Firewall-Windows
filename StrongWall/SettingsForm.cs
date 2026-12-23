@@ -41,9 +41,14 @@ namespace StrongWall
         private readonly WmPaintFilter? ListRepaintFilter;
         private bool LoadingSettings;
         private string? m_NewPassword;
-        // Service configuration as it was when the form opened, to tell whether OK would send any change to the service.
-        private readonly byte[] m_OriginalServiceConfig;
+        // Service configuration as it was when the form opened, plus what AutoLearn allowed meanwhile (the service already
+        // has those), to tell whether OK would send any change to the service.
+        private readonly ServerConfiguration m_BaselineService;
         private readonly bool m_OriginalRequireAdminForChanges;
+        // The password OK confirmed, for the controller to send the changes with; taken (and forgotten here) once.
+        private string? m_ApplyPassword;
+        private CheckBox? chkAutoLearnPasswordEveryAllow;
+        private ToolTip? AutoLearnPasswordEveryAllowToolTip;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private UwpPackageList AppPackageList = new();
         private Label? lblSecondBarrier;
@@ -53,6 +58,17 @@ namespace StrongWall
         // Windows Firewall problems the service reported when Manage opened (WindowsFirewall.PROBLEM_* codes), for the
         // status line at the bottom of the window. Set before the form is shown.
         internal List<string> WindowsFirewallProblems { get; set; } = new();
+
+        // Asks for the password and has the service check it; null if the user cancels or it is wrong. OK calls it when
+        // it would change the service, so that a wrong password keeps the window and its edits. Set before the form is shown.
+        internal Func<string?>? AuthorizeApply { get; set; }
+
+        internal string? TakeApplyPassword()
+        {
+            string? password = m_ApplyPassword;
+            m_ApplyPassword = null;
+            return password;
+        }
 
         internal SettingsForm(ServerConfiguration service, ControllerSettings controller)
         {
@@ -113,7 +129,7 @@ namespace StrongWall
             TmpConfig = new ConfigContainer(service, controller);
             TmpConfig.Service.Normalize();
             m_OriginalRequireAdminForChanges = TmpConfig.Service.RequireAdminForChanges;
-            m_OriginalServiceConfig = SerializationHelper.Serialize(TmpConfig.Service);
+            m_BaselineService = Utils.DeepClone(TmpConfig.Service);
         }
 
         private void ListApplications_DragDrop(object sender, DragEventArgs e)
@@ -158,6 +174,9 @@ namespace StrongWall
             if ((exceptions is null) || (exceptions.Count == 0) || IsDisposed)
                 return;
 
+            // The service applied these already: they are no change of the user's, so OK does not ask for the password
+            // because of them alone.
+            m_BaselineService.ActiveProfile.AddExceptions(exceptions.ConvertAll(Utils.DeepClone));
             TmpConfig.Service.ActiveProfile.AddExceptions(exceptions);
             RebuildExceptionsList();
         }
@@ -173,6 +192,8 @@ namespace StrongWall
                 chkEnableHotkeys.Checked = TmpConfig.Controller.EnableGlobalHotkeys;
                 chkRequireAdminForChanges.Checked = TmpConfig.Service.RequireAdminForChanges;
                 chkAutoLearnAskInbound.Checked = TmpConfig.Service.AutoLearnAskInbound;
+                if (chkAutoLearnPasswordEveryAllow is not null)
+                    chkAutoLearnPasswordEveryAllow.Checked = TmpConfig.Service.AutoLearnPasswordEveryAllow;
                 comboLanguages.SelectedIndex = 0;
                 for (int i = 0; i < comboLanguages.Items.Count; ++i)
                 {
@@ -385,6 +406,8 @@ namespace StrongWall
             TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
             TmpConfig.Service.RequireAdminForChanges = chkRequireAdminForChanges.Checked;
             TmpConfig.Service.AutoLearnAskInbound = chkAutoLearnAskInbound.Checked;
+            if (chkAutoLearnPasswordEveryAllow is not null)
+                TmpConfig.Service.AutoLearnPasswordEveryAllow = chkAutoLearnPasswordEveryAllow.Checked;
             TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
             TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
             TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
@@ -393,14 +416,12 @@ namespace StrongWall
             TmpConfig.Controller.Language = ((IdWithName)comboLanguages.SelectedItem).Id;
             TmpConfig.Controller.UiTheme = ((IdWithName)comboUiTheme.SelectedItem).Id;
 
-            bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(m_OriginalServiceConfig, SerializationHelper.Serialize(TmpConfig.Service));
+            bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(SerializationHelper.Serialize(m_BaselineService), SerializationHelper.Serialize(TmpConfig.Service));
 
             // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
             // elevate and retry, instead of closing the form and losing the edits to a generic error.
-            // Turning the option on or off always needs an administrator; while it is on, so does any other change.
-            if (!Utils.RunningAsAdmin()
-                && ((TmpConfig.Service.RequireAdminForChanges != m_OriginalRequireAdminForChanges)
-                    || (m_OriginalRequireAdminForChanges && serviceChanged)))
+            // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
+            if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
             {
                 MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
@@ -409,14 +430,8 @@ namespace StrongWall
             // Check password input
             if (chkChangePassword.Checked)
             {
-                // The service only accepts passphrase changes from an elevated administrator.
-                // Say so here instead of letting the request fail with a generic error after saving.
-                if (!Utils.RunningAsAdmin())
-                {
-                    MessageBox.Show(this, Resources.Messages.ChangingPasswordRequiresElevation, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-                    return;
-                }
-
+                // Changing the password needs no administrator: the current one, asked below before the window closes,
+                // goes with the change and the service checks it. Only the first password needs an administrator.
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
@@ -438,6 +453,17 @@ namespace StrongWall
                 }
             }
 
+            // A change to the service, or a new password, needs the current password: asked now and checked by the
+            // service, so that a wrong one (or Cancel) leaves the window open with every edit, the new password included.
+            // Options that only concern this controller (language, theme, hotkeys) need none.
+            m_ApplyPassword = null;
+            if ((serviceChanged || chkChangePassword.Checked) && (AuthorizeApply is not null))
+            {
+                m_ApplyPassword = AuthorizeApply();
+                if (m_ApplyPassword is null)
+                    return;
+            }
+
             // Set password and wipe UI text box buffers immediately
             m_NewPassword = chkChangePassword.Checked ? txtPassword.Text : null;
             txtPassword.Clear();
@@ -449,6 +475,7 @@ namespace StrongWall
 
         private void btnCancel_Click(object sender, EventArgs e)
         {
+            m_ApplyPassword = null;
             txtPassword.Clear();
             txtPasswordAgain.Clear();
             this.DialogResult = DialogResult.Cancel;
@@ -720,6 +747,31 @@ namespace StrongWall
             }
         }
 
+        // In "Password protection": the note says what the password policy is now (it can be changed, not removed), and
+        // the AutoLearn option sits below the password fields. Added here, once the form is laid out and scaled, at
+        // positions taken from the controls already there; the dark theme styles controls as they are added.
+        private void AddPasswordProtectionOptions()
+        {
+            label9.Text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordPolicyNote, PasswordLock.MIN_PASSWORD_LENGTH);
+
+            int gap = (int)Math.Round(4 * Utils.DpiScalingFactor);
+            int left = chkChangePassword.Left;
+            chkAutoLearnPasswordEveryAllow = new CheckBox
+            {
+                Name = "chkAutoLearnPasswordEveryAllow",
+                AutoSize = true,
+                UseVisualStyleBackColor = true,
+                Text = Resources.Messages.AutoLearnPasswordEveryAllow,
+                Location = new Point(left, txtPasswordAgain.Bottom + gap),
+                MaximumSize = new Size(Math.Max(0, groupBox1.ClientSize.Width - left - gap), 0),
+                TabIndex = txtPasswordAgain.TabIndex + 1,
+                Checked = TmpConfig.Service.AutoLearnPasswordEveryAllow,
+            };
+            groupBox1.Controls.Add(chkAutoLearnPasswordEveryAllow);
+            AutoLearnPasswordEveryAllowToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
+            AutoLearnPasswordEveryAllowToolTip.SetToolTip(chkAutoLearnPasswordEveryAllow, Resources.Messages.AutoLearnPasswordEveryAllowToolTip);
+        }
+
         private void SettingsForm_Load(object sender, EventArgs e)
         {
             ShowSecondBarrierStatus();
@@ -727,6 +779,7 @@ namespace StrongWall
             // The automatic update check is the one network access StrongWall gives itself: say what it opens.
             AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
             AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
+            AddPasswordProtectionOptions();
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).

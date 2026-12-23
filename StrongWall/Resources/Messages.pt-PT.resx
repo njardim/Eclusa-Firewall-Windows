@@ -92,9 +92,6 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
     <value>Os campos da palavra-passe não coincidem. Verifique os dados introduzidos.</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Definir, alterar ou remover a palavra-passe requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Esta alteração requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
   </data>
@@ -397,6 +394,9 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A palavra-passe foi definida. O StrongWall passa a pedi-la antes de cada alteração.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Esqueceu a palavra-passe? (administrador)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Já está definida uma palavra-passe. Pode alterá-la em Gerir.</value>
   </data>
@@ -483,7 +483,20 @@ Ligue esta opção só se usar o WSL 2 e confiar nos programas que executa nele.
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>De dois em dois dias, o StrongWall liga-se a github.com por HTTPS para procurar atualizações. Só o StrongWall, a correr como administrador, pode fazer esta ligação, e só enquanto esta opção estiver ligada. Com ela desligada, o botão Atualizar abre-a durante 10 minutos.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Exigir direitos de administrador para alterações?
+O StrongWall passa a aceitar alterações apenas de um administrador com privilégios elevados. Um programa que corra na sua conta não as consegue fazer, mesmo que descubra a sua palavra-passe, porque não obtém direitos de administrador sem o aviso do Windows. Bloquear tudo, sair do AutoLearn e bloquear o StrongWall continuam abertos a todos. Nesta máquina, as contas sem direitos de administrador passam a usar "Elevar privilégios" e as credenciais de um administrador para fazer alterações. As novas instalações já começam com esta opção ligada; pode desligá-la mais tarde em "Exigir administrador para alterações".</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versão do StrongWall já não tem "Desativar firewall", "Permitir tráfego de saída" nem "Desbloquear tráfego LAN", que abriam a rede a todos os programas. As suas definições usavam-nos: o StrongWall arranca agora em "Proteção normal" e a rede local deixou de estar aberta a todos os programas. Para deixar um programa usar só a rede local, permita-o com "Restringir à rede local".</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>AutoLearn: pedir a palavra-passe em cada "Permitir"</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Desligada: a palavra-passe que dá ao iniciar o AutoLearn permite a esta janela do StrongWall responder "Permitir" sem voltar a perguntar durante 10 minutos, a menos que antes a sessão seja bloqueada ou o AutoLearn termine; depois volta a pedi-la. Ligada: cada "Permitir" pede a palavra-passe. Mais seguro se outra pessoa puder usar esta sessão; mais lento quando muitos programas perguntam ao mesmo tempo.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>A palavra-passe pode ser alterada, mas não removida. Tem de ter pelo menos {0} caracteres.</value>
   </data>
 </root>

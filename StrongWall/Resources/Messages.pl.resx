@@ -373,9 +373,6 @@ Wybrany plik wykonywalny może być częścią {0}, który używa także program
 
 Czy chcesz je przejrzeć przed zmianą trybu?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Ustawienie, zmiana lub usunięcie hasła wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
   </data>
@@ -458,6 +455,9 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Hasło zostało ustawione. Od teraz StrongWall prosi o nie przed każdą zmianą.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Nie pamiętasz hasła? (administrator)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Hasło jest już ustawione. Możesz je zmienić w Opcjach.</value>
@@ -545,7 +545,20 @@ Włącz to tylko wtedy, gdy używasz WSL 2 i ufasz programom, które w nim uruch
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Co dwa dni StrongWall łączy się z github.com przez HTTPS, aby sprawdzić aktualizacje. Tylko StrongWall uruchomiony jako administrator może nawiązać to połączenie i tylko wtedy, gdy ta opcja jest włączona. Gdy jest wyłączona, przycisk „Aktualizacja” otwiera je na 10 minut.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Wymagać uprawnień administratora do zmian?
+StrongWall będzie przyjmował zmiany tylko od administratora z podniesionymi uprawnieniami. Program działający na Twoim koncie nie wprowadzi ich, nawet jeśli pozna Twoje hasło, bo bez monitu systemu Windows nie uzyska uprawnień administratora. Blokowanie wszystkiego, wyjście z trybu uczenia i zablokowanie pozostają dostępne dla wszystkich. Konta na tym komputerze bez uprawnień administratora będą używać opcji „Podnieś uprawnienia do administratora” i danych logowania administratora. Nowe instalacje zaczynają z włączoną opcją; możesz ją później wyłączyć opcją „Zmiany tylko przez administratora”.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Ta wersja StrongWall nie ma już opcji „Wyłącz zaporę”, „Tylko wychodzące” ani „Odblokuj ruch w sieci LAN”, które otwierały sieć dla wszystkich programów. Twoje ustawienia ich używały: StrongWall uruchamia się teraz w trybie „Normalny”, a sieć lokalna nie jest już otwarta dla wszystkich programów. Aby pozwolić programowi korzystać tylko z sieci lokalnej, zezwól na nią z opcją „Reguła aktywna w sieci lokalnej”.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Tryb uczenia: pytaj o hasło przy każdym „Zezwól”</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Wyłączone: hasło podane przy uruchomieniu trybu uczenia pozwala temu oknu StrongWall odpowiadać „Zezwól” bez ponownego pytania przez 10 minut, chyba że wcześniej sesja zostanie zablokowana lub tryb uczenia się zakończy; potem hasło jest wymagane ponownie. Włączone: każde „Zezwól” wymaga hasła. Bezpieczniej, jeśli ktoś inny może używać tej sesji; wolniej, gdy wiele programów pyta naraz.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Hasło można zmienić, ale nie usunąć. Musi mieć co najmniej {0} znaków.</value>
   </data>
 </root>

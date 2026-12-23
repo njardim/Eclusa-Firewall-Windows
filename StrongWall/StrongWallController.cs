@@ -33,9 +33,11 @@ namespace StrongWall
         private bool _autoLearnProcessingCurrent;
         // Highest pending-prompt count already announced while the service was locked (0 = nothing announced).
         private int _autoLearnLockedPendingNotified;
-        // The AutoLearn key the service gave this controller when it entered AutoLearn with the password (or unlocked
-        // it): it lets this controller read the prompts and send its Allow answers, and nothing else. The service stays
-        // locked during AutoLearn. Memory only; forgotten when AutoLearn ends, on Lock, or when the service refuses it.
+        // The AutoLearn key the service gave this controller process when it entered AutoLearn with the password (or
+        // confirmed the password during it): it lets this process read the prompts and, unless every Allow asks for the
+        // password, send its Allow answers, and nothing else (see AutoLearnKeys). The service stays locked during
+        // AutoLearn. Memory only; forgotten when AutoLearn ends, on Lock, when the session locks, or when the service
+        // refuses it (expired or revoked).
         private string? _autoLearnKey;
 
         // Traffic rate monitoring
@@ -124,6 +126,7 @@ namespace StrongWall
         {
             if (disposing && (components != null))
             {
+                Microsoft.Win32.SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
                 StopAndClearAutoLearnClientState();
 
                 // Manually added
@@ -356,14 +359,18 @@ namespace StrongWall
                 return;
             }
 
-            // Every mode switch needs the password, except leaving AutoLearn for Normal or Block all: both block
-            // everything that has no exception, so the service accepts that one even while locked. With no password set,
-            // only switches that cannot give more access go through (PasswordLock.IsRestrictingModeSwitch).
-            bool leavingAutoLearnForProtectedMode = (FirewallState.Mode == FirewallMode.Learning)
-                && ((mode == FirewallMode.Normal) || (mode == FirewallMode.BlockAll));
-            bool restrictingWithoutPassword = !FirewallState.HasPassword && PasswordLock.IsRestrictingModeSwitch(FirewallState.Mode, mode);
+            // A switch that cannot give any program more access (to Block all from anything; to Normal from AutoLearn)
+            // needs neither the password nor elevation, so that blocking in a hurry is never held up
+            // (PasswordLock.IsRestrictingModeSwitch, StrongWallServer.NeedsElevation). Every other switch needs both:
+            // without elevation, say so before asking for a password that would not help.
+            bool restricting = PasswordLock.IsRestrictingModeSwitch(FirewallState.Mode, mode);
+            if (!restricting && ChangesNeedElevation())
+            {
+                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                return;
+            }
             string? password = null;
-            if (!leavingAutoLearnForProtectedMode && !restrictingWithoutPassword && !AskPasswordIfLocked(out password))
+            if (!restricting && !AskPasswordIfLocked(out password))
                 return;
 
             if (mode != FirewallMode.Learning)
@@ -570,8 +577,8 @@ namespace StrongWall
             return string.Join(", ", names);
         }
 
-        // Asked when Manage opens, after its password, while a database update waits: the update changes what special
-        // exceptions in use allow, so it is applied only with the user's yes and the password Manage was opened with.
+        // Asked when Manage opens while a database update waits: the update changes what special exceptions in use
+        // allow, so it is applied only with the user's yes, sent with the password Manage asked for when it opened.
         // Saying no keeps the current rules and asks again the next time Manage opens.
         private void OfferPendingDatabase(string? password)
         {
@@ -598,6 +605,41 @@ namespace StrongWall
             if (resp != MessageType.APPLY_DATABASE_UPDATE)
                 DefaultPopups(resp);
             LoadSettingsFromServer(out _, force: true);
+        }
+
+        // Asked once per user, when Manage opens, on an installation that predates "Require admin rights for changes" being
+        // on by default: with it, a program running as the user cannot change the firewall even if it learns the
+        // password, because the service only takes changes from an elevated administrator. Turning it on needs only the
+        // password (turning it off needs an administrator), so it is offered whether or not this controller is elevated;
+        // the offer's text says that changes then need "Elevate". The change is sent with the password Manage asked for
+        // when it opened. Asked again if the change does not go through.
+        private void OfferRequireAdminForChanges(string? password)
+        {
+            if (ActiveConfig.Service.RequireAdminForChanges || ActiveConfig.Controller.RequireAdminOffered)
+                return;
+
+            Utils.SplitFirstLine(Resources.Messages.RequireAdminOfferPrompt, out string firstLine, out string content);
+            var dialog = new TaskDialog
+            {
+                CustomMainIcon = Resources.Icons.firewall,
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = firstLine,
+                Content = content,
+                AllowDialogCancellation = true,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = (int)DialogResult.Yes
+            };
+            bool yes = dialog.Show() == (int)DialogResult.Yes;
+            if (yes)
+            {
+                ServerConfiguration conf = Utils.DeepClone(ActiveConfig.Service);
+                conf.RequireAdminForChanges = true;
+                TwMessage resp = ApplyFirewallSettings(conf, knownPassword: password);
+                if (resp.Type != MessageType.PUT_SETTINGS)
+                    return;
+            }
+            ActiveConfig.Controller.RequireAdminOffered = true;
+            ActiveConfig.Controller.Save();
         }
 
         // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only
@@ -858,23 +900,32 @@ namespace StrongWall
                 return;
             }
 
-            // Manage asks for the password once, when it opens, and the dialogs it opens do not ask again, however long
-            // Manage stays open. Nothing changes until OK; the password is kept only in this method, sent with each change
-            // Manage applies when it closes, and forgotten then, so opening Manage again asks again.
+            // Manage asks for the password before it opens, every time, because it shows what StrongWall allows and
+            // blocks. That password serves only the offers made while Manage opens and is then dropped: it is not kept
+            // while Manage stays open. OK asks for it again when it would change the service (configuration or
+            // password) and checks it before the window closes, so that a wrong password does not lose the edits; that
+            // one lives only until the changes are sent. (A .NET string cannot be wiped; the aim is to keep it
+            // short-lived, not to erase it.) Without a password set nothing can be changed, so Manage first offers to
+            // set one, as every change does, and does not open.
             LoadSettingsFromServer(out _, force: true);
-            if (!BeginChange(out string? managePassword))
+            if (!BeginChange(out string? openPassword))
                 return;
-            OfferPendingDatabase(managePassword);
+            OfferRequireAdminForChanges(openPassword);
+            OfferPendingDatabase(openPassword);
+            openPassword = null;
 
+            string? managePassword = null;
             using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
             {
                 WindowsFirewallProblems = new List<string>(FirewallState.WindowsFirewallProblems ?? new List<string>()),
+                AuthorizeApply = AskVerifiedPassword,
             };
             ActiveForms.Add(sf);
             try
             {
                 if (sf.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
+                    managePassword = sf.TakeApplyPassword();
                     var oldLang = ActiveConfig.Controller.Language;
 
                     // Save settings. Only the options edited in Manage are taken from its working copy: replacing the
@@ -882,9 +933,9 @@ namespace StrongWall
                     ActiveConfig.Controller.ApplyUserOptionsFrom(sf.TmpConfig.Controller);
                     ActiveConfig.Controller.Save();
 
-                    // Without elevation the service would refuse the settings; the form only lets OK through in that
-                    // case when nothing in the service configuration changed, so there is nothing to send.
-                    if (sf.ServiceConfigChanged || !ChangesNeedElevation())
+                    // Only a changed service configuration is sent, with the password OK confirmed. Unchanged, nothing
+                    // is sent (and no password was asked); without elevation, the form lets OK through only then.
+                    if (sf.ServiceConfigChanged)
                         ApplyFirewallSettings(sf.TmpConfig.Service, knownPassword: managePassword);
 
                     // Handle password change request
@@ -1083,11 +1134,14 @@ namespace StrongWall
         // password and the service checks it with that change alone; it never unlocks for it, so no other program can
         // slip a change of its own in. The password is asked when a change starts, and nothing changes before it is
         // applied:
-        //  * Manage asks when it opens, however long it then stays open. The password is kept only in mnuManage_Click,
-        //    sent with each change Manage applies on OK, and forgotten when Manage closes; opening it again asks again.
+        //  * Manage asks when it opens, every time, since it shows what is allowed and blocked; that password is used
+        //    for the offers made while it opens and then dropped. OK asks again when it changes the service. Changing
+        //    the password there needs the current one, not an administrator; nor does setting the first one.
+        //  * Connections asks when it opens, every time, since it shows what is blocked, and drops the password.
         //  * Tray actions ask when they start (before any picker) and send the password with the change.
-        //  * AutoLearn asks when it starts; the service then stays unlocked until AutoLearn ends, so that each Allow
-        //    does not ask again.
+        //  * AutoLearn asks every time it starts. The service then gives this controller an AutoLearn key, which lets it
+        //    answer Allow without the password for AutoLearnKeys.Lifetime (10 minutes) from when the password was given,
+        //    unless every Allow asks for it; then the password is asked again. The service stays locked meanwhile.
         // The password is mandatory: while none is set the service accepts no change that could open access, and every
         // change offers to set one instead (OfferPasswordSetupForChange).
 
@@ -1131,26 +1185,51 @@ namespace StrongWall
             if (!locked)
                 return OfferPasswordSetupForChange();
 
+            password = AskVerifiedPassword();
+            return password is not null;
+        }
+
+        /// <summary>
+        /// Before a window that only shows what StrongWall allows or blocks (Connections): asks for the password and has
+        /// the service check it, then drops it, so it is not kept while the window is open; an action taken there asks
+        /// again. With no password set there is nothing to ask, and the window opens (the tray asks to set one). False if
+        /// the user cancels or the password is wrong (the user is told). This guards the window, not the data: the
+        /// service still answers reads of the settings and the firewall log without a password.
+        /// </summary>
+        private bool AskPasswordToView()
+        {
+            bool locked = GlobalInstances.Controller.IsServerLocked;
+            this.Locked = locked;
+            if (!locked)
+                return true;
+            return AskVerifiedPassword() is not null;
+        }
+
+        /// <summary>
+        /// Asks for the password and has the service check it, without unlocking it. Null if the user cancels or the
+        /// password is wrong (the user is told). Manage calls it from OK, before closing.
+        /// </summary>
+        private string? AskVerifiedPassword()
+        {
             if (!AskPassword(out string? typed) || (typed is null))
-                return false;
+                return null;
 
             MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, out string? autoLearnKey);
             switch (resp)
             {
                 case MessageType.UNLOCK:
-                    password = typed;
-                    // The service only confirmed the password and stays locked. During AutoLearn it also gave the
-                    // AutoLearn key, which this controller keeps for answering prompts.
+                    // The service only confirmed the password and stays locked. During AutoLearn it also gave this
+                    // controller a new AutoLearn key, which it keeps for answering prompts.
                     if (autoLearnKey is not null)
                         _autoLearnKey = autoLearnKey;
                     this.Locked = GlobalInstances.Controller.IsServerLocked;
-                    return true;
+                    return typed;
                 case MessageType.RESPONSE_ERROR:
                     ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
-                    return false;
+                    return null;
                 default:
                     DefaultPopups(resp);
-                    return false;
+                    return null;
             }
         }
 
@@ -1184,6 +1263,19 @@ namespace StrongWall
 
             ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
             return false;
+        }
+
+        // A locked session may be left alone for a while: the key that answers AutoLearn prompts without the password goes,
+        // so the next prompt after unlocking asks for it again. The service revokes the session's key too, when it is
+        // told of the lock; this only shortens the key's life in this process.
+        private void SystemEvents_SessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+        {
+            if ((e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock)
+                || (e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect)
+                || (e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect))
+            {
+                _autoLearnKey = null;
+            }
         }
 
         private void mnuLock_Click(object sender, EventArgs e)
@@ -1271,6 +1363,10 @@ namespace StrongWall
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
             if (FlashIfOpen(typeof(ConnectionsForm)))
+                return;
+
+            // Connections shows what StrongWall blocks, so it asks for the password first, as Manage does.
+            if (!AskPasswordToView())
                 return;
 
             using var cf = new ConnectionsForm(this);
@@ -1778,11 +1874,29 @@ namespace StrongWall
                 exceptions[i].Timer = AppExceptionTimer.Permanent;
             _clientAutoLearnSeen.Add(candidate.PromptKey);
 
-            MessageType resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
-            if ((resp == MessageType.RESPONSE_LOCKED) && !ChangesNeedElevation() && RenewAutoLearnKey())
+            MessageType resp;
+            if (ActiveConfig.Service.AutoLearnPasswordEveryAllow)
             {
-                // The key was missing or had been revoked; the user pressed Allow, so retry once with the new one.
+                // Manage > General: every Allow asks for the password; the key only lets this controller read prompts.
+                // A wrong password is not asked again: the application stays blocked, and the user is told.
+                if (!AskPassword(out string? allowPassword) || (allowPassword is null))
+                    return;
+                resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, allowPassword);
+                if (resp == MessageType.RESPONSE_LOCKED)
+                {
+                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    return;
+                }
+            }
+            else
+            {
                 resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
+                if ((resp == MessageType.RESPONSE_LOCKED) && !ChangesNeedElevation() && RenewAutoLearnKey())
+                {
+                    // The key was missing, had expired or had been revoked; the user pressed Allow, so retry once with
+                    // the new one.
+                    resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, _autoLearnKey);
+                }
             }
 
             switch (resp)
@@ -1814,6 +1928,9 @@ namespace StrongWall
 
             // Disable UIPI filter for the TaskbarCreated broadcast so we can received it even when running with admin privileges 
             Utils.DisableMessageUIPI("TaskbarCreated");
+
+            // Forget the AutoLearn key when the session locks; the service revokes it as well.
+            Microsoft.Win32.SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
 
             // We will load our database parallel to other things to improve startup performance
             using (var barrier = new ThreadBarrier(2))
@@ -1891,9 +2008,8 @@ namespace StrongWall
 
         // Offered once per process (the controller restarts itself in-process after a language change), as soon as the
         // service is reachable, whenever no password is set. The password is mandatory: until it is set, the service
-        // accepts no change that could open access. Setting it needs elevation (see PasswordSetup).
+        // accepts no change that could open access. Setting it needs no elevation (StrongWallServer.RequiresAdministrator).
         private static bool _passwordSetupOffered;
-        private Process? _passwordSetupProcess;
 
         private const int ID_SET_PASSWORD = 100;
 
@@ -1903,9 +2019,26 @@ namespace StrongWall
                 return;
             _passwordSetupOffered = true;
 
-            // Only "Set password": closing the dialog leaves StrongWall blocking as it is, accepting no changes.
-            if (ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
-                StartPasswordSetup();
+            // Mandatory, and without elevation (StrongWallServer.RequiresAdministrator): the form has no "Not now", and
+            // closing it shows why the password is needed; dismissing that too closes StrongWall's tray (the firewall keeps
+            // blocking) and the next start asks again.
+            while (!FirewallState.HasPassword)
+            {
+                if (PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
+                {
+                    if (resp != MessageType.SET_PASSPHRASE)
+                        DefaultPopups(resp);
+                    LoadSettingsFromServer(out _, force: true);
+                    continue;
+                }
+                if (!ShowPasswordSetupDialog(Resources.Messages.PasswordSetupInstruction, Resources.Messages.PasswordSetupContent, false))
+                {
+                    ExitThread();
+                    return;
+                }
+            }
+            ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+            UpdateDisplay();
         }
 
         // A change was started with no password set. The service would refuse it: nobody could tell it from a change made
@@ -1922,7 +2055,6 @@ namespace StrongWall
         // True if the user chose "Set password".
         private static bool ShowPasswordSetupDialog(string instruction, string content, bool withCancel)
         {
-            bool elevated = Utils.RunningAsAdmin();
             var dialog = new TaskDialog
             {
                 CustomMainIcon = Resources.Icons.firewall,
@@ -1935,60 +2067,19 @@ namespace StrongWall
             };
             if (withCancel)
                 dialog.CommonButtons = TaskDialogCommonButtons.Cancel;
-            if (!elevated)
-            {
-                // The UAC shield tells the user that "Set password" will ask for elevation.
-                dialog.Callback = (activeDialog, args, data) =>
-                {
-                    if (args.Notification == TaskDialogNotification.Created)
-                        activeDialog.SetButtonElevationRequiredState(ID_SET_PASSWORD, true);
-                    return false;
-                };
-            }
             return dialog.Show() == ID_SET_PASSWORD;
         }
 
         private void StartPasswordSetup()
         {
-            if (Utils.RunningAsAdmin())
-            {
-                if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
-                    return;
-                if (resp == MessageType.SET_PASSPHRASE)
-                    ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
-                else
-                    DefaultPopups(resp);
-                LoadSettingsFromServer(out _, force: true);
-                UpdateDisplay();
+            if (!PasswordSetup.ShowAndSend(GlobalInstances.Controller, null, out MessageType resp))
                 return;
-            }
-
-            try
-            {
-                string language = Thread.CurrentThread.CurrentUICulture.Name;
-                string args = Utils.IsNullOrEmpty(language) ? PasswordSetup.CommandName : $"{PasswordSetup.CommandName} /language {language}";
-                Process? proc = Utils.StartProcess(AppPaths.ExecutablePath, args, true);
-                if (proc is null)
-                    return;
-
-                // Show the new state once the elevated process ends, without blocking the tray meanwhile.
-                _passwordSetupProcess?.Dispose();
-                _passwordSetupProcess = proc;
-                // Subscribe before enabling the events, so that an exit in between is not missed.
-                proc.Exited += (sender, e) => SyncCtx?.Post(delegate
-                {
-                    if (ReferenceEquals(_passwordSetupProcess, proc))
-                        _passwordSetupProcess = null;
-                    proc.Dispose();
-                    LoadSettingsFromServer(out _, force: true);
-                    UpdateDisplay();
-                }, null);
-                proc.EnableRaisingEvents = true;
-            }
-            catch (Win32Exception)
-            {
-                // The user declined the elevation prompt: nothing changes.
-            }
+            if (resp == MessageType.SET_PASSPHRASE)
+                ShowBalloonTip(Resources.Messages.PasswordHasBeenSet, ToolTipIcon.Info);
+            else
+                DefaultPopups(resp);
+            LoadSettingsFromServer(out _, force: true);
+            UpdateDisplay();
         }
     }
 

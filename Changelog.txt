@@ -58,6 +58,14 @@ StrongWall Changelog
 - StrongWall's own HTTPS connection exists only while "Automatically check for updates" is on; with it off, a manual update check opens it for 10 minutes. The option's tooltip says what the connection is
 - Turning on the WSL 2 special exception asks for confirmation, and its name says that every program on the computer talks to WSL 2
 - Corrected the Bulgarian label of "Restrict to local network", which said the opposite
+- "Require admin rights for changes" is on for new installations: the service then takes changes only from an elevated administrator, so a program running as the user cannot change the firewall even if it learns the password. Locking, switching to Block all and leaving AutoLearn stay open to every user, and Block all never asks for the password. Existing installations keep their setting; Manage offers once to turn it on. Turning it on needs only the password; turning it off needs an administrator
+- AutoLearn key: accepted only from the StrongWall process it was given to, in its session, for 10 minutes from when the password was given (using it does not extend it), and revoked sooner when the session locks, logs off or disconnects, on Lock, with a new password, or when AutoLearn ends; the next prompt then asks for the password again. A stale key no longer counts as a wrong password. New option in Manage > General > Password protection: ask for the password on every Allow
+- Manage asks for the password every time before it opens, and again when OK would change the service (or set a new password), checking it before the window closes, so a wrong password keeps your edits; changing only the language, theme or hotkeys needs no second password
+- The password note in Manage no longer says the password can be removed (it can only be changed) and shows the minimum length
+- Connections asks for the password every time before it opens, since it shows what StrongWall blocks
+- The first password is mandatory: StrongWall asks for it when it first starts (no "Not now"; closing the window closes the tray, the firewall keeps blocking) and needs no administrator, on new installations and upgrades alike
+- An administrator can reset a forgotten password, keeping the settings: "Forgot the password?" in the password prompt, or StrongWall.exe reset-password (elevated)
+- Changing your own password in Manage needs only the current password, no administrator, even with "Require admin rights for changes" on; setting the first password, stopping the service and uninstalling still need an administrator
 - Updated dependencies: System.Text.Json 10.0.16 (the .NET 8 line it replaces is out of support since 10 November 2026), System.Memory 4.6.3 and their runtime packages (new System.IO.Pipelines.dll); MSTest 4.5.3. The CI installs WiX 3.14.1 from nuget.org checked against a fixed SHA-256 instead of Chocolatey, and Dependabot now also watches NuGet packages and GitHub Actions
 
 ---------------------

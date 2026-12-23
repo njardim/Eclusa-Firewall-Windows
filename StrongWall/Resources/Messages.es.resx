@@ -385,9 +385,6 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
 
 ¿Desea revisarlos antes de cambiar de modo?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Establecer, cambiar o quitar la contraseña requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación e inténtelo de nuevo.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Este cambio requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación e inténtelo de nuevo.</value>
   </data>
@@ -455,6 +452,9 @@ Establecerla requiere derechos de administrador. Si olvida la contraseña, la ú
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La contraseña se ha establecido. A partir de ahora, StrongWall la pide antes de cada cambio.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>¿Olvidó la contraseña? (administrador)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Ya hay una contraseña establecida. Puede cambiarla en Configurar.</value>
@@ -542,7 +542,20 @@ Actívelo solo si usa WSL 2 y confía en los programas que ejecuta en él.</valu
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Cada dos días StrongWall se conecta a github.com por HTTPS para buscar actualizaciones. Solo StrongWall, ejecutándose como administrador, puede hacer esta conexión, y solo mientras esta opción esté activada. Si está desactivada, el botón Actualizar la abre durante 10 minutos.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>¿Exigir derechos de administrador para los cambios?
+StrongWall aceptará cambios solo de un administrador con privilegios elevados. Un programa que se ejecute con su cuenta no podrá hacerlos, aunque descubra su contraseña, porque no puede obtener derechos de administrador sin el aviso de Windows. Bloquear todo, salir de Auto aprendizaje y bloquear StrongWall siguen disponibles para todos. Las cuentas de este equipo sin derechos de administrador usarán «Elevar privilegios» y las credenciales de un administrador para hacer cambios. Las instalaciones nuevas empiezan con esta opción activada; puede desactivarla más tarde con «Cambios solo como administrador».</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versión de StrongWall ya no tiene «Desactivar cortafuegos», «Permitir tráfico saliente» ni «Desbloquear tráfico de red local», que abrían la red a todos los programas. Su configuración los usaba: StrongWall ahora se inicia en «Protección normal» y la red local ya no está abierta a todos los programas. Para que un programa use solo la red local, permítalo con «Restringir a red local».</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Auto aprendizaje: pedir la contraseña en cada «Permitir»</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Desactivada: la contraseña que introduce al iniciar Auto aprendizaje permite a esta ventana de StrongWall responder «Permitir» sin volver a preguntar durante 10 minutos, salvo que antes se bloquee la sesión o termine Auto aprendizaje; después vuelve a pedirla. Activada: cada «Permitir» pide la contraseña. Más seguro si otra persona puede usar esta sesión; más lento cuando muchos programas preguntan a la vez.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>La contraseña se puede cambiar, pero no quitar. Debe tener al menos {0} caracteres.</value>
   </data>
 </root>

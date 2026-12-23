@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace StrongWall
 {
-    // Sets the first password (see PasswordSetup). Two fields and two buttons, "Set password" and "Not now"; changing an
+    // Sets the first password (see PasswordSetup). Two fields and one button, "Set password" (setting it is mandatory; closing the window cancels); changing an
     // existing password stays in Manage.
     internal sealed class SetPasswordForm : Form
     {
@@ -102,17 +102,6 @@ namespace StrongWall
             };
             btnDefine.Click += BtnDefine_Click;
 
-            var btnNotNow = new Button
-            {
-                Name = "btnNotNow",
-                AutoSize = true,
-                MinimumSize = new Size(S(104), S(30)),
-                Text = Resources.Messages.PasswordSetupNotNow,
-                Image = GlobalInstances.CancelBtnIcon,
-                TextImageRelation = TextImageRelation.ImageBeforeText,
-                DialogResult = DialogResult.Cancel
-            };
-
             var buttons = new FlowLayoutPanel
             {
                 Name = "buttons",
@@ -123,7 +112,6 @@ namespace StrongWall
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, S(12), 0, 0)
             };
-            buttons.Controls.Add(btnNotNow);
             buttons.Controls.Add(btnDefine);
 
             layout.Controls.Add(lblInstruction, 0, 0);
@@ -137,7 +125,6 @@ namespace StrongWall
             Controls.Add(layout);
 
             AcceptButton = btnDefine;
-            CancelButton = btnNotNow;
 
             ResumeLayout(true);
 

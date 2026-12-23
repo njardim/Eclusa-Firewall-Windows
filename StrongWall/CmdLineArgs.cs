@@ -318,7 +318,8 @@ namespace StrongWall
 
         // Only the following are meant for end-users:
         Update,
-        SetPassword
+        SetPassword,
+        ResetPassword
     }
 
     public class CmdLineArgs
@@ -350,6 +351,7 @@ namespace StrongWall
                 {
                     "update" => StartupCommand.Update,
                     PasswordSetup.CommandName => StartupCommand.SetPassword,
+                    PasswordSetup.ResetCommandName => StartupCommand.ResetPassword,
                     "service" => StartupCommand.Service,
                     "controller" => StartupCommand.Controller,
                     "selfhosted" => StartupCommand.SelfHosted,
@@ -390,6 +392,7 @@ namespace StrongWall
                     Controller.Parse(ref optsOnly);
                     break;
                 case StartupCommand.SetPassword:
+                case StartupCommand.ResetPassword:
                     SetPassword.Parse(ref optsOnly);
                     break;
                 case StartupCommand.ProfileCreator:

@@ -437,9 +437,6 @@ A kiválasztott futtatható fájl a(z) {0} része lehet, amely az alább felsoro
 
 Szeretné áttekinteni őket a módváltás előtt?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>A jelszó beállításához, módosításához vagy eltávolításához rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
   </data>
@@ -477,6 +474,9 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Elfelejtette a jelszót? (rendszergazda)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Már be van állítva jelszó. A Kezelés/beállítás menüpontban módosíthatod.</value>
@@ -564,7 +564,20 @@ Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>A StrongWall kétnaponta HTTPS-en csatlakozik a github.com-hoz, hogy frissítéseket keressen. Ezt a kapcsolatot csak a rendszergazdaként futó StrongWall hozhatja létre, és csak amíg ez a beállítás be van kapcsolva. Kikapcsolt állapotban a „Frissítés” gomb 10 percre megnyitja.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Rendszergazdai jogot kér a módosításokhoz?
+A StrongWall ezután csak emelt jogú rendszergazdától fogad el módosítást. A fiókjában futó program akkor sem tud módosítani, ha megtudja a jelszavát, mert a Windows kérdése nélkül nem kap rendszergazdai jogot. A teljes tiltás, a Tanuló mód elhagyása és a zárolás mindenki számára elérhető marad. A számítógép rendszergazdai jog nélküli fiókjai ezután a „Rendszergazda mód” ponttal és egy rendszergazda adataival módosíthatnak. Az új telepítések ezzel a beállítással indulnak; később kikapcsolhatja a „Módosítás csak rendszergazdaként” beállítással.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>A StrongWall ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: a StrongWall mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Tanuló mód: jelszó minden „Engedélyezés” előtt</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Ki: a Tanuló mód indításakor megadott jelszóval ez a StrongWall-ablak újabb kérdés nélkül válaszolhat „Engedélyezés”-sel 10 percig, hacsak előbb nem zárolódik a munkamenet vagy nem ér véget a Tanuló mód; utána újra kéri a jelszót. Be: minden „Engedélyezés” jelszót kér. Biztonságosabb, ha más is használhatja ezt a munkamenetet; lassabb, ha sok program kérdez egyszerre.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>A jelszó módosítható, de nem távolítható el. Legalább {0} karakterből kell állnia.</value>
   </data>
 </root>

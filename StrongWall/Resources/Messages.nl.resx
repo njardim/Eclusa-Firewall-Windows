@@ -348,9 +348,6 @@ Het geselecteerde uitvoerbare bestand maakt mogelijk deel uit van {0}, dat ook d
 
 Wilt u ze beoordelen voordat u van modus wisselt?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Voor het instellen, wijzigen of verwijderen van het paswoord zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Voor deze wijziging zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
   </data>
@@ -461,6 +458,9 @@ Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, k
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Het wachtwoord is ingesteld. StrongWall vraagt er nu om vóór elke wijziging.</value>
   </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Paswoord vergeten? (beheerder)</value>
+  </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Er is al een wachtwoord ingesteld. U kunt het wijzigen via Beheer.</value>
   </data>
@@ -547,7 +547,20 @@ Schakel dit alleen in als u WSL 2 gebruikt en de programma's vertrouwt die u eri
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Om de twee dagen maakt StrongWall via HTTPS verbinding met github.com om op updates te controleren. Alleen StrongWall, uitgevoerd als beheerder, mag deze verbinding maken, en alleen zolang deze optie aan staat. Staat ze uit, dan opent de knop Bijwerken de verbinding 10 minuten.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Beheerdersrechten vereisen voor wijzigingen?
+StrongWall aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rechten. Een programma dat onder uw account draait, kan ze niet doen, ook niet als het uw wachtwoord kent, omdat het zonder de Windows-vraag geen beheerdersrechten krijgt. Alles blokkeren, Auto leren verlaten en vergrendelen blijven voor iedereen mogelijk. Accounts op deze computer zonder beheerdersrechten gebruiken dan 'Rechten verhogen' en de gegevens van een beheerder om wijzigingen te doen. Nieuwe installaties starten met deze optie aan; u kunt ze later uitzetten met 'Wijzigingen alleen als beheerder'.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Deze versie van StrongWall heeft geen "Firewall uitzetten", "Sta uitgaand toe" of "Deblokkeer LAN verkeer" meer, die het netwerk voor alle programma's openden. Uw instellingen gebruikten ze: StrongWall start nu in "Normale beveiliging" en het lokale netwerk staat niet meer open voor alle programma's. Om een programma alleen het lokale netwerk te laten gebruiken, staat u het toe met "Beperk tot LAN".</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Auto leren: bij elke 'Toestaan' om het wachtwoord vragen</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Uit: met het wachtwoord dat u geeft bij het starten van Auto leren kan dit StrongWall-venster 'Toestaan' antwoorden zonder opnieuw te vragen, gedurende 10 minuten, tenzij de sessie eerder vergrendelt of Auto leren eerder stopt; daarna wordt het opnieuw gevraagd. Aan: elke 'Toestaan' vraagt om het wachtwoord. Veiliger als iemand anders deze sessie kan gebruiken; trager als veel programma's tegelijk vragen.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Het wachtwoord kan worden gewijzigd, maar niet verwijderd. Het moet minstens {0} tekens bevatten.</value>
   </data>
 </root>

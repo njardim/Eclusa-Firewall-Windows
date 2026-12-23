@@ -389,9 +389,6 @@ L'eseguibile selezionato potrebbe far parte di {0}, che usa anche i programmi el
 
 Vuoi esaminarle prima di cambiare modalità?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Impostare, modificare o rimuovere la password richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Questa modifica richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
   </data>
@@ -456,6 +453,9 @@ Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unic
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>La password è stata impostata. Da ora StrongWall la chiede prima di ogni modifica.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Password dimenticata? (amministratore)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>È già impostata una password. Puoi modificarla in Imposta.</value>
@@ -543,7 +543,20 @@ Attivalo solo se usi WSL 2 e ti fidi dei programmi che vi esegui.</value>
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Ogni due giorni StrongWall si connette a github.com tramite HTTPS per cercare aggiornamenti. Solo StrongWall, eseguito come amministratore, può stabilire questa connessione, e solo mentre questa opzione è attiva. Se è disattivata, il pulsante Aggiorna la apre per 10 minuti.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Richiedere i diritti di amministratore per le modifiche?
+StrongWall accetterà modifiche solo da un amministratore con privilegi elevati. Un programma eseguito con il tuo account non potrà farle, anche se scopre la tua password, perché non può ottenere i diritti di amministratore senza la richiesta di Windows. Bloccare tutto, uscire dall'autoapprendimento e bloccare StrongWall restano possibili per tutti. Gli account di questo computer senza diritti di amministratore useranno "Eleva" e le credenziali di un amministratore per fare modifiche. Le nuove installazioni partono con questa opzione attiva; puoi disattivarla in seguito con "Modifiche solo da amministratore".</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Questa versione di StrongWall non ha più "Disabilita firewall", "Permetti traffico in uscita" e "Sblocca traffico LAN", che aprivano la rete a tutti i programmi. Le tue impostazioni li usavano: StrongWall ora si avvia in "Protezione normale" e la rete locale non è più aperta a tutti i programmi. Per consentire a un programma solo la rete locale, consentilo con "Restringi al network locale".</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Autoapprendimento: chiedi la password a ogni "Permetti"</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Disattivata: la password inserita all'avvio dell'autoapprendimento permette a questa finestra di StrongWall di rispondere "Permetti" senza chiederla di nuovo per 10 minuti, a meno che prima la sessione si blocchi o l'autoapprendimento termini; poi la chiede di nuovo. Attivata: ogni "Permetti" chiede la password. Più sicuro se qualcun altro può usare questa sessione; più lento quando molti programmi chiedono insieme.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>La password si può cambiare, ma non rimuovere. Deve contenere almeno {0} caratteri.</value>
   </data>
 </root>

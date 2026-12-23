@@ -10,7 +10,11 @@ namespace StrongWall
     /// Terminal-services session of the connected client as reported by the kernel for the pipe
     /// (never taken from the message itself); null if it could not be determined.
     /// </param>
-    internal delegate TwMessage PipeDataReceived(TwMessage req, bool callerIsAdmin, uint? callerSessionId);
+    /// <param name="callerProcessId">
+    /// Process id of the connected client as reported by the kernel for the pipe (never taken from the message itself);
+    /// null if it could not be determined.
+    /// </param>
+    internal delegate TwMessage PipeDataReceived(TwMessage req, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId);
 
     internal class PipeServerEndpoint : Disposable
     {
@@ -131,7 +135,8 @@ namespace StrongWall
                         var req = SerializationHelper.DeserializeFromPipe<TwMessage>(pipeServer, 3000, TwMessageComError.Instance);
                         bool callerIsAdmin = IsPipeClientAdmin(pipeServer);
                         uint? callerSessionId = GetPipeClientSessionId(pipeServer);
-                        var resp = m_RcvCallback(req, callerIsAdmin, callerSessionId);
+                        uint? callerProcessId = GetPipeClientProcessId(pipeServer);
+                        var resp = m_RcvCallback(req, callerIsAdmin, callerSessionId, callerProcessId);
                         SerializationHelper.SerializeToPipe(pipeServer, resp);
                     }
                     catch
@@ -194,6 +199,20 @@ namespace StrongWall
             }
 
             return isAdmin;
+        }
+
+        private static uint? GetPipeClientProcessId(NamedPipeServerStream pipeServer)
+        {
+            try
+            {
+                if (Utils.SafeNativeMethods.GetNamedPipeClientProcessId(pipeServer.SafePipeHandle, out uint clientPid))
+                    return clientPid;
+            }
+            catch
+            {
+                // Fall through: an unknown process holds no AutoLearn key.
+            }
+            return null;
         }
 
         private static uint? GetPipeClientSessionId(NamedPipeServerStream pipeServer)

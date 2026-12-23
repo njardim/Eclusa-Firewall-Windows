@@ -367,9 +367,6 @@ Vybraný spustitelný soubor může být součástí {0}, která používá i n�
 
 Chcete je před změnou režimu zkontrolovat?</value>
   </data>
-  <data name="ChangingPasswordRequiresElevation" xml:space="preserve">
-    <value>Nastavení, změna nebo odstranění hesla vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
-  </data>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Tato změna vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
   </data>
@@ -455,6 +452,9 @@ Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedino
   </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Heslo bylo nastaveno. StrongWall si ho nyní vyžádá před každou změnou.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>Zapomněli jste heslo? (správce)</value>
   </data>
   <data name="PasswordAlreadySet" xml:space="preserve">
     <value>Heslo je již nastaveno. Můžete ho změnit v nabídce Spravovat.</value>
@@ -542,7 +542,20 @@ Zapněte to, jen pokud WSL 2 používáte a důvěřujete programům, které v n
   <data name="AutoUpdateCheckToolTip" xml:space="preserve">
     <value>Každé dva dny se StrongWall připojí přes HTTPS k github.com, aby zkontroloval aktualizace. Toto připojení smí navázat jen StrongWall spuštěný jako správce, a jen dokud je tato volba zapnutá. Když je vypnutá, tlačítko „Aktualizovat“ ho otevře na 10 minut.</value>
   </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>Vyžadovat pro změny práva správce?
+StrongWall pak přijímá změny jen od správce se zvýšenými oprávněními. Program spuštěný pod vaším účtem je provést nemůže, ani když zjistí vaše heslo, protože bez výzvy systému Windows nezíská práva správce. Zablokování všeho, ukončení režimu Autotrénink a uzamčení zůstávají dostupné všem. Účty na tomto počítači bez práv správce pak ke změnám použijí „Povýšit“ a přihlašovací údaje správce. Nové instalace začínají se zapnutou volbou; později ji můžete vypnout volbou „Změny vyžadují práva správce“.</value>
+  </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Tato verze StrongWallu už nemá „Vypnout firewall“, „Povolit odchozí“ ani „Odblokovat LAN komunikaci“, které otevíraly síť všem programům. Vaše nastavení je používalo: StrongWall nyní startuje v režimu „Normální ochrana“ a místní síť už není otevřená všem programům. Chcete-li programu povolit jen místní síť, povolte ho s volbou „Omezit na lokální síť“.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>Autotrénink: heslo při každém „Povolit“</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>Vypnuto: heslo zadané při spuštění režimu Autotrénink umožní tomuto oknu StrongWall odpovídat „Povolit“ bez dalšího dotazu po dobu 10 minut, pokud se dříve nezamkne relace nebo neskončí Autotrénink; potom si heslo vyžádá znovu. Zapnuto: každé „Povolit“ vyžádá heslo. Bezpečnější, pokud tuto relaci může použít někdo jiný; pomalejší, když se ptá mnoho programů najednou.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>Heslo lze změnit, ale ne odebrat. Musí mít alespoň {0} znaků.</value>
   </data>
 </root>
