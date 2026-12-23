@@ -387,15 +387,23 @@ PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="pas
 
 
 def click_balloon(s, again):
-    """Clicks StrongWall's balloon about the password, which Windows shows for a few seconds only: until it is on screen,
-    again() makes StrongWall show the next one. It is clicked once; the caller checks what that opens.
-    Only the mouse is used: the agent's usual click first brings the window to the front, which gives a notification the
-    keyboard. A person's click does not."""
+    """Clicks StrongWall's balloon about the password. Windows shows it for a few seconds only: until it is on screen,
+    again() makes StrongWall show the next one. Like a person, this waits a second, until the balloon has slid into place,
+    uses only the mouse (the agent's usual click first brings the window to the front, which gives a notification the
+    keyboard), and clicks once more if the balloon is still there: Windows closes a balloon whose click it took. When it
+    has closed, the caller checks what that opened; that click is never repeated."""
     end = time.time() + 180
     while True:
         try:
-            s.ui("click", 6, mouse=True, **PASSWORD_BALLOON)
-            return
+            s.ui("find", 6, **PASSWORD_BALLOON)
+            time.sleep(1)
+            for _ in range(3):
+                s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
+                if s.there(4, **s.PROMPT) or not s.there(0, **PASSWORD_BALLOON):
+                    return
+                s.note("the balloon is still there: Windows did not take the click")
+                s.vm.screenshot("balloon-still-there")
+            raise Failed("the balloon does not react to clicks")
         except VmError as e:
             if time.time() > end:
                 raise
