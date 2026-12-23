@@ -386,6 +386,14 @@ def start_autolearn(s):
 PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
 
 
+def click_balloon(s):
+    """Only the mouse, like a person: the agent's own click first brings the window it clicks to the front, which gives a
+    notification the keyboard. A person's click does not."""
+    x, y, width, height = s.ui("find", 5, **PASSWORD_BALLOON)["rect"]
+    s.note(f"in front before the click: {s.ui('foreground')['name']!r}")
+    s.ui("clickat", x=x + width // 2, y=y + height // 2)
+
+
 def expect_keyboard(s, what):
     """The password prompt is in front within 3 seconds (a notification that was clicked takes one to go) and stays there."""
     end = time.time() + 3
@@ -499,7 +507,7 @@ def a14(s):
         if s.there(0, **ALERT):
             answer(s, "btnBlock")   # fetched before the 10 minutes were over
     s.vm.screenshot("password-needed-again")
-    s.ui("click", 5, **PASSWORD_BALLOON)
+    click_balloon(s)
     s.expect_password_prompt("10 minutes have passed")
     s.give_password()
     wait_alert(s, "epsilon")
@@ -543,7 +551,7 @@ def a30(s):
         s.expect_blocked("epsilon", "the session was locked meanwhile")
     s.check(bool(s.there(0, **ALERT)), "control: the alert about delta is still open")
     s.vm.screenshot("balloon-over-alert")
-    s.ui("click", 5, **PASSWORD_BALLOON)
+    click_balloon(s)
     s.expect_password_prompt("the balloon was clicked with an alert open")
     s.vm.screenshot("prompt-over-alert")
     expect_keyboard(s, "it has the keyboard")
