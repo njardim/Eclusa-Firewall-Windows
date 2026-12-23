@@ -790,14 +790,13 @@ namespace StrongWall
             AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
             AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
             AddPasswordProtectionOptions();
-            if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
-                this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
             {
+                this.Size = TmpConfig.Controller.SettingsFormWindowSize;
                 this.Location = TmpConfig.Controller.SettingsFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
 
             foreach (ColumnHeader col in listApplications.Columns)
             {

@@ -161,14 +161,13 @@ namespace StrongWall
             listView.ListViewItemSorter = new ListViewItemComparer(0);
 
             this.Icon = Resources.Icons.firewall;
-            if (ActiveConfig.Controller.ProcessesFormWindowSize.Width != 0)
-                this.Size = ActiveConfig.Controller.ProcessesFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (ActiveConfig.Controller.ProcessesFormWindowSize.Width != 0)
             {
+                this.Size = ActiveConfig.Controller.ProcessesFormWindowSize;
                 this.Location = ActiveConfig.Controller.ProcessesFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
             this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ProcessesFormWindowState);
 
             foreach (ColumnHeader col in listView.Columns)

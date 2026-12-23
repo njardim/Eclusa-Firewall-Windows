@@ -91,6 +91,46 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
 
+        // Dots per inch of the screen the sizes and column widths above belong to; 0 if unknown (saved by 1.0.0).
+        [DataMember(EmitDefaultValue = false)]
+        public int LayoutDpi;
+
+        /// <summary>
+        /// Adapts the saved window sizes to the scale of the screen, which may have changed since they were saved: the
+        /// text grows with it, and a window of the old size would cut it off.
+        /// </summary>
+        internal void ScaleLayouts(int dpi)
+        {
+            if (dpi <= 0)
+                return;
+
+            int old = LayoutDpi;
+            LayoutDpi = dpi;
+            if ((old <= 0) || (old == dpi))
+                return;
+
+            int Scale(int length) => (int)Math.Round((double)length * dpi / old);
+            System.Drawing.Size ScaleSize(System.Drawing.Size size) => new(Scale(size.Width), Scale(size.Height));
+
+            ConnFormWindowSize = ScaleSize(ConnFormWindowSize);
+            ProcessesFormWindowSize = ScaleSize(ProcessesFormWindowSize);
+            ServicesFormWindowSize = ScaleSize(ServicesFormWindowSize);
+            UwpPackagesFormWindowSize = ScaleSize(UwpPackagesFormWindowSize);
+            SettingsFormWindowSize = ScaleSize(SettingsFormWindowSize);
+            foreach (var widths in new[] { ConnFormColumnWidths, ProcessesFormColumnWidths, ServicesFormColumnWidths, UwpPackagesFormColumnWidths, SettingsFormAppListColumnWidths })
+            {
+                foreach (string column in new List<string>(widths.Keys))
+                    widths[column] = Scale(widths[column]);
+            }
+            foreach (SavedWindowPlacement? placement in WindowPlacements.Values)
+            {
+                if (placement is null)
+                    continue;
+                placement.Width = Scale(placement.Width);
+                placement.Height = Scale(placement.Height);
+            }
+        }
+
         /// <summary>
         /// Takes the options the Manage window lets the user edit from <paramref name="edited"/> (its working copy),
         /// keeping every window layout already stored here. The working copy was taken when Manage opened, so its
@@ -142,15 +182,20 @@ namespace StrongWall
 
         internal static ControllerSettings Load()
         {
+            ControllerSettings loaded;
             try
             {
-                var loaded = SerializationHelper.DeserializeFromFile(FilePath, new ControllerSettings());
+                loaded = SerializationHelper.DeserializeFromFile(FilePath, new ControllerSettings());
                 loaded.NormalizeLanguage();
-                return loaded;
             }
-            catch { }
+            catch
+            {
+                loaded = new ControllerSettings();
+            }
 
-            return new ControllerSettings();
+            try { loaded.ScaleLayouts(Utils.GetScreenDpi()); }
+            catch { }   // the windows then open with the sizes as they were saved
+            return loaded;
         }
 
         public JsonTypeInfo<ControllerSettings> GetJsonTypeInfo()

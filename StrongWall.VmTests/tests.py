@@ -440,15 +440,15 @@ def expect_keyboard(s, what):
     s.check(s.ui("foreground")["name"].startswith("Password"), what)
 
 
-def lock_and_unlock(s):
+def lock_and_unlock(s, meanwhile=lambda: None):
     s.vm.call("ana", "lock")
     time.sleep(4)
     s.vm.screenshot("locked")
     locked = "@(Get-Process LogonUI -ErrorAction SilentlyContinue).Count"
     s.check(s.ps(locked).strip() != "0", "the session is locked")
-    time.sleep(6)       # a notification on the lock screen can take the first Enter
+    meanwhile()
     for attempt in range(1, 6):
-        s.vm.press("ret")       # leaves the picture, or the message about a wrong password of the try before
+        s.vm.press("ret")       # leaves the picture, clicks a notification on it, or closes the message of the try before
         time.sleep(3)
         s.vm.type_keys(ANA + "\n")
         time.sleep(6)
@@ -459,6 +459,7 @@ def lock_and_unlock(s):
     else:
         raise Failed("the session does not unlock")
     s.vm.screenshot("unlocked")
+    s.check(not s.there(0, **s.PROMPT), "StrongWall did not ask for its password under the lock screen")
 
 
 def leave_autolearn(s):
@@ -592,7 +593,8 @@ def a30(s):
     keep_notifications(s)
     start_autolearn(s)
     wait_alert(s, "delta")
-    lock_and_unlock(s)      # takes back the authorization, as the 10 minutes do
+    # This takes back the authorization, as the 10 minutes do. The program that tries meanwhile is announced afterwards.
+    lock_and_unlock(s, lambda: s.expect_blocked("epsilon", "the session is locked"))
     s.check(bool(s.there(0, **ALERT)), "control: the alert about delta is still open")
     def another_waits():        # StrongWall shows the balloon again only when more programs wait
         s.expect_blocked("epsilon", "the session was locked meanwhile")
@@ -665,11 +667,6 @@ def b5(s):
         Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize SystemUsesLightTheme 0 -Type DWord
         Set-ItemProperty 'HKCU:\Control Panel\Desktop' LogPixels 144 -Type DWord
         Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord""", to="ana")
-    # Someone who always works at 150% has no window sizes saved at 100%. (A normal account may not stop the tray program.)
-    s.ps(r"""
-        Get-Process StrongWall | ? { $_.SessionId -gt 0 } | Stop-Process -Force
-        Start-Sleep 1
-        Remove-Item C:\Users\ana\AppData\Roaming\StrongWall\ControllerConfig* -Force""")
     restart(s)
     s.wait_tray()
     look(s, "150-dark")
@@ -706,8 +703,7 @@ def look(s, label):
     shot("exception")
     s.keys("{ESC}")     # at 150% its buttons are below the edge of this small screen
     s.check(s.ui("gone", 10, **editor), "Escape closes the exception")
-    s.keys("%{F4}")
-    s.check(s.ui("gone", 10, **s.MANAGE), "Alt+F4 closes Manage")
+    s.close_manage()        # with its button, which must be on the screen at 150% too
     window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
     s.connects("alpha")     # so that the list is not empty
     s.tray("Show connections")
@@ -718,8 +714,8 @@ def look(s, label):
     shot("connections")
     s.keys("{ESC}")
     s.check(s.ui("gone", 5, proc="StrongWall", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
-    s.keys("%{F4}")     # at 150% its buttons are beyond the edge of this small screen
-    s.check(s.ui("gone", 10, **window), "Alt+F4 closes the connections")
+    s.ui("click", id="btnClose", **window)
+    s.check(s.ui("gone", 10, **window), "Close closes the connections")
     icon("normal")
     s.tray("Change mode", "Block all")
     time.sleep(10)      # its balloon covers the icons

@@ -1634,6 +1634,14 @@ namespace StrongWall
 
         private void Tray_BalloonTipClicked(object sender, EventArgs e)
         {
+            // Enter on the lock screen, meant to leave it, clicks a notification shown there. What that opens would lie
+            // under the lock screen and take the Windows password typed next. AutoLearn's notice comes back after the unlock.
+            if (Utils.IsSessionLocked())
+            {
+                _autoLearnLockedPendingNotified = 0;
+                return;
+            }
+
             BalloonClickedCallback?.Invoke(Tray, new AnyEventArgs(BalloonClickedCallbackArgument));
         }
 
@@ -1888,8 +1896,9 @@ namespace StrongWall
 
         private void NotifyAutoLearnPendingWhileLocked(int pendingCount)
         {
-            // Announce once per lock episode, and again only if more prompts accumulate.
-            if (pendingCount <= _autoLearnLockedPendingNotified)
+            // Announce once per lock episode, and again only if more prompts accumulate. While Windows is locked, nobody
+            // could read or answer it: the first poll after the unlock announces them.
+            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
                 return;
 
             _autoLearnLockedPendingNotified = pendingCount;
@@ -1931,8 +1940,8 @@ namespace StrongWall
 
         private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
         {
-            // Same once-per-episode rule as above; there is nothing to unlock, the user has to elevate.
-            if (pendingCount <= _autoLearnLockedPendingNotified)
+            // Same rules as above; there is nothing to unlock, the user has to elevate.
+            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
                 return;
 
             _autoLearnLockedPendingNotified = pendingCount;

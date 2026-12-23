@@ -385,14 +385,13 @@ namespace StrongWall
             Utils.SetDoubleBuffering(list, true);
             list.ListViewItemSorter = new ListViewItemComparer(9, null, false);
 
-            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
-                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
             {
+                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
                 this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
             this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
             this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
             this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;

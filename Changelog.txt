@@ -55,6 +55,8 @@ StrongWall Changelog
 - New images throughout: the application icon, the tray and menu icons, the banners and the installer's pictures. They are sharp on screens at 125% to 400% and readable in the light and the dark theme. The tray icon shows the same shield as the mode menu, each mode with its own sign as well as its own colour: a gate for normal protection, a bar for Block all, a question mark for AutoLearn
 - The password prompt takes the keyboard when it opens. With a Windows notification on screen, or after a click on StrongWall's own, it could open without it, and what was typed went nowhere
 - The copyright line in Manage > Maintenance is no longer cut
+- StrongWall no longer opens anything while Windows is locked. Enter on the lock screen could click a StrongWall notification shown there: its password prompt then opened under the lock screen and took the Windows password typed next. AutoLearn's notice about waiting programs now comes after the unlock
+- Windows open entirely on the screen, not with their buttons behind the taskbar, and their saved size follows a change of the screen's scale (for example from 100% to 150%) instead of cutting off what they show
 
 1.0.0 - StrongWall initial release
 - Rebranded and migrated project to StrongWall (StrongWall.exe, StrongWall Service, new MSI UpgradeCode and WFP Provider GUID)

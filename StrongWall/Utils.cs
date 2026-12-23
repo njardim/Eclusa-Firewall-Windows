@@ -11,6 +11,7 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Principal;
@@ -64,6 +65,13 @@ namespace StrongWall
             [DllImport("user32.dll")]
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool SetForegroundWindow(IntPtr hWnd);
+
+            [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool WTSQuerySessionInformation(IntPtr hServer, int sessionId, int infoClass, out IntPtr ppBuffer, out uint pBytesReturned);
+
+            [DllImport("wtsapi32.dll")]
+            internal static extern void WTSFreeMemory(IntPtr pMemory);
 
             [DllImport("user32.dll")]
             [return: MarshalAs(UnmanagedType.Bool)]
@@ -375,6 +383,35 @@ namespace StrongWall
         }
 
         /// <summary>
+        /// Whether this session is locked. The lock screen lies on the same desktop as the user's windows, and shows
+        /// notifications: a window opened from one is under the lock screen, where the user cannot see it.
+        /// </summary>
+        internal static bool IsSessionLocked()
+        {
+            const int WTS_CURRENT_SESSION = -1;
+            const int WTSSessionInfoEx = 25;
+            const int WTS_SESSIONSTATE_LOCK = 0;
+            if (!SafeNativeMethods.WTSQuerySessionInformation(IntPtr.Zero, WTS_CURRENT_SESSION, WTSSessionInfoEx, out IntPtr info, out uint length))
+                return false;
+            try
+            {
+                // WTSINFOEX: Level, which is 1; then, from byte 8, SessionId, SessionState and SessionFlags.
+                return (length >= 20) && (Marshal.ReadInt32(info) == 1) && (Marshal.ReadInt32(info, 16) == WTS_SESSIONSTATE_LOCK);
+            }
+            finally
+            {
+                SafeNativeMethods.WTSFreeMemory(info);
+            }
+        }
+
+        /// <summary>Dots per inch of the screen, as this process sees them: 96 at 100%, 144 at 150%.</summary>
+        internal static int GetScreenDpi()
+        {
+            using Graphics screen = Graphics.FromHwnd(IntPtr.Zero);
+            return (int)Math.Round(screen.DpiX);
+        }
+
+        /// <summary>
         /// If a notification of Windows has the keyboard, gives it to this window of the calling thread. A click on a
         /// notification leaves the keyboard there, even after the notification has gone, and Windows then refuses a plain
         /// Activate(), because the last input was not this program's.
@@ -393,6 +430,10 @@ namespace StrongWall
             {
                 return;
             }
+
+            // Under the lock screen, the Windows password would be typed here.
+            if (IsSessionLocked())
+                return;
 
             // A thread that shares the input of the window in front may choose the next one.
             uint thisThread = SafeNativeMethods.GetCurrentThreadId();
@@ -666,29 +707,42 @@ namespace StrongWall
                 );
         }
 
+        /// <summary>
+        /// Moves a window that is about to open, and makes it smaller if it can be resized, so that all of it is on
+        /// screen: monitors may have been removed, rearranged or resized since its place was saved, and Windows chooses
+        /// the place of a new window without looking at its size, which can put its buttons behind the taskbar.
+        /// </summary>
         internal static void FixupFormPosition(Form form)
         {
-            // A restored window must be reachable after monitors were removed, rearranged or resized since it was
-            // saved: its title bar has to lie on a monitor's working area (otherwise it cannot be dragged back), and
-            // a resizable window must not be larger than that working area.
-            Rectangle workArea = Screen.FromRectangle(form.Bounds).WorkingArea;
             bool resizable = (form.FormBorderStyle == FormBorderStyle.Sizable) || (form.FormBorderStyle == FormBorderStyle.SizableToolWindow);
-            if (resizable && ((form.Width > workArea.Width) || (form.Height > workArea.Height)))
-                form.Size = new Size(Math.Min(form.Width, workArea.Width), Math.Min(form.Height, workArea.Height));
+            Rectangle fitted = FitToScreens(form.Bounds, resizable, Screen.FromRectangle(form.Bounds).WorkingArea, Screen.AllScreens.Select(s => s.WorkingArea));
+            if (fitted != form.Bounds)
+                form.Bounds = fitted;
+        }
 
-            int captionHeight = Math.Max(SystemInformation.CaptionHeight, 16);
-            var titleBar = new Rectangle(form.Left, form.Top, form.Width, captionHeight);
-            int minVisibleWidth = Math.Min(100, form.Width);
-            foreach (Screen screen in Screen.AllScreens)
+        /// <param name="workArea">The screen the window belongs on.</param>
+        /// <param name="allWorkAreas">Every screen: a window across two of them stays there.</param>
+        internal static Rectangle FitToScreens(Rectangle window, bool resizable, Rectangle workArea, IEnumerable<Rectangle> allWorkAreas)
+        {
+            if (resizable)
+                window.Size = new Size(Math.Min(window.Width, workArea.Width), Math.Min(window.Height, workArea.Height));
+
+            // Windows draws the outermost pixels at the sides and the bottom transparent, so a window at the edge of the
+            // screen reaches a little beyond it.
+            const int EDGE = 16;
+            var needed = Rectangle.FromLTRB(window.Left + EDGE, window.Top, window.Right - EDGE, window.Bottom - EDGE);
+            long visible = 0;
+            foreach (Rectangle area in allWorkAreas)
             {
-                Rectangle visible = Rectangle.Intersect(screen.WorkingArea, titleBar);
-                if ((visible.Width >= minVisibleWidth) && (visible.Height >= captionHeight / 2))
-                    return;
+                Rectangle part = Rectangle.Intersect(area, needed);
+                visible += (long)part.Width * part.Height;
             }
+            if (visible >= (long)needed.Width * needed.Height)
+                return window;
 
-            form.Location = new Point(
-                workArea.Left + Math.Max(0, (workArea.Width - form.Width) / 2),
-                workArea.Top + Math.Max(0, (workArea.Height - form.Height) / 2));
+            window.X = Math.Max(workArea.Left, Math.Min(window.X, workArea.Right - window.Width));
+            window.Y = Math.Max(workArea.Top, Math.Min(window.Y, workArea.Bottom - window.Height));
+            return window;
         }
 
         /// <summary>A saved window state to restore: a window must never reopen minimized.</summary>
