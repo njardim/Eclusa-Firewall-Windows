@@ -661,6 +661,7 @@ def look(s, label):
     s.ui("gone", 10, **editor)
     s.close_manage()
     window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
+    s.connects("alpha")     # so that the list is not empty
     s.tray("Show connections")
     s.give_password()
     s.ui("find", 15, id="btnRefresh", **window)
@@ -676,6 +677,8 @@ def look(s, label):
     time.sleep(10)      # its balloon covers the icons
     icon("block-all")
     s.tray("Change mode", "Normal protection")      # AutoLearn starts only from there
+    s.expect_password_prompt("leaving Block all")
+    s.give_password()
     time.sleep(3)
     start_autolearn(s)
     wait_alert(s, "delta")
