@@ -318,8 +318,8 @@ class StrongWall:
         self.give_password()
         self.choose_file(path)
 
-    def open_window(self, program):
-        self.vm.call("ana", "start", file=rf"{APPS}\{program}.exe", args="window")
+    def open_window(self, program, top=40):
+        self.vm.call("ana", "start", file=rf"{APPS}\{program}.exe", args=f"window {top}")
         self.ui("find", 10, win=f"{program} window")
 
     def close_window(self, program):

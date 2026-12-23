@@ -44,7 +44,7 @@ static class Probe
 
             case "window":
                 string name = Path.GetFileNameWithoutExtension(AppDomain.CurrentDomain.FriendlyName);
-                Application.Run(new Form { Text = name + " window", Width = 320, Height = 220, StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(40, 40), TopMost = true });
+                Application.Run(new Form { Text = name + " window", Width = 320, Height = 220, StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(40, args.Length > 1 ? int.Parse(args[1]) : 40), TopMost = true });
                 return 0;
 
             default:

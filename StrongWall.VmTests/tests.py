@@ -172,7 +172,7 @@ def wait_pick(s):
 
 
 def by_window(s):
-    s.open_window("gamma")
+    s.open_window("gamma", top=430)     # below the password prompt, which Windows opens anywhere near the upper left corner
     s.expect_blocked("gamma", "before it is allowed")
     s.tray("Whitelist by window")
     s.expect_password_prompt("Whitelist by window")
