@@ -1056,7 +1056,7 @@ def a21b(s):
     s.install(NEW, basic=False)     # the same with the installer's windows: it stops before asking for elevation
     s.ui("find", 90, name="StrongWall, the former name of Eclusa Firewall, is installed")
     s.vm.screenshot("refused-windows")
-    s.ui("click", win="^Eclusa Firewall Setup$", type="Button", name="^&?OK$")
+    s.ui("click", win="MsiDialog.*", type="Button", name="^&?OK$")
     if s.there(10, type="Button", name="^&?Finish$"):
         s.ui("click", type="Button", name="^&?Finish$")
     s.wait_msi()
