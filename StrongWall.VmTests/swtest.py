@@ -108,8 +108,9 @@ class StrongWall:
             # Windows leaves the prompt flashing in the taskbar when the program that needs it is not in front.
             buttons = [b["name"] for b in self.there(0, win="Shell_TrayWnd", type="Button")]
             self.note(f"the elevation prompt is still open (try {attempt}); in the taskbar: {', '.join(n for n in buttons if n)}")
-            if any("User Account Control" in n for n in buttons):
-                self.ui("click", win="Shell_TrayWnd", type="Button", name="User Account Control")
+            waiting = "User Account Control|requesting your permission"     # its title for an unsigned installer
+            if any(re.search(waiting, n) for n in buttons):
+                self.ui("click", win="Shell_TrayWnd", type="Button", name=waiting)
         self.vm.screenshot("uac-stuck")
         raise VmError("the elevation prompt did not close")
 
