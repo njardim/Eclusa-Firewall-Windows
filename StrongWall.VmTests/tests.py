@@ -120,9 +120,20 @@ def restart(s, user="ana"):
     s.ps("shutdown /r /t 3", check=False)   # not at once: the answer has to get out first
     s.forget()
     s.vm.wait_agent("system", 240)
+    rescued = s.ps(r"Get-Content C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; exit 0")
+    if rescued:
+        s.note("Windows did not start the test agent by itself: " + rescued)
     s.vm.wait_agent(user, 240)
     time.sleep(8)
-    s.keys("{ESC}")     # Windows opens the Start menu at a user's first logon
+    end = time.time() + 240
+    while True:
+        try:
+            s.keys("{ESC}")     # Windows opens the Start menu at a user's first logon
+            return
+        except VmError as e:    # "Preparing Windows" still covers the desktop
+            if "denied" not in str(e) or time.time() > end:
+                raise
+            time.sleep(10)
 
 
 # ---- allowing programs ----

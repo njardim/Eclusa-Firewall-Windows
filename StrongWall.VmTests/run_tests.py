@@ -26,6 +26,19 @@ def prepare(vm):
         vm.qmp("system_reset")
     for agent in ("system", "ana-high", "ana"):
         print(agent, "=", vm.wait_agent(agent, 300), flush=True)
+    # Now and then the task that starts the agent with Windows does not get that far. This one looks every minute, says
+    # what it found and starts it.
+    vm.ps(r"""
+        Set-Content C:\vmtest\rescue.ps1 @'
+$up = ((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds
+if ($up -lt 90 -or (Get-CimInstance Win32_Process -Filter "Name='VmAgent.exe' AND SessionId=0")) { exit }
+$task = Get-ScheduledTaskInfo vmagent-system
+$left = Get-CimInstance Win32_Process -Filter "SessionId=0 AND (Name='conhost.exe' OR Name='cmd.exe')" | % CommandLine
+"after $([int]$up) s; the task ran at $($task.LastRunTime), result $($task.LastTaskResult), state $((Get-ScheduledTask vmagent-system).State); processes: $($left -join ' | ')" | Set-Content C:\vmtest\out\rescue.txt
+Stop-ScheduledTask vmagent-system
+cmd.exe /c C:\vmtest\boot.cmd system
+'@
+        schtasks.exe /create /f /tn vmagent-rescue /ru SYSTEM /sc minute /mo 1 /tr 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\vmtest\rescue.ps1' | Out-Null""")
     print(vm.ps(r"""
         # OneDrive opens its own windows over the tests, for every user.
         New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive -Force | New-ItemProperty -Name DisableFileSyncNGSC -Value 1 -PropertyType DWord -Force | Out-Null
