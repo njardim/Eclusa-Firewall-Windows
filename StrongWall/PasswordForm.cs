@@ -74,6 +74,9 @@ namespace StrongWall
 
         private void PasswordForm_Shown(object sender, EventArgs e)
         {
+            // When the window that led here has just closed, Windows has given the keyboard to whatever was behind it, such
+            // as a notification, and the password would be typed there. The user's click was ours, so it can be taken back.
+            Activate();
             txtPassphrase.Focus();
         }
     }

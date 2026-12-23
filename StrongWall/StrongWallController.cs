@@ -1320,8 +1320,6 @@ namespace StrongWall
         {
             password = null;
             using var pf = new PasswordForm();
-            pf.BringToFront();
-            pf.Activate();
             ++_passwordPromptsOpen;
             try
             {
