@@ -51,7 +51,9 @@ class Vm:
             command += ["-drive", f"file={cd},if=none,id=cd{n},media=cdrom,readonly=on",
                         "-device", f"ide-cd,drive=cd{n},bus=ide.{n}" + (",bootindex=2" if n == 1 else "")]
         self.process = subprocess.Popen(command, stdout=open(self.work / "qemu.log", "a"), stderr=subprocess.STDOUT)
-        self._qmp = self._connect("qmp.sock").makefile("rw", encoding="utf-8")
+        monitor = self._connect("qmp.sock")
+        monitor.settimeout(300)     # QEMU has stopped for good while saving or restoring the machine
+        self._qmp = monitor.makefile("rw", encoding="utf-8")
         self._qmp.readline()
         self.qmp("qmp_capabilities")
         self._hello.clear()
@@ -74,7 +76,11 @@ class Vm:
         self._qmp.write(json.dumps({"execute": command, **({"arguments": arguments} if arguments else {})}) + "\n")
         self._qmp.flush()
         while True:
-            answer = json.loads(self._qmp.readline() or '{"error": "QEMU is gone"}')
+            try:
+                line = self._qmp.readline()
+            except OSError as e:
+                raise VmError(f"QEMU does not finish {command} {arguments}: {e}")
+            answer = json.loads(line or '{"error": "QEMU is gone"}')
             if "error" in answer:
                 raise VmError(f"{command}: {answer['error']}")
             if "return" in answer:
