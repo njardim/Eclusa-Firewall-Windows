@@ -163,30 +163,145 @@ namespace StrongWall
         // successful check.
         internal const int PBKDF2_ITERATIONS = 512_000;
         private const int MAX_FREE_FAILED_ATTEMPTS = 5;
-        private const int MAX_BACKOFF_SECONDS = 30;
+        // After the free attempts, each failure doubles the wait (2 s, 4 s, ... ) up to 15 minutes, so that guessing
+        // through the pipe settles at about 100 attempts a day instead of thousands.
+        internal const int MAX_BACKOFF_SECONDS = 900;
+        private const int MAX_BACKOFF_EXPONENT = 10;
+
+        /// <summary>
+        /// The shortest password the service accepts when one is set or changed. A password set before this rule keeps
+        /// working; the rule applies to the next change.
+        /// </summary>
+        internal const int MIN_PASSWORD_LENGTH = 10;
 
         internal static string PasswordFilePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "pwd");
+
+        // The failed attempts and the cooldown are kept next to the password, in a file only SYSTEM and administrators
+        // can write, so that restarting the service (or the computer) does not give a guesser a fresh set of attempts.
+        private static string RateLimitFilePath => PasswordFilePath + ".attempts";
+        private const string RATE_LIMIT_FORMAT = "1";
 
         private static readonly object _SyncRoot = new();
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
+        private static string? _RateLimitLoadedFrom;
 
         internal static int FailedAttempts
         {
-            get { lock (_SyncRoot) { return _FailedAttempts; } }
+            get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return _FailedAttempts; } }
         }
 
         internal static bool IsInCooldown
         {
-            get { lock (_SyncRoot) { return DateTime.UtcNow < _CooldownUntilUtc; } }
+            get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return IsInCooldownLocked(); } }
+        }
+
+        /// <summary>How long the current cooldown still lasts; zero when there is none.</summary>
+        internal static TimeSpan CooldownRemaining
+        {
+            get
+            {
+                lock (_SyncRoot)
+                {
+                    EnsureRateLimitLoadedLocked();
+                    return IsInCooldownLocked() ? (_CooldownUntilUtc - DateTime.UtcNow) : TimeSpan.Zero;
+                }
+            }
         }
 
         internal static void ResetRateLimit()
         {
             lock (_SyncRoot)
             {
-                _FailedAttempts = 0;
-                _CooldownUntilUtc = DateTime.MinValue;
+                SetRateLimitLocked(0, DateTime.MinValue);
+            }
+        }
+
+        /// <summary>Whether a password is long enough to be set: at least <see cref="MIN_PASSWORD_LENGTH"/> characters, not counting spaces at either end.</summary>
+        internal static bool IsAcceptablePassword(string? password)
+        {
+            return (password is not null) && (password.Trim().Length >= MIN_PASSWORD_LENGTH);
+        }
+
+        private static bool IsInCooldownLocked()
+        {
+            DateTime now = DateTime.UtcNow;
+            // A clock set back must not stretch the wait beyond its longest step.
+            if (_CooldownUntilUtc > now.AddSeconds(MAX_BACKOFF_SECONDS))
+                _CooldownUntilUtc = now.AddSeconds(MAX_BACKOFF_SECONDS);
+            return now < _CooldownUntilUtc;
+        }
+
+        private static void EnsureRateLimitLoadedLocked()
+        {
+            string path = RateLimitFilePath;
+            if (string.Equals(_RateLimitLoadedFrom, path, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _RateLimitLoadedFrom = path;
+            _FailedAttempts = 0;
+            _CooldownUntilUtc = DateTime.MinValue;
+            try
+            {
+                if (!File.Exists(path))
+                    return;
+
+                string[] parts = File.ReadAllText(path, Encoding.UTF8).Trim().Split(';');
+                if ((parts.Length != 3) || !string.Equals(parts[0], RATE_LIMIT_FORMAT, StringComparison.Ordinal))
+                    return;
+
+                if (int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int failed))
+                    _FailedAttempts = Math.Min(failed, 1_000_000);
+                if (long.TryParse(parts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long ticks)
+                    && (ticks >= DateTime.MinValue.Ticks) && (ticks <= DateTime.MaxValue.Ticks))
+                {
+                    _CooldownUntilUtc = new DateTime(ticks, DateTimeKind.Utc);
+                }
+                _ = IsInCooldownLocked();   // Caps a cooldown that lies too far ahead.
+            }
+            catch (Exception e)
+            {
+                // Unreadable state counts as no failures: the cooldown is a brake, and the password check still applies.
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
+        }
+
+        private static void SetRateLimitLocked(int failedAttempts, DateTime cooldownUntilUtc)
+        {
+            EnsureRateLimitLoadedLocked();
+            if ((failedAttempts == _FailedAttempts) && (cooldownUntilUtc == _CooldownUntilUtc))
+                return;
+
+            _FailedAttempts = failedAttempts;
+            _CooldownUntilUtc = cooldownUntilUtc;
+
+            string path = RateLimitFilePath;
+            try
+            {
+                if (failedAttempts == 0)
+                {
+                    if (File.Exists(path))
+                        File.Delete(path);
+                    return;
+                }
+
+                string contents = string.Join(";",
+                    RATE_LIMIT_FORMAT,
+                    failedAttempts.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    cooldownUntilUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                FilesystemProtection.EnsureFile(path, UserAccess.None);
+                using var fileUpdater = new AtomicFileUpdater(path);
+                using (var stream = FilesystemProtection.CreateProtectedFile(fileUpdater.TemporaryFilePath, FileShare.None, UserAccess.None, System.Security.AccessControl.FileSystemRights.WriteData))
+                {
+                    using var writer = new StreamWriter(stream, Encoding.UTF8);
+                    writer.Write(contents);
+                }
+                fileUpdater.Commit();
+            }
+            catch (Exception e)
+            {
+                // The state in memory still applies until the service restarts.
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
             }
         }
 
@@ -202,8 +317,7 @@ namespace StrongWall
         {
             lock (_SyncRoot)
             {
-                _FailedAttempts = 0;
-                _CooldownUntilUtc = DateTime.MinValue;
+                SetRateLimitLocked(0, DateTime.MinValue);
 
                 if (string.IsNullOrEmpty(password))
                 {
@@ -230,15 +344,22 @@ namespace StrongWall
             }
         }
 
+        /// <summary>The wait after the given number of consecutive failures: none for the free attempts, then doubling up to <see cref="MAX_BACKOFF_SECONDS"/>.</summary>
+        internal static int BackoffSecondsAfter(int failedAttempts)
+        {
+            if (failedAttempts < MAX_FREE_FAILED_ATTEMPTS)
+                return 0;
+            int exponent = Math.Min(failedAttempts - MAX_FREE_FAILED_ATTEMPTS + 1, MAX_BACKOFF_EXPONENT);
+            return Math.Min(1 << exponent, MAX_BACKOFF_SECONDS);
+        }
+
         private static void RegisterFailedAttemptLocked()
         {
-            _FailedAttempts++;
-            if (_FailedAttempts >= MAX_FREE_FAILED_ATTEMPTS)
-            {
-                int exponent = Math.Min(_FailedAttempts - MAX_FREE_FAILED_ATTEMPTS + 1, 5);
-                int delaySeconds = Math.Min(1 << exponent, MAX_BACKOFF_SECONDS);
-                _CooldownUntilUtc = DateTime.UtcNow.AddSeconds(delaySeconds);
-            }
+            EnsureRateLimitLoadedLocked();
+            int failed = (_FailedAttempts < int.MaxValue) ? (_FailedAttempts + 1) : _FailedAttempts;
+            int delaySeconds = BackoffSecondsAfter(failed);
+            DateTime cooldown = (delaySeconds > 0) ? DateTime.UtcNow.AddSeconds(delaySeconds) : _CooldownUntilUtc;
+            SetRateLimitLocked(failed, cooldown);
         }
 
         /// <summary>Checks the password. Failed attempts count towards the cooldown.</summary>
@@ -254,12 +375,12 @@ namespace StrongWall
         {
             if (!HasPassword)
             {
-                _FailedAttempts = 0;
-                _CooldownUntilUtc = DateTime.MinValue;
+                SetRateLimitLocked(0, DateTime.MinValue);
                 return true;
             }
 
-            if (DateTime.UtcNow < _CooldownUntilUtc)
+            EnsureRateLimitLoadedLocked();
+            if (IsInCooldownLocked())
             {
                 return false;
             }
@@ -312,8 +433,7 @@ namespace StrongWall
                     return false;
                 }
 
-                _FailedAttempts = 0;
-                _CooldownUntilUtc = DateTime.MinValue;
+                SetRateLimitLocked(0, DateTime.MinValue);
 
                 // Upgrade stored hash to Tw370 (or newer parameters) automatically upon a successful check
                 hashNeedsUpgrade = hashNeedsUpgrade ||
@@ -361,6 +481,7 @@ namespace StrongWall
                 TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
                 TwMessageSetPassword setPassword => setPassword.Authorization,
                 TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
+                TwMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
                 _ => null,
             };
         }
@@ -378,6 +499,7 @@ namespace StrongWall
                     return true;
                 case MessageType.SET_PASSPHRASE:
                 case MessageType.STOP_SERVICE:
+                case MessageType.SELF_UPDATE_WINDOW:
                     return callerIsAdmin;
                 case MessageType.MODE_SWITCH:
                     return IsRestrictingModeSwitch(currentMode, requestedMode);
@@ -386,13 +508,13 @@ namespace StrongWall
             }
         }
 
-        // A switch that cannot give any program more access than it has: to Block all from anything, or to Normal from a
-        // mode that allows more than Normal does.
+        // A switch that cannot give any program more access than it has: to Block all from anything, or to Normal from
+        // AutoLearn or Normal (AutoLearn blocks exactly like Normal). From Block all, Normal opens the exceptions again.
         internal static bool IsRestrictingModeSwitch(FirewallMode currentMode, FirewallMode? requestedMode)
         {
             return (requestedMode == FirewallMode.BlockAll)
                 || ((requestedMode == FirewallMode.Normal)
-                    && ((currentMode == FirewallMode.Disabled) || (currentMode == FirewallMode.AllowOutgoing) || (currentMode == FirewallMode.Learning) || (currentMode == FirewallMode.Normal)));
+                    && ((currentMode == FirewallMode.Learning) || (currentMode == FirewallMode.Normal)));
         }
 
         /// <summary>
@@ -400,7 +522,9 @@ namespace StrongWall
         /// administrator's way out: LOCK; leaving AutoLearn for Normal or Block all (both block everything that has no
         /// exception, so leaving never opens anything); and stopping the service by an administrator, which uninstall
         /// needs so that a forgotten password can be recovered by uninstalling and reinstalling. Stopping does not open
-        /// the network: the WFP filters are persistent and stay in force until uninstall removes them.
+        /// the network: the WFP filters are persistent and stay in force until uninstall removes them. Also an
+        /// administrator's manual update check, which opens only StrongWall's own HTTPS rule, for a few minutes, and only
+        /// for StrongWall processes holding the Administrators group.
         /// </summary>
         internal static bool IsAllowedWhileLocked(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool callerIsAdmin)
         {
@@ -412,6 +536,7 @@ namespace StrongWall
                     return (currentMode == FirewallMode.Learning)
                         && ((requestedMode == FirewallMode.Normal) || (requestedMode == FirewallMode.BlockAll));
                 case MessageType.STOP_SERVICE:
+                case MessageType.SELF_UPDATE_WINDOW:
                     return callerIsAdmin;
                 default:
                     return false;

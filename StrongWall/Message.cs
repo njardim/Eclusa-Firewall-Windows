@@ -30,8 +30,9 @@ namespace StrongWall
                 MessageType.REINIT => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.LOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
                 MessageType.STOP_SERVICE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
+                MessageType.SELF_UPDATE_WINDOW => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
+                MessageType.APPLY_DATABASE_UPDATE => (TwMessage?)JsonSerializer.Deserialize<TwMessageApplyDatabaseUpdate>(ref reader, SourceGenerationContext.Default.TwMessageApplyDatabaseUpdate),
                 MessageType.MINUTE_TIMER => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
-                MessageType.ADD_TEMPORARY_EXCEPTION => (TwMessage?)JsonSerializer.Deserialize<TwMessageAddTempException>(ref reader, SourceGenerationContext.Default.TwMessageAddTempException),
                 MessageType.QUEUE_WILDCARD_SCAN => (TwMessage?)JsonSerializer.Deserialize<TwMessageQueueWildcardScan>(ref reader, SourceGenerationContext.Default.TwMessageQueueWildcardScan),
                 MessageType.DISPLAY_POWER_EVENT => (TwMessage?)JsonSerializer.Deserialize<TwMessageDisplayPowerEvent>(ref reader, SourceGenerationContext.Default.TwMessageDisplayPowerEvent),
                 _ => throw new JsonException($"Tried to deserialize unsupported type with discriminator {(MessageType)discriminator}."),
@@ -69,10 +70,10 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageSetPassword); break;
                 case TwMessageAutoLearnAllow typedVal:
                     JsonSerializer.Serialize<TwMessageAutoLearnAllow>(writer, typedVal, SourceGenerationContext.Default.TwMessageAutoLearnAllow); break;
+                case TwMessageApplyDatabaseUpdate typedVal:
+                    JsonSerializer.Serialize<TwMessageApplyDatabaseUpdate>(writer, typedVal, SourceGenerationContext.Default.TwMessageApplyDatabaseUpdate); break;
                 case TwMessageSimple typedVal:
                     JsonSerializer.Serialize<TwMessageSimple>(writer, typedVal, SourceGenerationContext.Default.TwMessageSimple); break;
-                case TwMessageAddTempException typedVal:
-                    JsonSerializer.Serialize<TwMessageAddTempException>(writer, typedVal, SourceGenerationContext.Default.TwMessageAddTempException); break;
                 case TwMessageQueueWildcardScan typedVal:
                     JsonSerializer.Serialize<TwMessageQueueWildcardScan>(writer, typedVal, SourceGenerationContext.Default.TwMessageQueueWildcardScan); break;
                 case TwMessageDisplayPowerEvent typedVal:
@@ -464,28 +465,31 @@ namespace StrongWall
         }
     }
 
-    public record TwMessageAddTempException : TwMessage
+    // Applies the downloaded database that waits for the user's approval (see StrongWallServer.PendingDatabasePath).
+    public record TwMessageApplyDatabaseUpdate : TwMessage
     {
-        public FirewallExceptionV3[] Exceptions { get; }
+        // The password, when one is set and the service is locked (see PasswordLock.AuthorizationOf). Never in responses.
+        public string? Authorization { get; }
 
         [JsonConstructor]
-        public TwMessageAddTempException(FirewallExceptionV3[] exceptions) :
-            base(MessageType.ADD_TEMPORARY_EXCEPTION)
+        public TwMessageApplyDatabaseUpdate(string? authorization = null) :
+            base(MessageType.APPLY_DATABASE_UPDATE)
         {
-            Exceptions = exceptions;
+            Authorization = authorization;
         }
 
-        public static TwMessageAddTempException CreateRequest(FirewallExceptionV3[] exceptions)
+        public static TwMessageApplyDatabaseUpdate CreateRequest(string? authorization)
         {
-            return new TwMessageAddTempException(exceptions);
+            return new TwMessageApplyDatabaseUpdate(authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageAddTempException CreateResponse()
+        public TwMessageApplyDatabaseUpdate CreateResponse()
         {
-            return new TwMessageAddTempException(Array.Empty<FirewallExceptionV3>());
+            // Named: a bare null would also fit the record's copy constructor.
+            return new TwMessageApplyDatabaseUpdate(authorization: null);
         }
     }
 

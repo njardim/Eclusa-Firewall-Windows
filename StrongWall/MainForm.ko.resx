@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>모두 차단</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>송신 허용</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>방화벽 비활성화</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>자동 학습</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>권한 상승</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>LAN 트래픽 차단 해제</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>차단 목록(HostsBlocklist) 활성화</value>

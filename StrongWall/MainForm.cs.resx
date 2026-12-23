@@ -123,12 +123,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Blokovat vše</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Povolit odchozí</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Vypnout firewall</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Autotrénink</value>
   </data>
@@ -146,9 +140,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Povýšit</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Odblokovat LAN komunikaci</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Povolit bloklisty</value>

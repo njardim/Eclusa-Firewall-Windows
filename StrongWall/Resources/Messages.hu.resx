@@ -184,14 +184,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>A tűzfal jelenleg az ajánlott módban működik.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>A tűzfal jelenleg engedélyezi a kimenő és blokkolja a bejövő forgalmat.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>A tűzfal jelenleg a kimenő és bejövő forgalmat is blokkolja.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>A tűzfal jelenleg ki van kapcsolva.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>A StrongWall szolgáltatás nem elérhető.</value>
@@ -282,14 +276,8 @@
     <value>{0} óráig</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Kimenő engedélyezése</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Mindent blokkol</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Letiltva</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normál</value>
@@ -484,6 +472,9 @@ A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>A jelszó nem lehet üres.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>A jelszónak legalább {0} karakterből kell állnia.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A jelszó beállítva. A StrongWall mostantól minden módosítás előtt kéri.</value>
   </data>
@@ -508,6 +499,16 @@ Mégis engedélyezed?</value>
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>A StrongWall kikapcsolta ezeket a speciális kivételeket, amelyekre a Windows működéséhez nincs szükség: {0}. Ha újra használni szeretnéd őket, kapcsold be őket a Kezelés ablak Speciális kivételek lapján.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Az ezek által a programok által indított programok már nem kapnak hálózati hozzáférést a kivételükön keresztül: {0}. Egy hálózatot igénylő programnak most saját kivételre van szüksége.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>A profiladatbázis egy frissítése megváltoztat Ön által használt különleges kivételeket ({0}). Megtartják jelenlegi szabályaikat, amíg nem alkalmazza a frissítést a Kezelés/beállítás ablakban.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Alkalmazza a profiladatbázis frissítését?
+Megváltoztatja, mit engedélyeznek vagy tiltanak ezek a különleges kivételek: {0}. Ha a Nem lehetőséget választja, megtartják jelenlegi szabályaikat, és a Kezelés/beállítás ablak következő megnyitásakor újra rákérdezünk.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Bekapcsolod a BITS-et?
@@ -553,5 +554,17 @@ A WSL 2-nek saját speciális kivétele van. Csak akkor kapcsold be, ha megoszto
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Elutasította a StrongWall {0} szabályát; az érintett programok blokkolva maradnak.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Engedélyezed a WSL 2-t?
+A számítógép minden programja bármely porton, mindkét irányban kommunikálhat a WSL 2-vel, a WSL 2-ben futó programok pedig ezen a számítógépen keresztül érik el a hálózatot. A StrongWall nem látja, melyik WSL 2-beli program küldi a forgalmat, és egyik kivételed sem vonatkozik rá.
+
+Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott programokban.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>A StrongWall kétnaponta HTTPS-en csatlakozik a github.com-hoz, hogy frissítéseket keressen. Ezt a kapcsolatot csak a rendszergazdaként futó StrongWall hozhatja létre, és csak amíg ez a beállítás be van kapcsolva. Kikapcsolt állapotban a „Frissítés” gomb 10 percre megnyitja.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>A StrongWall ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: a StrongWall mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
   </data>
 </root>

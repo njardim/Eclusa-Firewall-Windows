@@ -181,14 +181,8 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Zapora pracuje teraz w trybie zalecanym.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Zapora jest teraz włączona, umożliwiając połączenia wychodzące, ale blokując połączenia przychodzące.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Zapora teraz blokuje cały ruch przychodzący i wychodzący.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Zapora jest teraz wyłączona.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Usługa StrongWall jest niedostępna. Proszę upewnić się, że program jest zainstalowany i uruchomiony.</value>
@@ -271,14 +265,8 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
   <data name="XHours" xml:space="preserve">
     <value>{0} godzinach</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>tylko wychodzące</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>blokuj wszystko</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>wyłączony</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>normalny</value>
@@ -465,6 +453,9 @@ Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jed
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Hasło nie może być puste.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Hasło musi mieć co najmniej {0} znaków.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Hasło zostało ustawione. Od teraz StrongWall prosi o nie przed każdą zmianą.</value>
   </data>
@@ -489,6 +480,16 @@ Zezwolić mimo to?</value>
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall wyłączył te wyjątki specjalne, których system Windows nie potrzebuje do działania: {0}. Aby znów z nich korzystać, włącz je w oknie Zarządzaj, na karcie Wyjątki specjalne.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programy uruchamiane przez te programy nie uzyskują już dostępu do sieci przez ich wyjątek: {0}. Program, który potrzebuje sieci, wymaga teraz własnego wyjątku.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Aktualizacja bazy profili zmienia używane przez Ciebie wyjątki specjalne ({0}). Zachowują one obecne reguły, dopóki nie zastosujesz aktualizacji w oknie Opcje.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Zastosować aktualizację bazy profili?
+Zmienia ona, na co pozwalają lub co blokują te wyjątki specjalne: {0}. Jeśli wybierzesz Nie, zachowają obecne reguły, a pytanie pojawi się ponownie przy następnym otwarciu okna Opcje.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Włączyć BITS?
@@ -534,5 +535,17 @@ WSL 2 ma własny wyjątek specjalny. Włącz tę opcję tylko wtedy, gdy udostę
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Odrzuciła {0} reguł StrongWall; objęte nimi programy pozostają zablokowane.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Zezwolić na WSL 2?
+Każdy program na tym komputerze będzie mógł komunikować się z WSL 2 przez dowolny port, w obu kierunkach, a programy w WSL 2 uzyskają dostęp do sieci przez ten komputer. StrongWall nie widzi, który program w WSL 2 wysyła ruch, i żaden z Twoich wyjątków go nie dotyczy.
+
+Włącz to tylko wtedy, gdy używasz WSL 2 i ufasz programom, które w nim uruchamiasz.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Co dwa dni StrongWall łączy się z github.com przez HTTPS, aby sprawdzić aktualizacje. Tylko StrongWall uruchomiony jako administrator może nawiązać to połączenie i tylko wtedy, gdy ta opcja jest włączona. Gdy jest wyłączona, przycisk „Aktualizacja” otwiera je na 10 minut.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Ta wersja StrongWall nie ma już opcji „Wyłącz zaporę”, „Tylko wychodzące” ani „Odblokuj ruch w sieci LAN”, które otwierały sieć dla wszystkich programów. Twoje ustawienia ich używały: StrongWall uruchamia się teraz w trybie „Normalny”, a sieć lokalna nie jest już otwarta dla wszystkich programów. Aby pozwolić programowi korzystać tylko z sieci lokalnej, zezwól na nią z opcją „Reguła aktywna w sieci lokalnej”.</value>
   </data>
 </root>

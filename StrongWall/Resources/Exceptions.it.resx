@@ -162,4 +162,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Traffico inoltrato (hotspot mobile, condivisione connessione, macchine virtuali)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (tutti i programmi di questo PC comunicano con WSL 2)</value>
+  </data>
 </root>

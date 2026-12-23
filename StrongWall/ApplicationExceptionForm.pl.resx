@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Reguła aktywna w sieci lokalnej</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Tylko ten dokładny plik (każdą aktualizację zezwalaj ponownie)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Dodaj/modyfikuj regułę zapory - StrongWall</value>
   </data>
@@ -149,9 +152,6 @@
   </data>
   <data name="lblApplication.Text" xml:space="preserve">
     <value>Aplikacja:</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Zastosuj te same zasady do procesów podrzędnych</value>
   </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>Wychodzące UDP</value>

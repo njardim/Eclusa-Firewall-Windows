@@ -61,12 +61,12 @@
       <_Parameter1>StrongWall.Tests</_Parameter1>
     </AssemblyAttribute>
 
-    <PackageReference Include="Nullable" Version="1.3.0">
+    <PackageReference Include="Nullable" Version="1.3.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="System.Memory" Version="4.5.5" />
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
 
     <COMReference Include="NetFwTypeLib">
       <WrapperTool>tlbimp</WrapperTool>

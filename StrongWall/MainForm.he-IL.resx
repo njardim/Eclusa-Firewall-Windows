@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>חסימת הכול</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>מתן-רשות לתעבורת-רשת יוצאת</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>ביטול חומת-האש</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>למידה אוטומטית</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>הפעלה כמנהל</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>מתן-רשות לכל תעבורת-רשת מקומית LAN</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>שימוש ברשימות-חסימה</value>

@@ -291,6 +291,19 @@ namespace StrongWall
         // ServerConfiguration.UpgradeToCurrentVersion), so that the controller can tell the user once.
         public List<string> RetiredSpecialExceptions = new();
 
+        // Programs whose exception also gave the network to their child processes, a feature this service start retired
+        // while upgrading the configuration, so that the controller can tell the user once.
+        public List<string> InheritanceRemoved = new();
+
+        // Retired settings that allowed traffic for every program ("Allow outgoing" or "Disable firewall" as the startup
+        // mode, "Allow local subnet") that this service start turned off (ServerConfiguration.ClearRetiredModes), so that
+        // the controller can tell the user once.
+        public List<string> RetiredModes = new();
+
+        // Special exceptions in use whose definition a downloaded database changes: that database waits until the user
+        // applies it in Manage (APPLY_DATABASE_UPDATE). Empty when nothing waits.
+        public List<string> PendingDatabaseChanges = new();
+
         // What is wrong with Windows Firewall as StrongWall's second barrier (WindowsFirewall.PROBLEM_* codes); empty when
         // it blocks in both directions with StrongWall's rules in place.
         public List<string> WindowsFirewallProblems = new();

@@ -91,6 +91,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Restringir à rede local</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Só este ficheiro exato (cada atualização tem de ser permitida de novo)</value>
+  </data>
   <data name="radBlock.Text" xml:space="preserve">
     <value>Bloquear sempre todo o tráfego</value>
   </data>
@@ -132,9 +135,6 @@
   </data>
   <data name="radOnlySpecifiedPorts.Text" xml:space="preserve">
     <value>Permitir apenas as portas especificadas</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Aplicar as mesmas regras aos processos filhos</value>
   </data>
   <data name="chkEnableWildcard.Text" xml:space="preserve">
     <value>Ajustar caminho automaticamente após atualizações</value>

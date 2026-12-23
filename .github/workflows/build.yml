@@ -156,7 +156,9 @@ jobs:
           )
           if ($p2.ExitCode -ne 0) { throw "resx-optimizer check failed on StrongWall/Resources/ (exit code $($p2.ExitCode))" }
 
+      # Release only: a Debug build is for development and must never be handed out, even as a CI artifact.
       - name: Upload raw build output
+        if: matrix.configuration == 'Release'
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: StrongWall-${{ matrix.name }}-${{ matrix.configuration }}-Binaries
@@ -249,35 +251,52 @@ jobs:
             if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
           }
 
-      - name: Install WiX Toolset 3.14 (pinned)
+      - name: Install WiX Toolset 3.14.1 (pinned by hash)
         if: matrix.configuration == 'Release'
         shell: pwsh
         env:
-          # Pinned: the toolchain that produces the installers must not change silently between builds.
-          WIX_CHOCO_VERSION: '3.14.1.20250415'
+          # The toolchain that produces the installers must not change silently between builds. WiX 3.14.1 comes from
+          # its package on nuget.org (the same binaries as the official release), checked against a SHA-256 pinned
+          # here; its SHA-512 was also checked against nuget.org's catalog when the pin was set. No Chocolatey script
+          # and no image-provided copy is used.
+          # WiX v3 has been out of community support since 2025-02-06; moving to a newer major version is tracked
+          # separately (it changes the installer project and the toolset's license terms).
+          WIX_NUPKG_URL: 'https://api.nuget.org/v3-flatcontainer/wix/3.14.1/wix.3.14.1.nupkg'
+          WIX_NUPKG_SHA256: '15d50463c73dce31fbea5440ac33af47e92d54d4188166d207e9e39577b8fe0f'
           WIX_FILE_VERSION_PREFIX: '3.14.1.'
         run: |
-          $candle = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14\bin\candle.exe'
-          $installed = if (Test-Path -LiteralPath $candle) { (Get-Item -LiteralPath $candle).VersionInfo.FileVersion } else { '' }
-          if (-not $installed.StartsWith($env:WIX_FILE_VERSION_PREFIX)) {
-            choco install wixtoolset --version $env:WIX_CHOCO_VERSION --allow-downgrade -y --no-progress
-            if ($LASTEXITCODE -ne 0) { throw "Failed to install WiX Toolset $($env:WIX_CHOCO_VERSION)." }
-            $installed = (Get-Item -LiteralPath $candle).VersionInfo.FileVersion
-          }
+          $pkg = Join-Path $env:RUNNER_TEMP 'wix.3.14.1.nupkg'
+          $dir = Join-Path $env:RUNNER_TEMP 'wix-3.14.1'
+          Invoke-WebRequest -Uri $env:WIX_NUPKG_URL -OutFile $pkg -UseBasicParsing
+          $hash = (Get-FileHash -LiteralPath $pkg -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:WIX_NUPKG_SHA256) { throw "WiX package hash mismatch: got $hash, expected $($env:WIX_NUPKG_SHA256)." }
+          if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($pkg, $dir)
+          $tools = Join-Path $dir 'tools'
+          $candle = Join-Path $tools 'candle.exe'
+          $installed = (Get-Item -LiteralPath $candle).VersionInfo.FileVersion
           if (-not $installed.StartsWith($env:WIX_FILE_VERSION_PREFIX)) {
             throw "Unexpected WiX Toolset version '$installed' (expected $($env:WIX_FILE_VERSION_PREFIX)x)."
           }
-          Write-Host "Using WiX Toolset $installed ($candle)"
+          Write-Host "Using WiX Toolset $installed ($tools)"
+          # WixInstallPath also sets WixToolPath, WixExtDir and WixTasksPath (see wix.targets).
+          "WIX_INSTALL_PATH=$tools" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WIX_TARGETS_PATH=$(Join-Path $tools 'wix.targets')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build MSI installers (x86, x64, & ARM64)
         if: matrix.configuration == 'Release'
         shell: pwsh
         run: |
-          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x86
+          if ([string]::IsNullOrWhiteSpace($env:WIX_INSTALL_PATH) -or [string]::IsNullOrWhiteSpace($env:WIX_TARGETS_PATH)) {
+            throw "The pinned WiX Toolset was not installed by the previous step."
+          }
+          $wixArgs = @("/p:WixInstallPath=$($env:WIX_INSTALL_PATH)", "/p:WixTargetsPath=$($env:WIX_TARGETS_PATH)")
+          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x86 @wixArgs
           if ($LASTEXITCODE -ne 0) { throw "WiX x86 MSI build failed." }
-          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x64
+          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x64 @wixArgs
           if ($LASTEXITCODE -ne 0) { throw "WiX x64 MSI build failed." }
-          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=arm64
+          msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=arm64 @wixArgs
           if ($LASTEXITCODE -ne 0) { throw "WiX arm64 MSI build failed." }
 
       - name: Optional Authenticode signing of MSI installers

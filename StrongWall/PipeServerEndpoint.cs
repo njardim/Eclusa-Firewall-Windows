@@ -210,18 +210,17 @@ namespace StrongWall
             return null;
         }
 
+        // A sanity check, not a security boundary (code running as the same user can satisfy it): the password and,
+        // with RequireAdminForChanges, the caller's elevation are what authorize a change. It applies to Debug builds
+        // too, which used to accept any local process here.
         private static bool AuthAsServer(PipeStream stream)
         {
-#if !DEBUG
             if (!Utils.SafeNativeMethods.GetNamedPipeClientProcessId(stream.SafePipeHandle, out uint clientPid))
                 return false;
 
             string clientFilePath = Utils.GetPathOfProcess(clientPid);
 
             return clientFilePath.Equals(StrongWall.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
-#else
-            return true;
-#endif
         }
     }
 }

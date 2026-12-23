@@ -114,7 +114,25 @@ namespace StrongWall
             return true;
         }
 
-        internal static bool Uninstall()
+        /// <summary>
+        /// Removes StrongWall. With <paramref name="forUpgrade"/> (the installer removing the old version while a new one is
+        /// installed), only the service and its processes stop and the service is unregistered: the persistent WFP filters
+        /// stay, so the computer stays filtered by the last configuration until the new version's service replaces them in
+        /// one transaction, and so do the hosts file, the controller's logon task and the Hyper-V firewall defaults, which
+        /// the new version keeps. A real removal also takes those away.
+        /// </summary>
+        internal static bool Uninstall(bool forUpgrade)
+        {
+            if (!forUpgrade && !ConfirmUninstall())
+                return false;
+
+            if (forUpgrade)
+                Utils.Log("Removing the previous version for an upgrade; the firewall filters stay in force.", Utils.LOG_ID_INSTALLER);
+
+            return UninstallCore(forUpgrade);
+        }
+
+        private static bool ConfirmUninstall()
         {
             using (var frm = new System.Windows.Forms.Form())
             {
@@ -139,7 +157,11 @@ namespace StrongWall
                     return false;
                 }
             }
+            return true;
+        }
 
+        private static bool UninstallCore(bool forUpgrade)
+        {
             // Stop service
             try
             {
@@ -191,6 +213,17 @@ namespace StrongWall
                     foreach (var p in procs)
                         p.Dispose();
                 }
+            }
+
+            if (forUpgrade)
+            {
+                AppPaths.EmptyFolder(AppPaths.PrivateTemp, true);
+                try
+                {
+                    ManagedInstallerClass.InstallHelper(new string[] { "/u", AppPaths.ExecutablePath });
+                }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_INSTALLER); }
+                return true;
             }
 
             try

@@ -181,14 +181,8 @@ Server může být vypnutý, ale prosím ujistěte se, že StrongWall má přís
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Firewall nyní běží v doporučeném módu.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Firewall nyní povoluje odchozí komunikaci, ale blokuje příchozí.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Firewall nyní blokuje veškerou příchozí a odchozí komunikaci.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Firewall je nyní vypnut.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Služba StrongWall je nedostupná. Ujistěte se, že je nainstalována a spuštěna, následně akci zopakujte.</value>
@@ -265,14 +259,8 @@ Server může být vypnutý, ale prosím ujistěte se, že StrongWall má přís
   <data name="XHours" xml:space="preserve">
     <value>{0} hodin</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Povolit odchozí</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Blokovat vše</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Vypnut</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normální</value>
@@ -462,6 +450,9 @@ Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedino
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Heslo nesmí být prázdné.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Heslo musí mít alespoň {0} znaků.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Heslo bylo nastaveno. StrongWall si ho nyní vyžádá před každou změnou.</value>
   </data>
@@ -486,6 +477,16 @@ Přesto povolit?</value>
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall vypnul tyto speciální výjimky, které Windows ke svému chodu nepotřebuje: {0}. Chcete-li je znovu používat, zapněte je ve Správě na kartě Speciální výjimky.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programy spuštěné těmito programy už nezískávají přístup k síti přes jejich výjimku: {0}. Program, který potřebuje síť, nyní potřebuje vlastní výjimku.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Aktualizace databáze profilů mění speciální výjimky, které používáte ({0}). Ponechají si současná pravidla, dokud aktualizaci nepoužijete v okně Spravovat.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Použít aktualizaci databáze profilů?
+Mění, co tyto speciální výjimky povolují nebo blokují: {0}. Pokud zvolíte Ne, ponechají si současná pravidla a budete znovu dotázáni při příštím otevření okna Spravovat.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Zapnout BITS?
@@ -531,5 +532,17 @@ WSL 2 má vlastní speciální výjimku. Tuto možnost zapněte, jen pokud sdíl
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Odmítla {0} pravidel StrongWallu; programy, na které se vztahují, zůstávají blokované.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Povolit WSL 2?
+Každý program v tomto počítači bude moci komunikovat s WSL 2 přes libovolný port v obou směrech a programy ve WSL 2 budou mít přístup k síti přes tento počítač. StrongWall nevidí, který program ve WSL 2 provoz odesílá, a žádná z vašich výjimek se na něj nevztahuje.
+
+Zapněte to, jen pokud WSL 2 používáte a důvěřujete programům, které v něm spouštíte.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Každé dva dny se StrongWall připojí přes HTTPS k github.com, aby zkontroloval aktualizace. Toto připojení smí navázat jen StrongWall spuštěný jako správce, a jen dokud je tato volba zapnutá. Když je vypnutá, tlačítko „Aktualizovat“ ho otevře na 10 minut.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Tato verze StrongWallu už nemá „Vypnout firewall“, „Povolit odchozí“ ani „Odblokovat LAN komunikaci“, které otevíraly síť všem programům. Vaše nastavení je používalo: StrongWall nyní startuje v režimu „Normální ochrana“ a místní síť už není otevřená všem programům. Chcete-li programu povolit jen místní síť, povolte ho s volbou „Omezit na lokální síť“.</value>
   </data>
 </root>

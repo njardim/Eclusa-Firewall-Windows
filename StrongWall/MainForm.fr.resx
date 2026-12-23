@@ -126,12 +126,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Tout bloquer</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Autoriser en sortie</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Désactiver pare-feu</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Auto-apprentissage</value>
   </data>
@@ -149,9 +143,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Élever</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Débloquer trafic LAN</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Activer listes blocages</value>

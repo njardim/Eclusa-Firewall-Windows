@@ -207,7 +207,9 @@ namespace StrongWall
 
             // Update rule/policy fields
 
-            chkInheritToChildren.Checked = TmpExceptionSettings[0].ChildProcessesInherit;
+            // An exact pin applies to a program file only (see ExecutablePin), and only to an exception that allows.
+            chkExactFilePin.Checked = TmpExceptionSettings[0].PinExactFile;
+            chkExactFilePin.Enabled = TmpExceptionSettings[0].Subject.SubjectType == SubjectType.Executable;
 
             switch (TmpExceptionSettings[0].Policy.PolicyType)
             {
@@ -315,7 +317,9 @@ namespace StrongWall
 
         private void btnOK_Click(object sender, EventArgs e)
         {
-            TmpExceptionSettings[0].ChildProcessesInherit = chkInheritToChildren.Checked;
+            // Child processes no longer inherit an exception: an exception edited here never carries the retired flag.
+            TmpExceptionSettings[0].ChildProcessesInherit = false;
+            TmpExceptionSettings[0].PinExactFile = chkExactFilePin.Enabled && chkExactFilePin.Checked && !radBlock.Checked;
 
             if (radBlock.Checked)
             {

@@ -162,4 +162,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>תעבורה מועברת (נקודה חמה ניידת, שיתוף חיבור, מחשבים וירטואליים)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (כל התוכניות במחשב זה מתקשרות עם WSL 2)</value>
+  </data>
 </root>

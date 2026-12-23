@@ -168,9 +168,9 @@ namespace StrongWall.Tests
                     ActiveProfileName = "Default",
                     EnableBootTimeFiltering = true,
                     LockHostsFile = false,
-                    StartupMode = FirewallMode.AllowOutgoing
+                    StartupMode = FirewallMode.BlockAll
                 };
-                cfg.ActiveProfile.AllowLocalSubnet = true;
+                cfg.ActiveProfile.DisplayOffBlock = true;
 
                 cfg.Save(dpapiFile);
 
@@ -182,13 +182,13 @@ namespace StrongWall.Tests
                 Assert.AreEqual("Default", loaded.ActiveProfileName);
                 Assert.IsTrue(loaded.EnableBootTimeFiltering);
                 Assert.IsFalse(loaded.LockHostsFile);
-                Assert.AreEqual(FirewallMode.AllowOutgoing, loaded.StartupMode);
-                Assert.IsTrue(loaded.ActiveProfile.AllowLocalSubnet);
+                Assert.AreEqual(FirewallMode.BlockAll, loaded.StartupMode);
+                Assert.IsTrue(loaded.ActiveProfile.DisplayOffBlock);
 
                 // Adversarial tamper check: corrupting a DPAPI payload with "SWDP01" header must fail closed
                 rawBytes[rawBytes.Length - 1] ^= 0xFF;
                 File.WriteAllBytes(dpapiFile, rawBytes);
-                Assert.ThrowsException<CryptographicException>(() => ServerConfiguration.Load(dpapiFile));
+                Assert.ThrowsExactly<CryptographicException>(() => ServerConfiguration.Load(dpapiFile));
 
                 // Verify transparent migration from pre-3.7.0 AES-obfuscated configuration
                 string legacyKey = Hasher.HashString(@";n~3+i=wV;eg6Q@f").Substring(0, 16);
@@ -200,7 +200,7 @@ namespace StrongWall.Tests
 
                 var migrated = ServerConfiguration.Load(legacyFile);
                 Assert.IsTrue(migrated.EnableBootTimeFiltering);
-                Assert.AreEqual(FirewallMode.AllowOutgoing, migrated.StartupMode);
+                Assert.AreEqual(FirewallMode.BlockAll, migrated.StartupMode);
 
                 byte[] afterMigration = File.ReadAllBytes(legacyFile);
                 Assert.AreEqual("SWDP01", Encoding.ASCII.GetString(afterMigration, 0, 6));
@@ -273,18 +273,18 @@ namespace StrongWall.Tests
             Assert.AreEqual("1.0.0", validated.GetModule("StrongWall_x86")?.ComponentVersion);
 
             // Fail-closed when no public key is provided
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, null));
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, "   "));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, null));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, "   "));
 
             // Fail-closed when signed with a different keypair
             UpdateDescriptor.GenerateSigningKeyPair(out string wrongPubKey, out _);
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, wrongPubKey));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(jsonBytes, wrongPubKey));
 
             // Fail-closed on any field mutation (hash, version, or URL)
             descriptor.Modules[0].DownloadHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
             byte[] tamperedBytes = SerializationHelper.Serialize(descriptor);
             Assert.IsFalse(descriptor.VerifySignature(publicKeyBase64));
-            Assert.ThrowsException<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(tamperedBytes, publicKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => UpdateChecker.ValidateAndParseDescriptor(tamperedBytes, publicKeyBase64));
 
             // Reject non-HTTPS URLs during signing/canonicalization
             var insecureDescriptor = new UpdateDescriptor
@@ -300,7 +300,7 @@ namespace StrongWall.Tests
                     }
                 }
             };
-            Assert.ThrowsException<CryptographicException>(() => insecureDescriptor.Sign(privateKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => insecureDescriptor.Sign(privateKeyBase64));
 
             // Reject duplicate Component names (case-insensitive) to prevent module shadowing ambiguity
             var duplicateComponentDescriptor = new UpdateDescriptor
@@ -323,7 +323,7 @@ namespace StrongWall.Tests
                     }
                 }
             };
-            Assert.ThrowsException<CryptographicException>(() => duplicateComponentDescriptor.Sign(privateKeyBase64));
+            Assert.ThrowsExactly<CryptographicException>(() => duplicateComponentDescriptor.Sign(privateKeyBase64));
 
             // Multi-round keypair generation sanity check (exercises 32-byte big-endian coordinate padding)
             for (int round = 0; round < 16; ++round)
@@ -499,7 +499,7 @@ namespace StrongWall.Tests
                 File.WriteAllText(xxeTwsPath, dtdXml, Encoding.UTF8);
                 // DataContractSerializer.ReadObject wraps reader-level XmlExceptions (here: "DTD is prohibited")
                 // into a SerializationException, so assert on the wrapper AND on the XmlException root cause.
-                var dtdRejection = Assert.ThrowsException<System.Runtime.Serialization.SerializationException>(() =>
+                var dtdRejection = Assert.ThrowsExactly<System.Runtime.Serialization.SerializationException>(() =>
                     SerializationHelper.DeserializeFromFile(xxeTwsPath, new ConfigContainer(), readOnlySource: true));
                 Assert.IsInstanceOfType(dtdRejection.InnerException, typeof(System.Xml.XmlException));
 
@@ -555,7 +555,7 @@ namespace StrongWall.Tests
                 const string releaseUrl = "https://github.com/njardim/StrongWall/releases/download/v1.0.0";
 
                 // Without /sign-key-file or STRONGWALL_UPDATE_SIGNING_KEY, CreateUpdate must fail closed
-                Assert.ThrowsException<CryptographicException>(() =>
+                Assert.ThrowsExactly<CryptographicException>(() =>
                     DevelToolCli.CreateUpdate(releaseUrl, projectDir, outputDir, signKeyFile: null));
                 Assert.IsFalse(File.Exists(Path.Combine(outputDir, "update.json")));
 
@@ -1126,23 +1126,24 @@ namespace StrongWall.Tests
             }
         }
 
+#pragma warning disable CS0618 // a locked client asking for a retired mode is refused like any opening switch
         [TestMethod]
         public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
         {
             var config = new ServerConfiguration { ActiveProfileName = "Default" };
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw")));
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Disabled, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw")));
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
             Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
             Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
 
             // The password survives the pipe's JSON, and responses never echo it.
-            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.AllowOutgoing, "pw");
+            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw");
             var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize(request), TwMessageComError.Instance) as TwMessageModeSwitch;
             Assert.IsNotNull(parsed);
-            Assert.AreEqual(FirewallMode.AllowOutgoing, parsed!.Mode);
+            Assert.AreEqual(FirewallMode.Learning, parsed!.Mode);
             Assert.AreEqual("pw", parsed.Authorization);
-            Assert.IsNull(parsed.CreateResponse(FirewallMode.AllowOutgoing).Authorization);
+            Assert.IsNull(parsed.CreateResponse(FirewallMode.Learning).Authorization);
             var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw");
             Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
 
@@ -1154,21 +1155,24 @@ namespace StrongWall.Tests
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));
+#pragma warning restore CS0618
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.SET_PASSPHRASE, FirewallMode.Normal, null, true));
         }
 
         [TestMethod]
-        public void ServiceFailureActions_RestartEightTimesFifteenSecondsApartThenStop()
+        public void ServiceFailureActions_RestartForeverWithGrowingDelays()
         {
+            // Plan P2.2 (R-01.3): the service is never left stopped after repeated failures.
             var actions = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(true);
-            Assert.AreEqual(9, actions.Length);
-            for (int i = 0; i < 8; ++i)
+            uint[] expected = { 15000, 15000, 15000, 60000, 60000, 60000, 300000 };
+            Assert.AreEqual(expected.Length, actions.Length);
+            for (int i = 0; i < expected.Length; ++i)
             {
-                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type);
-                Assert.AreEqual(15000u, actions[i].Delay);
+                Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[i].Type, $"action {i}");
+                Assert.AreEqual(expected[i], actions[i].Delay, $"action {i}");
             }
-            // The service control manager repeats the last action for every further failure, so it must be "none".
-            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_NONE, actions[8].Type);
+            // The service control manager repeats the last action for every further failure: it must be a restart.
+            Assert.AreEqual(StrongWall.Windows.Services.SC_ACTION_TYPE.SC_ACTION_RESTART, actions[actions.Length - 1].Type);
 
             var none = StrongWall.Windows.Services.ServiceControlManager.BuildFailureActions(false);
             Assert.AreEqual(1, none.Length);
@@ -1284,13 +1288,11 @@ namespace StrongWall.Tests
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.Learning));
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Learning));
             Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Learning), "Would open the existing exceptions.");
-            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.AllowOutgoing, FirewallMode.Learning), "Would close applications without exceptions.");
-            Assert.IsFalse(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.Learning));
 
             // Other switches are not affected.
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.BlockAll, FirewallMode.Normal));
             Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Learning, FirewallMode.Normal));
-            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Disabled, FirewallMode.BlockAll));
+            Assert.IsTrue(StrongWallServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.BlockAll));
         }
 
         [TestMethod]
@@ -1319,7 +1321,7 @@ namespace StrongWall.Tests
                 new(svchost, "TermService", null, (int)Protocol.TCP, "3389", null),
                 new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
                 new("System", null, null, (int)Protocol.TCP, "139,445", null),
-                new(server, null, null, (int)Protocol.ICMPv4, null, null),
+                new(server, null, null, (int)Protocol.ICMPv4, null, null, null, "8:*"),
                 new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
@@ -1561,7 +1563,7 @@ namespace StrongWall.Tests
             var service = new FirewallExceptionV3(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "wuauserv"), new TcpUdpPolicy(true));
             var list = new List<FirewallExceptionV3> { user, program, block, service };
 
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual("AA", user.Pin?.Sha256, "An allowing exception in a user folder is pinned.");
             Assert.IsNull(program.Pin, "Program Files needs no pin.");
             Assert.IsNull(block.Pin, "A block needs no pin.");
@@ -1570,15 +1572,15 @@ namespace StrongWall.Tests
 
             // An existing pin for the same path is kept, even though the file may have changed: that is what it guards.
             computed.Clear();
-            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsFalse(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual(0, computed.Count);
 
             // A pin taken for another path (the exception's file was changed in Manage) is taken again.
             user.Subject = new ExecutableSubject(@"C:\Users\alice\Downloads\other.exe");
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.AreEqual(@"C:\Users\alice\Downloads\other.exe", user.Pin?.Path);
             program.Pin = new ExecutablePin { Path = @"C:\Users\old.exe", Sha256 = "CC" };
-            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, Compute));
+            Assert.IsTrue(ExecutablePins.EnsurePins(list, IsWritable, (p, _) => Compute(p)));
             Assert.IsNull(program.Pin, "A stale pin on a path that needs none is dropped.");
 
             // Pins from a controller are kept only if the service already has that same pin.
@@ -1723,7 +1725,7 @@ namespace StrongWall.Tests
             Assert.IsTrue(json.ContainsKey(nameof(ServerConfiguration.ConfigVersion)), "The version must always be saved.");
 
             ServerConfiguration loaded = SerializationHelper.Deserialize(saved, new ServerConfiguration());
-            List<string> retired = loaded.UpgradeToCurrentVersion();
+            List<string> retired = loaded.UpgradeToCurrentVersion().RetiredSpecialExceptions;
             CollectionAssert.AreEquivalent(new[] { "Windows_Network_Discovery", "Windows_Store_Update" }, retired);
             CollectionAssert.AreEquivalent(new[] { "Windows_Update", "VPN_PPTP" }, loaded.ActiveProfile.SpecialExceptions,
                 "Only the former defaults go; what the user turned on stays.");
@@ -1732,7 +1734,7 @@ namespace StrongWall.Tests
             // Turned on again by the user after the upgrade: stays on.
             loaded.ActiveProfile.SpecialExceptions.Add("Windows_Network_Discovery");
             ServerConfiguration again = SerializationHelper.Deserialize(SerializationHelper.Serialize(loaded), new ServerConfiguration());
-            Assert.AreEqual(0, again.UpgradeToCurrentVersion().Count);
+            Assert.IsTrue(again.UpgradeToCurrentVersion().IsEmpty);
             CollectionAssert.Contains(again.ActiveProfile.SpecialExceptions, "Windows_Network_Discovery");
 
             // A new configuration is current and has nothing to upgrade.
@@ -1752,15 +1754,16 @@ namespace StrongWall.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.PUT_SETTINGS, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.AUTOLEARN_ALLOW, FirewallMode.Learning, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Learning, true));
+#pragma warning disable CS0618 // the retired modes are refused, and need the password like any opening switch
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.AllowOutgoing, true));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Disabled, true));
+#pragma warning restore CS0618
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Normal, true));
 
             // Mode switches that can only restrict.
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.BlockAll, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Disabled, FirewallMode.Normal, false));
-            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.AllowOutgoing, FirewallMode.Normal, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.BlockAll, false));
             Assert.IsTrue(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.MODE_SWITCH, FirewallMode.Normal, null, false));
         }
@@ -1788,22 +1791,20 @@ namespace StrongWall.Tests
         [TestMethod]
         public void ForwardedTraffic_IsBlockedUnlessASpecialExceptionAllowsItAndBlockAllAlwaysBlocksIt()
         {
-            // Nothing forwarded passes by default, in Normal, AutoLearn and Allow outgoing alike.
-            foreach (var mode in new[] { FirewallMode.Normal, FirewallMode.Learning, FirewallMode.AllowOutgoing })
+            // Nothing forwarded passes by default, in Normal and AutoLearn alike.
+            foreach (var mode in new[] { FirewallMode.Normal, FirewallMode.Learning })
             {
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(mode, false, false), mode.ToString());
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.WslOnly, StrongWallServer.GetForwardingPolicy(mode, false, true), mode.ToString());
                 Assert.AreEqual(StrongWallServer.ForwardingPolicy.Allowed, StrongWallServer.GetForwardingPolicy(mode, true, true), mode.ToString());
             }
             Assert.AreEqual(StrongWallServer.ForwardingPolicy.Blocked, StrongWallServer.GetForwardingPolicy(FirewallMode.BlockAll, true, true));
-            Assert.AreEqual(StrongWallServer.ForwardingPolicy.NotFiltered, StrongWallServer.GetForwardingPolicy(FirewallMode.Disabled, false, false));
 
             // WSL 2 in the Hyper-V firewall follows the WSL 2 special exception.
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, false));
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.Learning, false));
             Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Normal, true));
             Assert.IsTrue(HyperVFirewall.ShouldBlockWsl(FirewallMode.BlockAll, true));
-            Assert.IsFalse(HyperVFirewall.ShouldBlockWsl(FirewallMode.Disabled, false));
 
             string block = HyperVFirewall.BuildScript(true);
             StringAssert.Contains(block, "Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block");

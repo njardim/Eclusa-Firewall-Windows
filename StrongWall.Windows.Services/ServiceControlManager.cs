@@ -42,18 +42,17 @@ namespace StrongWall.Windows.Services
                 throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
-        /// <summary>Number of automatic restarts after consecutive failures before the service is left stopped.</summary>
-        public const int RestartAttempts = 8;
-        /// <summary>Delay before each automatic restart, in milliseconds.</summary>
-        public const uint RestartDelayMs = 15000;
+        /// <summary>Delays before the automatic restarts after consecutive failures, in milliseconds: three quick ones, three
+        /// slower ones, then the last delay for every further failure.</summary>
+        public static readonly uint[] RestartDelaysMs = { 15000, 15000, 15000, 60000, 60000, 60000, 300000 };
         /// <summary>Failure-free running time after which the failure count starts again from zero, in seconds.</summary>
         public const uint FailureCountResetSeconds = 24 * 60 * 60;
 
         /// <summary>
-        /// Sets the nominated service to restart on failure: <see cref="RestartAttempts"/> restarts, each after
-        /// <see cref="RestartDelayMs"/>, then no further action. The service control manager repeats the last action
-        /// once the list runs out, so the list ends with an explicit "do nothing"; otherwise a service that keeps
-        /// crashing would be restarted forever. Stops that report an error exit code count as failures too.
+        /// Sets the nominated service to restart on failure, after each delay of <see cref="RestartDelaysMs"/> in turn. The
+        /// service control manager repeats the last action once the list runs out, so a service that keeps failing is
+        /// restarted every five minutes, never left stopped: a firewall service that stays stopped no longer expires
+        /// timed exceptions nor checks pinned programs. Stops that report an error exit code count as failures too.
         /// </summary>
         [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
         public void SetRestartOnFailure(string serviceName, bool restartOnFailure)
@@ -111,10 +110,9 @@ namespace StrongWall.Windows.Services
             if (!restartOnFailure)
                 return new[] { new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = 0 } };
 
-            var actions = new SC_ACTION[RestartAttempts + 1];
-            for (int i = 0; i < RestartAttempts; ++i)
-                actions[i] = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_RESTART, Delay = RestartDelayMs };
-            actions[RestartAttempts] = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_NONE, Delay = 0 };
+            var actions = new SC_ACTION[RestartDelaysMs.Length];
+            for (int i = 0; i < actions.Length; ++i)
+                actions[i] = new SC_ACTION { Type = SC_ACTION_TYPE.SC_ACTION_RESTART, Delay = RestartDelaysMs[i] };
             return actions;
         }
 

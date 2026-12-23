@@ -46,6 +46,7 @@
             this.panel2 = new System.Windows.Forms.Panel();
             this.btnSelectUwpApp = new System.Windows.Forms.Button();
             this.chkRestrictToLocalNetwork = new System.Windows.Forms.CheckBox();
+            this.chkExactFilePin = new System.Windows.Forms.CheckBox();
             this.radBlock = new System.Windows.Forms.RadioButton();
             this.radTcpUdpOut = new System.Windows.Forms.RadioButton();
             this.radTcpUdpUnrestricted = new System.Windows.Forms.RadioButton();
@@ -63,7 +64,6 @@
             this.label10 = new System.Windows.Forms.Label();
             this.radOnlySpecifiedPorts = new System.Windows.Forms.RadioButton();
             this.panel3 = new System.Windows.Forms.Panel();
-            this.chkInheritToChildren = new System.Windows.Forms.CheckBox();
             this.chkEnableWildcard = new System.Windows.Forms.CheckBox();
             this.linkEditWildcard = new System.Windows.Forms.LinkLabel();
             this.flowWildcardCheckbox = new System.Windows.Forms.FlowLayoutPanel();
@@ -317,11 +317,11 @@
             this.panel3.Controls.Add(this.label9);
             this.panel3.Name = "panel3";
             // 
-            // chkInheritToChildren
+            // chkExactFilePin
             // 
-            resources.ApplyResources(this.chkInheritToChildren, "chkInheritToChildren");
-            this.chkInheritToChildren.Name = "chkInheritToChildren";
-            this.chkInheritToChildren.UseVisualStyleBackColor = true;
+            resources.ApplyResources(this.chkExactFilePin, "chkExactFilePin");
+            this.chkExactFilePin.Name = "chkExactFilePin";
+            this.chkExactFilePin.UseVisualStyleBackColor = true;
             // 
             // chkEnableWildcard
             // 
@@ -352,7 +352,7 @@
             this.CancelButton = this.btnCancel;
             this.ControlBox = false;
             this.Controls.Add(this.flowWildcardCheckbox);
-            this.Controls.Add(this.chkInheritToChildren);
+            this.Controls.Add(this.chkExactFilePin);
             this.Controls.Add(this.radOnlySpecifiedPorts);
             this.Controls.Add(this.radUnrestricted);
             this.Controls.Add(this.radTcpUdpUnrestricted);
@@ -401,6 +401,7 @@
         private System.Windows.Forms.Label transparentLabel1;
         private System.Windows.Forms.Panel panel2;
         private System.Windows.Forms.CheckBox chkRestrictToLocalNetwork;
+        private System.Windows.Forms.CheckBox chkExactFilePin;
         private System.Windows.Forms.RadioButton radBlock;
         private System.Windows.Forms.RadioButton radTcpUdpOut;
         private System.Windows.Forms.RadioButton radTcpUdpUnrestricted;
@@ -418,7 +419,6 @@
         private System.Windows.Forms.Label label10;
         private System.Windows.Forms.RadioButton radOnlySpecifiedPorts;
         private System.Windows.Forms.Panel panel3;
-        private System.Windows.Forms.CheckBox chkInheritToChildren;
         private System.Windows.Forms.Button btnSelectUwpApp;
         private System.Windows.Forms.CheckBox chkEnableWildcard;
         private System.Windows.Forms.LinkLabel linkEditWildcard;

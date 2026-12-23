@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Korlátozás a helyi hálózatra</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Csak ez a pontos fájl (minden frissítést újra engedélyezni kell)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Tűzfal kivételek megadása/módosítása - StrongWall</value>
   </data>
@@ -149,9 +152,6 @@
   </data>
   <data name="lblApplication.Text" xml:space="preserve">
     <value>Alkalmazás:</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Szabály alkalmazása alprogramokra</value>
   </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>Kimenő UDP</value>

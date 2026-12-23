@@ -177,14 +177,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Фаервол работает в рекомендуемом режиме.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Фаервол сейчас блокирует входящие и пропускает исходящие соединения.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Фаервол сейчас блокирует весь входящий и исходящий трафик.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Фаервол выключен.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Служба StrongWall недоступна. Убедитесь, что она установлена и запущена, и повторите попытку.</value>
@@ -264,14 +258,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0} часов</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Разрешены исходящие</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Влокировать всё</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Отключен</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Обычный</value>
@@ -463,6 +451,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Пароль не может быть пустым.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Пароль должен содержать не менее {0} символов.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Пароль задан. Теперь StrongWall запрашивает его перед каждым изменением.</value>
   </data>
@@ -487,6 +478,16 @@
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall отключил следующие специальные исключения, которые не нужны для работы Windows: {0}. Чтобы снова их использовать, включите их в окне «Управление» на вкладке «Специальные исключения».</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Программы, запущенные этими программами, больше не получают доступ к сети через их исключение: {0}. Программе, которой нужна сеть, теперь требуется собственное исключение.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Обновление базы профилей изменяет используемые вами особые исключения ({0}). Они сохраняют текущие правила, пока вы не примените обновление в окне «Настройки».</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Применить обновление базы профилей?
+Оно изменяет, что разрешают или блокируют эти особые исключения: {0}. Если выбрать «Нет», они сохранят текущие правила, а вопрос повторится при следующем открытии окна «Настройки».</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Включить BITS?
@@ -532,5 +533,17 @@ StrongWall принимает изменения только после тог�
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Он отклонил правил StrongWall: {0}; затронутые программы остаются заблокированными.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Разрешить WSL 2?
+Все программы на этом компьютере смогут обмениваться данными с WSL 2 через любой порт в обоих направлениях, а программы внутри WSL 2 получат доступ к сети через этот компьютер. StrongWall не видит, какая программа внутри WSL 2 отправляет трафик, и ни одно из ваших исключений к нему не применяется.
+
+Включайте это, только если вы используете WSL 2 и доверяете программам, которые в нём запускаете.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Раз в два дня StrongWall подключается к github.com по HTTPS, чтобы проверить обновления. Это подключение может устанавливать только StrongWall, запущенный от имени администратора, и только пока этот параметр включён. Если он выключен, кнопка «Обновление» открывает подключение на 10 минут.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>В этой версии StrongWall больше нет «Отключить фаервол», «Разрешить исходящие соединения» и «Разблокировать локальный трафик», которые открывали сеть всем программам. Ваши настройки их использовали: теперь StrongWall запускается в режиме «Обычная защита», а локальная сеть больше не открыта всем программам. Чтобы разрешить программе только локальную сеть, разрешите её с параметром «Ограничить локальную сеть».</value>
   </data>
 </root>

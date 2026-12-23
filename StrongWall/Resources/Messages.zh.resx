@@ -180,14 +180,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>防火墙正以推荐的模式运行。</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>防火墙允许发送连接，但禁止接收连接。</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>防火墙拦截了所有发送和接收连接。</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>防火墙已被禁用。</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>StrongWall服务不可用。请确保已安装并启用后再试。</value>
@@ -270,14 +264,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0}小时</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>允许发送</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>全部拦截</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>禁用</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>正常</value>
@@ -464,6 +452,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>密码不能为空。</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>密码至少需要 {0} 个字符。</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>密码已设置。从现在起，StrongWall 会在每次更改前要求输入密码。</value>
   </data>
@@ -488,6 +479,16 @@
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall 已关闭以下 Windows 运行不需要的特殊例外：{0}。如需再次使用，请在“管理”的“特殊例外”中启用它们。</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>由这些程序启动的程序不再通过其例外访问网络：{0}。需要网络的程序现在需要自己的例外。</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>配置文件数据库更新会更改你正在使用的特殊例外（{0}）。在“管理”中应用更新之前，它们保持当前规则。</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>应用配置文件数据库更新？
+它会更改以下特殊例外允许或阻止的内容：{0}。如果选择“否”，它们将保持当前规则，下次打开“管理”时会再次询问。</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>要启用 BITS 吗?
@@ -533,5 +534,17 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>它拒绝了 StrongWall 的 {0} 条规则；相关程序仍被阻止。</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>允许 WSL 2?
+此计算机上的所有程序都将能够通过任何端口与 WSL 2 双向通信，WSL 2 中的程序将通过此计算机访问网络。StrongWall 无法看到 WSL 2 中是哪个程序发送了流量，你的任何例外都不适用于它。
+
+仅当你使用 WSL 2 并信任在其中运行的程序时才启用此项。</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>StrongWall 每两天通过 HTTPS 连接 github.com 检查更新。只有以管理员身份运行的 StrongWall 可以建立此连接，且仅在此选项开启时。关闭时，“更新”按钮会将其开放 10 分钟。</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>此版本的 StrongWall 不再提供“禁用防火墙”、“允许发送”和“取消LAN流量拦截”，它们会向所有程序开放网络。你的设置使用了它们：StrongWall 现在以“普通保护”启动，本地网络也不再向所有程序开放。若要只允许某个程序使用本地网络，请勾选“只限于本地网络”来允许它。</value>
   </data>
 </root>

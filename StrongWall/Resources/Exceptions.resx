@@ -166,7 +166,8 @@
     <value>Windows Update</value>
   </data>
   <data name="WSL_2" xml:space="preserve">
-    <value>WSL 2</value>
+    <value>WSL 2 (every program on this PC talks to WSL 2)</value>
+    <comment>Special exception name. Says that the exception is for every program, not one.</comment>
   </data>
   <data name="Edge_traversal" xml:space="preserve">
     <value>Incoming connections through NAT (edge traversal)</value>

@@ -180,14 +180,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Апликацията сега е в препоръчан режим</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Апликацията сега позволява изходящи конекции, но блокира входящите.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Апликацията сега блокира входящ и изходящ трафик.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Апликацията е спряна.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>StrongWall услугата е недостъпна. Моля уверете се, че е инсталиран и пробвайте отново. </value>
@@ -270,14 +264,8 @@
   <data name="XHours" xml:space="preserve">
     <value>{0} часове</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Разреши изходящ</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Блокирай всички</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Спрян</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Нормален</value>
@@ -463,6 +451,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Паролата не може да бъде празна.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Паролата трябва да съдържа поне {0} знака.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Паролата е зададена. Отсега StrongWall я изисква преди всяка промяна.</value>
   </data>
@@ -487,6 +478,16 @@
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall изключи следните специални изключения, от които Windows не се нуждае, за да работи: {0}. За да ги използвате отново, включете ги в Управление, Специални изключения.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Програмите, стартирани от тези програми, вече не получават достъп до мрежата чрез тяхното изключение: {0}. Програма, която се нуждае от мрежа, вече трябва да има собствено изключение.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Актуализация на базата с профили променя специални изключения, които използвате ({0}). Те запазват текущите си правила, докато не приложите актуализацията в „Настройки“.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Да се приложи ли актуализацията на базата с профили?
+Тя променя какво разрешават или блокират тези специални изключения: {0}. Ако изберете „Не“, те запазват текущите си правила и ще бъдете попитани отново следващия път, когато отворите „Настройки“.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Включване на BITS?
@@ -532,5 +533,17 @@ WSL 2 има собствено специално изключение. Вкл�
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Тя отхвърли {0} от правилата на StrongWall; програмите, които те обхващат, остават блокирани.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Да се разреши ли WSL 2?
+Всяка програма на този компютър ще може да комуникира с WSL 2 през всеки порт, в двете посоки, а програмите в WSL 2 ще достигат мрежата през този компютър. StrongWall не може да види коя програма в WSL 2 изпраща трафика и нито едно от вашите изключения не се прилага за него.
+
+Включете това само ако използвате WSL 2 и имате доверие на програмите, които стартирате в него.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>На всеки два дни StrongWall се свързва с github.com по HTTPS, за да провери за актуализации. Само StrongWall, стартиран като администратор, може да осъществи тази връзка, и то само докато тази опция е включена. Когато е изключена, бутонът „Обнови“ я отваря за 10 минути.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Тази версия на StrongWall вече няма „Спрете firewall“, „Позволи изходящ“ и „Отблокирай LAN трафик“, които отваряха мрежата за всички програми. Вашите настройки ги използваха: StrongWall вече стартира в „Обикновена защита“ и локалната мрежа вече не е отворена за всички програми. За да позволите на програма само локалната мрежа, разрешете я с „Ограничи до локалната мрежа“.</value>
   </data>
 </root>

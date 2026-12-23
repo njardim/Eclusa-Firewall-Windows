@@ -48,6 +48,7 @@ namespace StrongWall
         private UwpPackageList AppPackageList = new();
         private Label? lblSecondBarrier;
         private ToolTip? SecondBarrierToolTip;
+        private ToolTip? AutoUpdateCheckToolTip;
 
         // Windows Firewall problems the service reported when Manage opened (WindowsFirewall.PROBLEM_* codes), for the
         // status line at the bottom of the window. Set before the form is shown.
@@ -428,6 +429,13 @@ namespace StrongWall
                     MessageBox.Show(this, Resources.Messages.PasswordCannotBeEmpty, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                     return;
                 }
+
+                // The service refuses a shorter one; say why here instead of failing after saving.
+                if (!PasswordLock.IsAcceptablePassword(txtPassword.Text))
+                {
+                    MessageBox.Show(this, string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Messages.PasswordTooShort, PasswordLock.MIN_PASSWORD_LENGTH), Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    return;
+                }
             }
 
             // Set password and wipe UI text box buffers immediately
@@ -469,7 +477,8 @@ namespace StrongWall
 
         // Special exceptions that let traffic pass without the firewall seeing which program it belongs to ask first:
         // BITS transfers files for any program that asks; forwarded traffic belongs to other devices, virtual machines
-        // and containers. True if the user confirms, or if the exception needs no confirmation.
+        // and containers; WSL 2 opens its adapter to every program here and to every program inside it. True if the user
+        // confirms, or if the exception needs no confirmation.
         private bool ConfirmSpecialException(string id)
         {
             string warning;
@@ -477,6 +486,8 @@ namespace StrongWall
                 warning = Resources.Messages.BitsSpecialExceptionWarning;
             else if (string.Equals(id, StrongWallServer.IP_FORWARDING_EXCEPTION, StringComparison.OrdinalIgnoreCase))
                 warning = Resources.Messages.ForwardingSpecialExceptionWarning;
+            else if (string.Equals(id, StrongWallServer.WSL_EXCEPTION, StringComparison.OrdinalIgnoreCase))
+                warning = Resources.Messages.WslSpecialExceptionWarning;
             else
                 return true;
 
@@ -712,6 +723,10 @@ namespace StrongWall
         private void SettingsForm_Load(object sender, EventArgs e)
         {
             ShowSecondBarrierStatus();
+
+            // The automatic update check is the one network access StrongWall gives itself: say what it opens.
+            AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
+            AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
                 this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).

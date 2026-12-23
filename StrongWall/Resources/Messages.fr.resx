@@ -184,14 +184,8 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>Le pare-feu est désormais configuré avec le mode recommandé.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>Le pare-feu autorise désormais les connexions sortantes mais bloque les entrantes.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>Le pare-feu bloque désormais tout le trafic.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>Le pare-feu est désactivé.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>Le service de StrongWall est indisponible, vérifiez qu'il est installé et démarré et ensuite réessayez.</value>
@@ -275,14 +269,8 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
     <value>{0} heures</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Autoriser sortie</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Tout bloquer</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Désactivé</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Inconnu</value>
@@ -465,6 +453,9 @@ Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de pa
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>Le mot de passe ne peut pas être vide.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Le mot de passe doit comporter au moins {0} caractères.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>Le mot de passe a été défini. StrongWall le demande désormais avant chaque modification.</value>
   </data>
@@ -489,6 +480,16 @@ L'autoriser quand même ?</value>
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall a désactivé ces exceptions spéciales, dont Windows n'a pas besoin pour fonctionner : {0}. Pour les utiliser de nouveau, activez-les dans Gérer, Exceptions spéciales.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Les programmes lancés par ces programmes n'accèdent plus au réseau grâce à leur exception : {0}. Un programme qui a besoin du réseau doit maintenant avoir sa propre exception.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Une mise à jour de la base de profils modifie des exceptions spéciales que vous utilisez ({0}). Elles gardent leurs règles actuelles jusqu'à ce que vous appliquiez la mise à jour dans Gérer.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Appliquer la mise à jour de la base de profils ?
+Elle modifie ce que ces exceptions spéciales autorisent ou bloquent : {0}. Si vous choisissez Non, elles gardent leurs règles actuelles et la question sera reposée à la prochaine ouverture de Gérer.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Activer BITS ?
@@ -534,5 +535,17 @@ WSL 2 a sa propre exception spéciale. N'activez cette option que si vous partag
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Il a rejeté {0} règles de StrongWall ; les programmes concernés restent bloqués.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Autoriser WSL 2 ?
+Tous les programmes de cet ordinateur pourront communiquer avec WSL 2 sur n'importe quel port, dans les deux sens, et les programmes dans WSL 2 accéderont au réseau via cet ordinateur. StrongWall ne peut pas voir quel programme dans WSL 2 envoie le trafic, et aucune de vos exceptions ne s'y applique.
+
+Activez cette option uniquement si vous utilisez WSL 2 et faites confiance aux programmes que vous y exécutez.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Tous les deux jours, StrongWall se connecte à github.com en HTTPS pour rechercher des mises à jour. Seul StrongWall, exécuté en tant qu'administrateur, peut établir cette connexion, et seulement tant que cette option est activée. Si elle est désactivée, le bouton « Mise à jour » l'ouvre pendant 10 minutes.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Cette version de StrongWall n'a plus « Désactiver pare-feu », « Autoriser en sortie » ni « Débloquer trafic LAN », qui ouvraient le réseau à tous les programmes. Vos paramètres les utilisaient : StrongWall démarre maintenant en « Protection normale » et le réseau local n'est plus ouvert à tous les programmes. Pour qu'un programme n'utilise que le réseau local, autorisez-le avec « Restreindre au réseau local ».</value>
   </data>
 </root>

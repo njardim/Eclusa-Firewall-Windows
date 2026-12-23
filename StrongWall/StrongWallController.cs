@@ -302,6 +302,9 @@ namespace StrongWall
             ExitThread();
         }
 
+        // The mode menu's image while the service has not said which mode it is in.
+        private System.Drawing.Bitmap? _unknownModeImage;
+
         private void UpdateDisplay()
         {
             // Update UI based on current firewall mode
@@ -314,22 +317,10 @@ namespace StrongWall
                     FirewallModeName = Resources.Messages.FirewallModeNormal;
                     break;
 
-                case FirewallMode.AllowOutgoing:
-                    Tray.Icon = Resources.Icons.shield_red_small;
-                    mnuMode.Image = mnuModeAllowOutgoing.Image;
-                    FirewallModeName = Resources.Messages.FirewallModeAllowOut;
-                    break;
-
                 case FirewallMode.BlockAll:
                     Tray.Icon = Resources.Icons.shield_yellow_small;
                     mnuMode.Image = mnuModeBlockAll.Image;
                     FirewallModeName = Resources.Messages.FirewallModeBlockAll;
-                    break;
-
-                case FirewallMode.Disabled:
-                    Tray.Icon = Resources.Icons.shield_grey_small;
-                    mnuMode.Image = mnuModeDisabled.Image;
-                    FirewallModeName = Resources.Messages.FirewallModeDisabled;
                     break;
 
                 case FirewallMode.Learning:
@@ -338,9 +329,9 @@ namespace StrongWall
                     FirewallModeName = Resources.Messages.FirewallModeLearn;
                     break;
 
-                case FirewallMode.Unknown:
+                default:
                     Tray.Icon = Resources.Icons.shield_grey_small;
-                    mnuMode.Image = mnuModeDisabled.Image;
+                    mnuMode.Image = _unknownModeImage ??= Resources.Icons.shield_grey_small.ToBitmap();
                     FirewallModeName = Resources.Messages.FirewallModeUnknown;
                     break;
             }
@@ -351,7 +342,6 @@ namespace StrongWall
             // Find out if we are locked and if we have a password
             this.Locked = FirewallState.Locked;
 
-            mnuAllowLocalSubnet.Checked = ActiveConfig.Service.ActiveProfile.AllowLocalSubnet;
             mnuEnableHostsBlocklist.Checked = ActiveConfig.Service.Blocklists.EnableBlocklists;
             SyncAutoLearnPollingState();
         }
@@ -398,9 +388,7 @@ namespace StrongWall
             string usermsg = mode switch
             {
                 FirewallMode.Normal => Resources.Messages.TheFirewallIsNowOperatingAsRecommended,
-                FirewallMode.AllowOutgoing => Resources.Messages.TheFirewallIsNowAllowsOutgoingConnections,
                 FirewallMode.BlockAll => Resources.Messages.TheFirewallIsNowBlockingAllInAndOut,
-                FirewallMode.Disabled => Resources.Messages.TheFirewallIsNowDisabled,
                 FirewallMode.Learning => Resources.Messages.TheFirewallIsNowLearning,
                 _ => string.Empty
             };
@@ -421,12 +409,6 @@ namespace StrongWall
             }
         }
 
-        private void mnuModeDisabled_Click(object sender, EventArgs e)
-        {
-            SetMode(FirewallMode.Disabled);
-            UpdateDisplay();
-        }
-
         private void mnuModeNormal_Click(object sender, EventArgs e)
         {
             SetMode(FirewallMode.Normal);
@@ -436,12 +418,6 @@ namespace StrongWall
         private void mnuModeBlockAll_Click(object sender, EventArgs e)
         {
             SetMode(FirewallMode.BlockAll);
-            UpdateDisplay();
-        }
-
-        private void mnuAllowOutgoing_Click(object sender, EventArgs e)
-        {
-            SetMode(FirewallMode.AllowOutgoing);
             UpdateDisplay();
         }
 
@@ -495,6 +471,9 @@ namespace StrongWall
 
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
+            NotifyInheritanceRemoved(FirewallState.InheritanceRemoved ?? new List<string>());
+            NotifyRetiredModes(FirewallState.RetiredModes ?? new List<string>());
+            NotifyPendingDatabase(FirewallState.PendingDatabaseChanges ?? new List<string>());
             NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
 
             if (updated)
@@ -535,6 +514,90 @@ namespace StrongWall
                 names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
             }
             ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, string.Join(", ", names)), ToolTipIcon.Info, 10000);
+        }
+
+        // Programs whose child processes stopped getting the network through their exception (retired feature): told once
+        // per controller session.
+        private bool _inheritanceRemovedNotified;
+
+        private void NotifyInheritanceRemoved(List<string> programs)
+        {
+            if (_inheritanceRemovedNotified || (programs.Count == 0))
+                return;
+            _inheritanceRemovedNotified = true;
+
+            string names = string.Join(", ", programs.ConvertAll(p => Path.GetFileName(p)));
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.ChildInheritanceRetiredNotice, names), ToolTipIcon.Info, 10000);
+        }
+
+        // Retired settings that allowed traffic for every program and that the service turned off at start (see
+        // FirewallModes): told once per controller session.
+        private bool _retiredModesNotified;
+
+        private void NotifyRetiredModes(List<string> retired)
+        {
+            if (_retiredModesNotified || (retired.Count == 0))
+                return;
+            _retiredModesNotified = true;
+            ShowBalloonTip(Resources.Messages.RetiredModesNotice, ToolTipIcon.Info, 15000);
+        }
+
+        // A downloaded database the service holds back because it changes special exceptions in use: told once per set of
+        // changed entries, again only if a later download changes a different set. Applied from Manage.
+        private string _notifiedPendingDatabase = string.Empty;
+
+        private void NotifyPendingDatabase(List<string> changed)
+        {
+            string key = string.Join("\n", changed);
+            if (string.Equals(key, _notifiedPendingDatabase, StringComparison.OrdinalIgnoreCase))
+                return;
+            _notifiedPendingDatabase = key;
+            if (changed.Count == 0)
+                return;
+
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.DatabaseUpdatePendingNotice, DescribeDatabaseEntries(changed)), ToolTipIcon.Info, 10000);
+        }
+
+        // Database entry names (special exceptions) as the user sees them in Manage.
+        private static string DescribeDatabaseEntries(List<string> ids)
+        {
+            var names = new List<string>();
+            foreach (string id in ids)
+            {
+                string? name = GlobalInstances.AppDatabase?.GetApplicationByName(id)?.LocalizedName;
+                names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
+            }
+            return string.Join(", ", names);
+        }
+
+        // Asked when Manage opens, after its password, while a database update waits: the update changes what special
+        // exceptions in use allow, so it is applied only with the user's yes and the password Manage was opened with.
+        // Saying no keeps the current rules and asks again the next time Manage opens.
+        private void OfferPendingDatabase(string? password)
+        {
+            List<string> changed = FirewallState.PendingDatabaseChanges ?? new List<string>();
+            if ((changed.Count == 0) || ChangesNeedElevation())
+                return;
+
+            string[] text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.DatabaseUpdateApplyPrompt, DescribeDatabaseEntries(changed)).Split(new[] { '\n' }, 2);
+            var dialog = new TaskDialog
+            {
+                CustomMainIcon = Resources.Icons.firewall,
+                WindowTitle = Resources.Messages.StrongWall,
+                MainInstruction = text[0].Trim(),
+                Content = (text.Length > 1) ? text[1].Trim() : string.Empty,
+                AllowDialogCancellation = true,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = (int)DialogResult.No
+            };
+            if (dialog.Show() != (int)DialogResult.Yes)
+                return;
+
+            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+                return;
+            if (resp != MessageType.APPLY_DATABASE_UPDATE)
+                DefaultPopups(resp);
+            LoadSettingsFromServer(out _, force: true);
         }
 
         // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only
@@ -801,6 +864,7 @@ namespace StrongWall
             LoadSettingsFromServer(out _, force: true);
             if (!BeginChange(out string? managePassword))
                 return;
+            OfferPendingDatabase(managePassword);
 
             using var sf = new SettingsForm(Utils.DeepClone(ActiveConfig.Service), Utils.DeepClone(ActiveConfig.Controller))
             {
@@ -1133,18 +1197,6 @@ namespace StrongWall
             }
 
             UpdateDisplay();
-        }
-
-        private void mnuAllowLocalSubnet_Click(object sender, EventArgs e)
-        {
-            LoadSettingsFromServer();
-
-            // Copy, so that settings are not changed if they cannot be saved
-            ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
-            confCopy.ActiveProfile.AllowLocalSubnet = !mnuAllowLocalSubnet.Checked;
-            ApplyFirewallSettings(confCopy);
-
-            mnuAllowLocalSubnet.Checked = ActiveConfig.Service.ActiveProfile.AllowLocalSubnet;
         }
 
         private void mnuEnableHostsBlocklist_Click(object sender, EventArgs e)
@@ -1784,8 +1836,6 @@ namespace StrongWall
                 TrayMenu.Closed += TrayMenu_Closed;
                 Tray.ContextMenuStrip = TrayMenu;
                 mnuElevate.Visible = !Utils.RunningAsAdmin();
-                mnuModeDisabled.Image = Resources.Icons.shield_grey_small.ToBitmap();
-                mnuModeAllowOutgoing.Image = Resources.Icons.shield_red_small.ToBitmap();
                 mnuModeBlockAll.Image = Resources.Icons.shield_yellow_small.ToBitmap();
                 mnuModeNormal.Image = Resources.Icons.shield_green_small.ToBitmap();
                 mnuModeLearn.Image = Resources.Icons.shield_blue_small.ToBitmap();

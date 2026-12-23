@@ -40,7 +40,9 @@ namespace StrongWall
                 case StartupCommand.Install:
                     return StrongWallDoctor.EnsureServiceInstalledAndRunning(Utils.LOG_ID_INSTALLER, true) ? ExitCode.Success : ExitCode.GenericError;
                 case StartupCommand.Uninstall:
-                    return StrongWallDoctor.Uninstall() ? ExitCode.Success : ExitCode.GenericError;
+                    return StrongWallDoctor.Uninstall(forUpgrade: false) ? ExitCode.Success : ExitCode.GenericError;
+                case StartupCommand.UninstallForUpgrade:
+                    return StrongWallDoctor.Uninstall(forUpgrade: true) ? ExitCode.Success : ExitCode.GenericError;
                 case StartupCommand.Controller:
                     return StartController(cliArgs);
                 case StartupCommand.SetPassword:
@@ -228,6 +230,7 @@ namespace StrongWall
             {
                 case StartupCommand.Install:
                 case StartupCommand.Uninstall:
+                case StartupCommand.UninstallForUpgrade:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Installer;
                     break;
                 case StartupCommand.Controller:

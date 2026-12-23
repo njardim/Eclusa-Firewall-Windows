@@ -131,12 +131,6 @@
   <data name="mnuModeBlockAll.Text" xml:space="preserve">
     <value>Block all</value>
   </data>
-  <data name="mnuModeAllowOutgoing.Text" xml:space="preserve">
-    <value>Allow outgoing</value>
-  </data>
-  <data name="mnuModeDisabled.Text" xml:space="preserve">
-    <value>Disable firewall</value>
-  </data>
   <data name="mnuModeLearn.Text" xml:space="preserve">
     <value>Autolearn</value>
   </data>
@@ -154,9 +148,6 @@
   </data>
   <data name="mnuElevate.Text" xml:space="preserve">
     <value>Elevate</value>
-  </data>
-  <data name="mnuAllowLocalSubnet.Text" xml:space="preserve">
-    <value>Unblock LAN traffic</value>
   </data>
   <data name="mnuEnableHostsBlocklist.Text" xml:space="preserve">
     <value>Enable blocklists</value>
@@ -233,18 +224,6 @@
   <data name="&gt;&gt;mnuModeBlockAll.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="&gt;&gt;mnuModeAllowOutgoing.Name" xml:space="preserve">
-    <value>mnuModeAllowOutgoing</value>
-  </data>
-  <data name="&gt;&gt;mnuModeAllowOutgoing.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;mnuModeDisabled.Name" xml:space="preserve">
-    <value>mnuModeDisabled</value>
-  </data>
-  <data name="&gt;&gt;mnuModeDisabled.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
   <data name="&gt;&gt;mnuModeLearn.Name" xml:space="preserve">
     <value>mnuModeLearn</value>
   </data>
@@ -280,12 +259,6 @@
   </data>
   <data name="&gt;&gt;toolStripMenuItem2.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripSeparator, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;mnuAllowLocalSubnet.Name" xml:space="preserve">
-    <value>mnuAllowLocalSubnet</value>
-  </data>
-  <data name="&gt;&gt;mnuAllowLocalSubnet.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;mnuEnableHostsBlocklist.Name" xml:space="preserve">
     <value>mnuEnableHostsBlocklist</value>

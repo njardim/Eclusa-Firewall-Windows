@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>Restreindre au réseau local</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Uniquement ce fichier exact (réautoriser chaque mise à jour)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Ajouter/Modifier exception - StrongWall</value>
   </data>
@@ -201,8 +204,5 @@
   </data>
   <data name="btnSelectUwpApp.Text" xml:space="preserve">
     <value>Choisir une app UWP...</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Appliquer les mêmes règles aux processus enfants</value>
   </data>
 </root>

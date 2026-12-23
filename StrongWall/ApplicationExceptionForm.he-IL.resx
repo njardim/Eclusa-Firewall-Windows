@@ -126,6 +126,9 @@
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
     <value>הגבלה לרשת-מקומית</value>
   </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>רק הקובץ המדויק הזה (יש לאשר מחדש כל עדכון)</value>
+  </data>
   <data name="$this.Text" xml:space="preserve">
     <value>הוספה/שינוי של חריגי חומת-אש - StrongWall</value>
   </data>
@@ -149,9 +152,6 @@
   </data>
   <data name="lblApplication.Text" xml:space="preserve">
     <value>יישום:</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>הפעלת אותם הכללים לכל יישום שנוצר על ידי היישום הזה</value>
   </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>תעבורת-רשת יוצאת מסוג UDP</value>

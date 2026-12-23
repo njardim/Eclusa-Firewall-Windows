@@ -187,14 +187,8 @@
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>חומת-האש פועלת כעת באופן המומלץ ביותר.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>חומת-האש כעת נותנת רשות לתעבורת-רשת יוצאת, אך חוסמת תעבורת-רשת נכנסת.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>חומת-האש כעת חוסמת את כל תעבורת-הרשת הנכנסת והיוצאת.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>חומת-האש מבוטלת כעת.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>יישום מסוג-שירות StrongWall לא זמין. יש לוודא כי היישום מסוג-שירות של StrongWall מותקן ורץ. ניתן להשתמש ב services.msc כדי לברר זאת, ולנסות שוב.</value>
@@ -285,14 +279,8 @@
     <value>{0} שעות</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>מתן-רשות לתעבורת-רשת יוצאת</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>חסימת הכול</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>מבוטל</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>רגיל</value>
@@ -483,6 +471,9 @@
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>הסיסמה לא יכולה להיות ריקה.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>הסיסמה חייבת להכיל לפחות {0} תווים.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>הסיסמה הוגדרה. מעכשיו StrongWall מבקש אותה לפני כל שינוי.</value>
   </data>
@@ -507,6 +498,16 @@
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall כיבה את החריגים המיוחדים הבאים, ש-Windows לא צריך כדי לפעול: {0}. כדי להשתמש בהם שוב, הפעל אותם בניהול, חריגים מיוחדים.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>תוכניות שהופעלו על ידי תוכניות אלה כבר לא מקבלות גישה לרשת דרך החריג שלהן: {0}. תוכנית שזקוקה לרשת צריכה כעת חריג משלה.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>עדכון של מסד נתוני הפרופילים משנה חריגים מיוחדים שבשימושך ({0}). הם שומרים על הכללים הנוכחיים עד שתחיל את העדכון בחלון 'ניהול'.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>להחיל את עדכון מסד נתוני הפרופילים?
+הוא משנה את מה שהחריגים המיוחדים האלה מתירים או חוסמים: {0}. אם תבחר 'לא', הם ישמרו על הכללים הנוכחיים ותישאל שוב בפעם הבאה שתפתח את 'ניהול'.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>להפעיל את BITS?
@@ -552,5 +553,17 @@ StrongWall מקבל שינויים רק אחרי שהוגדרה סיסמה, כד
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>היא דחתה {0} מהכללים של StrongWall; התוכניות שהם מכסים נשארות חסומות.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>לאפשר את WSL 2?
+כל תוכנית במחשב זה תוכל לתקשר עם WSL 2 בכל יציאה, בשני הכיוונים, והתוכניות בתוך WSL 2 יגיעו לרשת דרך מחשב זה. StrongWall לא יכול לראות איזו תוכנית בתוך WSL 2 שולחת את התעבורה, ואף אחד מהחריגים שלך לא חל עליה.
+
+הפעל זאת רק אם אתה משתמש ב-WSL 2 וסומך על התוכניות שאתה מריץ בו.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>אחת ליומיים StrongWall מתחבר ל-github.com ב-HTTPS כדי לבדוק אם יש עדכונים. רק StrongWall שפועל כמנהל רשאי ליצור חיבור זה, ורק כל עוד אפשרות זו מופעלת. כשהיא כבויה, הכפתור 'עדכון' פותח אותו ל-10 דקות.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>בגרסה זו של StrongWall כבר אין 'ביטול חומת-האש', 'מתן-רשות לתעבורת-רשת יוצאת' ו'מתן-רשות לכל תעבורת-רשת מקומית LAN', שפתחו את הרשת לכל התוכניות. ההגדרות שלך השתמשו בהן: StrongWall מופעל כעת ב'הגנה רגילה' והרשת המקומית אינה פתוחה עוד לכל התוכניות. כדי לאפשר לתוכנית רק את הרשת המקומית, אפשר אותה עם 'הגבלה לרשת-מקומית'.</value>
   </data>
 </root>

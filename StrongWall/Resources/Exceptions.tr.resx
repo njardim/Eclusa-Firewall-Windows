@@ -165,4 +165,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>İletilen trafik (mobil etkin nokta, bağlantı paylaşımı, sanal makineler)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (bu bilgisayardaki tüm programlar WSL 2 ile iletişim kurar)</value>
+  </data>
 </root>

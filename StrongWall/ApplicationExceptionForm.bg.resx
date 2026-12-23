@@ -124,7 +124,10 @@
     <value>Изберете процес</value>
   </data>
   <data name="chkRestrictToLocalNetwork.Text" xml:space="preserve">
-    <value>Блокирай Локалната Мрежа</value>
+    <value>Ограничи до локалната мрежа</value>
+  </data>
+  <data name="chkExactFilePin.Text" xml:space="preserve">
+    <value>Само този точен файл (всяка актуализация се разрешава отново)</value>
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Добави/Модифицирай изключения - StrongWall</value>
@@ -149,9 +152,6 @@
   </data>
   <data name="lblApplication.Text" xml:space="preserve">
     <value>Приложение:</value>
-  </data>
-  <data name="chkInheritToChildren.Text" xml:space="preserve">
-    <value>Приложи същите правила към процеса</value>
   </data>
   <data name="txtOutboundPortUDP.AccessibleName" xml:space="preserve">
     <value>Изходящ UDP:</value>

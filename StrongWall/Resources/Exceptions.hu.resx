@@ -162,4 +162,7 @@
   <data name="IP_forwarding" xml:space="preserve">
     <value>Továbbított forgalom (mobil hotspot, kapcsolatmegosztás, virtuális gépek)</value>
   </data>
+  <data name="WSL_2" xml:space="preserve">
+    <value>WSL 2 (a PC összes programja kommunikál a WSL 2-vel)</value>
+  </data>
 </root>

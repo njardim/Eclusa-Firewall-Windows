@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using StrongWall.Windows;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Security.AccessControl;
@@ -15,8 +16,11 @@ namespace StrongWall
     /// The program file an exception was granted to, for an executable in a folder that a standard user can write to.
     /// WFP filters match a program by its path only, so without a pin any program copied over that path (by malware
     /// running as the user, for example) would inherit the exception. With a pin, the service installs the exception's
-    /// rules only while the file at that path is still the one the user allowed: signed by the same publisher (so that
-    /// signed updates keep working) or, for an unsigned file, byte for byte the same.
+    /// rules only while the file at that path is still the one the user allowed: for a signed file, signed by the same
+    /// publisher through the same issuing CA and carrying the same program names in its version resource (so that signed
+    /// updates keep working but another program of the same publisher does not), and for an unsigned file, or when the
+    /// user asked for this exact file, byte for byte the same. A file that runs other programs' code (CodeRunnerPrograms)
+    /// never takes the place of one that does not.
     /// </summary>
     [DataContract(Namespace = "StrongWall")]
     public sealed class ExecutablePin
@@ -29,9 +33,31 @@ namespace StrongWall
         [DataMember(EmitDefaultValue = false)]
         public string? Signer { get; set; }
 
-        // SHA-256 of the file, for an unsigned file.
+        // Issuer of that certificate (the CA that issued it). Null only in a pin taken before issuers were pinned.
+        [DataMember(EmitDefaultValue = false)]
+        public string? Issuer { get; set; }
+
+        // OriginalFilename and InternalName from the signed file's version resource, empty when it has none. A publisher
+        // signs many programs: these tell its other programs (msbuild.exe for code.exe, say) from this one. Null only in a
+        // pin taken before names were pinned.
+        [DataMember(EmitDefaultValue = false)]
+        public string? OriginalName { get; set; }
+
+        [DataMember(EmitDefaultValue = false)]
+        public string? InternalName { get; set; }
+
+        // SHA-256 of the file, for an unsigned file or an exact pin.
         [DataMember(EmitDefaultValue = false)]
         public string? Sha256 { get; set; }
+
+        // The user asked for this exact file (FirewallExceptionV3.PinExactFile): pinned by its hash even if signed, so that
+        // every update has to be allowed again.
+        [DataMember(EmitDefaultValue = false)]
+        public bool Exact { get; set; }
+
+        // The pinned file runs other programs' code (CodeRunnerPrograms): only then may a file that does match the pin.
+        [DataMember(EmitDefaultValue = false)]
+        public bool CodeRunner { get; set; }
 
         // Neither Signer nor Sha256: the file did not exist when the exception was pinned, so no file matches.
 
@@ -40,7 +66,12 @@ namespace StrongWall
             return (other is not null)
                 && string.Equals(Path, other.Path, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(Signer, other.Signer, StringComparison.Ordinal)
-                && string.Equals(Sha256, other.Sha256, StringComparison.OrdinalIgnoreCase);
+                && string.Equals(Issuer, other.Issuer, StringComparison.Ordinal)
+                && string.Equals(OriginalName, other.OriginalName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(InternalName, other.InternalName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Sha256, other.Sha256, StringComparison.OrdinalIgnoreCase)
+                && (Exact == other.Exact)
+                && (CodeRunner == other.CodeRunner);
         }
     }
 
@@ -164,17 +195,51 @@ namespace StrongWall
         /// <summary>Subject of the signer of a valid embedded Authenticode signature, or null.</summary>
         internal static string? GetValidSigner(string path)
         {
+            return GetValidSignerAndIssuer(path)?.Subject;
+        }
+
+        /// <summary>Subject and issuer of the signer of a valid embedded Authenticode signature, or null.</summary>
+        internal static (string Subject, string Issuer)? GetValidSignerAndIssuer(string path)
+        {
             try
             {
                 if (WinTrust.VerifyFileAuthenticode(path) != WinTrust.VerifyResult.SIGNATURE_VALID)
                     return null;
                 using X509Certificate cert = X509Certificate.CreateFromSignedFile(path);
-                return Utils.IsNullOrEmpty(cert.Subject) ? null : cert.Subject;
+                return Utils.IsNullOrEmpty(cert.Subject) ? null : (cert.Subject, cert.Issuer ?? string.Empty);
             }
             catch
             {
                 return null;
             }
+        }
+
+        /// <summary>OriginalFilename and InternalName from the version resource, trimmed; empty when missing.</summary>
+        internal static (string OriginalName, string InternalName) GetVersionNames(string path)
+        {
+            try
+            {
+                FileVersionInfo info = FileVersionInfo.GetVersionInfo(path);
+                return ((info.OriginalFilename ?? string.Empty).Trim(), (info.InternalName ?? string.Empty).Trim());
+            }
+            catch
+            {
+                return (string.Empty, string.Empty);
+            }
+        }
+
+        /// <summary>
+        /// Whether a signed file with these facts is the one a signer pin was taken for. Issuer and names are compared
+        /// only when the pin has them (a pin taken before they were pinned has not, and is taken again while its file
+        /// still matches: see EnsurePins).
+        /// </summary>
+        internal static bool SignerPinAccepts(ExecutablePin pin, string? subject, string? issuer, string originalName, string internalName)
+        {
+            return (pin.Signer is not null)
+                && string.Equals(subject, pin.Signer, StringComparison.Ordinal)
+                && ((pin.Issuer is null) || string.Equals(issuer, pin.Issuer, StringComparison.Ordinal))
+                && ((pin.OriginalName is null) || string.Equals(originalName, pin.OriginalName, StringComparison.OrdinalIgnoreCase))
+                && ((pin.InternalName is null) || string.Equals(internalName, pin.InternalName, StringComparison.OrdinalIgnoreCase));
         }
 
         internal static string? HashSha256(string path)
@@ -191,18 +256,28 @@ namespace StrongWall
             }
         }
 
-        /// <summary>Pins the file now at <paramref name="path"/>: its signer if validly signed, otherwise its hash.</summary>
-        internal static ExecutablePin Compute(string path)
+        /// <summary>
+        /// Pins the file now at <paramref name="path"/>: if validly signed and <paramref name="exact"/> is false, its signer,
+        /// issuer and version names; otherwise its hash.
+        /// </summary>
+        internal static ExecutablePin Compute(string path, bool exact = false)
         {
-            var pin = new ExecutablePin { Path = path };
+            var pin = new ExecutablePin { Path = path, Exact = exact };
             if (!File.Exists(path))
                 return pin;
 
-            string? signer = GetValidSigner(path);
+            pin.CodeRunner = CodeRunnerPrograms.Is(path);
+            var signer = exact ? null : GetValidSignerAndIssuer(path);
             if (signer is not null)
-                pin.Signer = signer;
+            {
+                pin.Signer = signer.Value.Subject;
+                pin.Issuer = signer.Value.Issuer;
+                (pin.OriginalName, pin.InternalName) = GetVersionNames(path);
+            }
             else
+            {
                 pin.Sha256 = HashSha256(path);
+            }
             return pin;
         }
 
@@ -211,19 +286,43 @@ namespace StrongWall
         {
             if (!File.Exists(path))
                 return false;
-            if (pin.Signer is not null)
-                return string.Equals(GetValidSigner(path), pin.Signer, StringComparison.Ordinal);
+            // A program that runs other programs' code never stands in for one that does not, whoever signed it.
+            if (!pin.CodeRunner && CodeRunnerPrograms.Is(path))
+                return false;
             if (pin.Sha256 is not null)
                 return string.Equals(HashSha256(path), pin.Sha256, StringComparison.OrdinalIgnoreCase);
+            if (pin.Signer is not null)
+            {
+                var signer = GetValidSignerAndIssuer(path);
+                if (signer is null)
+                    return false;
+                var (originalName, internalName) = GetVersionNames(path);
+                return SignerPinAccepts(pin, signer.Value.Subject, signer.Value.Issuer, originalName, internalName);
+            }
             return false;
+        }
+
+        /// <summary>
+        /// Whether a pin should be taken again from its file, provided that file still matches it: a pin taken before
+        /// issuers and names were pinned, or one whose kind (exact or not) no longer is what its exception asks for. A pin
+        /// of a file that was missing is never taken again: the program has to be allowed again.
+        /// </summary>
+        internal static bool NeedsRepin(ExecutablePin pin, bool exactWanted)
+        {
+            if ((pin.Signer is null) && (pin.Sha256 is null))
+                return false;
+            if (pin.Exact != exactWanted)
+                return true;
+            return (pin.Signer is not null) && ((pin.Issuer is null) || (pin.OriginalName is null) || (pin.InternalName is null));
         }
 
         /// <summary>
         /// Gives every allowing exception for an executable in a user-writable folder a pin of the file there now, and
         /// drops pins that no longer apply. An existing pin for the same path is kept, even if the file changed since:
-        /// that is exactly the case it guards against. Blocks need no pin. Returns true if any exception changed.
+        /// that is exactly the case it guards against. With <paramref name="matches"/>, a pin that NeedsRepin is taken
+        /// again, but only while its file still matches it. Blocks need no pin. Returns true if any exception changed.
         /// </summary>
-        internal static bool EnsurePins(IEnumerable<FirewallExceptionV3> exceptions, Func<string, bool> isUserWritable, Func<string, ExecutablePin> compute)
+        internal static bool EnsurePins(IEnumerable<FirewallExceptionV3> exceptions, Func<string, bool> isUserWritable, Func<string, bool, ExecutablePin> compute, Func<ExecutablePin, string, bool>? matches = null)
         {
             bool changed = false;
             foreach (var ex in exceptions)
@@ -241,9 +340,16 @@ namespace StrongWall
 
                 string path = exe.ExecutablePath;
                 if ((ex.Pin is not null) && string.Equals(ex.Pin.Path, path, StringComparison.OrdinalIgnoreCase))
+                {
+                    if ((matches is not null) && NeedsRepin(ex.Pin, ex.PinExactFile) && matches(ex.Pin, path))
+                    {
+                        ex.Pin = compute(path, ex.PinExactFile);
+                        changed = true;
+                    }
                     continue;
+                }
 
-                ExecutablePin? pin = isUserWritable(path) ? compute(path) : null;
+                ExecutablePin? pin = isUserWritable(path) ? compute(path, ex.PinExactFile) : null;
                 if ((pin is not null) || (ex.Pin is not null))
                 {
                     ex.Pin = pin;

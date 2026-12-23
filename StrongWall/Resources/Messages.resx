@@ -197,14 +197,8 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>The firewall is now operating in the recommended mode.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>The firewall is now allowing outgoing connections but blocks incoming.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>The firewall is now blocking all inbound and outbound traffic.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>The firewall is now disabled.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>The StrongWall service is unavailable. Please make sure it is installed and started, then retry.</value>
@@ -295,14 +289,8 @@ The server might be down, or please make sure that StrongWall has been granted i
     <value>{0} hours</value>
     <comment>Param0 is &gt; 1</comment>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Allow outgoing</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Block all</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Disabled</value>
   </data>
   <data name="FirewallModeNormal" xml:space="preserve">
     <value>Normal</value>
@@ -494,6 +482,9 @@ Setting it requires administrator rights. If you forget the password, the only w
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>The password cannot be empty.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>The password must have at least {0} characters.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>The password has been set. StrongWall now asks for it before every change.</value>
   </data>
@@ -522,6 +513,19 @@ Allow it anyway?</value>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>StrongWall turned off these special exceptions, which Windows does not need to work: {0}. To use them again, turn them on in Manage, Special Exceptions.</value>
     <comment>Balloon tip. Param0=comma-separated names of special exceptions.</comment>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Programs started by these programs no longer get the network through their exception: {0}. A program that needs the network now needs its own exception.</value>
+    <comment>Balloon tip after an upgrade. Param0=comma-separated file names of programs whose exception used to apply to their child processes.</comment>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>A profile database update changes special exceptions you use ({0}). They keep their current rules until you apply the update in Manage.</value>
+    <comment>Balloon. {0}: names of special exceptions in use whose rules a downloaded profile database changes.</comment>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Apply the profile database update?
+It changes what these special exceptions allow or block: {0}. If you choose No, they keep their current rules and you are asked again the next time you open Manage.</value>
+    <comment>Yes/No dialog when Manage opens. The first line is the title, the rest the text. {0}: names of special exceptions in use whose rules the update changes.</comment>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Turn on BITS?
@@ -579,5 +583,20 @@ WSL 2 has its own special exception. Turn this on only if you share this compute
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>It rejected {0} of StrongWall's rules; the programs they cover stay blocked.</value>
     <comment>Windows Firewall problem; the subject is Windows Firewall. Param0=number of rules.</comment>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Allow WSL 2?
+Every program on this computer will be able to talk to WSL 2 on any port, in both directions, and the programs inside WSL 2 will reach the network through this computer. StrongWall cannot see which program inside WSL 2 sends the traffic, and none of your exceptions apply to it.
+
+Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
+    <comment>Confirmation dialog. First line is the title, the rest the content.</comment>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>Every two days StrongWall connects to github.com over HTTPS to check for updates. Only StrongWall, running as administrator, may make this connection, and only while this option is on. When it is off, the Update button opens it for 10 minutes.</value>
+    <comment>Tooltip of the automatic update check option in Manage.</comment>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
+    <comment>Balloon after upgrading, when the settings used a retired mode or option. Quotes the old menu labels, the Normal mode label and the exception window's local-network option label.</comment>
   </data>
 </root>

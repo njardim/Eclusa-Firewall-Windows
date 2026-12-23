@@ -308,6 +308,7 @@ namespace StrongWall
         SelfHosted,
         Install,
         Uninstall,
+        UninstallForUpgrade,
         ProfileCreator,
         DatabaseCreator,
         UpdateCreator,
@@ -333,6 +334,9 @@ namespace StrongWall
         public ResXOptimizerCliArgs ResXOptimizer { get; } = new();
         public BatchSignerCliArgs BatchSigner { get; } = new();
 
+        // The installer's removal of the old version during an upgrade (see StrongWallDoctor.Uninstall).
+        internal const string UninstallForUpgradeCommandName = "uninstall-upgrade";
+
         public void ParseArgs(string[] args)
         {
             // Determine the main command first. This is done separately from the rest of the args
@@ -351,6 +355,7 @@ namespace StrongWall
                     "selfhosted" => StartupCommand.SelfHosted,
                     "install" => StartupCommand.Install,
                     "uninstall" => StartupCommand.Uninstall,
+                    UninstallForUpgradeCommandName => StartupCommand.UninstallForUpgrade,
                     "profile-creator" => StartupCommand.ProfileCreator,
                     "database-creator" => StartupCommand.DatabaseCreator,
                     "update-creator" => StartupCommand.UpdateCreator,

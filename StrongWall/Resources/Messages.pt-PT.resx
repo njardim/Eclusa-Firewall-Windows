@@ -128,14 +128,8 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
     <value>A firewall está agora a funcionar no modo recomendado.</value>
   </data>
-  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
-    <value>A firewall está agora a permitir ligações de saída e a bloquear ligações de entrada.</value>
-  </data>
   <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
     <value>A firewall está agora a bloquear todo o tráfego de entrada e de saída.</value>
-  </data>
-  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
-    <value>A firewall está agora desativada.</value>
   </data>
   <data name="TheStrongWallServiceIsUnavailable" xml:space="preserve">
     <value>O serviço do StrongWall está indisponível. Certifique-se de que está instalado e iniciado e tente novamente.</value>
@@ -218,14 +212,8 @@ O servidor poderá estar indisponível ou certifique-se de que o StrongWall tem 
   <data name="XHours" xml:space="preserve">
     <value>{0} horas</value>
   </data>
-  <data name="FirewallModeAllowOut" xml:space="preserve">
-    <value>Permitir tráfego de saída</value>
-  </data>
   <data name="FirewallModeBlockAll" xml:space="preserve">
     <value>Bloquear tudo</value>
-  </data>
-  <data name="FirewallModeDisabled" xml:space="preserve">
-    <value>Desativada</value>
   </data>
   <data name="FirewallModeUnknown" xml:space="preserve">
     <value>Desconhecido</value>
@@ -403,6 +391,9 @@ Defini-la requer direitos de administrador. Se se esquecer da palavra-passe, a �
   <data name="PasswordCannotBeEmpty" xml:space="preserve">
     <value>A palavra-passe não pode estar vazia.</value>
   </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>A palavra-passe tem de ter pelo menos {0} caracteres.</value>
+  </data>
   <data name="PasswordHasBeenSet" xml:space="preserve">
     <value>A palavra-passe foi definida. O StrongWall passa a pedi-la antes de cada alteração.</value>
   </data>
@@ -427,6 +418,16 @@ Permitir mesmo assim?</value>
   </data>
   <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
     <value>O StrongWall desligou estas exceções especiais, de que o Windows não precisa para funcionar: {0}. Para as voltar a usar, ligue-as em Gerir, Exceções Especiais.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>Os programas iniciados por estes programas deixaram de ter rede através da exceção deles: {0}. Um programa que precise de rede tem agora de ter a sua própria exceção.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>Uma atualização da base de dados de perfis altera exceções especiais que usa ({0}). Mantêm as regras atuais até aplicar a atualização em Gerir.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>Aplicar a atualização da base de dados de perfis?
+Altera o que estas exceções especiais permitem ou bloqueiam: {0}. Se escolher Não, mantêm as regras atuais e volta a ser perguntado da próxima vez que abrir Gerir.</value>
   </data>
   <data name="BitsSpecialExceptionWarning" xml:space="preserve">
     <value>Ligar o BITS?
@@ -472,5 +473,17 @@ O WSL 2 tem a sua própria exceção especial. Ligue esta opção só se partilh
   </data>
   <data name="FwProblemRulesRejected" xml:space="preserve">
     <value>Rejeitou {0} regras do StrongWall; os programas que elas abrangem continuam bloqueados.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>Permitir o WSL 2?
+Todos os programas deste computador vão poder comunicar com o WSL 2 em qualquer porta, nos dois sentidos, e os programas dentro do WSL 2 vão aceder à rede através deste computador. O StrongWall não consegue ver que programa dentro do WSL 2 envia o tráfego, e nenhuma das suas exceções se aplica a ele.
+
+Ligue esta opção só se usar o WSL 2 e confiar nos programas que executa nele.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>De dois em dois dias, o StrongWall liga-se a github.com por HTTPS para procurar atualizações. Só o StrongWall, a correr como administrador, pode fazer esta ligação, e só enquanto esta opção estiver ligada. Com ela desligada, o botão Atualizar abre-a durante 10 minutos.</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>Esta versão do StrongWall já não tem "Desativar firewall", "Permitir tráfego de saída" nem "Desbloquear tráfego LAN", que abriam a rede a todos os programas. As suas definições usavam-nos: o StrongWall arranca agora em "Proteção normal" e a rede local deixou de estar aberta a todos os programas. Para deixar um programa usar só a rede local, permita-o com "Restringir à rede local".</value>
   </data>
 </root>
