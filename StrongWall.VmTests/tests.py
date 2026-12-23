@@ -642,7 +642,9 @@ def b5(s):
         Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0 -Type DWord
         Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize SystemUsesLightTheme 0 -Type DWord
         Set-ItemProperty 'HKCU:\Control Panel\Desktop' LogPixels 144 -Type DWord
-        Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord""", to="ana")
+        Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord
+        Get-Process StrongWall -ErrorAction SilentlyContinue | ? { $_.SessionId -gt 0 } | Stop-Process -Force
+        Remove-Item "$env:APPDATA\StrongWall\ControllerConfig*" -Force""", to="ana")    # window sizes saved at 100%: someone who always works at 150% has none
     restart(s)
     s.wait_tray()
     look(s, "150-dark")
@@ -690,8 +692,8 @@ def look(s, label):
     shot("connections")
     s.keys("{ESC}")
     s.check(s.ui("gone", 5, proc="StrongWall", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
-    s.ui("click", id="btnClose", **window)
-    s.ui("gone", 10, **window)
+    s.keys("%{F4}")     # at 150% its buttons are beyond the edge of this small screen
+    s.check(s.ui("gone", 10, **window), "Alt+F4 closes the connections")
     icon("normal")
     s.tray("Change mode", "Block all")
     time.sleep(10)      # its balloon covers the icons
