@@ -72,6 +72,17 @@ namespace StrongWall
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
 
+            [StructLayout(LayoutKind.Sequential)]
+            internal struct LASTINPUTINFO
+            {
+                public uint cbSize;
+                public uint dwTime;
+            }
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
             [DllImport("user32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool SystemParametersInfo(uint uiAction, uint uiParam, out uint pvParam, uint fWinIni);
@@ -425,27 +436,25 @@ namespace StrongWall
         /// </summary>
         internal static bool NotificationHasKeyboard()
         {
-            return IsNotification(SafeNativeMethods.GetForegroundWindow()) && !IsSessionLocked();
-        }
-
-        /// <summary>True if the mouse is over a notification of Windows, which then stays on screen.</summary>
-        internal static bool MouseIsOverNotification()
-        {
-            return IsNotification(SafeNativeMethods.WindowFromPoint(System.Windows.Forms.Cursor.Position));
-        }
-
-        private static bool IsNotification(IntPtr window)
-        {
-            if (window == IntPtr.Zero)
+            IntPtr front = SafeNativeMethods.GetForegroundWindow();
+            if (front == IntPtr.Zero)
                 return false;
 
             var name = new System.Text.StringBuilder(256);
-            _ = SafeNativeMethods.GetClassName(window, name, name.Capacity);
+            _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
             if (name.ToString() != "Windows.UI.Core.CoreWindow")
                 return false;
 
-            _ = SafeNativeMethods.GetWindowThreadProcessId(window, out uint pid);
-            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase);
+            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
+            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)
+                && !IsSessionLocked();
+        }
+
+        /// <summary>Whether the user has touched the mouse or the keyboard in the last ten seconds.</summary>
+        internal static bool IsUserActive()
+        {
+            var last = new SafeNativeMethods.LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<SafeNativeMethods.LASTINPUTINFO>() };
+            return SafeNativeMethods.GetLastInputInfo(ref last) && (unchecked((uint)Environment.TickCount - last.dwTime) < 10000);
         }
 
         /// <summary>

@@ -1567,7 +1567,7 @@ namespace StrongWall
 
         private void BalloonTimer_Tick(object sender, EventArgs e)
         {
-            Balloons.Tick(Utils.MouseIsOverNotification());
+            Balloons.Tick(Utils.IsUserActive());
             ShowNextBalloon();
         }
 

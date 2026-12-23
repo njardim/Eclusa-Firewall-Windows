@@ -92,36 +92,29 @@ namespace StrongWall.Tests
         }
 
         [TestMethod]
-        public void ANoticeEndsWhenItsTimeIsOver()
+        public void ANoticeStaysWhileNobodyIsThere()
         {
-            var queue = new BalloonQueue(_ => { }, () => 5);
+            // Windows leaves it on screen as well: a second one would wait behind it and take the click when the user is back.
+            var shown = new List<string>();
+            var queue = new BalloonQueue(b => shown.Add(b.Text), () => 5);
             queue.Add(Notice("first"));
-            for (int second = 1; second < 7; ++second)
-            {
+            queue.Add(Notice("second"));
+            for (int second = 0; second < 3600; ++second)
                 queue.Tick(false);
-                Assert.IsTrue(queue.IsBusy, $"after {second} s");
-            }
-            queue.Tick(false);
-            Assert.IsFalse(queue.IsBusy);
+            queue.ShowNext();
+            CollectionAssert.AreEqual(new[] { "first" }, shown);
         }
 
         [TestMethod]
-        public void ANoticeStaysWhileTheMouseIsOverItButNotForEver()
+        public void ANoticeThatWindowsNeverReportsGoneDoesNotHoldBackTheNextOneForEver()
         {
             var queue = new BalloonQueue(_ => { }, () => 5);
             queue.Add(Notice("first"));
-            for (int second = 0; second < 20; ++second)
+            for (int second = 1; second < 35; ++second)
+            {
                 queue.Tick(true);
-            for (int second = 0; second < 6; ++second)
-                queue.Tick(false);
-            Assert.IsTrue(queue.IsBusy);
-            queue.Tick(false);
-            Assert.IsFalse(queue.IsBusy);
-
-            queue.Add(Notice("second"));
-            for (int second = 0; second < 66; ++second)
-                queue.Tick(true);
-            Assert.IsTrue(queue.IsBusy);
+                Assert.IsTrue(queue.IsBusy, $"after {second} s");
+            }
             queue.Tick(true);
             Assert.IsFalse(queue.IsBusy);
         }

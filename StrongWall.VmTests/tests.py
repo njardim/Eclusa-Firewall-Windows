@@ -547,7 +547,10 @@ def a14(s):
     keep_notifications(s)
     start_autolearn(s)
     wait_alert(s, "delta")
-    lock_and_unlock(s)
+    # A balloon comes after the unlock and is not answered. Nobody uses the computer for 10 minutes, so Windows leaves it on
+    # screen: one more must not wait behind it, or the click on it is lost.
+    lock_and_unlock(s, lambda: s.ps("curl.exe -s -m 3 https://example.com; exit 0", to="ana"))
+    s.check(bool(s.there(20, **PASSWORD_BALLOON)), "a balloon says that a program waits")
     answer(s, "btnAllow")
     s.expect_password_prompt("the session was locked meanwhile")
     s.give_password()
@@ -559,6 +562,7 @@ def a14(s):
         s.check(not [t for t in s.there(0, id="lblExecutablePath", **ALERT) if "epsilon" in t["name"].lower()], "no alert names epsilon")
         if s.there(0, **ALERT):
             answer(s, "btnBlock")   # fetched before the 10 minutes were over
+    s.note("the balloon is still on screen" if s.there(0, **PASSWORD_BALLOON) else "the balloon has gone")
     epsilon_waits()
     click_balloon(s, epsilon_waits)
     s.expect_password_prompt("10 minutes have passed")

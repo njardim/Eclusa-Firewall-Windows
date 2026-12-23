@@ -16,7 +16,7 @@ namespace StrongWall
         private readonly Queue<Balloon> Waiting = new();
         private readonly Action<Balloon> Show;
         private readonly Func<int> DisplaySeconds;
-        private int SecondsShown;
+        private bool JustShown;
         private int SecondsLeft;
 
         /// <param name="show">Shows a balloon. From then on, Tick() has to be called every second while IsBusy.</param>
@@ -53,24 +53,21 @@ namespace StrongWall
         /// </summary>
         internal void Closed()
         {
-            if (SecondsShown > 0)
+            if (!JustShown)
                 End();
         }
 
         /// <summary>
-        /// Ends the balloon on screen when its time is over, because Windows does not always say that one has gone. The time
-        /// starts again while the mouse is over it, as it does for Windows, but not for more than a minute.
+        /// Ends a balloon that Windows never said has gone, so that the next ones still come. Windows leaves a notification
+        /// on screen for as long as nobody uses the computer, or the mouse is over it: only the seconds in which the user
+        /// is there count, and there are many more of them than Windows takes.
         /// </summary>
-        internal void Tick(bool mouseOverNotification)
+        internal void Tick(bool userIsActive)
         {
-            ++SecondsShown;
-            SecondsLeft = mouseOverNotification ? Seconds : SecondsLeft - 1;
-            if ((SecondsLeft <= 0) || (SecondsShown >= Seconds + 60))
+            JustShown = false;
+            if (userIsActive && (--SecondsLeft <= 0))
                 End();
         }
-
-        // Two more than Windows takes: the notification comes in and goes out slowly.
-        private int Seconds => DisplaySeconds() + 2;
 
         internal void ShowNext()
         {
@@ -78,8 +75,8 @@ namespace StrongWall
                 return;
 
             IsBusy = true;
-            SecondsShown = 0;
-            SecondsLeft = Seconds;
+            JustShown = true;
+            SecondsLeft = DisplaySeconds() + 30;
             Last = Waiting.Dequeue();
             Show(Last);
         }
