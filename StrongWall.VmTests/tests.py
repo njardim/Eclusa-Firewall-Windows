@@ -448,13 +448,18 @@ def lock_and_unlock(s, meanwhile=lambda: None):
     s.check(s.ps(locked).strip() != "0", "the session is locked")
     meanwhile()
     for attempt in range(1, 6):
-        s.vm.press("ret")       # leaves the picture, clicks a notification on it, or closes the message of the try before
+        if attempt % 2:
+            s.vm.press("ret")   # leaves the picture, clicks a notification on it, or closes the message of the try before
+        else:
+            s.ui("clickat", x=400, y=300)       # what a person does when typing does nothing
         time.sleep(3)
         s.vm.type_keys(ANA + "\n")
         time.sleep(6)
         if s.ps(locked).strip() == "0":
             break
-        s.note(f"the session is still locked (try {attempt})")
+        front = s.ui("foreground")
+        s.note(f"the session is still locked (try {attempt}); the keyboard is with {front['name']!r}, {front.get('class')} of "
+               + s.ps(f"(Get-Process -Id {front.get('pid') or 0}).ProcessName", check=False).strip())
         s.vm.screenshot("still-locked")
     else:
         raise Failed("the session does not unlock")
@@ -622,6 +627,20 @@ def a30(s):
     s.vm.type_keys(PASSWORD + "\n")
     s.check(s.ui("gone", 10, **s.PROMPT), "what is typed reaches it")
     s.expect_network("delta", "the password was given")
+
+
+@test("A32", "TEMPORARY: a notification that is not StrongWall's on the lock screen", "allowed")
+def a32(s):
+    keep_notifications(s)
+    s.ps(r"""
+        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+        [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+        $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+        $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>VM test notice</text></binding></visual></toast>')
+        $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show((New-Object Windows.UI.Notifications.ToastNotification $xml))""", to="ana")
+    time.sleep(2)
+    lock_and_unlock(s)
 
 
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
