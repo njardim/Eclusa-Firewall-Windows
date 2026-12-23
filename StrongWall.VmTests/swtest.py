@@ -211,10 +211,15 @@ class StrongWall:
                 self.close_menu()
 
     def close_menu(self):
-        """Only while a menu is open: Escape would close Manage."""
-        while self.there(0, proc="StrongWall", type="MenuItem"):
+        """Closes the tray menu. Escape is sent only while it is open: it would close Manage. The menu is known by its own
+        item: windows with an icon have a menu item too ("System")."""
+        for _ in range(10):
+            if not self.there(0, proc="StrongWall", type="MenuItem", name="^Change mode"):
+                break
             self.keys("{ESC}")
             time.sleep(0.5)
+        else:
+            raise VmError("the tray menu does not close")
         time.sleep(0.5)
 
     # ---- the password ----

@@ -118,9 +118,13 @@ jobs:
           - part: allowing
             tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
           - part: autolearn
-            tests: A13 A14 A28 A30 A15
+            tests: A13 A14 A28
+          - part: prompts
+            tests: A30 A15
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 B5
+            tests: A16 A17 A18 A19 A20 A29 A27
+          - part: looks
+            tests: B5
           - part: installer
             tests: A26 A22 A21a A21b A25
     name: vm (${{ matrix.part }})

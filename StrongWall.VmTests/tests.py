@@ -655,7 +655,8 @@ def look(s, label):
     row = (s.there(10, type="ListItem", **window) or s.there(type="DataItem", **window))[0]
     s.ui("click", name="^" + re.escape(row["name"].split()[0]), right=True, **window)
     shot("connections")
-    s.close_menu()
+    s.keys("{ESC}")
+    s.check(s.ui("gone", 5, proc="StrongWall", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
     s.ui("click", id="btnClose", **window)
     s.ui("gone", 10, **window)
     icon("normal")
