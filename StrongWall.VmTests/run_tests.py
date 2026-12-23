@@ -89,17 +89,26 @@ def main():
     selected = [t for t in tests.TESTS if not chosen or t[0].upper() in chosen]
 
     disk = work / "disk.qcow2"
-    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", str(Path(options.image).resolve()), "-F", "qcow2", str(disk)], check=True)
     tools_cd(work / "tools.iso", [*Path(options.agent).glob("VmAgent.exe*"), Path(options.programs), Path(options.msi)])
 
     vm = Vm(disk, [work / "tools.iso"], work, results / "screens")
     s = StrongWall(vm)
-    vm.start()
     outcome, states, freezes, began = [], {"clean"}, [], time.time()
     try:
-        prepare(vm)
-        time.sleep(20)
-        vm.save("clean")
+        for attempt in (1, 2):
+            subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", str(Path(options.image).resolve()), "-F", "qcow2", str(disk)], check=True)
+            vm.start()
+            try:
+                prepare(vm)
+                time.sleep(20)
+                vm.save("clean")
+                break
+            except VmError as e:
+                # Reported and tried once more with a new machine: nothing of StrongWall is installed yet.
+                if attempt == 2:
+                    raise
+                print(f"The machine starts over: {e}", flush=True)
+                vm.kill()
         for name, title, start, saves, function in selected:
             print(f"\n=== {name}: {title}", flush=True)
             clock, problem, kind = time.time(), "", "passed"
