@@ -1,5 +1,6 @@
 using DarkModeForms;
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace StrongWall
@@ -79,16 +80,36 @@ namespace StrongWall
             Activate();
             txtPassphrase.Focus();
 
-            // A click on StrongWall's own notification also leads here. Windows may give that notification the keyboard a
-            // moment after this window opens, so this looks for two seconds.
-            int looks = 20;
+            // A click on StrongWall's own notification also leads here, and leaves the keyboard with that notification.
+            // Windows 11 then refuses it to every other program, whatever it calls; only a click with the mouse moves it.
+            // So this makes the click the user would need, on the password box, and puts the cursor back.
+            int looks = 20, clicks = 0;
+            Point? cursorWas = null;
+            Point clickedAt = Point.Empty;
             var timer = new Timer { Interval = 100 };
             FormClosed += (_, _) => timer.Dispose();
             timer.Tick += (_, _) =>
             {
-                if (--looks <= 0)
+                if (cursorWas is Point back)
+                {
+                    cursorWas = null;
+                    if (Cursor.Position == clickedAt)
+                        Cursor.Position = back;
+                }
+                else if (--looks <= 0)
+                {
                     timer.Stop();
-                Utils.TakeKeyboardFromNotification(Handle);
+                }
+                else if ((clicks < 3) && Utils.NotificationHasKeyboard())
+                {
+                    Point now = Cursor.Position;
+                    if (Utils.ClickWithMouse(txtPassphrase))
+                    {
+                        ++clicks;
+                        cursorWas = now;
+                        clickedAt = Cursor.Position;
+                    }
+                }
             };
             timer.Start();
         }

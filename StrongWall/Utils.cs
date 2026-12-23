@@ -62,26 +62,12 @@ namespace StrongWall
             [DllImport("user32.dll")]
             internal static extern IntPtr GetForegroundWindow();
 
-            [DllImport("user32.dll")]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            internal static extern bool SetForegroundWindow(IntPtr hWnd);
-
             [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool WTSQuerySessionInformation(IntPtr hServer, int sessionId, int infoClass, out IntPtr ppBuffer, out uint pBytesReturned);
 
             [DllImport("wtsapi32.dll")]
             internal static extern void WTSFreeMemory(IntPtr pMemory);
-
-            [DllImport("user32.dll")]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            internal static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [MarshalAs(UnmanagedType.Bool)] bool fAttach);
-
-            [DllImport("kernel32.dll")]
-            internal static extern uint GetCurrentThreadId();
-
-            [DllImport("user32.dll")]
-            internal static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
@@ -124,8 +110,8 @@ namespace StrongWall
             #region DoMouseRightClick
             [DllImport("user32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
             public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint cButtons, IntPtr dwExtraInfo);
-            //private const uint MOUSEEVENTF_LEFTDOWN = 0x02;
-            //private const uint MOUSEEVENTF_LEFTUP = 0x04;
+            private const uint MOUSEEVENTF_LEFTDOWN = 0x02;
+            private const uint MOUSEEVENTF_LEFTUP = 0x04;
             private const uint MOUSEEVENTF_RIGHTDOWN = 0x08;
             private const uint MOUSEEVENTF_RIGHTUP = 0x10;
             internal static void DoMouseRightClick()
@@ -134,6 +120,14 @@ namespace StrongWall
                 uint X = (uint)System.Windows.Forms.Cursor.Position.X;
                 uint Y = (uint)System.Windows.Forms.Cursor.Position.Y;
                 mouse_event(MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP, X, Y, 0, IntPtr.Zero);
+            }
+
+            /// <summary>Clicks the main button of the mouse where the cursor is.</summary>
+            internal static void DoMouseMainClick()
+            {
+                // These name the physical buttons; with the buttons swapped, the main one is the right one.
+                bool swapped = System.Windows.Forms.SystemInformation.MouseButtonsSwapped;
+                mouse_event(swapped ? (MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP) : (MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP), 0, 0, 0, IntPtr.Zero);
             }
             #endregion
         }
@@ -412,46 +406,39 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// If a notification of Windows has the keyboard, gives it to this window of the calling thread. A click on a
-        /// notification leaves the keyboard there, even after the notification has gone, and Windows then refuses a plain
-        /// Activate(), because the last input was not this program's.
+        /// True if a notification of Windows has the keyboard. A click on a notification leaves it there for some seconds,
+        /// even after the notification has gone. False while the session is locked: under the lock screen, the Windows
+        /// password would be typed into a window that took the keyboard.
         /// </summary>
-        internal static void TakeKeyboardFromNotification(IntPtr window)
+        internal static bool NotificationHasKeyboard()
         {
             IntPtr front = SafeNativeMethods.GetForegroundWindow();
-            if ((front == window) || (front == IntPtr.Zero))
-                return;
+            if (front == IntPtr.Zero)
+                return false;
 
             var name = new System.Text.StringBuilder(256);
             _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
-            uint frontThread = unchecked((uint)SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid));
-            if ((name.ToString() != "Windows.UI.Core.CoreWindow")
-                || !string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
+            if (name.ToString() != "Windows.UI.Core.CoreWindow")
+                return false;
 
-            // Under the lock screen, the Windows password would be typed here.
-            if (IsSessionLocked())
-                return;
+            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
+            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)
+                && !IsSessionLocked();
+        }
 
-            // A thread that shares the input of the window in front may choose the next one.
-            uint thisThread = SafeNativeMethods.GetCurrentThreadId();
-            if (SafeNativeMethods.AttachThreadInput(thisThread, frontThread, true))
-            {
-                try { _ = SafeNativeMethods.SetForegroundWindow(window); }
-                finally { _ = SafeNativeMethods.AttachThreadInput(thisThread, frontThread, false); }
-            }
+        /// <summary>
+        /// Clicks a control of the calling thread with the mouse, unless another window covers it. False if it is covered.
+        /// The cursor stays there: the click is still on its way when this returns.
+        /// </summary>
+        internal static bool ClickWithMouse(System.Windows.Forms.Control control)
+        {
+            Point middle = control.PointToScreen(new Point(control.Width / 2, control.Height / 2));
+            if (SafeNativeMethods.WindowFromPoint(middle) != control.Handle)
+                return false;
 
-            // Windows also allows it while Alt is down.
-            if (SafeNativeMethods.GetForegroundWindow() != window)
-            {
-                const byte VK_MENU = 0x12;
-                const uint KEYEVENTF_KEYUP = 0x0002;
-                SafeNativeMethods.keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
-                _ = SafeNativeMethods.SetForegroundWindow(window);
-                SafeNativeMethods.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-            }
+            System.Windows.Forms.Cursor.Position = middle;
+            SafeNativeMethods.DoMouseMainClick();
+            return true;
         }
 
         /// <summary>
