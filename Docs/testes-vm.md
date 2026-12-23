@@ -4,7 +4,7 @@ O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O
 
 ## Estado
 
-**O bloco A está automatizado e passou por inteiro (29 de 29)** em 2026-12-23, com o instalador `StrongWall-1.1.0-VS2026-20261223-cb687db-Packages`: [run 51239908140](https://github.com/njardim/StrongWall/actions/runs/51239908140). O bloco B não está automatizado e ninguém o correu ainda.
+**O bloco A está automatizado e passou por inteiro (32 de 32)** em 2026-12-23, com o instalador `StrongWall-1.1.0-VS2026-20261223-3375ba0-Packages`: [run 51421539891](https://github.com/njardim/StrongWall/actions/runs/51421539891). Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
 
 - **Onde corre:** no workflow "VM tests (Windows 11)", numa máquina virtual que é deitada fora no fim. Cada teste está em `StrongWall.VmTests/tests.py` com o mesmo número desta lista. Usa a aplicação com rato e teclado, incluindo o UAC e os reinícios, e confirma se os programas têm ou não rede.
 - **O que fica:** o resultado de cada teste e imagens do ecrã, nos artefactos da run.
@@ -24,7 +24,7 @@ As instruções que se seguem servem para fazer os testes à mão.
 
 ## A. Bloqueiam a integração
 
-Os testes A23 a A29 foram acrescentados com as correções da segunda revisão; os outros mantêm o número.
+Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, e A30 a A32 com os defeitos que a VM mostrou; os outros mantêm o número.
 
 **Primeiro arranque e bloqueio por omissão**
 
@@ -53,6 +53,8 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
 - [x] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
 - [x] **A28.** Em Gerir, ligar 'AutoLearn: pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
+- [x] **A30.** Com um alerta da aprendizagem aberto e a password a ser precisa outra vez, clicar no aviso do tabuleiro: o pedido da password abre à frente do alerta e **recebe logo o que se escreve**. O mesmo ao carregar em Permitir com uma notificação do Windows no ecrã.
+- [x] **A32.** Com o aviso da aprendizagem no ecrã, abrir outro programa sem permissão e só depois clicar no aviso: o pedido da password abre.
 - [x] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
 
 **Password e administrador**
@@ -71,6 +73,7 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A25.** Atualização cancelada. Partir do 1.0.0 do A21 a), com password e duas exceções, abrir o instalador 1.1.0 e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar o StrongWall 1.0.0 e a rede continua bloqueada. Abrir o StrongWall como administrador repõe o serviço (o 1.0.0 ainda não o faz sozinho); a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
 - [x] **A26.** Desinstalação cancelada, com o 1.1.0. Desinstalar, responder Sim e carregar logo em Cancelar. O StrongWall continua instalado e, passados uns segundos e **sem abrir nada**, `Get-Service StrongWall` mostra `Running`. É este código que protege a próxima atualização.
 - [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name StrongWall -Force`, e logo a seguir `Set-Content C:\ProgramData\StrongWall\config 'x'`. Quando o serviço voltar, abrir o StrongWall: avisa que usou a cópia, e as duas exceções estão no Gerir.
+- [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/StrongWall/actions/runs/51390242101).)
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name StrongWall -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
 - [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
 
@@ -95,7 +98,7 @@ $fw.Rules.Remove('SWTest')
 
 - [ ] **B3 (E3).** Com DNS manual e, se possível, uma VPN ativa: os nomes resolvem, e não há avisos sobre a Windows Firewall no tabuleiro nem no registo.
 - [ ] **B4 (E5).** Com o servidor DHCP noutra sub-rede (relay): a VM obtém endereço depois de reiniciar.
-- [ ] **B5.** Ecrã a 150% e 200%: textos e botões inteiros na janela da password, em Gerir e nos pedidos da aprendizagem automática.
+- [ ] **B5.** Ecrã a 150% e 200%: textos e botões inteiros na janela da password, em Gerir e nos pedidos da aprendizagem automática. Automatizado a 100% (tema claro) e a 150% (tema escuro), e passou; falta 200%. Em ecrãs com menos de cerca de 1016 píxeis úteis de largura, as últimas colunas das ligações ficam para lá da margem da janela.
 - [ ] **B6 (E2).** Só com um programa de teste próprio: um processo sem elevação não consegue ler a memória do tabuleiro elevado nem as teclas escritas nele.
 
 O E4 já está respondido: a suite passa no CI com o `System.Text.Json` 10.
