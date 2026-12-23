@@ -112,7 +112,7 @@
     <!-- Custom actions -->
     <CustomAction Id='FoundIncompatibleVersion' Error='An older version of $(var.ProductName) is installed that cannot be automatically updated. Please uninstall the existing version first, then try again.' />
     <CustomAction Id='FoundNewerVersion' Error='A newer version of $(var.ProductName) is already installed. Installation cannot continue.' />
-    <CustomAction Id='FoundStrongWall' Error='StrongWall, the former name of $(var.ProductName), is installed on this computer. To keep its settings, open Manage in StrongWall and choose Export. Then uninstall StrongWall and run this installer again.' />
+    <CustomAction Id='FoundStrongWall' Error='StrongWall, the former name of $(var.ProductName), is installed on this computer. To keep its settings, open Manage in StrongWall and choose Export Settings. Then uninstall StrongWall and run this installer again.' />
     <CustomAction Id='InstallCustom' FileKey='EclusaEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
     <!-- A failed installation puts back what was there before, which may be an older version's filters: they stay (see
          EclusaDoctor.Uninstall). This installation has not installed any yet: /install runs only at its end. -->

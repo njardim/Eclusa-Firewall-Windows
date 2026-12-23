@@ -1,5 +1,12 @@
-StrongWall Changelog
----------------------
+Eclusa Firewall Changelog
+-------------------------
+Eclusa Firewall was called StrongWall up to version 1.1.0.
+
+1.2.0 - StrongWall is now Eclusa Firewall
+- New name throughout: Eclusa.exe, the Eclusa service, the "Eclusa Firewall Controller" scheduled task, C:\ProgramData\Eclusa, the Windows Firewall rules and the texts in the 18 languages
+- Eclusa Firewall does not replace an installed StrongWall: its installer stops and says so. To keep the exceptions, export the settings in StrongWall's Manage window, uninstall StrongWall, install Eclusa Firewall, set a password and import the file in its Manage window. The password is not in the file
+- Settings exported by StrongWall (.sws) and TinyWall (.tws) can be imported. New exports are .eclusa files
+- Fixed: the message shown when the firewall is locked had a word missing ("is currently locked")
 
 1.1.0 - Tighter blocking, authorization and Windows Firewall backup
 - Windows Firewall is now a second barrier in both directions: StrongWall sets its default action to Block for incoming and outgoing traffic and gives it one rule per permission StrongWall grants in each direction, instead of an outbound rule allowing everything. The previous default actions are put back only when StrongWall is uninstalled: a stopped or failed service leaves Windows Firewall blocking with StrongWall's rules
