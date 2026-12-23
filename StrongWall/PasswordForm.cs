@@ -78,6 +78,19 @@ namespace StrongWall
             // as a notification, and the password would be typed there. The user's click was ours, so it can be taken back.
             Activate();
             txtPassphrase.Focus();
+
+            // A click on StrongWall's own notification also leads here. Windows may give that notification the keyboard a
+            // moment after this window opens, so this looks for two seconds.
+            int looks = 20;
+            var timer = new Timer { Interval = 100 };
+            FormClosed += (_, _) => timer.Dispose();
+            timer.Tick += (_, _) =>
+            {
+                if (--looks <= 0)
+                    timer.Stop();
+                Utils.TakeKeyboardFromNotification(Handle);
+            };
+            timer.Start();
         }
     }
 }

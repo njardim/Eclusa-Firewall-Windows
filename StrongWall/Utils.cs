@@ -58,6 +58,35 @@ namespace StrongWall
             [DllImport("user32.dll", SetLastError = true)]
             internal static extern int GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
+            [DllImport("user32.dll")]
+            internal static extern IntPtr GetForegroundWindow();
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool SetForegroundWindow(IntPtr hWnd);
+
+            [DllImport("user32.dll", SetLastError = true)]
+            internal static extern uint SendInput(uint cInputs, MouseInput[] pInputs, int cbSize);
+
+            // INPUT with its MOUSEINPUT member, the largest of the native union
+            [StructLayout(LayoutKind.Sequential)]
+            internal struct MouseInput
+            {
+                internal uint Type;
+                internal MouseInputData Data;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            internal struct MouseInputData
+            {
+                internal int X;
+                internal int Y;
+                internal uint MouseData;
+                internal uint Flags;
+                internal uint Time;
+                internal UIntPtr ExtraInfo;
+            }
+
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
 
@@ -355,6 +384,32 @@ namespace StrongWall
         {
             _ = SafeNativeMethods.GetWindowThreadProcessId(SafeNativeMethods.WindowFromPoint(new System.Drawing.Point(x, y)), out uint procId);
             return procId;
+        }
+
+        /// <summary>
+        /// If a notification of Windows has the keyboard, gives it to this window. A click on a notification leaves the
+        /// keyboard there, even after the notification has gone, and Windows then refuses a plain Activate().
+        /// </summary>
+        internal static void TakeKeyboardFromNotification(IntPtr window)
+        {
+            IntPtr front = SafeNativeMethods.GetForegroundWindow();
+            if ((front == window) || (front == IntPtr.Zero))
+                return;
+
+            var name = new System.Text.StringBuilder(256);
+            _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
+            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
+            if ((name.ToString() != "Windows.UI.Core.CoreWindow")
+                || !string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // Windows lets the process that sent the last input change the foreground window. This input does nothing: a
+            // mouse event without movement or buttons.
+            var nothing = new SafeNativeMethods.MouseInput[1];
+            _ = SafeNativeMethods.SendInput(1, nothing, Marshal.SizeOf(typeof(SafeNativeMethods.MouseInput)));
+            _ = SafeNativeMethods.SetForegroundWindow(window);
         }
 
         /// <summary>

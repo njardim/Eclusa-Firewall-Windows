@@ -1642,7 +1642,7 @@
     <value>True</value>
   </data>
   <data name="lblVersion.Location" type="System.Drawing.Point, System.Drawing">
-    <value>18, 32</value>
+    <value>18, 17</value>
   </data>
   <data name="lblVersion.Size" type="System.Drawing.Size, System.Drawing">
     <value>51, 13</value>
@@ -1669,16 +1669,17 @@
     <value>True</value>
   </data>
   <data name="label12.Location" type="System.Drawing.Point, System.Drawing">
-    <value>18, 47</value>
+    <value>18, 32</value>
   </data>
   <data name="label12.Size" type="System.Drawing.Size, System.Drawing">
-    <value>155, 13</value>
+    <value>180, 26</value>
   </data>
   <data name="label12.TabIndex" type="System.Int32, mscorlib">
     <value>5</value>
   </data>
   <data name="label12.Text" xml:space="preserve">
-    <value>Copyright © 2011-2026 Károly Pados &amp; StrongWall Contributors</value>
+    <value>Copyright © 2011-2026 Károly Pados
+&amp;&amp; StrongWall Contributors</value>
   </data>
   <data name="&gt;&gt;label12.Name" xml:space="preserve">
     <value>label12</value>
