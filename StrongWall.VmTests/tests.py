@@ -120,10 +120,10 @@ def restart(s, user="ana"):
     s.ps("shutdown /r /t 3", check=False)   # not at once: the answer has to get out first
     s.forget()
     s.vm.wait_agent("system", 240)
+    s.vm.wait_agent(user, 240)
     rescued = s.ps(r"Get-Content C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; exit 0")
     if rescued:
-        s.note("Windows did not start the test agent by itself: " + rescued)
-    s.vm.wait_agent(user, 240)
+        s.note("a test agent had to be started again: " + rescued)
     time.sleep(8)
     end = time.time() + 240
     while True:

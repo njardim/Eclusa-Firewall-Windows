@@ -26,19 +26,21 @@ def prepare(vm):
         vm.qmp("system_reset")
     for agent in ("system", "ana-high", "ana"):
         print(agent, "=", vm.wait_agent(agent, 300), flush=True)
-    # Now and then the task that starts the agent with Windows does not get that far. This one looks every minute, says
-    # what it found and starts it.
-    vm.ps(r"""
+    # The tasks that start the agents hide their console with conhost, which needs Windows' console driver. That is loaded
+    # when a first console program starts: a task that came earlier ended with 0x80070003. The driver now starts with
+    # Windows, and this looks every minute whether a task still ended that way, says so and runs it again.
+    print(vm.ps(r"""
+        sc.exe qc condrv | Select-String START_TYPE
+        sc.exe config condrv start= system
         Set-Content C:\vmtest\rescue.ps1 @'
-$up = ((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds
-if ($up -lt 90 -or (Get-CimInstance Win32_Process -Filter "Name='VmAgent.exe' AND SessionId=0")) { exit }
-$task = Get-ScheduledTaskInfo vmagent-system
-$left = Get-CimInstance Win32_Process -Filter "SessionId=0 AND (Name='conhost.exe' OR Name='cmd.exe')" | % CommandLine
-"after $([int]$up) s; the task ran at $($task.LastRunTime), result $($task.LastTaskResult), state $((Get-ScheduledTask vmagent-system).State); processes: $($left -join ' | ')" | Set-Content C:\vmtest\out\rescue.txt
-Stop-ScheduledTask vmagent-system
-cmd.exe /c C:\vmtest\boot.cmd system
+foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-rui') {
+    $last = Get-ScheduledTaskInfo $name
+    if ($last.LastTaskResult -ne 2147942403 -or (Get-ScheduledTask $name).State -eq 'Running') { continue }
+    "$name ended with 0x80070003 at $($last.LastRunTime)" | Add-Content C:\vmtest\out\rescue.txt
+    Start-ScheduledTask $name
+}
 '@
-        schtasks.exe /create /f /tn vmagent-rescue /ru SYSTEM /sc minute /mo 1 /tr 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\vmtest\rescue.ps1' | Out-Null""")
+        schtasks.exe /create /f /tn vmagent-rescue /ru SYSTEM /sc minute /mo 1 /tr 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\vmtest\rescue.ps1'"""), flush=True)
     print(vm.ps(r"""
         # OneDrive opens its own windows over the tests, for every user.
         New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive -Force | New-ItemProperty -Name DisableFileSyncNGSC -Value 1 -PropertyType DWord -Force | Out-Null
