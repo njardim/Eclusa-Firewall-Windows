@@ -388,8 +388,17 @@ def start_autolearn(s):
 PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
 
 
+def keep_notifications(s, seconds=30):
+    """Settings > Accessibility > "Dismiss notifications after this amount of time": five seconds are too few here."""
+    s.ps(r"""
+        Add-Type -Namespace Vm -Name Spi -MemberDefinition '[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint update); [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint update);'
+        [Vm.Spi]::SystemParametersInfo(0x2017, 0, [IntPtr]SECONDS, 3) | Out-Null
+        $now = [uint32]0; [Vm.Spi]::SystemParametersInfo(0x2016, 0, [ref]$now, 0) | Out-Null
+        if ($now -ne SECONDS) { throw "notifications stay for $now s" }""".replace("SECONDS", str(seconds)), to="ana")
+
+
 def click_balloon(s, again):
-    """Clicks StrongWall's balloon about the password. Windows shows it for about five seconds only: until it is on
+    """Clicks StrongWall's balloon about the password. Windows shows it for a limited time: until it is on
     screen, again() makes StrongWall show the next one. Like a person, this waits a second, until the balloon has slid
     into place, uses only the mouse (the agent's usual click first brings the window to the front, which gives a
     notification the keyboard), and clicks once more while the balloon is still there. A balloon that goes right after a
@@ -405,7 +414,7 @@ def click_balloon(s, again):
                     s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
                     clicked = time.time()
                 except VmError as e:
-                    if "not found" not in str(e):
+                    if not re.search("not found|no place on screen", str(e)):
                         raise
                     break
                 while time.time() - clicked < 1.2:
@@ -528,6 +537,7 @@ def a13(s):
 
 @test("A14", "aprendizagem: a password volta a ser pedida", "allowed")
 def a14(s):
+    keep_notifications(s)
     start_autolearn(s)
     wait_alert(s, "delta")
     lock_and_unlock(s)
@@ -579,6 +589,7 @@ def a28(s):
 
 @test("A30", "o pedido de password abre à frente de um alerta e de uma notificação do Windows, com o teclado", "allowed")
 def a30(s):
+    keep_notifications(s)
     start_autolearn(s)
     wait_alert(s, "delta")
     lock_and_unlock(s)      # takes back the authorization, as the 10 minutes do
