@@ -32,7 +32,7 @@ jobs:
       group: vm-tests-install-${{ github.ref }}
       cancel-in-progress: false   # another run may be installing Windows for this one too
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -107,6 +107,11 @@ jobs:
             ${{ runner.temp }}/build/shots/
             ${{ runner.temp }}/build/qemu.log
           if-no-files-found: ignore
+
+      # Windows 11 turns "Do not disturb" on for its first hour, and the notices the tests look for stay off the screen.
+      - name: Let the first hour of the new Windows pass
+        if: steps.image.outputs.cache-hit != 'true'
+        run: sleep 3600
 
   # Each part starts with the tests that set Eclusa up, which leave it in the states the others start from.
   vm:
