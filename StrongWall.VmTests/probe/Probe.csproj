@@ -3,6 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
     <LangVersion>11</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
     <!-- The same source is built under several names, each a program of its own to the firewall. -->
     <ProbeName Condition="'$(ProbeName)' == ''">probe</ProbeName>
     <AssemblyName>$(ProbeName)</AssemblyName>

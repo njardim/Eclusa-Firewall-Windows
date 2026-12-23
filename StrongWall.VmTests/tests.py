@@ -547,44 +547,58 @@ def a15(s):
     s.check(s.ui("gone", 10, **window), "cancelling closes the window")
 
 
-def blocked_events(s, window):
-    """What Windows itself recorded about delta, and the newest blocked connection StrongWall lists."""
-    windows = s.ps(r"""
-        netsh wfp show netevents file=C:\vmtest\out\netevents.xml | Out-Null
-        $t = Get-Content C:\vmtest\out\netevents.xml -Raw
-        $times = [regex]::Matches($t, '<timeStamp>([^<]+)</timeStamp>') | % { $_.Groups[1].Value } | sort
-        'delta ' + [regex]::Matches($t, 'd\.e\.l\.t\.a').Count + ', events ' + @($times).Count + ', newest ' + @($times)[-1] + ', now ' + (Get-Date).ToUniversalTime().ToString('HH:mm:ss') + ', collecting: ' + ((netsh wfp show options optionsfor=netevents) -join ' ').Trim()
-        exit 0""")
-    listed = sorted(e.get("name") or "" for e in s.there(4, name=r"^20\d\d/", **window) or [])
-    return f"Windows: {windows}; StrongWall's newest: {listed[-1] if listed else 'none'}"
+CONNECTIONS = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
 
 
-@test("A15-events", "medição: quanto tempo leva uma ligação bloqueada a aparecer", "allowed")
-def a15_events(s):
-    window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
-    for n, load in enumerate((False, False, True, False, True)):    # the first one follows run_tests' own load
-        if load:
-            s.vm.load("allowed")
-            s.forget()
-        how = "after loading the snapshot" if load or n == 0 else "in the same Windows"
+def blocked_shown(s, when):
+    """One more blocked connection: who hears of it, StrongWall or a second subscriber to the same Windows events?"""
+    if not s.there(**CONNECTIONS):
         s.tray("Show connections")
         s.give_password()
-        s.ui("find", 15, **window)
-        began = time.time()
-        s.note(f"round {n + 1}, {how}: delta {s.connects('delta')}; {blocked_events(s, window)}")
-        found = None
-        while time.time() < began + 240:
-            s.ui("click", id="btnRefresh", **window)
-            seen = [e for e in s.there(4, name=r"^delta\.exe", **window) or []]
-            if len(seen) > (0 if load or n == 0 else before):
-                found = time.time() - began
-                break
-            if time.time() > began + 90:
-                s.note(f"after {time.time() - began:.0f} s: delta again {s.connects('delta')}; {blocked_events(s, window)}")
-        before = len(s.there(4, name=r"^delta\.exe", **window) or [])
-        s.note(f"round {n + 1}: " + (f"listed after {found:.0f} s" if found else "never listed in 240 s") + f"; {blocked_events(s, window)}")
-        s.ui("click", id="btnClose", **window)
-        time.sleep(5)
+        s.ui("find", 15, **CONNECTIONS)
+    start = s.ps("Get-Date -Format 'yyyy/MM/dd HH:mm:ss'").strip()
+    result, began, listed = s.connects("delta"), time.time(), None
+    while listed is None and time.time() < began + 25:
+        s.ui("click", id="btnRefresh", **CONNECTIONS)
+        if s.asks_password(1):
+            s.give_password()
+        time.sleep(2)
+        rows = [r for r in s.ui("rows", id="list", **CONNECTIONS) if len(r) > 9 and r[8].startswith("Blocked")]
+        if any(r[0].startswith("delta") and r[9] >= start for r in rows):
+            listed = time.time() - began
+    heard = s.ps(r"""foreach ($f in Get-ChildItem C:\vmtest\out\events-*.log) {
+        $l = @(Get-Content $f.FullName); $d = @($l | ? { $_ -like '*delta.exe*' })
+        "$($f.BaseName): $($l.Count) events, newest $(@($l)[-1]); delta $($d.Count), newest $(@($d)[-1])" }; exit 0""")
+    newest = max((r[9] for r in rows), default="none")
+    s.note(f"{when}, {start[11:]}: delta {result}; StrongWall " + (f"lists it after {listed:.0f} s" if listed is not None else "does not list it") + f" (its newest: {newest}) | {heard}")
+
+
+@test("A15-events", "medição: quem deixa de receber as ligações bloqueadas, e quando", "allowed")
+def a15_events(s):
+    def subscribe(n):
+        s.ps(rf"Start-Process '{APPS}\epsilon.exe' -ArgumentList 'events', 'C:\vmtest\out\events-{n}.log'; Start-Sleep 2")
+
+    subscribe(1)
+    blocked_shown(s, "after the usual load")
+    s.ui("click", id="btnClose", **CONNECTIONS)
+    pid = s.service_pid()
+    s.ps(f"Stop-Process -Id {pid} -Force")
+    s.check(s.wait_service() and s.service_pid() != pid, "the service comes back")
+    time.sleep(10)
+    for minute in range(6):
+        blocked_shown(s, f"service restarted, minute {minute}")
+        time.sleep(50)
+    s.vm.save("diag")
+    for minute in range(3):
+        blocked_shown(s, f"after saving a snapshot, minute {minute}")
+        time.sleep(40)
+    s.vm.load("diag")
+    s.forget()
+    for minute in range(3):
+        blocked_shown(s, f"after loading it, minute {minute}")
+        time.sleep(40)
+    subscribe(2)
+    blocked_shown(s, "with a new subscriber")
 
 
 # ---- the password and the administrator ----
