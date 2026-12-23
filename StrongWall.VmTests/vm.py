@@ -80,7 +80,10 @@ class Vm:
             try:
                 line = self._qmp.readline()
             except OSError as e:
-                raise VmError(f"QEMU does not finish {command} {arguments}: {e}")
+                # Waiting for the disk (D) or for itself (S, futex)?
+                threads = subprocess.run(f"ps -L -o stat=,wchan:25=,time=,comm= -p {self.process.pid}; free -m | sed -n 2p; uptime; grep -E 'Dirty|Writeback:' /proc/meminfo",
+                                         shell=True, capture_output=True, text=True).stdout
+                raise VmError(f"QEMU does not finish {command} {arguments}: {e}\n{threads}")
             answer = json.loads(line or '{"error": "QEMU is gone"}')
             if "error" in answer:
                 raise VmError(f"{command}: {answer['error']}")
