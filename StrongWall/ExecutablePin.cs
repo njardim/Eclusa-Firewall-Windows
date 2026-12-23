@@ -75,6 +75,14 @@ namespace StrongWall
         }
     }
 
+    /// <summary>What is now at the path of a pinned exception.</summary>
+    internal enum PinnedFile
+    {
+        Same,       // the file the exception was granted to
+        Changed,    // another file
+        Missing     // none
+    }
+
     internal static class ExecutablePins
     {
         private const int GENERIC_ALL = 0x10000000;
@@ -279,6 +287,44 @@ namespace StrongWall
                 pin.Sha256 = HashSha256(path);
             }
             return pin;
+        }
+
+        /// <summary>What is now at the pin's path. <paramref name="matches"/>: <see cref="Matches"/>, or a remembered result.</summary>
+        internal static PinnedFile Check(ExecutablePin pin, string path, Func<ExecutablePin, string, bool> matches)
+        {
+            if (!File.Exists(path))
+                return PinnedFile.Missing;
+            return matches(pin, path) ? PinnedFile.Same : PinnedFile.Changed;
+        }
+
+        /// <summary>
+        /// The exceptions as the firewall enforces them while their files are as <paramref name="check"/> says. One whose
+        /// file changed becomes a block of its path, so that no broader permission (a special exception, a wildcard) lets
+        /// the replaced file through. One whose file is missing gives no permission: whatever appears at that path would
+        /// have it until noticed, and a folder that was deleted has no watcher to notice.
+        /// </summary>
+        /// <param name="enforced">What rules are made of.</param>
+        /// <param name="counted">What counts as an exception: AutoLearn does not ask about these programs, and those with a
+        /// wildcard are templates, also while their own file is missing (an update may have removed that version's folder).</param>
+        internal static void Enforce(IEnumerable<FirewallExceptionV3> exceptions, Func<ExecutablePin, string, PinnedFile> check, List<FirewallExceptionV3> enforced, List<FirewallExceptionV3> counted)
+        {
+            foreach (FirewallExceptionV3 ex in exceptions)
+            {
+                PinnedFile file = ((ex.Pin is not null) && (ex.Subject is ExecutableSubject exe)) ? check(ex.Pin, exe.ExecutablePath) : PinnedFile.Same;
+                if (file == PinnedFile.Same)
+                    enforced.Add(ex);
+                else if (file == PinnedFile.Changed)
+                {
+                    enforced.Add(new FirewallExceptionV3(ex.Subject, HardBlockPolicy.Instance)
+                    {
+                        Id = ex.Id,
+                        Timer = ex.Timer,
+                        CreationDate = ex.CreationDate
+                    });
+                }
+                if (file != PinnedFile.Changed)
+                    counted.Add(ex);
+            }
         }
 
         /// <summary>True if the file now at the pin's path is the one pinned. Reads the file.</summary>

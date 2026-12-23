@@ -252,7 +252,10 @@ namespace VmTests
                 pids = new HashSet<int>(Process.GetProcessesByName(proc).Select(p => p.Id));
 
             var handles = new List<IntPtr>();
-            Native.EnumWindows((h, _) => { if (Native.IsWindowVisible(h)) handles.Add(h); return true; }, IntPtr.Zero);
+            // EnumWindows leaves out the windows of Windows' own interface, balloons among them.
+            for (IntPtr h = IntPtr.Zero; (h = Native.FindWindowEx(IntPtr.Zero, h, "Windows.UI.Core.CoreWindow", null)) != IntPtr.Zero;)
+                if (Native.IsWindowVisible(h) && !Native.IsCloaked(h)) handles.Add(h);
+            Native.EnumWindows((h, _) => { if (Native.IsWindowVisible(h) && !handles.Contains(h)) handles.Add(h); return true; }, IntPtr.Zero);
             var windows = new List<AutomationElement>();
             foreach (IntPtr h in handles)
             {
@@ -578,6 +581,11 @@ namespace VmTests
             if (SendInput(1, new[] { input }, Marshal.SizeOf(typeof(INPUT))) != 1)
                 throw new System.ComponentModel.Win32Exception();
         }
+
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+        // Closed parts of Windows' interface (Start, Search) keep a window that says it is visible but is not drawn.
+        internal static bool IsCloaked(IntPtr window) => DwmGetWindowAttribute(window, 14 /* DWMWA_CLOAKED */, out int cloaked, 4) == 0 && cloaked != 0;
 
         internal static bool? IsElevated(int pid)
         {

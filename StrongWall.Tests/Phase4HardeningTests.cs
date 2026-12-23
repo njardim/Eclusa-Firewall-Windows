@@ -66,6 +66,45 @@ namespace StrongWall.Tests
             Assert.IsFalse(Matches(exception.Pin!, @"C:\ProgramData\Vendor\tool.exe"));
         }
 
+        [TestMethod]
+        public void Pins_AnExceptionGivesNoPermissionWhileItsFileIsMissing()
+        {
+            FirewallExceptionV3 same = Allow(@"C:\Tools\same.exe"), changed = Allow(@"C:\Tools\changed.exe"), missing = Allow(@"C:\Tools\missing.exe");
+            foreach (var ex in new[] { same, changed, missing })
+                ex.Pin = new ExecutablePin { Path = ((ExecutableSubject)ex.Subject).ExecutablePath, Sha256 = "x" };
+            FirewallExceptionV3 unpinned = Allow(@"C:\Program Files\Vendor\tool.exe");
+
+            var enforced = new List<FirewallExceptionV3>();
+            var counted = new List<FirewallExceptionV3>();
+            ExecutablePins.Enforce(new[] { same, changed, missing, unpinned }, (_, path) =>
+                path.EndsWith("same.exe") ? PinnedFile.Same : path.EndsWith("changed.exe") ? PinnedFile.Changed : PinnedFile.Missing, enforced, counted);
+
+            Assert.AreEqual(3, enforced.Count, "No rule at all for the missing program: whatever appears there would have it.");
+            Assert.AreSame(same, enforced[0]);
+            Assert.AreEqual(changed.Id, enforced[1].Id);
+            Assert.IsInstanceOfType(enforced[1].Policy, typeof(HardBlockPolicy));
+            Assert.AreSame(unpinned, enforced[2]);
+            CollectionAssert.AreEqual(new[] { same, missing, unpinned }, counted, "The missing program's exception is kept, for when it is back.");
+        }
+
+        [TestMethod]
+        public void Pins_TellAMissingFileFromAChangedOne()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                var pin = new ExecutablePin { Path = path, Sha256 = "x" };
+                Assert.AreEqual(PinnedFile.Same, ExecutablePins.Check(pin, path, (_, _) => true));
+                Assert.AreEqual(PinnedFile.Changed, ExecutablePins.Check(pin, path, (_, _) => false));
+                File.Delete(path);
+                Assert.AreEqual(PinnedFile.Missing, ExecutablePins.Check(pin, path, (_, _) => true));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
         // ---- R-02: a copy of the settings is only accepted while it is of the current ones ----
 
         [TestMethod]

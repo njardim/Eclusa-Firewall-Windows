@@ -79,8 +79,8 @@ namespace StrongWall
         // Used to avoid auto-creating firewall rules for executables that already have a user-defined rule.
         private readonly HashSet<string> UserSubjectExes = new(StringComparer.OrdinalIgnoreCase);
 
-        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths, PinChangedPaths and UnwatchedPinFolders,
-        // which the folder watchers' threads also touch; the rest is used on the service thread only.
+        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths, PinChangedPaths, PinMissingPaths and
+        // UnwatchedPinFolders, which the folder watchers' threads also touch; the rest is used on the service thread only.
         private sealed class PinCheck
         {
             public ExecutablePin Pin = new();
@@ -99,6 +99,7 @@ namespace StrongWall
         private readonly Dictionary<string, PinCheck> PinChecks = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinnedPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinChangedPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> PinMissingPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> UnwatchedPinFolders = new(StringComparer.OrdinalIgnoreCase);
         private int LoggedUnwatchedPinFolders;
         private readonly Dictionary<string, FileSystemWatcher> PinWatchers = new(StringComparer.OrdinalIgnoreCase);
@@ -621,12 +622,11 @@ namespace StrongWall
             }
         }
 
-        // A file is changed if one exists at the path and is not the pinned one. A missing file is not: it cannot
-        // connect, the exception stays as it is (an uninstalled program is not reported), and a file that appears there
-        // later is checked like any replacement.
+        // A file is changed if one exists at the path and is not the pinned one. A missing one is not reported (the program
+        // was uninstalled, or its drive is away), but its exception gives no permission until the file is back.
         private bool PinChanged(ExecutablePin pin, string path)
         {
-            return File.Exists(path) && !PinMatches(pin, path);
+            return ExecutablePins.Check(pin, path, PinMatches) == PinnedFile.Changed;
         }
 
         // Minute timer: true if a pinned file's state differs from what the installed rules assume.
@@ -636,10 +636,14 @@ namespace StrongWall
             {
                 if ((ex.Pin is null) || (ex.Subject is not ExecutableSubject exe))
                     continue;
-                bool changedBefore;
+                bool changedBefore, missingBefore;
                 lock (PinLock)
+                {
                     changedBefore = PinChangedPaths.Contains(exe.ExecutablePath);
-                if (PinChanged(ex.Pin, exe.ExecutablePath) != changedBefore)
+                    missingBefore = PinMissingPaths.Contains(exe.ExecutablePath);
+                }
+                PinnedFile file = ExecutablePins.Check(ex.Pin, exe.ExecutablePath, PinMatches);
+                if (((file == PinnedFile.Changed) != changedBefore) || ((file == PinnedFile.Missing) != missingBefore))
                     return true;
             }
             return false;
@@ -689,7 +693,10 @@ namespace StrongWall
                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
             }
             lock (PinLock)
+            {
                 PinChangedPaths.Clear();
+                PinMissingPaths.Clear();
+            }
 
             var rules = new List<RuleDef>();
             lock (UserSubjectGuard)
@@ -3550,40 +3557,29 @@ namespace StrongWall
 
         private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules)
         {
-            // A pinned exception whose file changed since it was granted is turned into a block of that path, so that no
-            // broader permission (a special exception, a wildcard) lets the replaced file through, and Windows Firewall
-            // gets no permission for it. It does not count as an exception (AutoLearn may ask about the program again).
-            var effective = new List<FirewallExceptionV3>();
-            var pinBlocked = new HashSet<FirewallExceptionV3>();
-            foreach (FirewallExceptionV3 ex in inExceptions)
+            // A pinned exception holds only while its file is the one it was granted to (Windows Firewall, which mirrors
+            // these rules, gets no other permission either). PinnedFilesChanged compares with what was found here.
+            var enforced = new List<FirewallExceptionV3>();
+            var counted = new List<FirewallExceptionV3>();
+            ExecutablePins.Enforce(inExceptions, (pin, path) =>
             {
-                if ((ex.Pin is not null) && (ex.Subject is ExecutableSubject pinnedExe) && PinChanged(ex.Pin, pinnedExe.ExecutablePath))
+                PinnedFile file = ExecutablePins.Check(pin, path, PinMatches);
+                lock (PinLock)
                 {
-                    lock (PinLock)
-                        PinChangedPaths.Add(pinnedExe.ExecutablePath);
-                    var block = new FirewallExceptionV3(ex.Subject, HardBlockPolicy.Instance)
-                    {
-                        Id = ex.Id,
-                        Timer = ex.Timer,
-                        CreationDate = ex.CreationDate
-                    };
-                    effective.Add(block);
-                    pinBlocked.Add(block);
-                    continue;
+                    if (file == PinnedFile.Changed)
+                        PinChangedPaths.Add(path);
+                    else if (file == PinnedFile.Missing)
+                        PinMissingPaths.Add(path);
                 }
-                effective.Add(ex);
-            }
-            inExceptions = effective;
+                return file;
+            }, enforced, counted);
 
             // Preprocessing
             lock (UserSubjectGuard)
             lock (WildcardGuard)
             {
-                foreach (FirewallExceptionV3 ex in inExceptions)
+                foreach (FirewallExceptionV3 ex in counted)
                 {
-                    if (pinBlocked.Contains(ex))
-                        continue;
-
                     if (ex.Subject is ExecutableSubject exeSubj)
                     {
                         string exePath = exeSubj.ExecutablePath;
@@ -3606,7 +3602,7 @@ namespace StrongWall
 
             // Convert exceptions to rules,
             // pulled out from loop above to decrease time spent in lock
-            foreach (var ex in inExceptions)
+            foreach (var ex in enforced)
             {
                 GetRulesForException(FilterGroup.User, ex, outRules, (ulong)FilterWeights.UserPermit, (ulong)FilterWeights.UserBlock);
             }
