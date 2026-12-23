@@ -426,7 +426,9 @@ namespace VmTests
             bool menu = TypeName(e.Current.ControlType) == "MenuItem";
             if (pid == e.Current.ProcessId && !menu) return null;
             AutomationElement hit = AutomationElement.FromPoint(new System.Windows.Point(x, y));
-            if (pid == e.Current.ProcessId && Automation.Compare(hit, e)) return null;
+            // At a menu item, Windows answers with the item or with the menu it is in.
+            bool sameMenu = TypeName(hit.Current.ControlType) is "ToolBar" or "Menu" && hit.Current.BoundingRectangle.Contains(e.Current.BoundingRectangle);
+            if (pid == e.Current.ProcessId && (sameMenu || Automation.Compare(hit, e))) return null;
             return $"{TypeName(hit.Current.ControlType)} '{hit.Current.Name}' of process {pid}";
         }
 
