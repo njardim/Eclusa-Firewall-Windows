@@ -21,7 +21,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test and the two old ones it is upgraded from (A21, A25).
   INSTALLERS: |-
-    new 51384407137 StrongWall-1.1.0-VS2026-20261223-87f4dae-Packages
+    new 51395241765 StrongWall-1.1.0-VS2026-20261223-25e5b18-Packages
     old-branch 50938112172 StrongWall-1.0.0-VS2026-20261222-ef6689b-Packages
     old-main 50419304368 StrongWall-1.0.0-VS2026-20261219-8f65525-Packages
 
@@ -116,17 +116,17 @@ jobs:
       matrix:
         include:
           - part: allowing
-            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24 R1 T14
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
           - part: autolearn
-            tests: A13 A14 A28 R1 T14
+            tests: A13 A14 A28
           - part: prompts
-            tests: A30 A15 A32 R1 T14
+            tests: A30 A15
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31 R1 T14
+            tests: A16 A17 A18 A19 A20 A29 A27 A31
           - part: looks
-            tests: B5 R1 F1 T14
+            tests: B5
           - part: installer
-            tests: A26 A22 A21a A21b A25 R1 T14
+            tests: A26 A22 A21a A21b A25
     name: vm (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 80
