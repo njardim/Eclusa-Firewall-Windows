@@ -122,6 +122,7 @@ def restart(s, user="ana"):
     s.vm.wait_agent("system", 240)
     s.vm.wait_agent(user, 240)
     time.sleep(8)
+    s.keys("{ESC}")     # Windows opens the Start menu at a user's first logon
 
 
 # ---- allowing programs ----
@@ -620,7 +621,7 @@ def a20(s):
     s.expect_network("alpha", "the exceptions are back")
     tries, through = s.watched()
     s.check(len(tries) > 20 and not through, f"nothing got through meanwhile: {len(tries)} tries, {len(through)} successes")
-    profiles = s.ps("Get-NetFirewallProfile | % { \"$($_.Name) $($_.Enabled) $($_.DefaultInboundAction) $($_.DefaultOutboundAction)\" }").splitlines()
+    profiles = s.ps("Get-NetFirewallProfile -PolicyStore ActiveStore | % { \"$($_.Name) $($_.Enabled) $($_.DefaultInboundAction) $($_.DefaultOutboundAction)\" }").splitlines()
     s.check(len(profiles) == 3 and all(p.endswith("True Block Block") for p in profiles), f"Windows Firewall: {profiles}")
 
 

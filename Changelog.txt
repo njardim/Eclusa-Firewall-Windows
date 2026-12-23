@@ -45,6 +45,7 @@ StrongWall Changelog
 - Fixed: while allowing by window, a click on StrongWall's own menu chose StrongWall itself, so the menu could not cancel the choice.
 - Fixed: the "Forgot the password?" link was partly hidden behind the OK button.
 - Fixed: the service took four of its own Windows Firewall rules (DHCP) for changed ones and replaced them at every check. The log now says what differs in a rule it replaces.
+- Fixed: notices about what the service did at its start (for example, that the settings could not be read) were never shown when the tray started after it.
 - Fixed: with WSL 2 not installed yet, StrongWall could not block it in the Hyper-V firewall, and a WSL 2 installed later stayed open there until the service started again.
 - Fixed: Manage offered to require an administrator for changes right after the user had turned that option off.
 

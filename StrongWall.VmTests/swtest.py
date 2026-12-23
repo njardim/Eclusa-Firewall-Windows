@@ -198,7 +198,7 @@ class StrongWall:
                 self.keys("{ESC}{ESC}")
                 time.sleep(1)
             except VmError as e:
-                if attempt == 3 or "not found" not in str(e):
+                if attempt == 3 or not re.search("not found|no place on screen", str(e)):
                     raise
                 self.keys("{ESC}{ESC}")
                 time.sleep(1)

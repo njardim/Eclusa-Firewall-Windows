@@ -27,6 +27,9 @@ def prepare(vm):
     for agent in ("system", "ana-high", "ana"):
         print(agent, "=", vm.wait_agent(agent, 300), flush=True)
     print(vm.ps(r"""
+        # OneDrive opens its own windows over the tests, for every user.
+        New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive -Force | New-ItemProperty -Name DisableFileSyncNGSC -Value 1 -PropertyType DWord -Force | Out-Null
+        Get-Process OneDrive* -ErrorAction SilentlyContinue | Stop-Process -Force
         $cd = (Get-Volume | ? FileSystemLabel -eq 'VMTEST').DriveLetter + ':\vmtest'
         New-Item C:\vmtest\out, C:\vmtest\msi, 'C:\Program Files\VmTest' -ItemType Directory -Force | Out-Null
         icacls C:\vmtest\out /grant '*S-1-1-0:(OI)(CI)F' | Out-Null

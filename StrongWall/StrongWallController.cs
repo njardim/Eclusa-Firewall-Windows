@@ -489,6 +489,21 @@ namespace StrongWall
             }
             FirewallState.ClientNotifs.Clear();
 
+            ShowServiceNotices();
+
+            if (updated)
+                UpdateDisplay();
+
+            return updated;
+        }
+
+        // What the service has to tell the user. The first settings are read before the tray icon is there, and without it
+        // Windows drops the balloons: the notices wait until it is.
+        private void ShowServiceNotices()
+        {
+            if (!Tray.Visible)
+                return;
+
             NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
             NotifyRetiredSpecialExceptions(FirewallState.RetiredSpecialExceptions ?? new List<string>());
             NotifyInheritanceRemoved(FirewallState.InheritanceRemoved ?? new List<string>());
@@ -496,11 +511,6 @@ namespace StrongWall
             NotifyConfigRecovery(FirewallState.ConfigRecovery);
             NotifyPendingDatabase(FirewallState.PendingDatabaseChanges ?? new List<string>());
             NotifyWindowsFirewallProblems(FirewallState.WindowsFirewallProblems ?? new List<string>());
-
-            if (updated)
-                UpdateDisplay();
-
-            return updated;
         }
 
         // Programs the service blocks because their file changed after their exception was granted (see ExecutablePin):
@@ -2167,7 +2177,7 @@ namespace StrongWall
                 Tray.Visible = true;
 
                 // Posted, so that start-up finishes before the dialog is shown.
-                SyncCtx?.Post(delegate { OfferPasswordSetupIfMissing(); }, null);
+                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
             }
             else
             {
@@ -2186,7 +2196,7 @@ namespace StrongWall
             {
                 ServiceTimer.Enabled = false;
                 Tray.Visible = true;
-                SyncCtx?.Post(delegate { OfferPasswordSetupIfMissing(); }, null);
+                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
             }
         }
 
