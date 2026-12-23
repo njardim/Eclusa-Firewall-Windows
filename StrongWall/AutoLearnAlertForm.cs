@@ -321,7 +321,7 @@ namespace StrongWall
                         {
                             using var extracted = Icon.FromHandle(hLarge);
                             using var rawBmp = extracted.ToBitmap();
-                            return RenderContainedHighQuality(rawBmp, targetPx);
+                            return Utils.FitImage(rawBmp, targetPx, targetPx);
                         }
                     }
                     finally
@@ -337,33 +337,7 @@ namespace StrongWall
             {
             }
 
-            using Bitmap? fallback = Utils.GetIconContained(".exe", targetPx, targetPx);
-            if (fallback is not null)
-                return RenderContainedHighQuality(fallback, targetPx);
-
-            // Resources.Icons.executable is already a Bitmap, cached and shared by the ResourceManager
-            // (other forms use the same instance), so render from it without taking ownership or disposing it.
-            return RenderContainedHighQuality(Resources.Icons.executable, targetPx);
-        }
-
-        private static Bitmap RenderContainedHighQuality(Bitmap source, int targetPx)
-        {
-            var canvas = new Bitmap(targetPx, targetPx);
-            using (Graphics g = Graphics.FromImage(canvas))
-            {
-                g.Clear(Color.Transparent);
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.SmoothingMode = SmoothingMode.HighQuality;
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-
-                float scale = Math.Min((float)targetPx / Math.Max(1, source.Width), (float)targetPx / Math.Max(1, source.Height));
-                int drawW = Math.Max(1, (int)Math.Round(source.Width * scale));
-                int drawH = Math.Max(1, (int)Math.Round(source.Height * scale));
-                int drawX = (targetPx - drawW) / 2;
-                int drawY = (targetPx - drawH) / 2;
-                g.DrawImage(source, new Rectangle(drawX, drawY, drawW, drawH));
-            }
-            return canvas;
+            return Utils.GetIconContained(".exe", targetPx, targetPx) ?? Utils.FitImage(Resources.Icons.executable, targetPx, targetPx);
         }
     }
 }

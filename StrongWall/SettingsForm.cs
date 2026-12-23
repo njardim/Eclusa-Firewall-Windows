@@ -92,16 +92,17 @@ namespace StrongWall
             this.btnExport.Image = GlobalInstances.ExportBtnIcon;
             this.btnUpdate.Image = GlobalInstances.UpdateBtnIcon;
             this.btnWeb.Image = GlobalInstances.WebBtnIcon;
+            this.btnGithub.Image = Utils.FitIcon(Resources.Icons.github_mark);
             this.btnDonate.BackgroundImage = Resources.Icons.donate;
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
-            IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
-            IconList.Images.Add(TEMP_STORE_ICON_KEY, Resources.Icons.store);
-            IconList.Images.Add("deleted", Resources.Icons.delete);
-            IconList.Images.Add("network-drive", Resources.Icons.network_drive_small);
-            IconList.Images.Add("window", Resources.Icons.window);
-            IconList.Images.Add("system", Resources.Icons.windows_small);
+            IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
+            IconList.Images.Add(TEMP_STORE_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
+            IconList.Images.Add("deleted", Utils.FitIcon(Resources.Icons.delete));
+            IconList.Images.Add("network-drive", Utils.FitIcon(Resources.Icons.network_drive_small));
+            IconList.Images.Add("window", Utils.FitIcon(Resources.Icons.window));
+            IconList.Images.Add("system", Utils.FitIcon(Resources.Icons.windows_small));
             IconScanner = new AsyncIconScanner(
                 lvi =>
                 {

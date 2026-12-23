@@ -311,6 +311,16 @@ namespace StrongWall
         // The mode menu's image while the service has not said which mode it is in.
         private System.Drawing.Bitmap? _unknownModeImage;
 
+        // In the size Windows shows next to the clock; made once, because the display is updated often.
+        private readonly Dictionary<FirewallMode, System.Drawing.Icon> _trayIcons = new();
+
+        private void ShowTrayIcon(FirewallMode mode, Func<System.Drawing.Icon> image)
+        {
+            if (!_trayIcons.TryGetValue(mode, out System.Drawing.Icon icon))
+                _trayIcons[mode] = icon = new System.Drawing.Icon(image(), SystemInformation.SmallIconSize);
+            Tray.Icon = icon;
+        }
+
         private void UpdateDisplay()
         {
             // Update UI based on current firewall mode
@@ -318,26 +328,26 @@ namespace StrongWall
             switch (FirewallState.Mode)
             {
                 case FirewallMode.Normal:
-                    Tray.Icon = Resources.Icons.firewall;
+                    ShowTrayIcon(FirewallMode.Normal, () => Resources.Icons.shield_green_small);
                     mnuMode.Image = mnuModeNormal.Image;
                     FirewallModeName = Resources.Messages.FirewallModeNormal;
                     break;
 
                 case FirewallMode.BlockAll:
-                    Tray.Icon = Resources.Icons.shield_yellow_small;
+                    ShowTrayIcon(FirewallMode.BlockAll, () => Resources.Icons.shield_yellow_small);
                     mnuMode.Image = mnuModeBlockAll.Image;
                     FirewallModeName = Resources.Messages.FirewallModeBlockAll;
                     break;
 
                 case FirewallMode.Learning:
-                    Tray.Icon = Resources.Icons.shield_blue_small;
+                    ShowTrayIcon(FirewallMode.Learning, () => Resources.Icons.shield_purple_small);
                     mnuMode.Image = mnuModeLearn.Image;
                     FirewallModeName = Resources.Messages.FirewallModeLearn;
                     break;
 
                 default:
-                    Tray.Icon = Resources.Icons.shield_grey_small;
-                    mnuMode.Image = _unknownModeImage ??= Resources.Icons.shield_grey_small.ToBitmap();
+                    ShowTrayIcon(FirewallMode.Unknown, () => Resources.Icons.shield_grey_small);
+                    mnuMode.Image = _unknownModeImage ??= Utils.FitIcon(Resources.Icons.shield_grey_small);
                     FirewallModeName = Resources.Messages.FirewallModeUnknown;
                     break;
             }
@@ -2206,9 +2216,10 @@ namespace StrongWall
                 TrayMenu.Closed += TrayMenu_Closed;
                 Tray.ContextMenuStrip = TrayMenu;
                 mnuElevate.Visible = !Utils.RunningAsAdmin();
-                mnuModeBlockAll.Image = Resources.Icons.shield_yellow_small.ToBitmap();
-                mnuModeNormal.Image = Resources.Icons.shield_green_small.ToBitmap();
-                mnuModeLearn.Image = Resources.Icons.shield_blue_small.ToBitmap();
+                Utils.FitIcons(TrayMenu);
+                mnuModeBlockAll.Image = Utils.FitIcon(Resources.Icons.shield_yellow_small);
+                mnuModeNormal.Image = Utils.FitIcon(Resources.Icons.shield_green_small);
+                mnuModeLearn.Image = Utils.FitIcon(Resources.Icons.shield_purple_small);
                 TrayMenuShowing = false;
 
                 ApplyControllerSettings();

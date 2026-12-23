@@ -1,4 +1,5 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
+import re
 import socket
 import time
 
@@ -382,6 +383,14 @@ def start_autolearn(s):
     time.sleep(3)
 
 
+def leave_autolearn(s):
+    s.tray("Change mode", "Normal protection")
+    if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
+        s.vm.screenshot("leaving-autolearn")    # programs still waiting for an answer: do not review them
+        s.keys("n")
+    time.sleep(3)
+
+
 def wait_alert(s, program, timeout=40):
     """Runs a program until AutoLearn asks about it."""
     end = time.time() + timeout
@@ -480,11 +489,7 @@ def a14(s):
     answer(s, "btnAllow")
     s.expect_no_password_prompt("Allow within 10 minutes", 2)
     s.expect_network("epsilon", "the password was given")
-    s.tray("Change mode", "Normal protection")
-    if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
-        s.vm.screenshot("leaving-autolearn")    # programs still waiting for an answer: do not review them
-        s.keys("n")
-    time.sleep(3)
+    leave_autolearn(s)
     start_autolearn(s)     # checks that it asks again
 
 
@@ -540,6 +545,74 @@ def a15(s):
     s.expect_password_prompt("Refresh after 10 minutes")
     s.cancel_password()
     s.check(s.ui("gone", 10, **window), "cancelling closes the window")
+
+
+# ---- how it looks ----
+
+@test("B5", "ecrã a 100% claro e a 150% escuro: imagens e textos inteiros", "allowed")
+def b5(s):
+    look(s, "100-light")
+    answer(s, "btnBlock")
+    leave_autolearn(s)
+    s.ps(r"""
+        Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0 -Type DWord
+        Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize SystemUsesLightTheme 0 -Type DWord
+        Set-ItemProperty 'HKCU:\Control Panel\Desktop' LogPixels 144 -Type DWord
+        Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord""", to="ana")
+    restart(s)
+    s.wait_tray()
+    look(s, "150-dark")
+
+
+def look(s, label):
+    """Pictures for a person to judge: nothing here says whether an image is right."""
+    def shot(name):
+        time.sleep(1.5)     # windows fade in
+        s.vm.screenshot(f"{label}-{name}")
+
+    def icon(mode):
+        s.ui("click", win="Shell_TrayWnd", type="Button", name="(?i)^show hidden icons")
+        shot("icon-" + mode)
+        s.keys("{ESC}")
+
+    s.ui("tray")
+    s.ui("find", 5, proc="StrongWall", type="MenuItem", name="^Change mode")
+    shot("menu")
+    s.ui("click", proc="StrongWall", type="MenuItem", name="^Change mode")
+    shot("modes")
+    s.close_menu()
+    s.tray("Manage")
+    s.expect_password_prompt("Manage")
+    shot("password")
+    s.give_password()
+    for tab in ("General", "Special Exceptions", "Maintenance", "Application Exceptions"):
+        s.tab(tab)
+        shot("manage-" + tab.split()[0].lower())
+    s.ui("click", name=r"^alpha\.exe$", **s.MANAGE)
+    s.ui("click", id="btnAppModify", **s.MANAGE)
+    editor = dict(proc="StrongWall", win="ApplicationExceptionForm|Add/Modify Firewall Exception - StrongWall")
+    s.ui("find", 10, id="btnCancel", **editor)
+    shot("exception")
+    s.ui("click", id="btnCancel", **editor)
+    s.ui("gone", 10, **editor)
+    s.close_manage()
+    window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
+    s.tray("Show connections")
+    s.give_password()
+    s.ui("find", 15, id="btnRefresh", **window)
+    row = (s.there(10, type="ListItem", **window) or s.there(type="DataItem", **window))[0]
+    s.ui("click", name="^" + re.escape(row["name"].split()[0]), right=True, **window)
+    shot("connections")
+    s.close_menu()
+    s.ui("click", id="btnClose", **window)
+    s.ui("gone", 10, **window)
+    icon("normal")
+    s.tray("Change mode", "Block all")
+    icon("block-all")
+    start_autolearn(s)
+    wait_alert(s, "delta")
+    shot("autolearn")
+    icon("autolearn")
 
 
 # ---- the password and the administrator ----

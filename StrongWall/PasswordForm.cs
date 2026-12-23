@@ -28,6 +28,8 @@ namespace StrongWall
             this.Icon = Resources.Icons.firewall;
             this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
             this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            this.pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+            this.pictureBox1.Image = Utils.FitIcon(Resources.Icons._lock, 96);
             AddForgotLink();
         }
 

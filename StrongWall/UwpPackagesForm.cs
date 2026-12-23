@@ -31,7 +31,7 @@ namespace StrongWall
 
             const string TEMP_ICON_KEY = "store";
             IconList.ImageSize = IconSize;
-            IconList.Images.Add(TEMP_ICON_KEY, Resources.Icons.store);
+            IconList.Images.Add(TEMP_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
             this.IconScanner = new AsyncIconScanner(lvi => { return ((UwpPackageList.Package)lvi.Tag).IconPath; }, IconList.Images.IndexOfKey(TEMP_ICON_KEY));
         }
 

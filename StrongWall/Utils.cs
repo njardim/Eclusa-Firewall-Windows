@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -501,11 +502,49 @@ namespace StrongWall
             return wp.IsInRole(WindowsBuiltInRole.Administrator);
         }
 
-        internal static Bitmap ScaleImage(Bitmap originalImage, float scaleX, float scaleY)
+        // The whole image, as large as it fits in the middle of a transparent one of that size.
+        internal static Bitmap FitImage(Image source, int width, int height)
         {
-            int newWidth = Math.Max(1, (int)Math.Round(originalImage.Width * scaleX));
-            int newHeight = Math.Max(1, (int)Math.Round(originalImage.Height * scaleY));
-            return new Bitmap(originalImage, newWidth, newHeight);
+            var canvas = new Bitmap(width, height);
+            using Graphics g = Graphics.FromImage(canvas);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.HighQuality;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+            float scale = Math.Min((float)width / source.Width, (float)height / source.Height);
+            int drawW = Math.Max(1, (int)Math.Round(source.Width * scale));
+            int drawH = Math.Max(1, (int)Math.Round(source.Height * scale));
+            g.DrawImage(source, new Rectangle((width - drawW) / 2, (height - drawH) / 2, drawW, drawH));
+            return canvas;
+        }
+
+        // The images in Resources.Icons are several times larger than they are shown, to be sharp on every screen.
+        // This gives one at its place's size, stated for a screen at 100%.
+        internal static Bitmap FitIcon(Image source, int size = 16)
+        {
+            int px = (int)Math.Round(size * DpiScalingFactor);
+            return FitImage(source, px, px);
+        }
+
+        internal static Bitmap FitIcon(Icon source, int size = 16)
+        {
+            int px = (int)Math.Round(size * DpiScalingFactor);
+            using var nearest = new Icon(source, px, px);
+            using Bitmap image = nearest.ToBitmap();
+            return FitImage(image, px, px);
+        }
+
+        internal static void FitIcons(ToolStrip menu)
+        {
+            int px = (int)Math.Round(16 * DpiScalingFactor);
+            menu.ImageScalingSize = new Size(px, px);
+            foreach (ToolStripItem item in menu.Items)
+            {
+                if (item.Image is not null)
+                    item.Image = FitIcon(item.Image);
+                if ((item is ToolStripDropDownItem parent) && parent.HasDropDownItems)
+                    FitIcons(parent.DropDown);
+            }
         }
 
         internal static Bitmap? GetIconContained(string filePath, int targetWidth, int targetHeight)
@@ -514,8 +553,7 @@ namespace StrongWall
             {
                 if ((img.Width == tw) && (img.Height == th))
                     return (Bitmap)img.Clone();
-                float scale = Math.Min((float)tw / img.Width, (float)th / img.Height);
-                return Utils.ScaleImage(img, scale, scale);
+                return FitImage(img, tw, th);
             }
 
             try

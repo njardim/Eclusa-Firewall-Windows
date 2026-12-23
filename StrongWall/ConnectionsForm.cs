@@ -34,16 +34,17 @@ namespace StrongWall
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };
                 this.ListRepaintFilter = new WmPaintFilter(list);
             }
+            Utils.FitIcons(contextMenuStrip1);
             this.IconList.ImageSize = IconSize;
             this.Icon = Resources.Icons.firewall;
             this.Controller = ctrl;
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
-            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
-            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Resources.Icons.store);
-            this.IconList.Images.Add("system", Resources.Icons.windows_small);
-            this.IconList.Images.Add("network-drive", Resources.Icons.network_drive_small);
+            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
+            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
+            this.IconList.Images.Add("system", Utils.FitIcon(Resources.Icons.windows_small));
+            this.IconList.Images.Add("network-drive", Utils.FitIcon(Resources.Icons.network_drive_small));
             this.IconScanner = new AsyncIconScanner(
                 lvi =>
                 {
