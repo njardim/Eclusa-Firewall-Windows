@@ -707,7 +707,7 @@ def x3(s):
             if what == "idle":
                 time.sleep(60)
                 s.note(f"{i}: after 60 s without mouse or keyboard: {'on screen' if s.there(0, **balloon) else 'gone'}")
-                s.ui("move" if False else "clickat", x=400, y=300)
+                s.ui("clickat", x=400, y=300)
             elif what != "wait":
                 time.sleep(1)
                 s.ui("click", 3, mouse=True, **(balloon if what == "click" else dict(win="Windows.UI.Core.CoreWindow", type="Button", name="^Dismiss this notification")))
@@ -716,7 +716,7 @@ def x3(s):
             s.note(f"{i} ({what}): gone {time.time() - began:.1f} s after it was found")
         except VmError as e:
             s.note(f"{i} ({what}): {str(e)[:120]}")
-    s.vm.press("meta_l-n")
+    s.vm.press("meta_l", "n")
     time.sleep(4)
     s.vm.screenshot("notification-center")
     s.vm.press("esc")
