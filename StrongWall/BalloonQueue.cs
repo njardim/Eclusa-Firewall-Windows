@@ -16,7 +16,12 @@ namespace StrongWall
         private readonly Queue<Balloon> Waiting = new();
         private readonly Action<Balloon> Show;
         private readonly Func<int> DisplaySeconds;
+        // Do Not Disturb puts a balloon in the notification center without showing it; otherwise it appears within a few seconds.
+        private const int SecondsToAppear = 7;
+
         private bool JustShown;
+        private bool WasOnScreen;
+        private int SecondsUnseen;
         private int SecondsLeft;
 
         /// <param name="show">Shows a balloon. From then on, Tick() has to be called every second while IsBusy.</param>
@@ -58,15 +63,23 @@ namespace StrongWall
         }
 
         /// <summary>
-        /// Ends a balloon that Windows never said has gone, so that the next ones still come. Windows leaves a notification
-        /// on screen for as long as nobody uses the computer, or the mouse is over it: only the seconds in which the user
-        /// is there count, and there are many more of them than Windows takes.
+        /// Ends a balloon that has left the screen, because Windows does not always say so. It is no use to count the time
+        /// instead: Windows leaves a notification on screen for as long as nobody uses the computer, or the mouse is over it.
+        /// Only if one never seems to go, the seconds in which the user is there count, so that the next ones still come.
         /// </summary>
-        internal void Tick(bool userIsActive)
+        internal void Tick(bool notificationOnScreen, bool userIsActive)
         {
             JustShown = false;
-            if (userIsActive && (--SecondsLeft <= 0))
+            if (notificationOnScreen)
+            {
+                WasOnScreen = true;
+                if (userIsActive && (--SecondsLeft <= 0))
+                    End();
+            }
+            else if (WasOnScreen || (++SecondsUnseen >= SecondsToAppear))
+            {
                 End();
+            }
         }
 
         internal void ShowNext()
@@ -76,6 +89,8 @@ namespace StrongWall
 
             IsBusy = true;
             JustShown = true;
+            WasOnScreen = false;
+            SecondsUnseen = 0;
             SecondsLeft = DisplaySeconds() + 30;
             Last = Waiting.Dequeue();
             Show(Last);

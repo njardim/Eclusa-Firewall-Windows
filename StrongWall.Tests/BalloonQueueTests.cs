@@ -77,7 +77,7 @@ namespace StrongWall.Tests
             foreach (string text in new[] { "first", "second", "third" })
                 queue.Add(Notice(text));
 
-            queue.Tick(false);
+            queue.Tick(true, false);
             queue.Closed();
             queue.ShowNext();
             queue.Closed();     // Windows says it twice
@@ -85,7 +85,7 @@ namespace StrongWall.Tests
             CollectionAssert.AreEqual(new[] { "first", "second" }, shown);
             Assert.IsTrue(queue.IsBusy);
 
-            queue.Tick(false);
+            queue.Tick(true, false);
             queue.Closed();
             queue.ShowNext();
             CollectionAssert.AreEqual(new[] { "first", "second", "third" }, shown);
@@ -100,22 +100,52 @@ namespace StrongWall.Tests
             queue.Add(Notice("first"));
             queue.Add(Notice("second"));
             for (int second = 0; second < 3600; ++second)
-                queue.Tick(false);
+                queue.Tick(true, false);
             queue.ShowNext();
             CollectionAssert.AreEqual(new[] { "first" }, shown);
         }
 
         [TestMethod]
-        public void ANoticeThatWindowsNeverReportsGoneDoesNotHoldBackTheNextOneForEver()
+        public void ANoticeThatLeavesTheScreenEndsEvenIfWindowsDoesNotSaySo()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 5);
+            queue.Add(Notice("first"));
+            queue.Tick(false, true);    // not on screen yet
+            queue.Tick(true, true);
+            queue.Tick(true, true);
+            Assert.IsTrue(queue.IsBusy);
+            queue.Tick(false, true);
+            Assert.IsFalse(queue.IsBusy);
+        }
+
+        [TestMethod]
+        public void ANoticeThatDoNotDisturbKeepsOffTheScreenEnds()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 300);
+            for (int notice = 0; notice < 2; ++notice)      // the count starts again for the next one
+            {
+                queue.Add(Notice("notice"));
+                for (int second = 1; second < 7; ++second)
+                {
+                    queue.Tick(false, false);
+                    Assert.IsTrue(queue.IsBusy, $"after {second} s");
+                }
+                queue.Tick(false, false);
+                Assert.IsFalse(queue.IsBusy);
+            }
+        }
+
+        [TestMethod]
+        public void ANoticeThatNeverSeemsToGoDoesNotHoldBackTheNextOneForEver()
         {
             var queue = new BalloonQueue(_ => { }, () => 5);
             queue.Add(Notice("first"));
             for (int second = 1; second < 35; ++second)
             {
-                queue.Tick(true);
+                queue.Tick(true, true);
                 Assert.IsTrue(queue.IsBusy, $"after {second} s");
             }
-            queue.Tick(true);
+            queue.Tick(true, true);
             Assert.IsFalse(queue.IsBusy);
         }
     }

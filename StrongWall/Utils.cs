@@ -62,6 +62,16 @@ namespace StrongWall
             [DllImport("user32.dll")]
             internal static extern IntPtr GetForegroundWindow();
 
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            internal static extern IntPtr FindWindowEx(IntPtr hWndParent, IntPtr hWndChildAfter, string lpszClass, string? lpszWindow);
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool IsWindowVisible(IntPtr hWnd);
+
+            [DllImport("dwmapi.dll")]
+            internal static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
             [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool WTSQuerySessionInformation(IntPtr hServer, int sessionId, int infoClass, out IntPtr ppBuffer, out uint pBytesReturned);
@@ -442,12 +452,33 @@ namespace StrongWall
 
             var name = new System.Text.StringBuilder(256);
             _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
-            if (name.ToString() != "Windows.UI.Core.CoreWindow")
-                return false;
+            return (name.ToString() == NotificationWindowClass) && BelongsToNotifications(front) && !IsSessionLocked();
+        }
 
-            _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
-            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)
-                && !IsSessionLocked();
+        private const string NotificationWindowClass = "Windows.UI.Core.CoreWindow";
+
+        private static bool BelongsToNotifications(IntPtr window)
+        {
+            _ = SafeNativeMethods.GetWindowThreadProcessId(window, out uint pid);
+            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Whether a notification of Windows, of any program, or the notification center is on screen.</summary>
+        internal static bool IsNotificationOnScreen()
+        {
+            const int DWMWA_CLOAKED = 14;
+            IntPtr window = IntPtr.Zero;
+            while ((window = SafeNativeMethods.FindWindowEx(IntPtr.Zero, window, NotificationWindowClass, null)) != IntPtr.Zero)
+            {
+                // Windows keeps the window for the next notification, cloaked.
+                if (SafeNativeMethods.IsWindowVisible(window)
+                    && (SafeNativeMethods.DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0) && (cloaked == 0)
+                    && BelongsToNotifications(window))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Whether the user has touched the mouse or the keyboard in the last ten seconds.</summary>

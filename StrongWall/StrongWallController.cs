@@ -1567,7 +1567,11 @@ namespace StrongWall
 
         private void BalloonTimer_Tick(object sender, EventArgs e)
         {
-            Balloons.Tick(Utils.IsUserActive());
+            // While Windows is locked, nobody sees the next one.
+            if (Utils.IsSessionLocked())
+                return;
+
+            Balloons.Tick(Utils.IsNotificationOnScreen(), Utils.IsUserActive());
             ShowNextBalloon();
         }
 
