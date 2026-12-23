@@ -802,7 +802,12 @@ def a21b_old(s):
 @test("A21b", "atualizar da 1.0.0 do main", "old-main")
 def a21b(s):
     s.watch()
-    s.install(NEW)
+    s.install(NEW, wait=False)
+    # This old version's own uninstaller asks, also when it is being replaced.
+    s.ui("find", 90, name="Did you initiate the uninstall/update")
+    s.vm.screenshot("old-version-asks")
+    s.ui("click", type="Button", name="^&?Yes")
+    s.wait_msi()
     time.sleep(3)
     tries, through = s.watched()
     s.note(f"known limit: the old version opens the network while it is removed; {len(through)} of {len(tries)} tries got through"
