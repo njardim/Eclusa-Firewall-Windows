@@ -846,6 +846,46 @@ def a20(s):
     s.check(len(profiles) == 3 and all(p.endswith("True Block Block") for p in profiles), f"Windows Firewall: {profiles}")
 
 
+TASK = "StrongWall Controller"
+
+
+def task_events(s):
+    """What Windows did with the task that starts the tray since it started (needs the Task Scheduler log, off by default),
+    and when the user logged on."""
+    return s.ps(rf"""
+        $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+        $task = Get-WinEvent -FilterHashtable @{{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $boot }} -ErrorAction SilentlyContinue | ? {{ $_.Message -match '{TASK}' }}
+        $logon = Get-WinEvent -FilterHashtable @{{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Winlogon'; Id = 7001; StartTime = $boot }} -ErrorAction SilentlyContinue
+        @($task) + @($logon) | ? {{ $_ }} | sort TimeCreated | % {{ $_.TimeCreated.ToString('HH:mm:ss.fff') + ' ' + $(if ($_.Id -eq 7001) {{ 'logon' }} else {{ $_.Id }}) }}; exit 0""").splitlines()
+
+
+@test("A31", "o ícone do tabuleiro arranca sempre com o Windows", "allowed")
+def a31(s):
+    s.ps("wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true")
+    # TEMPORARY: what happens when the task is written again and again while the user logs on.
+    for n in range(3):
+        s.ps(rf"""
+            Export-ScheduledTask '{TASK}' | Set-Content C:\vmtest\out\task.xml
+            Set-Content C:\vmtest\out\rewrite.ps1 "`$x = Get-Content -Raw C:\vmtest\out\task.xml; `$end = (Get-Date).AddSeconds(100); while ((Get-Date) -lt `$end) {{ Register-ScheduledTask '{TASK}' -Xml `$x -Force | Out-Null }}"
+            $a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\vmtest\out\rewrite.ps1'
+            Register-ScheduledTask rewrite -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -User SYSTEM -RunLevel Highest -Force | Out-Null""")
+        restart(s)
+        time.sleep(20)
+        events = task_events(s)
+        s.note(f"written all the time: tray running: {bool(s.tray_processes())}; {len([e for e in events if e.endswith(' 140')])} updates; the rest: "
+               + ", ".join(e for e in events if not e.endswith(" 140")))
+    s.ps("Unregister-ScheduledTask rewrite -Confirm:$false; exit 0")
+    written = 0
+    for _ in range(5):
+        restart(s)
+        time.sleep(10)
+        events = task_events(s)
+        written += any(e.endswith((" 106", " 140")) for e in events)
+        s.note(f"tray running: {bool(s.tray_processes())}; " + ", ".join(events))
+        s.check(s.wait_tray()["elevated"], "the tray starts when the user logs on")
+    s.check(not written, f"StrongWall does not write its task again while Windows starts ({written} of 5)")
+
+
 def audit(s):
     return s.ps(f"(auditpol /get /subcategory:'{AUDIT}' /r | ? {{ $_ }} | ConvertFrom-Csv).'Inclusion Setting'")
 

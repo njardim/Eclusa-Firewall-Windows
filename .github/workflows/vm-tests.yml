@@ -122,7 +122,7 @@ jobs:
           - part: prompts
             tests: A30 A15
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27
+            tests: A16 A17 A18 A19 A20 A29 A27 A31
           - part: looks
             tests: B5
           - part: installer
