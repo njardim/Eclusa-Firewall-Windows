@@ -547,6 +547,46 @@ def a15(s):
     s.check(s.ui("gone", 10, **window), "cancelling closes the window")
 
 
+def blocked_events(s, window):
+    """What Windows itself recorded about delta, and the newest blocked connection StrongWall lists."""
+    windows = s.ps(r"""
+        netsh wfp show netevents file=C:\vmtest\out\netevents.xml | Out-Null
+        $t = Get-Content C:\vmtest\out\netevents.xml -Raw
+        $times = [regex]::Matches($t, '<timeStamp>([^<]+)</timeStamp>') | % { $_.Groups[1].Value } | sort
+        'delta ' + [regex]::Matches($t, 'd\.e\.l\.t\.a').Count + ', events ' + @($times).Count + ', newest ' + @($times)[-1] + ', now ' + (Get-Date).ToUniversalTime().ToString('HH:mm:ss') + ', collecting: ' + ((netsh wfp show options optionsfor=netevents) -join ' ').Trim()
+        exit 0""")
+    listed = sorted(e.get("name") or "" for e in s.there(4, name=r"^20\d\d/", **window) or [])
+    return f"Windows: {windows}; StrongWall's newest: {listed[-1] if listed else 'none'}"
+
+
+@test("A15-events", "medição: quanto tempo leva uma ligação bloqueada a aparecer", "allowed")
+def a15_events(s):
+    window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
+    for n, load in enumerate((False, False, True, False, True)):    # the first one follows run_tests' own load
+        if load:
+            s.vm.load("allowed")
+            s.forget()
+        how = "after loading the snapshot" if load or n == 0 else "in the same Windows"
+        s.tray("Show connections")
+        s.give_password()
+        s.ui("find", 15, **window)
+        began = time.time()
+        s.note(f"round {n + 1}, {how}: delta {s.connects('delta')}; {blocked_events(s, window)}")
+        found = None
+        while time.time() < began + 240:
+            s.ui("click", id="btnRefresh", **window)
+            seen = [e for e in s.there(4, name=r"^delta\.exe", **window) or []]
+            if len(seen) > (0 if load or n == 0 else before):
+                found = time.time() - began
+                break
+            if time.time() > began + 90:
+                s.note(f"after {time.time() - began:.0f} s: delta again {s.connects('delta')}; {blocked_events(s, window)}")
+        before = len(s.there(4, name=r"^delta\.exe", **window) or [])
+        s.note(f"round {n + 1}: " + (f"listed after {found:.0f} s" if found else "never listed in 240 s") + f"; {blocked_events(s, window)}")
+        s.ui("click", id="btnClose", **window)
+        time.sleep(5)
+
+
 # ---- the password and the administrator ----
 
 @test("A16", "um administrador repõe a password esquecida", "allowed")
