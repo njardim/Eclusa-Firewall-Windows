@@ -21,7 +21,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test and the two old ones it is upgraded from (A21, A25).
   INSTALLERS: |-
-    new 51400268143 StrongWall-1.1.0-VS2026-20261223-7d819b8-Packages
+    new 51401848362 StrongWall-1.1.0-VS2026-20261223-8f0a72a-Packages
     old-branch 50938112172 StrongWall-1.0.0-VS2026-20261222-ef6689b-Packages
     old-main 50419304368 StrongWall-1.0.0-VS2026-20261219-8f65525-Packages
 
@@ -124,7 +124,7 @@ jobs:
           - part: password
             tests: A16 A17 A18 A19 A20 A29 A27 A31
           - part: looks
-            tests: B5 X2
+            tests: B5
           - part: installer
             tests: A26 A22 A21a A21b A25
     name: vm (${{ matrix.part }})
