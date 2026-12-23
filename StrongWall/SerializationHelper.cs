@@ -45,6 +45,8 @@ namespace StrongWall
     [JsonSerializable(typeof(TwMessageModeSwitch))]
     [JsonSerializable(typeof(TwMessageSetPassword))]
     [JsonSerializable(typeof(TwMessageResetPassword))]
+    [JsonSerializable(typeof(TwMessageReleaseKey))]
+    [JsonSerializable(typeof(TwMessageAddExceptions))]
     [JsonSerializable(typeof(TwMessageAutoLearnAllow))]
     [JsonSerializable(typeof(TwMessageSimple))]
     [JsonSerializable(typeof(TwMessageApplyDatabaseUpdate))]

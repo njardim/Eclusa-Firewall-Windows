@@ -1,5 +1,7 @@
 using System;
+using System.Drawing;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using StrongWall.Utilities;
@@ -9,6 +11,30 @@ namespace StrongWall.Tests
     [TestClass]
     public class UtilitiesTests
     {
+        [TestMethod]
+        public void Images_AreLargeEnoughToBeScaledDownOnEveryScreen()
+        {
+            const BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+            foreach (PropertyInfo image in typeof(Resources.Icons).GetProperties(AnyStatic))
+            {
+                if (image.GetValue(null) is Bitmap bitmap)
+                    Assert.IsTrue(bitmap.Height >= 48, $"{image.Name} is only {bitmap.Height} pixels high.");
+                else if (image.GetValue(null) is Icon icon)
+                    foreach (int size in new[] { 16, 20, 24, 32, 48 })
+                    {
+                        using var exact = new Icon(icon, size, size);
+                        Assert.AreEqual(size, exact.Width, image.Name);
+                        using Bitmap drawn = exact.ToBitmap();
+                        Assert.AreEqual(0, drawn.GetPixel(0, 0).A, $"{image.Name} has no transparent corner at {size} pixels.");
+                        Assert.AreEqual(255, drawn.GetPixel(size / 2, size / 4).A, $"{image.Name} is empty at {size} pixels.");
+                    }
+            }
+
+            using Bitmap wide = Utils.FitImage(Resources.Icons.blue_banner, 54, 54);
+            Assert.AreEqual(0, wide.GetPixel(27, 2).A, "The proportions are kept.");
+            Assert.AreEqual(255, wide.GetPixel(27, 27).A);
+        }
+
         [TestMethod]
         public void SpanDecimalParsing_ValidBoundariesAndRejectsUnicodeOrInvalidDigits()
         {

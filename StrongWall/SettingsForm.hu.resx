@@ -205,7 +205,7 @@
     <value>Kérje be a kivétel részleteit</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Egy beállított jelszó eltávolításához, kattints a Módosítás-ra, majd hagyd üresen mindkét szövegmezőt.</value>
+    <value>A jelszó módosítható, de nem távolítható el.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Újra:</value>

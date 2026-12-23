@@ -300,21 +300,6 @@ namespace StrongWall.Windows.Services
             UpdateServiceStatus();
         }
 
-        protected void StateChangeProgress(int checkpoint, int waitHintMs)
-        {
-            if (!IsStateChangePending(CurrentState))
-                throw new InvalidOperationException("Service must be in a pending state.");
-
-            Status.waitHint = waitHintMs;
-            Status.checkPoint = checkpoint;
-            UpdateServiceStatus();
-        }
-
-        protected void RequestAdditionalTime(int milliseconds)
-        {
-            StateChangeProgress(Status.checkPoint + 1, milliseconds);
-        }
-
         private void ProcessPowerEvent(int eventType, IntPtr eventData)
         {
             if (!Enum.IsDefined(typeof(PowerEventType), eventType))

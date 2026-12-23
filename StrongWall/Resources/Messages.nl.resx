@@ -262,14 +262,6 @@ de server kan momenteel onberijkbaar zijn, of StrongWall heeft zelf geen toegang
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto leren</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Wilt u de modus Auto leren starten?
-In de modus Auto leren blijft StrongWall elke toepassing blokkeren die nog niet door uw uitzonderingen is toegestaan. Wanneer een geblokkeerde toepassing toegang tot het netwerk probeert te krijgen, vraagt StrongWall wat u wilt doen: de toepassing krijgt pas netwerktoegang nadat u op 'Toestaan' klikt, waarmee ze aan uw uitzonderingen wordt toegevoegd. 'Blokkeren' houdt ze geblokkeerd en 'Auto leren stoppen' verlaat de modus Auto leren onmiddellijk. Voor speciale uitzonderingen kunnen geen regels worden geleerd.
-
-Sta alleen toepassingen toe die u kent en vertrouwt.
-
-Wilt u nu naar de modus Auto leren gaan?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Heeft u de desinstallatie van StrongWall opgestart?</value>
   </data>
@@ -341,7 +333,7 @@ Het geselecteerde uitvoerbare bestand maakt mogelijk deel uit van {0}, dat ook d
     <value>Toestaan</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall is vergrendeld: {0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing. Ontgrendel StrongWall om ze te beoordelen.</value>
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing en het wachtwoord is opnieuw nodig. Klik hier om het in te voeren en ze te beoordelen.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} in de modus Auto leren gedetecteerde toepassing(en) zijn nog niet beoordeeld. Als u nu van modus wisselt, worden deze verzoeken verwijderd en worden de toepassingen niet aan uw uitzonderingen toegevoegd.
@@ -435,13 +427,10 @@ Wilt u ze beoordelen voordat u van modus wisselt?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall accepteert geen wijzigingen zolang er geen wachtwoord is ingesteld: het blijft alles blokkeren wat niet is toegestaan, en geen enkel programma kan de regels wijzigen of de firewall uitschakelen. Met een wachtwoord vraagt StrongWall erom vóór elke wijziging.
 
-Voor het instellen zijn beheerdersrechten nodig. Als u het wachtwoord vergeet, kunt u alleen StrongWall verwijderen en opnieuw installeren, waarbij ook de instellingen worden gewist.</value>
+Voor het instellen is geen beheerder nodig. Als u het vergeet, kan een beheerder een ander instellen en blijven uw instellingen behouden.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Instellen</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annuleren</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Wachtwoord:</value>
@@ -553,6 +542,15 @@ StrongWall aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rech
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Deze versie van StrongWall heeft geen "Firewall uitzetten", "Sta uitgaand toe" of "Deblokkeer LAN verkeer" meer, die het netwerk voor alle programma's openden. Uw instellingen gebruikten ze: StrongWall start nu in "Normale beveiliging" en het lokale netwerk staat niet meer open voor alle programma's. Om een programma alleen het lokale netwerk te laten gebruiken, staat u het toe met "Beperk tot LAN".</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall kon het instellingenbestand niet lezen en heeft de laatste goede kopie gebruikt. Uw laatste wijziging ontbreekt mogelijk.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall kon de instellingen niet lezen en is gestart met de begininstellingen. De programma's die u had toegestaan, zijn geblokkeerd totdat u ze opnieuw toestaat.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>De modus kon niet worden opgeslagen (is de schijf vol?): na een herstart gaat StrongWall terug naar de vorige.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto leren: bij elke 'Toestaan' om het wachtwoord vragen</value>

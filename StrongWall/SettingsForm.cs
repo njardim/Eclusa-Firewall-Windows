@@ -92,16 +92,17 @@ namespace StrongWall
             this.btnExport.Image = GlobalInstances.ExportBtnIcon;
             this.btnUpdate.Image = GlobalInstances.UpdateBtnIcon;
             this.btnWeb.Image = GlobalInstances.WebBtnIcon;
+            this.btnGithub.Image = Utils.FitIcon(Resources.Icons.github_mark);
             this.btnDonate.BackgroundImage = Resources.Icons.donate;
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
-            IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
-            IconList.Images.Add(TEMP_STORE_ICON_KEY, Resources.Icons.store);
-            IconList.Images.Add("deleted", Resources.Icons.delete);
-            IconList.Images.Add("network-drive", Resources.Icons.network_drive_small);
-            IconList.Images.Add("window", Resources.Icons.window);
-            IconList.Images.Add("system", Resources.Icons.windows_small);
+            IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
+            IconList.Images.Add(TEMP_STORE_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
+            IconList.Images.Add("deleted", Utils.FitIcon(Resources.Icons.delete));
+            IconList.Images.Add("network-drive", Utils.FitIcon(Resources.Icons.network_drive_small));
+            IconList.Images.Add("window", Utils.FitIcon(Resources.Icons.window));
+            IconList.Images.Add("system", Utils.FitIcon(Resources.Icons.windows_small));
             IconScanner = new AsyncIconScanner(
                 lvi =>
                 {
@@ -169,7 +170,10 @@ namespace StrongWall
         // Set when OK is pressed: true if the service configuration differs from the one the form was opened with.
         internal bool ServiceConfigChanged { get; private set; }
 
-        internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions)
+        // revisionBefore, revisionAfter: the service's configuration around this Allow. If the copy being edited is of the
+        // one before, with these exceptions it is of the one after; if not, something else changed too, and OK must not
+        // overwrite it (the service refuses a copy of an older revision).
+        internal void AddLearnedExceptionsLive(List<FirewallExceptionV3> exceptions, Guid revisionBefore, Guid revisionAfter)
         {
             if ((exceptions is null) || (exceptions.Count == 0) || IsDisposed)
                 return;
@@ -178,6 +182,11 @@ namespace StrongWall
             // because of them alone.
             m_BaselineService.ActiveProfile.AddExceptions(exceptions.ConvertAll(Utils.DeepClone));
             TmpConfig.Service.ActiveProfile.AddExceptions(exceptions);
+            if (m_BaselineService.Revision == revisionBefore)
+            {
+                m_BaselineService.Revision = revisionAfter;
+                TmpConfig.Service.Revision = revisionAfter;
+            }
             RebuildExceptionsList();
         }
 
@@ -431,7 +440,7 @@ namespace StrongWall
             if (chkChangePassword.Checked)
             {
                 // Changing the password needs no administrator: the current one, asked below before the window closes,
-                // goes with the change and the service checks it. Only the first password needs an administrator.
+                // goes with the change and the service checks it.
                 if (txtPassword.Text != txtPasswordAgain.Text)
                 {
                     MessageBox.Show(this, Resources.Messages.PasswordFieldsDoNotMatch, Resources.Messages.StrongWall, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
@@ -692,6 +701,7 @@ namespace StrongWall
                     TmpConfig.Service ??= new ServerConfiguration();
                     TmpConfig.Controller ??= new ControllerSettings();
                     TmpConfig.Service.Normalize();
+                    TmpConfig.Service.Revision = m_BaselineService.Revision;    // it replaces the settings this window opened with
                     TmpConfig.Controller.NormalizeLanguage();
                 }
                 catch
@@ -780,14 +790,13 @@ namespace StrongWall
             AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
             AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
             AddPasswordProtectionOptions();
-            if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
-                this.Size = TmpConfig.Controller.SettingsFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
             {
+                this.Size = TmpConfig.Controller.SettingsFormWindowSize;
                 this.Location = TmpConfig.Controller.SettingsFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
 
             foreach (ColumnHeader col in listApplications.Columns)
             {

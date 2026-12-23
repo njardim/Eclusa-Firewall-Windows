@@ -284,14 +284,6 @@ Il server potrebbe essere assente o assicurarsi che a StrongWall sia stato conce
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autoapprendimento</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Vuoi avviare la modalità di autoapprendimento?
-In modalità di autoapprendimento StrongWall continua a bloccare ogni applicazione non ancora consentita dalle tue eccezioni. Quando un'applicazione bloccata tenta di accedere alla rete, StrongWall ti chiede cosa fare: l'applicazione ottiene l'accesso alla rete solo dopo che hai fatto clic su "Permetti", che la aggiunge alle tue eccezioni. "Blocca" la mantiene bloccata e "Interrompi autoapprendimento" esce subito dalla modalità di autoapprendimento. Non è possibile apprendere regole per le "Eccezioni speciali".
-
-Consenti solo applicazioni che conosci e di cui ti fidi.
-
-Vuoi entrare ora in modalità di autoapprendimento?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>E' stata avviata la procedura di disinstallazione ?</value>
   </data>
@@ -382,7 +374,7 @@ L'eseguibile selezionato potrebbe far parte di {0}, che usa anche i programmi el
     <value>Permetti</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall è bloccato: applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione: {0}. Sblocca StrongWall per esaminarle.</value>
+    <value>Applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione: {0}. È di nuovo necessaria la password: fai clic qui per inserirla ed esaminarle.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Applicazioni rilevate in modalità autoapprendimento non ancora esaminate: {0}. Se cambi modalità ora, queste richieste verranno scartate e le applicazioni non saranno aggiunte alle eccezioni.
@@ -434,13 +426,10 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall non accetta modifiche finché non viene impostata una password: continua a bloccare tutto ciò che non è consentito e nessun programma può modificare le regole o disattivare il firewall. Con una password, StrongWall la chiede prima di ogni modifica.
 
-Impostarla richiede diritti di amministratore. Se dimentichi la password, l'unico modo per rimediare è disinstallare e reinstallare StrongWall, cosa che elimina anche le sue impostazioni.</value>
+Impostarla non richiede un amministratore. Se la dimentichi, un amministratore può impostarne un'altra e le tue impostazioni vengono mantenute.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Imposta</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annulla</value>
   </data>
   <data name="PasswordSetupConfirmLabel" xml:space="preserve">
     <value>Ripeti password:</value>
@@ -549,6 +538,15 @@ StrongWall accetterà modifiche solo da un amministratore con privilegi elevati.
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Questa versione di StrongWall non ha più "Disabilita firewall", "Permetti traffico in uscita" e "Sblocca traffico LAN", che aprivano la rete a tutti i programmi. Le tue impostazioni li usavano: StrongWall ora si avvia in "Protezione normale" e la rete locale non è più aperta a tutti i programmi. Per consentire a un programma solo la rete locale, consentilo con "Restringi al network locale".</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall non è riuscito a leggere il file delle impostazioni e ha usato l'ultima copia valida. La modifica più recente potrebbe mancare.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall non è riuscito a leggere le impostazioni e si è avviato con quelle iniziali. I programmi che avevi consentito sono bloccati finché non li consenti di nuovo.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Impossibile salvare la modalità (il disco è pieno?): dopo un riavvio, StrongWall tornerà a quella precedente.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Autoapprendimento: chiedi la password a ogni "Permetti"</value>

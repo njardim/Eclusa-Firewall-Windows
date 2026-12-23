@@ -1131,7 +1131,7 @@ namespace StrongWall.Tests
         public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
         {
             var config = new ServerConfiguration { ActiveProfileName = "Default" };
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(config, "pw")));
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw")));
             Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
             Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
@@ -1144,14 +1144,17 @@ namespace StrongWall.Tests
             Assert.AreEqual(FirewallMode.Learning, parsed!.Mode);
             Assert.AreEqual("pw", parsed.Authorization);
             Assert.IsNull(parsed.CreateResponse(FirewallMode.Learning).Authorization);
-            var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(Guid.NewGuid(), config, "pw");
+            var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(config, "pw");
             Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
 
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.LOCK, FirewallMode.Normal, null, false));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.Normal, false));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.BlockAll, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Learning, FirewallMode.AllowOutgoing, false));
-            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false));
+            Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.BlockAll, false), "Block all never waits for the password.");
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Normal, true), "Normal opens the exceptions again.");
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.BlockAll, FirewallMode.Learning, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.MODE_SWITCH, FirewallMode.Normal, FirewallMode.Learning, true));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.STOP_SERVICE, FirewallMode.Normal, null, false));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.PUT_SETTINGS, FirewallMode.Learning, null, true));
@@ -1250,7 +1253,7 @@ namespace StrongWall.Tests
             queue.SetActive(false);
             Assert.IsFalse(StrongWallServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
 
-            // The Allow carries the key through the pipe's JSON, with its exceptions; the answer carries neither.
+            // The Allow carries the key through the pipe's JSON, with its exceptions; the answer does not carry the key.
             TwMessageAutoLearnAllow request = Allow(false, For(app));
             Assert.AreEqual("key", PasswordLock.AuthorizationOf(request));
             var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageAutoLearnAllow;
@@ -1259,8 +1262,7 @@ namespace StrongWall.Tests
             Assert.AreEqual(1, parsed.Exceptions.Count);
             Assert.AreEqual(app, ((ExecutableSubject)parsed.Exceptions[0].Subject).ExecutablePath);
             Assert.AreEqual("key", parsed.Authorization);
-            Assert.IsNull(parsed.CreateResponse().Authorization);
-            Assert.AreEqual(0, parsed.CreateResponse().Exceptions.Count);
+            Assert.IsNull(parsed.CreateResponse(Guid.Empty, Guid.Empty).Authorization);
 
             // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
             var modeResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
@@ -1328,12 +1330,8 @@ namespace StrongWall.Tests
             var actual = WindowsFirewall.CollectInboundAllows(rules);
             Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
 
-            // While the display is off, StrongWall limits every allow rule to the local network; Windows Firewall does the
-            // same.
             var everything = new RuleDef(id, FilterGroup.DefaultAction, "Allow everything", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1);
             CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything })));
-            CollectionAssert.AreEqual(new[] { new InboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { everything }, true)));
-            CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { rules[0] }, true)));
 
             // An exception limited to the local network (file sharing, for one) is limited the same way in Windows
             // Firewall, so the second barrier does not accept from anywhere what StrongWall accepts only from the local
@@ -1389,11 +1387,9 @@ namespace StrongWall.Tests
             var actual = WindowsFirewall.CollectOutboundAllows(rules);
             Assert.IsTrue(expected.SetEquals(actual), string.Join("; ", actual));
 
-            // Allow outbound mode: every program may send, and nothing may come in; with the display off, only to the
-            // local subnet.
+            // Allow outbound mode: every program may send, and nothing may come in.
             var allowOutbound = new RuleDef(id, FilterGroup.DefaultAction, "Allow outbound", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.Out, Protocol.Any, 1);
             CollectionAssert.AreEqual(new[] { new OutboundAllow(null, null, null, any, null, null) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { allowOutbound })));
-            CollectionAssert.AreEqual(new[] { new OutboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { allowOutbound }, true)));
             Assert.AreEqual(0, WindowsFirewall.CollectInboundAllows(new[] { allowOutbound }).Count);
             Assert.AreEqual(0, WindowsFirewall.CollectOutboundAllows(new[] { rules[5] }).Count, "A listen permission lets nothing out.");
 
@@ -1456,6 +1452,8 @@ namespace StrongWall.Tests
                 WindowsFirewall.NormalizeAddressList("FF02::/16, fe80::/10,239.0.0.0/255.0.0.0,224.0.0.0/255.255.255.0,169.254.0.0/255.255.0.0,255.255.255.255/255.255.255.255,localsubnet"));
             Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList(WindowsFirewall.LOCAL_NETWORK_ADDRESSES), WindowsFirewall.NormalizeAddressList("LocalSubnet"));
             Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList("10.0.0.0/8"), WindowsFirewall.NormalizeAddressList("10.0.0.0/16"));
+            Assert.AreEqual(WindowsFirewall.NormalizeAddressList("10.0.0.1,fe80::1"), WindowsFirewall.NormalizeAddressList("FE80::1-fe80::1,10.0.0.1-10.0.0.1"), "Windows Firewall writes one address as a range.");
+            Assert.AreNotEqual(WindowsFirewall.NormalizeAddressList("10.0.0.1"), WindowsFirewall.NormalizeAddressList("10.0.0.1-10.0.0.2"));
             Assert.IsNull(WindowsFirewall.NormalizeAddressList("*"));
             Assert.IsNull(WindowsFirewall.NormalizeAddressList(null));
             Assert.AreEqual("10.0.0.0/255.0.255.0", WindowsFirewall.NormalizeAddressList("10.0.0.0/255.0.255.0"), "A mask with gaps is kept as written.");
@@ -1809,7 +1807,9 @@ namespace StrongWall.Tests
 
             string block = HyperVFirewall.BuildScript(true);
             StringAssert.Contains(block, "Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block");
+            StringAssert.Contains(block, "New-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Block -DefaultOutboundAction Block", "Blocked before WSL is installed, too.");
             StringAssert.Contains(HyperVFirewall.BuildScript(false), "-DefaultInboundAction NotConfigured -DefaultOutboundAction NotConfigured");
+            Assert.IsFalse(HyperVFirewall.BuildScript(false).Contains("New-NetFirewall"), "Undoing the block creates nothing.");
             // The script travels inside a double-quoted -Command argument.
             Assert.IsFalse(block.Contains("\""));
         }

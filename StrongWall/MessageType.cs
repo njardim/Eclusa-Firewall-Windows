@@ -18,6 +18,8 @@ namespace StrongWall
 
         // Unprivileged write commands (>1023)
         UNLOCK = 1024,
+        // A controller gives back a key it no longer needs (see CallerKeys). Works only on the caller's own key.
+        RELEASE_KEY,
 
         // Privileged write commands (>2047)
         MODE_SWITCH = 2048,
@@ -37,6 +39,9 @@ namespace StrongWall
         SELF_UPDATE_WINDOW = 2066,
         // An administrator's reset of a forgotten password: sets a new one without the current one (administrators only).
         RESET_PASSPHRASE = 2067,
+        // Adds the exceptions the user just chose in the tray or in Connections. Needs the one-use key given for that
+        // action to that process (see KeyPurpose.TrayAction); never a password.
+        ADD_EXCEPTIONS = 2068,
 
         // Service-to-client messages
         DATABASE_UPDATED = 2056,
@@ -46,5 +51,7 @@ namespace StrongWall
         RELOAD_WFP_FILTERS = 4097,
         DISPLAY_POWER_EVENT,
         QUEUE_WILDCARD_SCAN,
+        // The files of an automatic update check, downloaded in the background, for the service thread to install.
+        UPDATE_DOWNLOADED,
     }
 }

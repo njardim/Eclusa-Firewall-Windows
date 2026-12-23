@@ -1,5 +1,6 @@
 using DarkModeForms;
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace StrongWall
@@ -28,6 +29,8 @@ namespace StrongWall
             this.Icon = Resources.Icons.firewall;
             this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
             this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            this.pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+            this.pictureBox1.Image = Utils.FitIcon(Resources.Icons._lock, 96);
             AddForgotLink();
         }
 
@@ -36,6 +39,7 @@ namespace StrongWall
         private void AddForgotLink()
         {
             int gap = Math.Max(4, btnOK.Height / 6);
+            int buttonsTop = btnOK.Top;
             var link = new LinkLabel
             {
                 Name = "lnkForgot",
@@ -50,6 +54,9 @@ namespace StrongWall
             };
             Controls.Add(link);
             ClientSize = new System.Drawing.Size(ClientSize.Width, Math.Max(ClientSize.Height, link.Bottom + gap));
+            // The buttons are anchored to the bottom: growing the window moved them down, over the link.
+            btnOK.Top = buttonsTop;
+            btnCancel.Top = buttonsTop;
         }
 
         private void btnOK_Click(object sender, EventArgs e)
@@ -68,7 +75,43 @@ namespace StrongWall
 
         private void PasswordForm_Shown(object sender, EventArgs e)
         {
+            // When the window that led here has just closed, Windows has given the keyboard to whatever was behind it, such
+            // as a notification, and the password would be typed there. The user's click was ours, so it can be taken back.
+            Activate();
             txtPassphrase.Focus();
+
+            // A click on StrongWall's own notification also leads here, and leaves the keyboard with that notification.
+            // Windows 11 then refuses it to every other program, whatever it calls; only a click with the mouse moves it.
+            // So this makes the click the user would need, on the password box, and puts the cursor back.
+            int looks = 20, clicks = 0;
+            Point? cursorWas = null;
+            Point clickedAt = Point.Empty;
+            var timer = new Timer { Interval = 100 };
+            FormClosed += (_, _) => timer.Dispose();
+            timer.Tick += (_, _) =>
+            {
+                if (cursorWas is Point back)
+                {
+                    cursorWas = null;
+                    if (Cursor.Position == clickedAt)
+                        Cursor.Position = back;
+                }
+                else if (--looks <= 0)
+                {
+                    timer.Stop();
+                }
+                else if ((clicks < 3) && Utils.NotificationHasKeyboard())
+                {
+                    Point now = Cursor.Position;
+                    if (Utils.ClickWithMouse(txtPassphrase))
+                    {
+                        ++clicks;
+                        cursorWas = now;
+                        clickedAt = Cursor.Position;
+                    }
+                }
+            };
+            timer.Start();
         }
     }
 }

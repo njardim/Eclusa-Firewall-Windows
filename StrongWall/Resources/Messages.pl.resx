@@ -283,14 +283,6 @@ Serwer może być wyłączony bądź upewnij się, że StrongWall posiada dostę
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>nauka</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Czy chcesz uruchomić tryb uczenia?
-W trybie uczenia StrongWall nadal blokuje każdą aplikację, na którą nie zezwalają jeszcze Twoje wyjątki. Gdy zablokowana aplikacja próbuje uzyskać dostęp do sieci, StrongWall pyta, co zrobić: aplikacja otrzymuje dostęp do sieci dopiero po kliknięciu „Zezwól”, co dodaje ją do Twoich wyjątków. „Blokuj” pozostawia ją zablokowaną, a „Zatrzymaj naukę” natychmiast kończy tryb uczenia. Dla „Wyjątków specjalnych” nie można uczyć się reguł.
-
-Zezwalaj tylko na aplikacje, które znasz i którym ufasz.
-
-Czy chcesz teraz przejść do trybu uczenia?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Czy rozpocząć dezinstalację/aktualizację StrongWall?</value>
   </data>
@@ -366,7 +358,7 @@ Wybrany plik wykonywalny może być częścią {0}, który używa także program
     <value>Zezwól</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall jest zablokowany: aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}). Odblokuj StrongWall, aby je przejrzeć.</value>
+    <value>Aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}) i ponownie potrzebne jest hasło. Kliknij tutaj, aby je wpisać i przejrzeć aplikacje.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Aplikacje wykryte w trybie uczenia nie zostały jeszcze przejrzane (liczba: {0}). Jeśli zmienisz teraz tryb, te żądania zostaną odrzucone, a aplikacje nie zostaną dodane do wyjątków.
@@ -433,13 +425,10 @@ Czy chcesz je przejrzeć przed zmianą trybu?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nie przyjmuje żadnych zmian, dopóki nie zostanie ustawione hasło: nadal blokuje wszystko, na co nie zezwolono, i żaden program nie może zmienić reguł ani wyłączyć zapory. Gdy hasło jest ustawione, StrongWall prosi o nie przed każdą zmianą.
 
-Ustawienie hasła wymaga uprawnień administratora. Jeśli zapomnisz hasła, jedynym wyjściem jest odinstalowanie i ponowne zainstalowanie StrongWall, co usuwa także jego ustawienia.</value>
+Ustawienie hasła nie wymaga administratora. Jeśli je zapomnisz, administrator może ustawić inne, a Twoje ustawienia zostaną zachowane.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Ustaw</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Anuluj</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Hasło:</value>
@@ -551,6 +540,15 @@ StrongWall będzie przyjmował zmiany tylko od administratora z podniesionymi up
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Ta wersja StrongWall nie ma już opcji „Wyłącz zaporę”, „Tylko wychodzące” ani „Odblokuj ruch w sieci LAN”, które otwierały sieć dla wszystkich programów. Twoje ustawienia ich używały: StrongWall uruchamia się teraz w trybie „Normalny”, a sieć lokalna nie jest już otwarta dla wszystkich programów. Aby pozwolić programowi korzystać tylko z sieci lokalnej, zezwól na nią z opcją „Reguła aktywna w sieci lokalnej”.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall nie mógł odczytać pliku ustawień i użył ostatniej poprawnej kopii. Może brakować ostatniej zmiany.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall nie mógł odczytać ustawień i uruchomił się z ustawieniami początkowymi. Programy, na które zezwolono, są zablokowane do czasu ponownego zezwolenia.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Nie udało się zapisać trybu (czy dysk jest pełny?): po ponownym uruchomieniu StrongWall wróci do poprzedniego.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Tryb uczenia: pytaj o hasło przy każdym „Zezwól”</value>

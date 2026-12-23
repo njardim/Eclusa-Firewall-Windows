@@ -16,14 +16,17 @@ namespace StrongWall
     internal partial class ConnectionsForm : Form
     {
         private readonly StrongWallController Controller;
+        private ServiceKey View;
         private readonly AsyncIconScanner IconScanner;
         private readonly Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private readonly DarkModeCS? DarkMode;
         private readonly WmPaintFilter? ListRepaintFilter;
         private bool EnableListUpdate = false;
 
-        internal ConnectionsForm(StrongWallController ctrl)
+        // view: the service's key for reading the firewall log, given back when this window closes.
+        internal ConnectionsForm(StrongWallController ctrl, ServiceKey view)
         {
+            View = view;
             InitializeComponent();
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
@@ -31,16 +34,17 @@ namespace StrongWall
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };
                 this.ListRepaintFilter = new WmPaintFilter(list);
             }
+            Utils.FitIcons(contextMenuStrip1);
             this.IconList.ImageSize = IconSize;
             this.Icon = Resources.Icons.firewall;
             this.Controller = ctrl;
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
-            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
-            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Resources.Icons.store);
-            this.IconList.Images.Add("system", Resources.Icons.windows_small);
-            this.IconList.Images.Add("network-drive", Resources.Icons.network_drive_small);
+            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
+            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
+            this.IconList.Images.Add("system", Utils.FitIcon(Resources.Icons.windows_small));
+            this.IconList.Images.Add("network-drive", Utils.FitIcon(Resources.Icons.network_drive_small));
             this.IconScanner = new AsyncIconScanner(
                 lvi =>
                 {
@@ -79,7 +83,7 @@ namespace StrongWall
             }
 
             IconScanner.CancelScan();
-            var fwLogRequest = GlobalInstances.Controller.BeginReadFwLog();
+            var fwLogRequest = GlobalInstances.Controller.BeginReadFwLog(View.Value);
 
             var packageList = new UwpPackageList();
             var itemColl = new List<ListViewItem>();
@@ -132,7 +136,21 @@ namespace StrongWall
             }
 
             // Finished reading tables, continues with log processing
-            var fwLog = StrongWall.Controller.EndReadFwLog(fwLogRequest.Response);
+            var fwLog = StrongWall.Controller.EndReadFwLog(fwLogRequest.Response, out bool refused);
+            if (refused)
+            {
+                // The view key lasts a few minutes, less if the session was locked: the password renews it, and without it
+                // this window has nothing to show.
+                ServiceKey? renewed = Controller.BeginView();
+                if (renewed is null)
+                {
+                    BeginInvoke(new Action(Close));
+                    return;
+                }
+                View.Dispose();
+                View = renewed;
+                fwLog = StrongWall.Controller.EndReadFwLog(GlobalInstances.Controller.BeginReadFwLog(View.Value).Response, out _);
+            }
 
             // Show log entries if requested by user
             if (chkShowBlocked.Checked)
@@ -337,6 +355,7 @@ namespace StrongWall
 
         private void ConnectionsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            View.Dispose();
             ActiveConfig.Controller.ConnFormWindowState = this.WindowState;
             if (this.WindowState == FormWindowState.Normal)
             {
@@ -366,14 +385,13 @@ namespace StrongWall
             Utils.SetDoubleBuffering(list, true);
             list.ListViewItemSorter = new ListViewItemComparer(9, null, false);
 
-            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
-                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
             {
+                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
                 this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
             this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
             this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
             this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;
@@ -470,7 +488,8 @@ namespace StrongWall
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
             // The password, if the service needs it, is asked when the change starts and sent with it.
-            if (!Controller.BeginChange(out string? password))
+            using ServiceKey? action = Controller.BeginTrayAction();
+            if (action is null)
                 return;
 
             var selection = new List<ProcessInfo>();
@@ -478,7 +497,7 @@ namespace StrongWall
             {
                 selection.Add((ProcessInfo)li.Tag);
             }
-            Controller.WhitelistProcesses(selection, password);
+            Controller.WhitelistProcesses(selection, action);
         }
 
         private void mnuCopyRemoteAddress_Click(object sender, EventArgs e)
@@ -508,7 +527,7 @@ namespace StrongWall
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.virustotal.com/latest-scan/{0}";
-                string hash = Hasher.HashFile(((ProcessInfo)li.Tag).Path);
+                string hash = Hasher.HashFileInUse(((ProcessInfo)li.Tag).Path);
                 string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
                 Utils.StartProcessAndForget(url, string.Empty, false);
             }

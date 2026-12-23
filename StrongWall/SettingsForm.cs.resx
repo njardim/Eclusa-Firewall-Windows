@@ -187,7 +187,7 @@
     <value>Zažádat o detaily vyjímky</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Pro odebrání hesla zaškrtněte možnost "Změnit heslo" a pole zanechte prázdné.</value>
+    <value>Heslo lze změnit, ale ne odebrat.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Znovu:</value>

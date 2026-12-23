@@ -1,0 +1,206 @@
+name: VM tests (Windows 11)
+
+# Runs block A of Docs/testes-vm.md in a throwaway Windows 11 virtual machine. Hosted Linux runners offer KVM, so the VM can
+# restart, show UAC prompts and be cut off from the network without the job losing its own connection.
+# Windows is Microsoft's evaluation edition; the unattended setup accepts its licence terms.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/phase3b-bound-actions
+    paths:
+      - 'StrongWall.VmTests/**'
+      - '.github/workflows/vm-tests.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  WINDOWS_ISO: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
+
+  # File name, build.yml run and artifact: the version under test and the two old ones it is upgraded from (A21, A25).
+  INSTALLERS: |-
+    new 51419851786 StrongWall-1.1.0-VS2026-20261223-3375ba0-Packages
+    old-branch 50938112172 StrongWall-1.0.0-VS2026-20261222-ef6689b-Packages
+    old-main 50419304368 StrongWall-1.0.0-VS2026-20261219-8f65525-Packages
+
+jobs:
+  # Windows is installed once and kept in the cache; it is installed again only when what goes into it changes.
+  windows:
+    concurrency:
+      group: vm-tests-install-${{ github.ref }}
+      cancel-in-progress: false   # another run may be installing Windows for this one too
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Find the installed Windows of an earlier run
+        id: image
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/windows.qcow2
+          lookup-only: true
+          key: win11-${{ hashFiles('StrongWall.VmTests/image/*', 'StrongWall.VmTests/build_image.py') }}
+
+      - name: Prepare the runner
+        if: steps.image.outputs.cache-hit != 'true'
+        run: |
+          nproc; free -g | sed -n 2p; df -h / /mnt | cat
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift &
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils ovmf genisoimage ntfs-3g
+          wait
+          ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
+
+      - name: Build the test agent and the programs to allow and block
+        if: steps.image.outputs.cache-hit != 'true'
+        working-directory: StrongWall.VmTests   # its global.json takes whatever SDK the runner has
+        run: |
+          dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+          mkdir -p "$RUNNER_TEMP/programs"
+          for name in alpha beta gamma delta epsilon watcher; do
+            dotnet build probe/Probe.csproj -c Release -p:ProbeName=$name -o "$RUNNER_TEMP/probe-$name" -v q
+            cp "$RUNNER_TEMP/probe-$name/$name.exe" "$RUNNER_TEMP/programs/"
+          done
+          ls -l "$RUNNER_TEMP/programs"
+
+      - name: Install Windows
+        if: steps.image.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/windows.iso" "$WINDOWS_ISO"
+          sha256sum "$RUNNER_TEMP/windows.iso"
+          python3 StrongWall.VmTests/build_image.py "$RUNNER_TEMP/windows.iso" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/build"
+          rm "$RUNNER_TEMP/windows.iso"
+
+      - name: Collect the logs of a failed installation
+        if: failure() && steps.image.outputs.cache-hit != 'true'
+        run: |
+          disk="$RUNNER_TEMP/build/install.qcow2"; [ -f "$disk" ] || exit 0
+          sudo modprobe nbd max_part=8 && sudo qemu-nbd -r -c /dev/nbd0 "$disk" && sleep 3
+          lsblk /dev/nbd0 || true
+          mkdir -p "$RUNNER_TEMP/build/shots/logs" /tmp/win
+          sudo mount -t ntfs-3g -o ro /dev/nbd0p3 /tmp/win
+          for d in pe-logs '$WINDOWS.~BT/Sources/Panther' Windows/Panther Windows/INF vmtest; do
+            [ -d "/tmp/win/$d" ] || continue
+            to="$RUNNER_TEMP/build/shots/logs/$(echo "$d" | tr -c 'A-Za-z0-9\n' _)"; mkdir -p "$to"
+            sudo find "/tmp/win/$d" -maxdepth 3 -type f \( -name '*.log' -o -name '*.xml' -o -name '*.txt' \) -size -20M -exec cp {} "$to/" \;
+          done
+          sudo chmod -R a+rX "$RUNNER_TEMP/build/shots/logs"; sudo umount /tmp/win; sudo qemu-nbd -d /dev/nbd0
+          find "$RUNNER_TEMP/build/shots/logs" -name setuperr.log -size +0 -exec tail -n 40 {} \;
+
+      - name: Keep the installed Windows for the next run
+        if: steps.image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/windows.qcow2
+          key: ${{ steps.image.outputs.cache-primary-key }}
+
+      - name: Upload the evidence
+        if: always() && steps.image.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: vm-install
+          path: |
+            ${{ runner.temp }}/build/shots/
+            ${{ runner.temp }}/build/qemu.log
+          if-no-files-found: ignore
+
+  # Each part starts with the tests that set StrongWall up, which leave it in the states the others start from.
+  vm:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: allowing
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
+          - part: autolearn
+            tests: A13 A14 A28
+          - part: prompts
+            tests: A30 A32 A15
+          - part: password
+            tests: A16 A17 A18 A19 A20 A29 A27 A31
+          - part: looks
+            tests: B5
+          - part: installer
+            tests: A26 A22 A21a A21b A25
+    name: vm (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Pick this part's tests
+        # A commit message with a line "VM-tests: A5 A12" runs only those.
+        id: pick
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          only=$(git log -1 --format=%B | sed -n 's/^VM-tests: //p')
+          [ -z "$only" ] || TESTS=$(comm -12 <(tr ' ' '\n' <<< "$TESTS" | sort) <(tr ' ' '\n' <<< "$only" | sort) | xargs)
+          echo "tests=$TESTS" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Prepare the runner
+        if: steps.pick.outputs.tests != ''
+        run: |
+          nproc; free -g | sed -n 2p; df -h / /mnt | cat
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift &
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils ovmf genisoimage ntfs-3g
+          wait
+          ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
+
+      - name: Build the test agent and the programs to allow and block
+        if: steps.pick.outputs.tests != ''
+        working-directory: StrongWall.VmTests   # its global.json takes whatever SDK the runner has
+        run: |
+          dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
+          mkdir -p "$RUNNER_TEMP/programs"
+          for name in alpha beta gamma delta epsilon watcher; do
+            dotnet build probe/Probe.csproj -c Release -p:ProbeName=$name -o "$RUNNER_TEMP/probe-$name" -v q
+            cp "$RUNNER_TEMP/probe-$name/$name.exe" "$RUNNER_TEMP/programs/"
+          done
+          ls -l "$RUNNER_TEMP/programs"
+
+      - name: Download the installers under test
+        if: steps.pick.outputs.tests != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/msi"
+          while read -r name run artifact; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$RUNNER_TEMP/download-$name"
+            cp "$RUNNER_TEMP/download-$name"/*-x64.msi "$RUNNER_TEMP/msi/$name.msi"
+          done <<< "$INSTALLERS"
+          (cd "$RUNNER_TEMP/msi" && sha256sum *.msi | tee -a "$GITHUB_STEP_SUMMARY")
+
+      - name: Find the installed Windows of an earlier run
+        if: steps.pick.outputs.tests != ''
+        id: image
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/windows.qcow2
+          key: win11-${{ hashFiles('StrongWall.VmTests/image/*', 'StrongWall.VmTests/build_image.py') }}
+          fail-on-cache-miss: true
+
+      - name: Run the tests
+        if: steps.pick.outputs.tests != ''
+        env:
+          TESTS: ${{ steps.pick.outputs.tests }}
+        run: |
+          python3 -u StrongWall.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS"
+
+      - name: Upload the evidence
+        if: always() && steps.pick.outputs.tests != ''
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: vm-tests-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/run/qemu.log
+            ${{ runner.temp }}/run/com2.log
+            ${{ runner.temp }}/results/
+          if-no-files-found: ignore

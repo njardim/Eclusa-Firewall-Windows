@@ -12,9 +12,20 @@ namespace StrongWall
             return Utils.HexEncode(hasher.ComputeHash(stream));
         }
 
-        public static string HashFile(string filePath)
+        /// <summary>
+        /// SHA-256 of a file. By default nobody may have it open for writing, which is right for StrongWall's own files. For
+        /// a program of someone else's, see <see cref="HashFileInUse"/>.
+        /// </summary>
+        public static string HashFile(string filePath) => HashFile(filePath, FileShare.Read);
+
+        /// <summary>
+        /// SHA-256 of a file others may have open in any way, such as a running program that is being updated.
+        /// </summary>
+        public static string HashFileInUse(string filePath) => HashFile(filePath, FileShare.ReadWrite | FileShare.Delete);
+
+        private static string HashFile(string filePath, FileShare share)
         {
-            using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read);
+            using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read, share);
             return HashStream(fs);
         }
 

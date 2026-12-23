@@ -187,7 +187,7 @@
     <value>Pytaj o szczegóły wyjątków</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Aby usunąć ochronę hasłem, wybierz „zmień hasło” i pozostaw pola tekstowe puste.</value>
+    <value>Hasło można zmienić, ale nie można go usunąć.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Powtórz:</value>

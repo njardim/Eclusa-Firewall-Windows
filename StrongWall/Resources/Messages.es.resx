@@ -280,14 +280,6 @@ El servidor puede estar caído, verificar que StrongWall no tenga bloqueado el a
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto aprendizaje</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>¿Desea iniciar el modo de auto aprendizaje?
-En el modo de auto aprendizaje, StrongWall sigue bloqueando todas las aplicaciones que sus excepciones aún no permiten. Cuando una aplicación bloqueada intenta acceder a la red, StrongWall le pregunta qué hacer: la aplicación solo obtiene acceso a la red después de que haga clic en «Permitir», lo que la añade a sus excepciones. «Bloquear» la mantiene bloqueada y «Detener auto aprendizaje» sale de inmediato del modo de auto aprendizaje. No se pueden aprender reglas para las «Excepciones especiales».
-
-Permita solo aplicaciones que conozca y en las que confíe.
-
-¿Desea entrar ahora en el modo de auto aprendizaje?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>¿Se inició la desinstalación/actualización de StrongWall?</value>
   </data>
@@ -378,7 +370,7 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
     <value>Permitir</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall está bloqueado: {0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión. Desbloquee StrongWall para revisarlos.</value>
+    <value>{0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión y se necesita de nuevo la contraseña. Haga clic aquí para introducirla y revisarlos.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} programa(s) detectado(s) en modo Auto aprendizaje aún no se han revisado. Si cambia de modo ahora, estas solicitudes se descartarán y los programas no se añadirán a sus excepciones.
@@ -430,13 +422,10 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall no acepta ningún cambio hasta que se establezca una contraseña: sigue bloqueando todo lo que no está permitido y ningún programa puede cambiar las reglas ni desactivar el cortafuegos. Con una contraseña, StrongWall la pide antes de cada cambio.
 
-Establecerla requiere derechos de administrador. Si olvida la contraseña, la única forma de recuperarla es desinstalar y volver a instalar StrongWall, lo que también borra su configuración.</value>
+Establecerla no requiere un administrador. Si la olvida, un administrador puede establecer otra y su configuración se conserva.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Establecer</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Cancelar</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Contraseña:</value>
@@ -548,6 +537,15 @@ StrongWall aceptará cambios solo de un administrador con privilegios elevados. 
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versión de StrongWall ya no tiene «Desactivar cortafuegos», «Permitir tráfico saliente» ni «Desbloquear tráfico de red local», que abrían la red a todos los programas. Su configuración los usaba: StrongWall ahora se inicia en «Protección normal» y la red local ya no está abierta a todos los programas. Para que un programa use solo la red local, permítalo con «Restringir a red local».</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall no pudo leer su archivo de configuración y usó en su lugar la última copia válida. Es posible que falte su cambio más reciente.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall no pudo leer su configuración y se inició con la configuración inicial. Los programas que había permitido están bloqueados hasta que los permita de nuevo.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>No se pudo guardar el modo (¿está lleno el disco?): tras un reinicio, StrongWall volverá al anterior.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto aprendizaje: pedir la contraseña en cada «Permitir»</value>

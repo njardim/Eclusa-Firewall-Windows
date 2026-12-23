@@ -304,14 +304,6 @@ The server might be down, or please make sure that StrongWall has been granted i
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autolearn</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Do you want to start AutoLearn mode?
-In AutoLearn mode StrongWall keeps blocking every application that your exceptions do not already allow. When a blocked application tries to access the network, StrongWall asks you what to do: the application gets network access only after you click "Allow", which adds it to your exceptions. "Block" keeps it blocked, and "Stop AutoLearn" leaves AutoLearn mode immediately. Rules cannot be learned for "Special Exceptions".
-
-Only allow applications you know and trust.
-
-Do you want to enter AutoLearn mode now?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Did you initiate the uninstall/update of StrongWall?</value>
   </data>
@@ -445,7 +437,7 @@ The selected executable may be part of {0}, which also uses the programs listed 
     <value>Allow</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall is locked: {0} application(s) detected in AutoLearn mode are waiting for your decision. Unlock StrongWall to review them.</value>
+    <value>{0} application(s) detected in AutoLearn mode are waiting for your decision, and the password is needed again. Click here to enter it and review them.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} application(s) detected in AutoLearn mode have not been reviewed yet. If you change the mode now, these requests are discarded and the applications are not added to your exceptions.
@@ -462,13 +454,10 @@ Do you want to review them before changing the mode?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall accepts no changes until a password is set: it keeps blocking everything that is not allowed, and no program can change the rules or turn the firewall off. With a password, StrongWall asks for it before every change.
 
-Setting it requires administrator rights. If you forget the password, the only way back is to uninstall and reinstall StrongWall, which also deletes its settings.</value>
+Setting it needs no administrator. If you forget it, an administrator can set another one, and your settings are kept.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Set password</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Password:</value>
@@ -604,6 +593,18 @@ StrongWall then accepts changes only from an elevated administrator. A program r
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>This version of StrongWall no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: StrongWall now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
     <comment>Balloon after upgrading, when the settings used a retired mode or option. Quotes the old menu labels, the Normal mode label and the exception window's local-network option label.</comment>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall could not read its settings file and used the last good copy instead. Your most recent change may be missing.</value>
+    <comment>Balloon, once: the service could not read its settings file at start and used its spare copy.</comment>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall could not read its settings and started with the initial ones. The programs you had allowed are blocked until you allow them again.</value>
+    <comment>Balloon, once: neither the settings file nor its spare copy could be read at start.</comment>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>The mode could not be saved (is the disk full?): after a restart, StrongWall goes back to the previous one.</value>
+    <comment>Second line of the balloon that announces a new mode: the mode is on, but saving it failed.</comment>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>AutoLearn: ask for the password on every "Allow"</value>

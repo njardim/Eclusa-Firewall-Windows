@@ -7,9 +7,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Principal;
@@ -48,11 +50,52 @@ namespace StrongWall
             [DllImport("user32.dll")]
             internal static extern IntPtr WindowFromPoint(Point pt);
 
+            [DllImport("user32.dll")]
+            internal static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            internal static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
+
             [DllImport("user32.dll", SetLastError = true)]
             internal static extern int GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
+            [DllImport("user32.dll")]
+            internal static extern IntPtr GetForegroundWindow();
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            internal static extern IntPtr FindWindowEx(IntPtr hWndParent, IntPtr hWndChildAfter, string lpszClass, string? lpszWindow);
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool IsWindowVisible(IntPtr hWnd);
+
+            [DllImport("dwmapi.dll")]
+            internal static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+            [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool WTSQuerySessionInformation(IntPtr hServer, int sessionId, int infoClass, out IntPtr ppBuffer, out uint pBytesReturned);
+
+            [DllImport("wtsapi32.dll")]
+            internal static extern void WTSFreeMemory(IntPtr pMemory);
+
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
+
+            [StructLayout(LayoutKind.Sequential)]
+            internal struct LASTINPUTINFO
+            {
+                public uint cbSize;
+                public uint dwTime;
+            }
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool SystemParametersInfo(uint uiAction, uint uiParam, out uint pvParam, uint fWinIni);
 
             // PULONG in the native signatures is a 32-bit ULONG on every Windows ABI, hence `out uint`.
             // Taking the SafePipeHandle (instead of DangerousGetHandle()) keeps the handle alive and
@@ -92,8 +135,8 @@ namespace StrongWall
             #region DoMouseRightClick
             [DllImport("user32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
             public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint cButtons, IntPtr dwExtraInfo);
-            //private const uint MOUSEEVENTF_LEFTDOWN = 0x02;
-            //private const uint MOUSEEVENTF_LEFTUP = 0x04;
+            private const uint MOUSEEVENTF_LEFTDOWN = 0x02;
+            private const uint MOUSEEVENTF_LEFTUP = 0x04;
             private const uint MOUSEEVENTF_RIGHTDOWN = 0x08;
             private const uint MOUSEEVENTF_RIGHTUP = 0x10;
             internal static void DoMouseRightClick()
@@ -102,6 +145,14 @@ namespace StrongWall
                 uint X = (uint)System.Windows.Forms.Cursor.Position.X;
                 uint Y = (uint)System.Windows.Forms.Cursor.Position.Y;
                 mouse_event(MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP, X, Y, 0, IntPtr.Zero);
+            }
+
+            /// <summary>Clicks the main button of the mouse where the cursor is.</summary>
+            internal static void DoMouseMainClick()
+            {
+                // These name the physical buttons; with the buttons swapped, the main one is the right one.
+                bool swapped = System.Windows.Forms.SystemInformation.MouseButtonsSwapped;
+                mouse_event(swapped ? (MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP) : (MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP), 0, 0, 0, IntPtr.Zero);
             }
             #endregion
         }
@@ -351,6 +402,130 @@ namespace StrongWall
         }
 
         /// <summary>
+        /// Whether this session is locked. The lock screen lies on the same desktop as the user's windows, and shows
+        /// notifications: a window opened from one is under the lock screen, where the user cannot see it.
+        /// </summary>
+        internal static bool IsSessionLocked()
+        {
+            const int WTS_CURRENT_SESSION = -1;
+            const int WTSSessionInfoEx = 25;
+            const int WTS_SESSIONSTATE_LOCK = 0;
+            if (!SafeNativeMethods.WTSQuerySessionInformation(IntPtr.Zero, WTS_CURRENT_SESSION, WTSSessionInfoEx, out IntPtr info, out uint length))
+                return false;
+            try
+            {
+                // WTSINFOEX: Level, which is 1; then, from byte 8, SessionId, SessionState and SessionFlags.
+                return (length >= 20) && (Marshal.ReadInt32(info) == 1) && (Marshal.ReadInt32(info, 16) == WTS_SESSIONSTATE_LOCK);
+            }
+            finally
+            {
+                SafeNativeMethods.WTSFreeMemory(info);
+            }
+        }
+
+        /// <summary>
+        /// How many seconds Windows leaves a notification on screen: 5, unless the user chose more in the accessibility settings.
+        /// </summary>
+        internal static int GetNotificationSeconds()
+        {
+            const uint SPI_GETMESSAGEDURATION = 0x2016;
+            return SafeNativeMethods.SystemParametersInfo(SPI_GETMESSAGEDURATION, 0, out uint seconds, 0) && (seconds >= 5) && (seconds <= 300) ? (int)seconds : 5;
+        }
+
+        /// <summary>Dots per inch of the screen, as this process sees them: 96 at 100%, 144 at 150%.</summary>
+        internal static int GetScreenDpi()
+        {
+            using Graphics screen = Graphics.FromHwnd(IntPtr.Zero);
+            return (int)Math.Round(screen.DpiX);
+        }
+
+        /// <summary>
+        /// True if a notification of Windows has the keyboard. A click on a notification leaves it there for some seconds,
+        /// even after the notification has gone. False while the session is locked: under the lock screen, the Windows
+        /// password would be typed into a window that took the keyboard.
+        /// </summary>
+        internal static bool NotificationHasKeyboard()
+        {
+            IntPtr front = SafeNativeMethods.GetForegroundWindow();
+            if (front == IntPtr.Zero)
+                return false;
+
+            var name = new System.Text.StringBuilder(256);
+            _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
+            return (name.ToString() == NotificationWindowClass) && BelongsToNotifications(front) && !IsSessionLocked();
+        }
+
+        private const string NotificationWindowClass = "Windows.UI.Core.CoreWindow";
+
+        private static bool BelongsToNotifications(IntPtr window)
+        {
+            _ = SafeNativeMethods.GetWindowThreadProcessId(window, out uint pid);
+            return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Whether a notification of Windows, of any program, or the notification center is on screen.</summary>
+        internal static bool IsNotificationOnScreen()
+        {
+            const int DWMWA_CLOAKED = 14;
+            IntPtr window = IntPtr.Zero;
+            while ((window = SafeNativeMethods.FindWindowEx(IntPtr.Zero, window, NotificationWindowClass, null)) != IntPtr.Zero)
+            {
+                // Windows keeps the window for the next notification, cloaked.
+                if (SafeNativeMethods.IsWindowVisible(window)
+                    && (SafeNativeMethods.DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0) && (cloaked == 0)
+                    && BelongsToNotifications(window))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Whether the user has touched the mouse or the keyboard in the last ten seconds.</summary>
+        internal static bool IsUserActive()
+        {
+            var last = new SafeNativeMethods.LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<SafeNativeMethods.LASTINPUTINFO>() };
+            return SafeNativeMethods.GetLastInputInfo(ref last) && (unchecked((uint)Environment.TickCount - last.dwTime) < 10000);
+        }
+
+        /// <summary>
+        /// Clicks a control of the calling thread with the mouse, unless another window covers it. False if it is covered.
+        /// The cursor stays there: the click is still on its way when this returns.
+        /// </summary>
+        internal static bool ClickWithMouse(System.Windows.Forms.Control control)
+        {
+            Point middle = control.PointToScreen(new Point(control.Width / 2, control.Height / 2));
+            if (SafeNativeMethods.WindowFromPoint(middle) != control.Handle)
+                return false;
+
+            System.Windows.Forms.Cursor.Position = middle;
+            SafeNativeMethods.DoMouseMainClick();
+            return true;
+        }
+
+        /// <summary>
+        /// Whether the window at this point is part of Windows itself (taskbar, notification, Start, desktop) and not one
+        /// that a program opened.
+        /// </summary>
+        internal static bool IsShellSurfaceUnderCursor(int x, int y)
+        {
+            const uint GA_ROOT = 2;
+            IntPtr root = SafeNativeMethods.GetAncestor(SafeNativeMethods.WindowFromPoint(new System.Drawing.Point(x, y)), GA_ROOT);
+            var name = new System.Text.StringBuilder(256);
+            _ = SafeNativeMethods.GetClassName(root, name, name.Capacity);
+            return IsShellSurfaceClass(name.ToString());
+        }
+
+        /// <param name="rootClassName">Class of a top-level window. File Explorer's windows ("CabinetWClass") are not in the
+        /// list, and store applications are inside an "ApplicationFrameWindow".</param>
+        internal static bool IsShellSurfaceClass(string rootClassName) => rootClassName is
+            "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"                                 // taskbar
+            or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland"      // hidden tray icons
+            or "Windows.UI.Core.CoreWindow" or "ControlCenterWindow"                    // notifications, Start, search, quick settings
+            or "XamlExplorerHostIslandWindow"                                           // task switcher
+            or "Progman" or "WorkerW";                                                  // desktop
+
+        /// <summary>
         /// Converts a short path to a long path.
         /// </summary>
         /// <param name="shortPath">A path that may contain short path elements (~1).</param>
@@ -473,11 +648,49 @@ namespace StrongWall
             return wp.IsInRole(WindowsBuiltInRole.Administrator);
         }
 
-        internal static Bitmap ScaleImage(Bitmap originalImage, float scaleX, float scaleY)
+        // The whole image, as large as it fits in the middle of a transparent one of that size.
+        internal static Bitmap FitImage(Image source, int width, int height)
         {
-            int newWidth = Math.Max(1, (int)Math.Round(originalImage.Width * scaleX));
-            int newHeight = Math.Max(1, (int)Math.Round(originalImage.Height * scaleY));
-            return new Bitmap(originalImage, newWidth, newHeight);
+            var canvas = new Bitmap(width, height);
+            using Graphics g = Graphics.FromImage(canvas);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.HighQuality;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+            float scale = Math.Min((float)width / source.Width, (float)height / source.Height);
+            int drawW = Math.Max(1, (int)Math.Round(source.Width * scale));
+            int drawH = Math.Max(1, (int)Math.Round(source.Height * scale));
+            g.DrawImage(source, new Rectangle((width - drawW) / 2, (height - drawH) / 2, drawW, drawH));
+            return canvas;
+        }
+
+        // The images in Resources.Icons are several times larger than they are shown, to be sharp on every screen.
+        // This gives one at its place's size, stated for a screen at 100%.
+        internal static Bitmap FitIcon(Image source, int size = 16)
+        {
+            int px = (int)Math.Round(size * DpiScalingFactor);
+            return FitImage(source, px, px);
+        }
+
+        internal static Bitmap FitIcon(Icon source, int size = 16)
+        {
+            int px = (int)Math.Round(size * DpiScalingFactor);
+            using var nearest = new Icon(source, px, px);
+            using Bitmap image = nearest.ToBitmap();
+            return FitImage(image, px, px);
+        }
+
+        internal static void FitIcons(ToolStrip menu)
+        {
+            int px = (int)Math.Round(16 * DpiScalingFactor);
+            menu.ImageScalingSize = new Size(px, px);
+            foreach (ToolStripItem item in menu.Items)
+            {
+                if (item.Image is not null)
+                    item.Image = FitIcon(item.Image);
+                if ((item is ToolStripDropDownItem parent) && parent.HasDropDownItems)
+                    FitIcons(parent.DropDown);
+            }
         }
 
         internal static Bitmap? GetIconContained(string filePath, int targetWidth, int targetHeight)
@@ -486,8 +699,7 @@ namespace StrongWall
             {
                 if ((img.Width == tw) && (img.Height == th))
                     return (Bitmap)img.Clone();
-                float scale = Math.Min((float)tw / img.Width, (float)th / img.Height);
-                return Utils.ScaleImage(img, scale, scale);
+                return FitImage(img, tw, th);
             }
 
             try
@@ -544,29 +756,42 @@ namespace StrongWall
                 );
         }
 
+        /// <summary>
+        /// Moves a window that is about to open, and makes it smaller if it can be resized, so that all of it is on
+        /// screen: monitors may have been removed, rearranged or resized since its place was saved, and Windows chooses
+        /// the place of a new window without looking at its size, which can put its buttons behind the taskbar.
+        /// </summary>
         internal static void FixupFormPosition(Form form)
         {
-            // A restored window must be reachable after monitors were removed, rearranged or resized since it was
-            // saved: its title bar has to lie on a monitor's working area (otherwise it cannot be dragged back), and
-            // a resizable window must not be larger than that working area.
-            Rectangle workArea = Screen.FromRectangle(form.Bounds).WorkingArea;
             bool resizable = (form.FormBorderStyle == FormBorderStyle.Sizable) || (form.FormBorderStyle == FormBorderStyle.SizableToolWindow);
-            if (resizable && ((form.Width > workArea.Width) || (form.Height > workArea.Height)))
-                form.Size = new Size(Math.Min(form.Width, workArea.Width), Math.Min(form.Height, workArea.Height));
+            Rectangle fitted = FitToScreens(form.Bounds, resizable, Screen.FromRectangle(form.Bounds).WorkingArea, Screen.AllScreens.Select(s => s.WorkingArea));
+            if (fitted != form.Bounds)
+                form.Bounds = fitted;
+        }
 
-            int captionHeight = Math.Max(SystemInformation.CaptionHeight, 16);
-            var titleBar = new Rectangle(form.Left, form.Top, form.Width, captionHeight);
-            int minVisibleWidth = Math.Min(100, form.Width);
-            foreach (Screen screen in Screen.AllScreens)
+        /// <param name="workArea">The screen the window belongs on.</param>
+        /// <param name="allWorkAreas">Every screen: a window across two of them stays there.</param>
+        internal static Rectangle FitToScreens(Rectangle window, bool resizable, Rectangle workArea, IEnumerable<Rectangle> allWorkAreas)
+        {
+            if (resizable)
+                window.Size = new Size(Math.Min(window.Width, workArea.Width), Math.Min(window.Height, workArea.Height));
+
+            // Windows draws the outermost pixels at the sides and the bottom transparent, so a window at the edge of the
+            // screen reaches a little beyond it.
+            const int EDGE = 16;
+            var needed = Rectangle.FromLTRB(window.Left + EDGE, window.Top, window.Right - EDGE, window.Bottom - EDGE);
+            long visible = 0;
+            foreach (Rectangle area in allWorkAreas)
             {
-                Rectangle visible = Rectangle.Intersect(screen.WorkingArea, titleBar);
-                if ((visible.Width >= minVisibleWidth) && (visible.Height >= captionHeight / 2))
-                    return;
+                Rectangle part = Rectangle.Intersect(area, needed);
+                visible += (long)part.Width * part.Height;
             }
+            if (visible >= (long)needed.Width * needed.Height)
+                return window;
 
-            form.Location = new Point(
-                workArea.Left + Math.Max(0, (workArea.Width - form.Width) / 2),
-                workArea.Top + Math.Max(0, (workArea.Height - form.Height) / 2));
+            window.X = Math.Max(workArea.Left, Math.Min(window.X, workArea.Right - window.Width));
+            window.Y = Math.Max(workArea.Top, Math.Min(window.Y, workArea.Bottom - window.Height));
+            return window;
         }
 
         /// <summary>A saved window state to restore: a window must never reopen minimized.</summary>

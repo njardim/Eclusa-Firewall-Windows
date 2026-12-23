@@ -280,3 +280,35 @@ Pedida pelo utilizador ("avança para a fase 3 num pr à parte"), num ramo próp
 - `INetFwRule::IcmpTypesAndCodes` (lista separada por ponto e vírgula; separador tipo/código não definido): [get_IcmpTypesAndCodes](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwrule-get_icmptypesandcodes); gramática `TYPE ":" CODE` em [MS-GPFAS](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gpfas/c3032c75-4a3a-43ab-ac85-b8e723697635). `LocalUserAuthorizedList` sem formato documentado: [put_LocalUserAuthorizedList](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwrule3-put_localuserauthorizedlist).
 - WiX v3 sem suporte da comunidade: [FireGiant, 2025-02-06](https://www.firegiant.com/blog/2025/2/6/wix-v3-and-wix-v4-are-no-longer-in-community-support/); pacote fixado: [wix 3.14.1 no nuget.org](https://www.nuget.org/packages/wix/3.14.1).
 - `INetFwRules::Remove` (sem especificação para nomes duplicados): [INetFwRules interface (netfw.h)](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nn-netfw-inetfwrules), [INetFwRules.Remove Method](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2012/jj153760(v=vs.110)).
+
+## 12. Ponto 3: ações do tabuleiro e leituras ligadas ao processo (21/12/2026)
+
+PR à parte, sobre a Fase 3. Uma password verificada dá ao processo que a mostrou uma chave aleatória para um só fim (`CallerKeys`, `KeyPurpose`). O PID e a sessão vêm do kernel, não da mensagem; a chave nada vale para outro processo, e Lock, bloqueio da sessão ou password nova revogam-na.
+
+- **Alterar.** Permitir por janela, processo ou executável, e desbloquear no Connections: a password vem primeiro (antes do hook do rato), a chave serve para uma única alteração em 2 minutos e devolve-se ao cancelar. O tabuleiro envia só as exceções escolhidas (`ADD_EXCEPTIONS`), que o serviço junta à configuração atual; recusa regras para todos os programas. Se a chave expirar enquanto o utilizador escolhe, a password é pedida outra vez sem perder a escolha.
+- **Ler.** `GET_SETTINGS` sem chave deixa de dizer que programas e exceções especiais estão permitidos; o registo de tráfego bloqueado é recusado. O Manage e o Connections leem com uma chave de consulta (10 minutos no máximo, devolvida ao fechar). O AutoLearn lê com a sua chave, para comparar cada pedido com o que já está permitido.
+- **Opções alteradas no tabuleiro** partem de uma cópia sem exceções: o serviço repõe as suas, por isso não as podem apagar nem alterar.
+
+**Desvios do desenho combinado:** o serviço não volta a resolver o caminho a partir do PID, nem limita o desbloqueio no Connections às aplicações que registou. Quem conseguisse usar a chave estaria dentro do processo do StrongWall e podia indicar o PID do seu próprio programa, ou fazê-lo ligar-se para ficar registado, por isso não protegeria nada; e resolver mais tarde falharia quando o processo já tivesse terminado.
+
+**Limites:** código injetado no processo do StrongWall usa as chaves dele (numa conta standard é possível; com o tabuleiro elevado, não a partir de um programa sem elevação). O estado público ainda inclui avisos com nomes: programas bloqueados por terem mudado e exceções especiais afetadas por uma base de dados pendente. Falta a E6: se uma conta standard lê as regras copiadas para a Windows Firewall.
+
+### Segunda revisão (2026-12-22): R-01 a R-12 desta revisão
+
+Os números são os da revisão de 22 de dezembro, não os da primeira. Implementados no PR #16:
+
+- **R-01, pins.** Uma exceção é fixada ao ficheiro sempre que o programa está fora de Program Files e do Windows, ou quando outros podem escrever na pasta. Antes só contava se um utilizador normal podia escrever no momento de permitir, o que deixava de fora programas removidos cujo lugar outro podia tomar.
+- **R-02, Gerir.** Cada configuração tem uma revisão que acompanha a cópia. O serviço recusa uma cópia que não seja da revisão atual. O modo de arranque passa a ser só do serviço, e expirar uma exceção temporária não invalida a cópia aberta.
+- **R-03, ficheiro ilegível.** Cada gravação chega ao disco antes de substituir o ficheiro anterior, há uma segunda cópia, e o tabuleiro avisa quando foi usada ou quando se voltou às definições iniciais.
+- **R-04, atualização.** A versão antiga é removida dentro da transação do Windows Installer, por isso uma falha repõe-na. O serviço também volta quando uma remoção é cancelada, mas só em versões que já tenham este código (não na 1.0.0).
+- **R-05, gravação falhada.** A alteração só entra em vigor depois de gravada. "Bloquear tudo" é a exceção: bloqueia primeiro e avisa se não ficou gravado.
+- **R-06, ecrã desligado.** Os endereços de cada exceção são cruzados com a rede local; nunca aumentam.
+
+**Mantido de propósito:** uma instalação nova continua a apagar as definições antigas (`RemoveAppDataDir`), como o FAQ diz. Com o R-04, uma atualização cancelada já não passa por aí, porque a versão antiga continua instalada.
+
+- **R-07, atualizações lentas.** A verificação automática descarrega em segundo plano e só a instalação passa pela thread do serviço, que continua a responder. O tabuleiro só repete um pedido que não chegou ao serviço ou que apenas lê. Um serviço que não responde deixou de ser tomado por "sem password".
+- **R-08, auditoria.** O valor que a aprendizagem altera fica guardado em disco enquanto durar, e é reposto no arranque seguinte ou na desinstalação.
+- **R-09, alertas.** Nenhum alerta da aprendizagem abre enquanto houver um pedido de password no ecrã, venha ele de onde vier.
+- **R-10, sem uso.** Removidos o código, os dois textos e 17 imagens. Os 10 ficheiros de `icon-src` ficam: são os originais do ícone atual.
+- **R-11, duplicados.** Uma só função para o SHA-256 (com a partilha do ficheiro explícita: os ficheiros da StrongWall não podem estar abertos para escrita, os programas dos outros sim), uma só para a pasta dos perfis, que já não desiste se o Windows não responder, e uma só cópia dos `SafeHandles` comuns.
+- **R-12, comentários e dependências.** Comentários corrigidos. Cada projeto tem um `packages.lock.json`, e a CI e o `build.ps1` recusam pacotes diferentes dos fixados. O Dependabot atualiza estes ficheiros desde setembro de 2024 ([dependabot-core#1303](https://github.com/dependabot/dependabot-core/issues/1303)); se um PR dele falhar no restore, corre-se `dotnet restore StrongWall.sln` e junta-se o resultado.

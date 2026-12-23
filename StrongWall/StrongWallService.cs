@@ -13,6 +13,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace StrongWall
 {
@@ -61,7 +62,8 @@ namespace StrongWall
         private readonly PipeServerEndpoint ServerPipe;
         private readonly Timer MinuteTimer;
 
-        private readonly CircularBuffer<FirewallLogEntry> FirewallLogEntries = new(500);
+        private const int FirewallLogCapacity = 500;
+        private readonly CircularBuffer<FirewallLogEntry> FirewallLogEntries = new(FirewallLogCapacity);
         private readonly FileLocker FileLocker = new();
         private readonly HostsFileManager HostsFileManager = new();
         private readonly TransactionalDictionary<ulong, FilterGroup> FilterGrouping = new();
@@ -78,8 +80,8 @@ namespace StrongWall
         // Used to avoid auto-creating firewall rules for executables that already have a user-defined rule.
         private readonly HashSet<string> UserSubjectExes = new(StringComparer.OrdinalIgnoreCase);
 
-        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths, PinChangedPaths and UnwatchedPinFolders,
-        // which the folder watchers' threads also touch; the rest is used on the service thread only.
+        // Exception pins (see ExecutablePin). PinLock guards PinChecks, PinnedPaths, PinChangedPaths, PinMissingPaths and
+        // UnwatchedPinFolders, which the folder watchers' threads also touch; the rest is used on the service thread only.
         private sealed class PinCheck
         {
             public ExecutablePin Pin = new();
@@ -98,11 +100,12 @@ namespace StrongWall
         private readonly Dictionary<string, PinCheck> PinChecks = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinnedPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> PinChangedPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> PinMissingPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> UnwatchedPinFolders = new(StringComparer.OrdinalIgnoreCase);
         private int LoggedUnwatchedPinFolders;
         private readonly Dictionary<string, FileSystemWatcher> PinWatchers = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, bool> UserWritableCache = new(StringComparer.OrdinalIgnoreCase);
-        private DateTime UserWritableCacheTime = DateTime.MinValue;
+        private readonly Dictionary<string, bool> NeedsPinCache = new(StringComparer.OrdinalIgnoreCase);
+        private DateTime NeedsPinCacheTime = DateTime.MinValue;
         private int PinReloadPending;
 
         // Lock object to synchronize wildcard processing from multiple threads
@@ -228,22 +231,6 @@ namespace StrongWall
         private void InstallRules(List<RuleDef> rules, bool startNewWfpTransaction, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
             using var timer = new HierarchicalStopwatch("InstallRules()");
-
-            #region Block internet during display power-save
-            if (DisplayBlockActive)
-            {
-                timer.NewSubTask("Adjusting rules due to display power-save");
-
-                // Modify all allow-rules to only allow local subnet
-                foreach (var r in rules)
-                {
-                    if (r.Action == RuleAction.Allow)
-                    {
-                        r.RemoteAddresses = RuleDef.LOCALSUBNET_ID;
-                    }
-                }
-            }
-            #endregion
 
             timer.NewSubTask("Mapping paths to NT format");
             foreach (RuleDef r in rules)
@@ -408,20 +395,76 @@ namespace StrongWall
         // Whether allow rules are limited to the local subnet because the display is off.
         private bool DisplayBlockActive => ActiveConfig.Service.ActiveProfile.DisplayOffBlock && !DisplayCurrentlyOn;
 
-        private bool IsUserWritableCached(string path)
+        // Called on new rules before Windows Firewall's copy and the WFP filters are made from them, so that both get the
+        // same limit.
+        private void ApplyDisplayBlock(List<RuleDef> rules)
+        {
+            if (!DisplayBlockActive)
+                return;
+
+            for (int i = rules.Count - 1; i >= 0; --i)
+            {
+                if (rules[i].Action != RuleAction.Allow)
+                    continue;
+                string? left = LimitToLocalNetwork(rules[i].RemoteAddresses, LocalSubnetAddreses, GatewayAddresses, DnsAddresses);
+                if (left is null)
+                    rules.RemoveAt(i);
+                else
+                    rules[i].RemoteAddresses = left;
+            }
+        }
+
+        // The part of a rule's remote addresses that is in the local network: all of the local network for a rule without
+        // a limit, and never an address the rule did not already allow. Null when nothing is left.
+        internal static string? LimitToLocalNetwork(string? remoteAddresses, IEnumerable<IpAddrMask> localNetwork, IEnumerable<IpAddrMask> gateways, IEnumerable<IpAddrMask> dnsServers)
+        {
+            if (Utils.IsNullOrEmpty(remoteAddresses) || (remoteAddresses.Trim() == "*"))
+                return RuleDef.LOCALSUBNET_ID;
+
+            var left = new List<string>();
+            foreach (string item in remoteAddresses.Split(','))
+            {
+                string token = item.Trim();
+                IEnumerable<IpAddrMask> allowed;
+                if (token == RuleDef.LOCALSUBNET_ID)
+                    return RuleDef.LOCALSUBNET_ID;
+                else if (token == "DefaultGateway")
+                    allowed = gateways;
+                else if (token == "DNS")
+                    allowed = dnsServers;
+                else
+                {
+                    try { allowed = new[] { IpAddrMask.Parse(token) }; }
+                    catch { continue; }     // ConstructFilter skips it as well
+                }
+
+                foreach (IpAddrMask address in allowed)
+                {
+                    foreach (IpAddrMask local in localNetwork)
+                    {
+                        string? common = address.Intersect(local)?.ToString();
+                        if ((common is not null) && !left.Contains(common))
+                            left.Add(common);
+                    }
+                }
+            }
+            return (left.Count == 0) ? null : string.Join(",", left);
+        }
+
+        private bool NeedsPinCached(string path)
         {
             // Permissions rarely change; re-read them every PinRecheckInterval.
-            if (DateTime.UtcNow - UserWritableCacheTime > PinRecheckInterval)
+            if (DateTime.UtcNow - NeedsPinCacheTime > PinRecheckInterval)
             {
-                UserWritableCache.Clear();
-                UserWritableCacheTime = DateTime.UtcNow;
+                NeedsPinCache.Clear();
+                NeedsPinCacheTime = DateTime.UtcNow;
             }
-            if (!UserWritableCache.TryGetValue(path, out bool writable))
+            if (!NeedsPinCache.TryGetValue(path, out bool needsPin))
             {
-                writable = ExecutablePins.IsUserWritable(path);
-                UserWritableCache[path] = writable;
+                needsPin = ExecutablePins.NeedsPin(path);
+                NeedsPinCache[path] = needsPin;
             }
-            return writable;
+            return needsPin;
         }
 
         // Whether a remembered check of a pinned file still stands: the file's state is unchanged and the check is younger
@@ -580,12 +623,11 @@ namespace StrongWall
             }
         }
 
-        // A file is changed if one exists at the path and is not the pinned one. A missing file is not: it cannot
-        // connect, the exception stays as it is (an uninstalled program is not reported), and a file that appears there
-        // later is checked like any replacement.
+        // A file is changed if one exists at the path and is not the pinned one. A missing one is not reported (the program
+        // was uninstalled, or its drive is away), but its exception gives no permission until the file is back.
         private bool PinChanged(ExecutablePin pin, string path)
         {
-            return File.Exists(path) && !PinMatches(pin, path);
+            return ExecutablePins.Check(pin, path, PinMatches) == PinnedFile.Changed;
         }
 
         // Minute timer: true if a pinned file's state differs from what the installed rules assume.
@@ -595,10 +637,14 @@ namespace StrongWall
             {
                 if ((ex.Pin is null) || (ex.Subject is not ExecutableSubject exe))
                     continue;
-                bool changedBefore;
+                bool changedBefore, missingBefore;
                 lock (PinLock)
+                {
                     changedBefore = PinChangedPaths.Contains(exe.ExecutablePath);
-                if (PinChanged(ex.Pin, exe.ExecutablePath) != changedBefore)
+                    missingBefore = PinMissingPaths.Contains(exe.ExecutablePath);
+                }
+                PinnedFile file = ExecutablePins.Check(ex.Pin, exe.ExecutablePath, PinMatches);
+                if (((file == PinnedFile.Changed) != changedBefore) || ((file == PinnedFile.Missing) != missingBefore))
                     return true;
             }
             return false;
@@ -633,24 +679,25 @@ namespace StrongWall
             LastRuleReloadTime = DateTime.Now;
             PathMapper.Instance.RebuildCache();
 
-            // Pin allowing exceptions for executables in user-writable folders to the file there now (new exceptions, and
-            // ones from before pins existed); an exception whose file changed since keeps its pin and is blocked below.
+            // Pin allowing exceptions for executables a user may replace (ExecutablePins.NeedsPin) to the file there now
+            // (new exceptions, and ones from before they needed a pin); an exception whose file changed since keeps its pin
+            // and is blocked below.
             try
             {
-                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, IsUserWritableCached, ExecutablePins.Compute, ExecutablePins.Matches);
+                bool pinsChanged = ExecutablePins.EnsurePins(ActiveConfig.Service.ActiveProfile.AppExceptions, NeedsPinCached, ExecutablePins.Compute, ExecutablePins.Matches);
                 pinsChanged |= RemoveSupersededPinnedExceptions();
                 if (pinsChanged)
-                {
-                    GlobalInstances.ServerChangeset = Guid.NewGuid();
                     SaveServerConfig();
-                }
             }
             catch (Exception e)
             {
                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
             }
             lock (PinLock)
+            {
                 PinChangedPaths.Clear();
+                PinMissingPaths.Clear();
+            }
 
             var rules = new List<RuleDef>();
             lock (UserSubjectGuard)
@@ -661,10 +708,11 @@ namespace StrongWall
                 WildcardScanCache.Clear();
                 CreateDefaultRules(rules);
             }
+            ApplyDisplayBlock(rules);
 
             // Collected before the WFP sync, which rewrites program paths to the kernel's format in place.
-            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules, DisplayBlockActive);
-            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules, DisplayBlockActive);
+            var inboundAllows = WindowsFirewall.CollectInboundAllows(rules);
+            var outboundAllows = WindowsFirewall.CollectOutboundAllows(rules);
             AddWslInterfaceAllows(inboundAllows, outboundAllows);
 
             // Publish which pinned programs are blocked because their file changed, and watch the pinned folders.
@@ -727,7 +775,15 @@ namespace StrongWall
             // firewall rules have been installed at least once.
             // This avoids incorrect filter category association in netevents by making sure
             // FilterCategories is set up correctly according to the firewall settings.
-            try { WfpNetEventSubscription ??= WfpEngine.SubscribeNetEvent(WfpNetEventCallback); }
+            try
+            {
+                if (WfpNetEventSubscription is null)
+                {
+                    DateTime now = DateTime.Now;
+                    WfpNetEventSubscription = WfpEngine.SubscribeNetEvent(WfpNetEventCallback);
+                    NetEventsSince = now;
+                }
+            }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
@@ -1007,8 +1063,8 @@ namespace StrongWall
         // Checked on the pipe thread for a quick refusal and again on the service thread against the mode at the moment
         // the change is applied, so that a switch that was restricting when it arrived is not applied once it no longer is.
         // Changing the password is left out too: it needs the current password, which the service checks with the change,
-        // and opens nothing, so the user can change their own password without an administrator. Setting the first
-        // password still needs one (RequiresAdministrator).
+        // and opens nothing, so the user can change their own password without an administrator. The first password needs
+        // none either.
         internal static bool NeedsElevation(MessageType type, FirewallMode currentMode, FirewallMode? requestedMode, bool requireAdminForChanges, bool callerIsAdmin)
         {
             if (!requireAdminForChanges || callerIsAdmin || ((int)type <= 2047))
@@ -1062,7 +1118,9 @@ namespace StrongWall
             // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
             // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
             // the password. Using it does not extend it.
-            if (AutoLearnKeys.LooksLikeKey(authorization))
+            if (msg.Type == MessageType.ADD_EXCEPTIONS)
+                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
+            if (CallerKeys.LooksLikeKey(authorization))
             {
                 return (msg.Type == MessageType.AUTOLEARN_ALLOW)
                     && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
@@ -1105,13 +1163,64 @@ namespace StrongWall
             return true;
         }
 
-        // AutoLearn keys (see AutoLearnKeys): issued to the controller process that gives the password when it enters
+        // AutoLearn keys (see CallerKeys): issued to the controller process that gives the password when it enters
         // AutoLearn or confirms the password during it; revoked when AutoLearn ends, on Lock, when the password changes,
-        // AutoLearnKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
+        // CallerKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
         // in locks, logs off or disconnects. A key lets that one process read its session's prompts and, unless every Allow asks for the
         // password (AutoLearnPasswordEveryAllow), answer them without the password, while the service stays locked for
         // everything else.
-        private readonly AutoLearnKeys AutoLearnGrants = new();
+        private readonly CallerKeys AutoLearnGrants = new();
+
+        // Keys for one tray change and for viewing the exceptions and the log. The kernel says which process and session
+        // is calling (request.CallerProcessId), so a key is worth nothing to any other process.
+        private readonly CallerKeys TrayActionKeys = CallerKeys.ForTrayActions();
+        private readonly CallerKeys ViewKeys = CallerKeys.ForViews();
+
+        private const int MaxTrayExceptions = 256;
+
+        // After the password was verified. Null when the caller may not have the key: its process is unknown, no password
+        // is set, or it would be refused the change anyway.
+        private string? IssueKey(KeyPurpose purpose, TwRequest request)
+        {
+            if ((request.CallerProcessId is not uint pid) || !PasswordLock.HasPassword)
+                return null;
+
+            switch (purpose)
+            {
+                case KeyPurpose.View:
+                    return ViewKeys.Issue(pid, request.CallerSessionId, DateTime.UtcNow);
+                case KeyPurpose.TrayAction:
+                    if (ActiveConfig.Service.RequireAdminForChanges && !request.CallerIsAdmin)
+                        return null;
+                    return TrayActionKeys.Issue(pid, request.CallerSessionId, DateTime.UtcNow);
+                default:
+                    return null;
+            }
+        }
+
+        // Every key in every session: a new password, or a Lock from an unknown session.
+        private void RevokeAllKeys()
+        {
+            AutoLearnGrants.Clear();
+            TrayActionKeys.Clear();
+            ViewKeys.Clear();
+        }
+
+        // A tray action allows particular programs, services or packages. What would open the network for every program
+        // is never one of them, whatever the controller sends.
+        internal static bool IsValidTrayAddition(List<FirewallExceptionV3> exceptions)
+        {
+            if ((exceptions.Count == 0) || (exceptions.Count > MaxTrayExceptions))
+                return false;
+            foreach (FirewallExceptionV3 ex in exceptions)
+            {
+                if ((ex?.Policy is null) || !((ex.Subject is ExecutableSubject) || (ex.Subject is AppContainerSubject)))
+                    return false;
+                if ((ex.Subject is ExecutableSubject exe) && Utils.IsNullOrEmpty(exe.ExecutablePath))
+                    return false;
+            }
+            return true;
+        }
 
         // Null when the caller cannot use a key: its process is unknown, or changes need elevation and it has none, so
         // that its answers would be refused anyway.
@@ -1133,6 +1242,8 @@ namespace StrongWall
         // Called by the service when a session locks, logs off or disconnects (any thread).
         internal void RevokeAutoLearnKeysOfSession(uint sessionId, string why)
         {
+            TrayActionKeys.RevokeSession(sessionId);
+            ViewKeys.RevokeSession(sessionId);
             if (AutoLearnGrants.RevokeSession(sessionId))
                 Utils.Log($"Revoked the AutoLearn key of session {sessionId} ({why}); the next prompt asks for the password.", Utils.LOG_ID_SERVICE);
         }
@@ -1950,32 +2061,105 @@ namespace StrongWall
             }
         }
 
-        private static string ConfigSavePath
+        // Set only by tests.
+        internal static string ConfigSavePath { get; set; } = Path.Combine(AppPaths.AppDataPath, "config");
+
+        // Written after every save of the file above, and read only if that one cannot be.
+        private static string ConfigCopyPath => ConfigSavePath + ".bak";
+
+        // The last settings file that could not be read, kept for diagnosis.
+        private static string ConfigUnreadablePath => ConfigSavePath + ".unreadable";
+
+        // Saves the configuration in force after changing it in place. sameRevision: for changes the service makes again by
+        // itself in any copy it is sent (removing what expired), which must not make the user's open copy out of date.
+        internal static void SaveServerConfig(bool sameRevision = false)
         {
-            get
-            {
-                return Path.Combine(AppPaths.AppDataPath, "config");
-            }
+            if (!sameRevision || (ActiveConfig.Service.Revision == Guid.Empty))
+                ActiveConfig.Service.Revision = Guid.NewGuid();
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+            WriteServerConfig(ActiveConfig.Service);
         }
 
-        private static void SaveServerConfig()
+        // Saves a changed configuration and only then makes it the one in force: if it cannot be saved, nothing changes,
+        // neither now nor at the next start, and the exception tells the caller.
+        internal static void CommitServerConfig(ServerConfiguration changed)
         {
-            ActiveConfig.Service.Save(ConfigSavePath);
+            changed.Revision = Guid.NewGuid();
+            WriteServerConfig(changed);
+            ActiveConfig.Service = changed;
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+        }
+
+        private static void WriteServerConfig(ServerConfiguration config)
+        {
+            config.Save(ConfigSavePath);
 #if !DEBUG
             FilesystemProtection.EnsureFile(ConfigSavePath, UserAccess.None);
 #endif
+            try
+            {
+                config.Save(ConfigCopyPath);
+#if !DEBUG
+                FilesystemProtection.EnsureFile(ConfigCopyPath, UserAccess.None);
+#endif
+            }
+            catch (Exception e)
+            {
+                // The settings are saved; only the spare copy is not.
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
         }
 
-        private static ServerConfiguration LoadServerConfig()
+        internal static ServerConfiguration LoadServerConfig(out ConfigRecovery recovery)
+        {
+            recovery = ConfigRecovery.None;
+            bool found = false;
+            foreach (string path in new[] { ConfigSavePath, ConfigCopyPath })
+            {
+                if (!File.Exists(path))
+                    continue;
+                found = true;
+                try
+                {
+                    ServerConfiguration config = ServerConfiguration.Load(path);
+                    if (path == ConfigCopyPath)
+                    {
+                        recovery = ConfigRecovery.FromCopy;
+                        Utils.Log("The settings file was missing or unreadable; its last copy is used instead.", Utils.LOG_ID_SERVICE);
+                    }
+                    return config;
+                }
+                catch (Exception e)
+                {
+                    Utils.Log($"The settings in {path} could not be read. For details see next log entry.", Utils.LOG_ID_SERVICE);
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    if (path == ConfigSavePath)
+                        KeepUnreadableConfig();
+                }
+            }
+
+            // Neither exists on a new installation.
+            if (found)
+            {
+                recovery = ConfigRecovery.Reset;
+                Utils.Log("Started with the initial settings: programs allowed before are blocked until they are allowed again.", Utils.LOG_ID_SERVICE);
+            }
+            return CreateDefaultConfig(GlobalInstances.AppDatabase);
+        }
+
+        private static void KeepUnreadableConfig()
         {
             try
             {
-                return ServerConfiguration.Load(ConfigSavePath);
+#if !DEBUG
+                FilesystemProtection.EnsureFile(ConfigUnreadablePath, UserAccess.None);
+#endif
+                File.Copy(ConfigSavePath, ConfigUnreadablePath, true);
             }
-            catch { }
-
-            // Load from file failed, prepare default config instead
-            return CreateDefaultConfig(GlobalInstances.AppDatabase);
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+            }
         }
 
         // The configuration of a new installation (or of one whose configuration cannot be read). Changes are accepted
@@ -2010,7 +2194,9 @@ namespace StrongWall
         {
             using var timer = new HierarchicalStopwatch("InitFirewall()");
             LoadDatabase();
-            ActiveConfig.Service = LoadServerConfig();
+            ActiveConfig.Service = LoadServerConfig(out ConfigRecovery recovery);
+            if (recovery != ConfigRecovery.None)
+                VisibleState.ConfigRecovery = recovery;
             bool upgraded = (ActiveConfig.Service.ConfigVersion < ServerConfiguration.CurrentConfigVersion);
             ConfigUpgradeReport upgrade = ActiveConfig.Service.UpgradeToCurrentVersion();
             if (upgrade.RetiredSpecialExceptions.Count > 0)
@@ -2032,7 +2218,7 @@ namespace StrongWall
                 Utils.Log($"Turned off retired settings that allowed traffic for every program: {string.Join(", ", retiredModes)}.", Utils.LOG_ID_SERVICE);
                 VisibleState.RetiredModes = retiredModes;
             }
-            if (upgraded || (stillInheriting.Count > 0) || (retiredModes.Count > 0))
+            if (upgraded || (stillInheriting.Count > 0) || (retiredModes.Count > 0) || !File.Exists(ConfigSavePath) || !File.Exists(ConfigCopyPath) || (recovery != ConfigRecovery.None))
             {
                 try { SaveServerConfig(); }
                 catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
@@ -2042,8 +2228,11 @@ namespace StrongWall
             SyncLogWatcherWithMode();
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
-            if (PruneExpiredRules())
-                SaveServerConfig();
+            if (PruneExpiredRules(ActiveConfig.Service, HasSystemRebooted()))
+            {
+                try { SaveServerConfig(); }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }    // pruned again at the next start
+            }
 
             ReapplySettings();
             InstallFirewallRules();
@@ -2157,46 +2346,98 @@ namespace StrongWall
             }
         }
 
-        private void UpdaterMethod()
+        // The automatic update check that is running, if any, and what stops it when the service stops.
+        private Task UpdateDownload = Task.CompletedTask;
+        private readonly CancellationTokenSource UpdateDownloadCancel = new();
+
+        // Starts an automatic update check. A download can take minutes on a slow connection, so it runs outside the service
+        // thread, which goes on answering (Block all, Allow); what arrives is installed on that thread
+        // (InstallDownloadedUpdate), as only it may change the rules and the state.
+        private void StartUpdateDownload()
         {
-            // This is an automatic update check in the background.
-            // If we fail (for whatever reason, no internet, server down etc.), do it silently.
-            UpdateDescriptor? update = null;
-            try { update = UpdateChecker.GetDescriptor(); }
-            catch { return; }
-            if (update is null)
+            if (!UpdateDownload.IsCompleted)
                 return;
 
-            VisibleState.Update = update;
-            GlobalInstances.ServerChangeset = Guid.NewGuid();
-
-            try
+            CancellationToken cancel = UpdateDownloadCancel.Token;
+            UpdateDownload = Task.Run(() =>
             {
-                var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
-                if (hostsUpdate is not null)
-                {
-                    if (!string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
-                        GetCompressedUpdate(hostsUpdate, HostsUpdateInstall);
-                }
-            }
-            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+                // If the check fails (for whatever reason, no internet, server down etc.), do it silently.
+                UpdateDescriptor? update = null;
+                try { update = UpdateChecker.GetDescriptor(cancel); }
+                catch { return; }
+                if (update is null)
+                    return;
 
-            try
-            {
-                var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
-                if (databaseUpdate is not null)
+                byte[]? hosts = null;
+                try
                 {
-                    bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
-                    bool isPending = File.Exists(PendingDatabasePath)
-                        && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
-                    if (!isCurrent && !isPending)
-                        GetCompressedUpdate(databaseUpdate, DatabaseUpdateInstall);
+                    var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
+                    if ((hostsUpdate is not null)
+                        && !string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        hosts = DownloadCompressedUpdate(hostsUpdate, cancel);
+                    }
                 }
-            }
-            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+                catch (Exception e) { LogUpdateFailure(e, cancel); }
+
+                byte[]? database = null;
+                try
+                {
+                    var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
+                    if (databaseUpdate is not null)
+                    {
+                        bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
+                        bool isPending = File.Exists(PendingDatabasePath)
+                            && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
+                        if (!isCurrent && !isPending)
+                            database = DownloadCompressedUpdate(databaseUpdate, cancel);
+                    }
+                }
+                catch (Exception e) { LogUpdateFailure(e, cancel); }
+
+                try
+                {
+                    if (!cancel.IsCancellationRequested)
+                        Q.Add(new TwRequest(new TwMessageUpdateDownloaded(update, hosts, database)), cancel);
+                }
+                catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
+                {
+                    // The service is stopping (the queue may already be gone); the next check downloads again.
+                }
+            });
         }
 
-        private static void GetCompressedUpdate(UpdateModule module, Action<Stream> installMethod)
+        private static void LogUpdateFailure(Exception e, CancellationToken cancel)
+        {
+            if (!cancel.IsCancellationRequested)
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+        }
+
+        // Service thread: installs what an automatic update check downloaded.
+        private void InstallDownloadedUpdate(TwMessageUpdateDownloaded update)
+        {
+            VisibleState.Update = update.Descriptor;
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+
+#if !DEBUG  // don't install anything during debug
+            try
+            {
+                if (update.HostsFile is not null)
+                    HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+
+            try
+            {
+                if (update.DatabaseFile is not null)
+                    DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+#endif
+        }
+
+        // The decompressed module, or null if it is not the file the signed descriptor names.
+        private static byte[]? DownloadCompressedUpdate(UpdateModule module, CancellationToken cancel)
         {
             if (!Utils.TryParseHttpsUri(module.UpdateURL, out Uri? updateUri))
             {
@@ -2206,21 +2447,18 @@ namespace StrongWall
             var compressedData = UpdateChecker.DownloadBytesHttps(
                 updateUri,
                 UpdateChecker.MAX_COMPRESSED_MODULE_BYTES,
-                TimeSpan.FromSeconds(60));
+                TimeSpan.FromSeconds(60),
+                null,
+                cancel);
 
             using var compressedStream = new MemoryStream(compressedData, false);
             using var decompressedStream = new MemoryStream();
             Utils.DecompressDeflate(compressedStream, decompressedStream);
             decompressedStream.Position = 0;
 
-            if (!Utils.IsNullOrEmpty(module.DownloadHash)
-                && Hasher.HashStream(decompressedStream).Equals(module.DownloadHash, StringComparison.OrdinalIgnoreCase))
-            {
-#if !DEBUG  // don't install anything during debug
-                decompressedStream.Position = 0;
-                installMethod(decompressedStream);
-#endif
-            }
+            bool hashMatches = !Utils.IsNullOrEmpty(module.DownloadHash)
+                && Hasher.HashStream(decompressedStream).Equals(module.DownloadHash, StringComparison.OrdinalIgnoreCase);
+            return hashMatches ? decompressedStream.ToArray() : null;
         }
 
         private void HostsUpdateInstall(Stream sourceStream)
@@ -2404,12 +2642,11 @@ namespace StrongWall
             }
         }
 
-        private static bool PruneExpiredRules()
+        internal static bool PruneExpiredRules(ServerConfiguration config, bool system_rebooted)
         {
-            bool system_rebooted = HasSystemRebooted();
             bool config_changed = false;
 
-            List<FirewallExceptionV3> exs = ActiveConfig.Service.ActiveProfile.AppExceptions;
+            List<FirewallExceptionV3> exs = config.ActiveProfile.AppExceptions;
             for (int i = exs.Count - 1; i >= 0; --i)
             {
                 // Timer values above zero are the number of minutes to stay active
@@ -2424,12 +2661,6 @@ namespace StrongWall
                     exs.RemoveAt(i);
                     config_changed = true;
                 }
-            }
-
-            if (config_changed)
-            {
-                GlobalInstances.ServerChangeset = Guid.NewGuid();
-                ActiveConfig.Service.ActiveProfile.AppExceptions = exs;
             }
 
             return config_changed;
@@ -2449,12 +2680,15 @@ namespace StrongWall
                 case MessageType.READ_FW_LOG:
                     {
                         var args = (TwMessageReadFwLog)req;
+                        // What is blocked tells what runs on this computer: only for a window the password opened.
+                        if (!ViewKeys.Validate(args.Authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow))
+                            return TwMessageLocked.Instance;
                         FirewallLogEntry[] entries;
                         lock (FirewallLogEntries)
                         {
                             entries = FirewallLogEntries.ToArray();
                         }
-                        return args.CreateResponse(entries);
+                        return args.CreateResponse(MergeFirewallLog(entries, ReadPendingNetEvents(), FirewallLogCapacity));
                     }
                 case MessageType.READ_AUTOLEARN_PROMPTS:
                     {
@@ -2530,25 +2764,48 @@ namespace StrongWall
                             AutoLearnQueue.SetActive(true);
                         }
 
-                        bool save_needed = false;
+                        // First in force, then saved, so that a full disk never keeps "Block all" from blocking.
+                        FirewallMode previousMode = VisibleState.Mode;
                         VisibleState.Mode = newMode;
-                        if ((ActiveConfig.Service.StartupMode != VisibleState.Mode) &&
-                            (VisibleState.Mode != FirewallMode.Learning))
+                        try
                         {
-                            ActiveConfig.Service.StartupMode = VisibleState.Mode;
-                            save_needed = true;
+                            InstallFirewallRules();
                         }
-                        if (save_needed)
-                            SaveServerConfig();
+                        catch (Exception e)
+                        {
+                            // The rules of the previous mode are still the ones in force; do not say otherwise.
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            VisibleState.Mode = previousMode;
+                            AutoLearnQueue.SetActive(previousMode == FirewallMode.Learning);
+                            SyncLogWatcherWithMode();
+                            return TwMessageError.Instance;
+                        }
 
-                        InstallFirewallRules();
+                        bool saved = true;
+                        FirewallMode previousStartupMode = ActiveConfig.Service.StartupMode;
+                        if ((newMode != FirewallMode.Learning) && (newMode != previousStartupMode))
+                        {
+                            // The revision stays: only the service writes the startup mode (see PUT_SETTINGS), so this makes
+                            // no controller's copy out of date.
+                            ActiveConfig.Service.StartupMode = newMode;
+                            try
+                            {
+                                WriteServerConfig(ActiveConfig.Service);
+                            }
+                            catch (Exception e)
+                            {
+                                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                                ActiveConfig.Service.StartupMode = previousStartupMode;
+                                saved = false;
+                            }
+                        }
 
                         // Entering AutoLearn (or switching to it again, with the password) issues this controller a new
                         // key, given only in this response; leaving revokes every key.
                         if (!enableLearning)
                         {
                             AutoLearnGrants.Clear();
-                            return args.CreateResponse(VisibleState.Mode, null);
+                            return args.CreateResponse(VisibleState.Mode, null, saved);
                         }
                         return args.CreateResponse(VisibleState.Mode, IssueAutoLearnKey(request));
                     }
@@ -2556,7 +2813,7 @@ namespace StrongWall
                     {
                         var args = (TwMessagePutSettings)req;
 
-                        bool warning = (args.Changeset != GlobalInstances.ServerChangeset);
+                        bool warning = (args.Config.Revision != ActiveConfig.Service.Revision);
                         if (!warning)
                         {
                             // Only an elevated administrator may turn the admin-only policy off; anyone with the password may
@@ -2568,6 +2825,7 @@ namespace StrongWall
 
                             try
                             {
+                                args.Config.RestoreOmittedExceptions(ActiveConfig.Service);
                                 // Pins are the service's to take: keep only those the current configuration already has.
                                 var currentExceptions = new List<FirewallExceptionV3>();
                                 foreach (var profile in ActiveConfig.Service.Profiles)
@@ -2575,7 +2833,6 @@ namespace StrongWall
                                 foreach (var profile in args.Config.Profiles)
                                     ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
 
-                                GlobalInstances.ServerChangeset = Guid.NewGuid();
                                 // The version is the service's: a controller of an older version must not make the next start
                                 // upgrade (and so undo choices in) a configuration that is already current.
                                 args.Config.ConfigVersion = ServerConfiguration.CurrentConfigVersion;
@@ -2587,22 +2844,61 @@ namespace StrongWall
                                 List<string> retiredModeSettings = args.Config.ClearRetiredModes();
                                 if (retiredModeSettings.Count > 0)
                                     Utils.Log($"Ignored retired settings that allowed traffic for every program: {string.Join(", ", retiredModeSettings)}.", Utils.LOG_ID_SERVICE);
-                                ActiveConfig.Service = args.Config;
-                                SaveServerConfig();
-                                ReapplySettings();
-                                InstallFirewallRules();
-                                // The special exceptions in use may have changed what a waiting database would change.
-                                ReviewPendingDatabase(apply: false);
+                                // The mode at start follows the last mode switch, never a copy taken before it.
+                                args.Config.StartupMode = ActiveConfig.Service.StartupMode;
+                                // The copy can hold temporary exceptions that expired while it was being edited.
+                                PruneExpiredRules(args.Config, false);
+
+                                CommitServerConfig(args.Config);
+                                // The rules follow the saved settings even if the hosts file cannot be updated.
+                                try { ReapplySettings(); }
+                                finally { InstallFirewallRules(); }
                             }
                             catch (Exception e)
                             {
                                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                                return TwMessageError.Instance;
                             }
+
+                            // The special exceptions in use may have changed what a waiting database would change.
+                            try { ReviewPendingDatabase(apply: false); }
+                            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
                         }
 
                         VisibleState.HasPassword = PasswordLock.HasPassword;
                         VisibleState.Locked = PasswordLock.IsLocked;
-                        return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, VisibleState, warning);
+                        return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service.WithoutExceptions(), VisibleState, warning);
+                    }
+                case MessageType.ADD_EXCEPTIONS:
+                    {
+                        // The user chose a window, a process or an executable. The one-use key was checked and used up
+                        // (IsAuthorized); only these exceptions are added, to the configuration as it is now.
+                        var args = (TwMessageAddExceptions)req;
+                        if (!IsValidTrayAddition(args.Exceptions))
+                        {
+                            Utils.Log("Refused exceptions from the tray that are not for particular programs.", Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+
+                        try
+                        {
+                            var currentExceptions = new List<FirewallExceptionV3>();
+                            foreach (var profile in ActiveConfig.Service.Profiles)
+                                currentExceptions.AddRange(profile.AppExceptions);
+                            ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
+
+                            ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ClearRetiredExceptionFlags();
+                            CommitServerConfig(changed);
+                            InstallFirewallRules();
+                        }
+                        catch (Exception e)
+                        {
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            return TwMessageError.Instance;
+                        }
+                        return TwMessageAddExceptions.CreateResponse();
                     }
                 case MessageType.AUTOLEARN_ALLOW:
                     {
@@ -2627,14 +2923,15 @@ namespace StrongWall
                             return TwMessageError.Instance;
                         }
 
+                        Guid revisionBefore = ActiveConfig.Service.Revision;
                         try
                         {
                             // The service pins the file itself when it installs the rules.
                             foreach (var ex in args.Exceptions)
                                 ex.Pin = null;
-                            ActiveConfig.Service.ActiveProfile.AddExceptions(args.Exceptions);
-                            GlobalInstances.ServerChangeset = Guid.NewGuid();
-                            SaveServerConfig();
+                            ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            CommitServerConfig(changed);
                             InstallFirewallRules();
                         }
                         catch (Exception e)
@@ -2643,7 +2940,7 @@ namespace StrongWall
                             return TwMessageError.Instance;
                         }
 
-                        return args.CreateResponse();
+                        return args.CreateResponse(revisionBefore, ActiveConfig.Service.Revision);
                     }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
@@ -2661,8 +2958,9 @@ namespace StrongWall
                         if (dynamicRules.Count > 0)
                         {
                             using var fltCatTrx = FilterGrouping.CreateTransaction(false);
-                            var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules, DisplayBlockActive);
-                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(dynamicRules, DisplayBlockActive);
+                            ApplyDisplayBlock(dynamicRules);
+                            var inboundAllows = WindowsFirewall.CollectInboundAllows(dynamicRules);
+                            var outboundAllows = WindowsFirewall.CollectOutboundAllows(dynamicRules);
                             InstallRules(dynamicRules, true, fltCatTrx.Dictionary);
                             fltCatTrx.Commit();
                             WindowsFirewall.AddAllows(inboundAllows, outboundAllows);
@@ -2673,6 +2971,11 @@ namespace StrongWall
                 case MessageType.GET_SETTINGS:
                     {
                         var args = (TwMessageGetSettings)req;
+
+                        // Manage opening: the whole configuration, for editing. Without the state, whose notifications are
+                        // for the tray's own reads.
+                        if (ViewKeys.Validate(args.Authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow))
+                            return args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, null);
 
                         // A change in what is wrong with Windows Firewall (the second barrier) is a change of state.
                         List<string> firewallProblems = WindowsFirewall.GetProblems();
@@ -2688,7 +2991,12 @@ namespace StrongWall
                             VisibleState.HasPassword = PasswordLock.HasPassword;
                             VisibleState.Locked = PasswordLock.IsLocked;
 
-                            var ret = args.CreateResponse(GlobalInstances.ServerChangeset, ActiveConfig.Service, Utils.DeepClone(VisibleState));
+                            // Anyone may ask for the state the tray shows. Which programs are allowed goes only to a
+                            // controller answering AutoLearn prompts, which compares each prompt with them.
+                            ServerConfiguration config = IsValidAutoLearnKey(args.Authorization, request)
+                                ? ActiveConfig.Service
+                                : ActiveConfig.Service.WithoutExceptions();
+                            var ret = args.CreateResponse(GlobalInstances.ServerChangeset, config, Utils.DeepClone(VisibleState));
                             VisibleState.ClientNotifs.Clear();
                             return ret;
                         }
@@ -2721,16 +3029,24 @@ namespace StrongWall
                         bool success = PasswordLock.Verify(args.Password);
                         if (success)
                         {
+                            string? key = IssueKey(args.Purpose, request);
                             if (VisibleState.Mode != FirewallMode.Learning)
-                                return args.CreateResponse();
+                                return args.CreateResponse(null, key);
 
                             // A new key for this controller process, replacing the one it had (if any).
-                            return args.CreateResponse(IssueAutoLearnKey(request));
+                            return args.CreateResponse(IssueAutoLearnKey(request), key);
                         }
                         else
                         {
                             return TwMessageError.Instance;
                         }
+                    }
+                case MessageType.RELEASE_KEY:
+                    {
+                        var args = (TwMessageReleaseKey)req;
+                        TrayActionKeys.Release(args.Key, request.CallerProcessId);
+                        ViewKeys.Release(args.Key, request.CallerProcessId);
+                        return new TwMessageReleaseKey(null);
                     }
                 case MessageType.LOCK:
                     {
@@ -2739,9 +3055,15 @@ namespace StrongWall
                         // them when its session is unknown), so that answering prompts there needs the password again. A
                         // program in another session cannot revoke this user's key.
                         if (request.CallerSessionId is uint lockSession)
+                        {
                             AutoLearnGrants.RevokeSession(lockSession);
+                            TrayActionKeys.RevokeSession(lockSession);
+                            ViewKeys.RevokeSession(lockSession);
+                        }
                         else
-                            AutoLearnGrants.Clear();
+                        {
+                            RevokeAllKeys();
+                        }
                         GlobalInstances.ServerChangeset = Guid.NewGuid();
                         return args.CreateResponse();
                     }
@@ -2772,7 +3094,7 @@ namespace StrongWall
                             PasswordLock.SetPass(args.Password);
 
                             // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
-                            AutoLearnGrants.Clear();
+                            RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             return args.CreateResponse();
                         }
@@ -2797,7 +3119,7 @@ namespace StrongWall
                             PasswordLock.SetPass(args.Password);
                             // The cooldown that a forgotten password usually built up ends with the reset.
                             PasswordLock.ResetRateLimit();
-                            AutoLearnGrants.Clear();
+                            RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();
@@ -2867,7 +3189,7 @@ namespace StrongWall
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                         }
 
-                        if (PruneExpiredRules())
+                        if (PruneExpiredRules(ActiveConfig.Service, HasSystemRebooted()))
                         {
                             save_needed = true;
                             rule_reload_needed = true;
@@ -2896,7 +3218,9 @@ namespace StrongWall
 
                         if (save_needed)
                         {
-                            SaveServerConfig();
+                            // What expired must stop now even if that cannot be saved.
+                            try { SaveServerConfig(sameRevision: true); }
+                            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
                         }
                         if (rule_reload_needed)
                         {
@@ -2922,10 +3246,15 @@ namespace StrongWall
                         if (ActiveConfig.Service.AutoUpdateCheck && (DateTime.Now - LastUpdateCheck >= TimeSpan.FromDays(2)))
                         {
                             LastUpdateCheck = DateTime.Now;
-                            UpdaterMethod();
+                            StartUpdateDownload();
                         }
 
                         return args.CreateResponse();
+                    }
+                case MessageType.UPDATE_DOWNLOADED:
+                    {
+                        InstallDownloadedUpdate((TwMessageUpdateDownloaded)req);
+                        return req;
                     }
                 case MessageType.REENUMERATE_ADDRESSES:
                     {
@@ -3129,22 +3458,22 @@ namespace StrongWall
             Allowed,
             CodeRunner,         // the new file runs other programs' code
             ExactPin,           // the user asked to allow every update of the program again
-            NoReferenceSigner,  // in a user-writable folder, and the template has no signer pin to compare with
-            OtherSigner,        // in a user-writable folder, and not signed by the template's publisher, CA and names
+            NoReferenceSigner,  // others may replace the file, and the template has no signer pin to compare with
+            OtherSigner,        // others may replace the file, and it is not signed by the template's publisher, CA and names
         }
 
         // Whether a wildcard template may be cloned for a new file it matched. A clone is made without asking, so it may
-        // only stand for the same program: never one that runs other programs' code, never against an exact pin, and in a
-        // folder a standard user can write to only for a file that matches the template's signer pin (publisher, CA and
-        // program names), not merely any valid signature. The signer and names are read only when needed.
-        internal static WildcardCloneDecision DecideWildcardClone(FirewallExceptionV3 template, bool targetUserWritable, bool targetIsCodeRunner,
+        // only stand for the same program: never one that runs other programs' code, never against an exact pin, and where
+        // others may replace the file (ExecutablePins.NeedsPin) only for one that matches the template's signer pin
+        // (publisher, CA and program names), not merely any valid signature. The signer and names are read only when needed.
+        internal static WildcardCloneDecision DecideWildcardClone(FirewallExceptionV3 template, bool targetNeedsPin, bool targetIsCodeRunner,
             Func<(string Subject, string Issuer)?> readSigner, Func<(string OriginalName, string InternalName)> readNames)
         {
             if (targetIsCodeRunner)
                 return WildcardCloneDecision.CodeRunner;
             if (template.PinExactFile)
                 return WildcardCloneDecision.ExactPin;
-            if (!targetUserWritable)
+            if (!targetNeedsPin)
                 return WildcardCloneDecision.Allowed;
             if (template.Pin?.Signer is null)
                 return WildcardCloneDecision.NoReferenceSigner;
@@ -3197,8 +3526,8 @@ namespace StrongWall
             if (bestMatch == null)
                 return false;
 
-            bool userWritable = IsUserWritableCached(executablePath);
-            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, userWritable, CodeRunnerPrograms.Is(executablePath),
+            bool needsPin = NeedsPinCached(executablePath);
+            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, CodeRunnerPrograms.Is(executablePath),
                 () => ExecutablePins.GetValidSignerAndIssuer(executablePath), () => ExecutablePins.GetVersionNames(executablePath));
             if (decision != WildcardCloneDecision.Allowed)
             {
@@ -3211,7 +3540,7 @@ namespace StrongWall
             concreteException.Subject = new ExecutableSubject(executablePath);
             concreteException.CreationDate = DateTime.Now;
             concreteException.RegenerateId();
-            concreteException.Pin = userWritable ? ExecutablePins.Compute(executablePath) : null;
+            concreteException.Pin = needsPin ? ExecutablePins.Compute(executablePath) : null;
             createdExceptions = new List<FirewallExceptionV3> { concreteException };
             ActiveConfig.Service.ActiveProfile.AddExceptions(createdExceptions);
 
@@ -3230,47 +3559,36 @@ namespace StrongWall
             }
 
             // Save modified config
-            GlobalInstances.ServerChangeset = Guid.NewGuid();
-            SaveServerConfig();
+            try { SaveServerConfig(); }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }    // in force; made again after a restart
             return true;
         }
 
         private void TranslateExceptionsToRules(IEnumerable<FirewallExceptionV3> inExceptions, List<RuleDef> outRules)
         {
-            // A pinned exception whose file changed since it was granted is turned into a block of that path, so that no
-            // broader permission (a special exception, a wildcard) lets the replaced file through, and Windows Firewall
-            // gets no permission for it. It does not count as an exception (AutoLearn may ask about the program again).
-            var effective = new List<FirewallExceptionV3>();
-            var pinBlocked = new HashSet<FirewallExceptionV3>();
-            foreach (FirewallExceptionV3 ex in inExceptions)
+            // A pinned exception holds only while its file is the one it was granted to (Windows Firewall, which mirrors
+            // these rules, gets no other permission either). PinnedFilesChanged compares with what was found here.
+            var enforced = new List<FirewallExceptionV3>();
+            var counted = new List<FirewallExceptionV3>();
+            ExecutablePins.Enforce(inExceptions, (pin, path) =>
             {
-                if ((ex.Pin is not null) && (ex.Subject is ExecutableSubject pinnedExe) && PinChanged(ex.Pin, pinnedExe.ExecutablePath))
+                PinnedFile file = ExecutablePins.Check(pin, path, PinMatches);
+                lock (PinLock)
                 {
-                    lock (PinLock)
-                        PinChangedPaths.Add(pinnedExe.ExecutablePath);
-                    var block = new FirewallExceptionV3(ex.Subject, HardBlockPolicy.Instance)
-                    {
-                        Id = ex.Id,
-                        Timer = ex.Timer,
-                        CreationDate = ex.CreationDate
-                    };
-                    effective.Add(block);
-                    pinBlocked.Add(block);
-                    continue;
+                    if (file == PinnedFile.Changed)
+                        PinChangedPaths.Add(path);
+                    else if (file == PinnedFile.Missing)
+                        PinMissingPaths.Add(path);
                 }
-                effective.Add(ex);
-            }
-            inExceptions = effective;
+                return file;
+            }, enforced, counted);
 
             // Preprocessing
             lock (UserSubjectGuard)
             lock (WildcardGuard)
             {
-                foreach (FirewallExceptionV3 ex in inExceptions)
+                foreach (FirewallExceptionV3 ex in counted)
                 {
-                    if (pinBlocked.Contains(ex))
-                        continue;
-
                     if (ex.Subject is ExecutableSubject exeSubj)
                     {
                         string exePath = exeSubj.ExecutablePath;
@@ -3293,13 +3611,46 @@ namespace StrongWall
 
             // Convert exceptions to rules,
             // pulled out from loop above to decrease time spent in lock
-            foreach (var ex in inExceptions)
+            foreach (var ex in enforced)
             {
                 GetRulesForException(FilterGroup.User, ex, outRules, (ulong)FilterWeights.UserPermit, (ulong)FilterWeights.UserBlock);
             }
         }
 
-        private void WfpNetEventCallback(NetEventData data)
+        // Earlier events belong to filters this service did not install, so it cannot tell why they were blocked.
+        private DateTime NetEventsSince = DateTime.MaxValue;
+
+        // Windows hands its events to WfpNetEventCallback in batches of several dozen. On a quiet computer the last ones
+        // wait for minutes, and those are what the user looks for: the program that has just been blocked.
+        private List<FirewallLogEntry> ReadPendingNetEvents()
+        {
+            var entries = new List<FirewallLogEntry>();
+            try
+            {
+                foreach (NetEventData data in WfpEngine.GetNetEvents())
+                {
+                    if ((data.timeStamp >= NetEventsSince) && (ToFirewallLogEntry(data) is FirewallLogEntry entry))
+                        entries.Add(entry);
+                }
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+            return entries;
+        }
+
+        // The entries already received plus those of the second list that are not among them, oldest first, at most max of
+        // the newest. The filter group is not compared: it is looked up when the event is read, and changes with the rules.
+        internal static FirewallLogEntry[] MergeFirewallLog(FirewallLogEntry[] received, List<FirewallLogEntry> pending, int max)
+        {
+            static (DateTime, string?, Protocol, RuleDirection, int, int) Key(FirewallLogEntry e)
+                => (e.Timestamp, e.AppPath, e.Protocol, e.Direction, e.LocalPort, e.RemotePort);
+
+            var known = new HashSet<(DateTime, string?, Protocol, RuleDirection, int, int)>(received.Select(Key));
+            FirewallLogEntry[] merged = received.Concat(pending.Where(e => !known.Contains(Key(e)))).OrderBy(e => e.Timestamp).ToArray();
+            return (merged.Length <= max) ? merged : merged.Skip(merged.Length - max).ToArray();
+        }
+
+        // Null for the kinds of event the log does not keep.
+        private FirewallLogEntry? ToFirewallLogEntry(NetEventData data)
         {
             var filterGrouping = FilterGrouping.Snapshot;
 
@@ -3309,7 +3660,7 @@ namespace StrongWall
             else if (data.EventType == FWPM_NET_EVENT_TYPE.FWPM_NET_EVENT_TYPE_CLASSIFY_ALLOW)
                 eventType = FirewallLogEvent.ClassifyAllow;
             else
-                return;
+                return null;
 
             var entry = new FirewallLogEntry
             {
@@ -3343,13 +3694,22 @@ namespace StrongWall
                     entry.FilterGroup = FilterGroup.ExternalApp;
             }
 
+            return entry;
+        }
+
+        private void WfpNetEventCallback(NetEventData data)
+        {
+            if (ToFirewallLogEntry(data) is not FirewallLogEntry entry)
+                return;
+
             lock (FirewallLogEntries)
             {
                 FirewallLogEntries.Enqueue(entry);
             }
 
-            if (eventType == FirewallLogEvent.ClassifyDrop)
+            if (entry.Event == FirewallLogEvent.ClassifyDrop)
             {
+                string appPath = entry.AppPath!;
                 bool doDropScan = false;
                 lock (UserSubjectGuard)
                 lock (WildcardGuard)
@@ -3528,6 +3888,10 @@ namespace StrongWall
                 MinuteTimer.Dispose(wh);
                 wh.WaitOne();
             }
+
+            // Stop a background update download; it adds to Q, which goes away below.
+            UpdateDownloadCancel.Cancel();
+            try { UpdateDownload.Wait(2000); } catch { }
 
             AutoLearnQueue.SetActive(false);
 

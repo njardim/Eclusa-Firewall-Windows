@@ -593,9 +593,6 @@ namespace StrongWall.Windows.WFP
             [DllImport("advapi32", SetLastError = true, CharSet = CharSet.Unicode)]
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool ConvertStringSidToSid(string stringSid, out AllocHLocalSafeHandle ptrSid);
-
-            [DllImport("userenv", SetLastError = false, CharSet = CharSet.Unicode)]
-            internal static extern int DeriveAppContainerSidFromAppContainerName(string appContainerName, out SidSafeHandle sid);
         }
 
         private SafeHandle sidNativeMem;
@@ -619,14 +616,6 @@ namespace StrongWall.Windows.WFP
             Init(tmpHndl);
         }
 
-        private PackageIdFilterCondition(SafeHandle sid)
-        {
-            if (!VersionInfo.Win8OrNewer)
-                throw new NotSupportedException("FWPM_CONDITION_ALE_PACKAGE_ID requires Windows 8 or newer.");
-
-            Init(sid);
-        }
-
         [MemberNotNull(nameof(sidNativeMem))]
         private void Init(SafeHandle sidHandle)
         {
@@ -636,18 +625,6 @@ namespace StrongWall.Windows.WFP
             _nativeStruct.fieldKey = ConditionKeys.FWPM_CONDITION_ALE_PACKAGE_ID;
             _nativeStruct.conditionValue.type = Interop.FWP_DATA_TYPE.FWP_SID;
             _nativeStruct.conditionValue.value.sd = sidNativeMem.DangerousGetHandle();
-        }
-
-        public static PackageIdFilterCondition FromPackageFamilyName(string packageFamilyName)
-        {
-            if (!VersionInfo.Win8OrNewer)
-                throw new NotSupportedException("FWPM_CONDITION_ALE_PACKAGE_ID requires Windows 8 or newer.");
-
-            var err = NativeMethods.DeriveAppContainerSidFromAppContainerName(packageFamilyName, out SidSafeHandle tmpHndl);
-            if (0 != err)
-                throw new ArgumentException($"DeriveAppContainerSidFromAppContainerName() returned {err}.");
-
-            return new PackageIdFilterCondition(tmpHndl);
         }
 
         protected override void Dispose(bool disposing)

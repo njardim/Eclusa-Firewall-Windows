@@ -36,10 +36,10 @@ namespace StrongWall
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
-            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
-            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Resources.Icons.store);
-            this.IconList.Images.Add("system", Resources.Icons.windows_small);
-            this.IconList.Images.Add("network-drive", Resources.Icons.network_drive_small);
+            this.IconList.Images.Add(TEMP_EXE_ICON_KEY, Utils.GetIconContained(".exe", IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
+            this.IconList.Images.Add(TEMP_STORE_ICON_KEY, Utils.FitIcon(Resources.Icons.store));
+            this.IconList.Images.Add("system", Utils.FitIcon(Resources.Icons.windows_small));
+            this.IconList.Images.Add("network-drive", Utils.FitIcon(Resources.Icons.network_drive_small));
             this.IconScanner = new AsyncIconScanner(
                 lvi =>
                 {
@@ -161,14 +161,13 @@ namespace StrongWall
             listView.ListViewItemSorter = new ListViewItemComparer(0);
 
             this.Icon = Resources.Icons.firewall;
-            if (ActiveConfig.Controller.ProcessesFormWindowSize.Width != 0)
-                this.Size = ActiveConfig.Controller.ProcessesFormWindowSize;
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (ActiveConfig.Controller.ProcessesFormWindowSize.Width != 0)
             {
+                this.Size = ActiveConfig.Controller.ProcessesFormWindowSize;
                 this.Location = ActiveConfig.Controller.ProcessesFormWindowLoc;
-                Utils.FixupFormPosition(this);
             }
+            Utils.FixupFormPosition(this);
             this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ProcessesFormWindowState);
 
             foreach (ColumnHeader col in listView.Columns)

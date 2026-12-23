@@ -253,7 +253,7 @@ namespace StrongWall
 
             if (!IconList.Images.ContainsKey(app.Name))
             {
-                IconList.Images.Add(app.Name, Utils.GetIconContained(path, IconSize.Width, IconSize.Height) ?? Resources.Icons.executable);
+                IconList.Images.Add(app.Name, Utils.GetIconContained(path, IconSize.Width, IconSize.Height) ?? Utils.FitIcon(Resources.Icons.executable));
             }
 
             var li = new ListViewItem(app.Name)

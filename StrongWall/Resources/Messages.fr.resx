@@ -284,14 +284,6 @@ Le serveur ne répond pas, veuillez vérifier que StrongWall peut accéder à in
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Auto-apprentissage</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Voulez-vous démarrer le mode d'auto-apprentissage ?
-En mode d'auto-apprentissage, StrongWall continue de bloquer toute application qui n'est pas déjà autorisée par vos exceptions. Lorsqu'une application bloquée tente d'accéder au réseau, StrongWall vous demande quoi faire : elle n'obtient l'accès au réseau qu'après un clic sur « Autoriser », ce qui l'ajoute à vos exceptions. « Bloquer » la maintient bloquée et « Arrêter l'auto-apprentissage » quitte immédiatement ce mode. Les règles ne peuvent pas être apprises pour les « Exceptions spéciales ».
-
-N'autorisez que les applications que vous connaissez et en lesquelles vous avez confiance.
-
-Voulez-vous passer en mode d'auto-apprentissage maintenant ?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Souhaitez-vous désinstaller StrongWall ?</value>
   </data>
@@ -387,7 +379,7 @@ L'exécutable sélectionné fait peut-être partie de {0}, qui utilise aussi les
     <value>Autoriser</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall est verrouillé : {0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision. Déverrouillez StrongWall pour les examiner.</value>
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision et le mot de passe est de nouveau nécessaire. Cliquez ici pour le saisir et les examiner.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} application(s) détectée(s) en mode auto-apprentissage n'ont pas encore été examinée(s). Si vous changez de mode maintenant, ces demandes seront abandonnées et les applications ne seront pas ajoutées à vos exceptions.
@@ -433,13 +425,10 @@ Voulez-vous les examiner avant de changer de mode ?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall n'accepte aucune modification tant qu'aucun mot de passe n'est défini : il continue de bloquer tout ce qui n'est pas autorisé, et aucun programme ne peut modifier les règles ni désactiver le pare-feu. Avec un mot de passe, StrongWall le demande avant chaque modification.
 
-Le définir nécessite des droits d'administrateur. Si vous oubliez le mot de passe, la seule solution est de désinstaller puis de réinstaller StrongWall, ce qui supprime aussi ses paramètres.</value>
+Le définir ne nécessite pas d'administrateur. Si vous l'oubliez, un administrateur peut en définir un autre et vos paramètres sont conservés.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Définir</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Annuler</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Mot de passe :</value>
@@ -551,6 +540,15 @@ StrongWall n'accepte alors les modifications que d'un administrateur aux droits 
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Cette version de StrongWall n'a plus « Désactiver pare-feu », « Autoriser en sortie » ni « Débloquer trafic LAN », qui ouvraient le réseau à tous les programmes. Vos paramètres les utilisaient : StrongWall démarre maintenant en « Protection normale » et le réseau local n'est plus ouvert à tous les programmes. Pour qu'un programme n'utilise que le réseau local, autorisez-le avec « Restreindre au réseau local ».</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall n'a pas pu lire son fichier de paramètres et a utilisé la dernière copie valide. Votre modification la plus récente peut manquer.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall n'a pas pu lire ses paramètres et a démarré avec les paramètres initiaux. Les programmes que vous aviez autorisés sont bloqués jusqu'à ce que vous les autorisiez à nouveau.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Le mode n'a pas pu être enregistré (le disque est-il plein ?) : après un redémarrage, StrongWall reviendra au précédent.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Auto-apprentissage : mot de passe à chaque « Autoriser »</value>

@@ -294,14 +294,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Tanuló mód</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Szeretnéd elindítani a tanuló módot?
-Tanuló módban a StrongWall továbbra is blokkol minden olyan alkalmazást, amelyet a kivételeid még nem engedélyeznek. Ha egy blokkolt alkalmazás hozzá próbál férni a hálózathoz, a StrongWall megkérdezi, mi történjen: az alkalmazás csak azután kap hálózati hozzáférést, hogy az „Engedélyezés” gombra kattintasz, és ezzel bekerül a kivételeid közé. A „Blokkolás” blokkolva hagyja, a „Tanuló mód leállítása” pedig azonnal kilép a tanuló módból. A különleges kivételekhez nem lehet szabályokat tanulni.
-
-Csak olyan alkalmazásokat engedélyezz, amelyeket ismersz, és amelyekben megbízol.
-
-Szeretnél most tanuló módba lépni?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Te kezdeményezted a StrongWall eltávolítását vagy frissítését?</value>
   </data>
@@ -430,7 +422,7 @@ A kiválasztott futtatható fájl a(z) {0} része lehet, amely az alább felsoro
     <value>Engedélyezés</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>A StrongWall le van zárva: {0} Tanuló módban észlelt alkalmazás vár a döntésére. Oldja fel a StrongWall zárolását az áttekintésükhöz.</value>
+    <value>{0} Tanuló módban észlelt alkalmazás vár a döntésére, és ismét szükség van a jelszóra. Kattintson ide a megadásához és az áttekintésükhöz.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} Tanuló módban észlelt alkalmazás még nincs áttekintve. Ha most módot vált, ezek a kérések elvesznek, és az alkalmazások nem kerülnek a kivételek közé.
@@ -452,13 +444,10 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>A StrongWall semmilyen módosítást nem fogad el, amíg nincs beállítva jelszó: továbbra is letilt mindent, ami nincs engedélyezve, és egyetlen program sem módosíthatja a szabályokat vagy kapcsolhatja ki a tűzfalat. Jelszó esetén a StrongWall minden módosítás előtt kéri azt.
 
-A beállításához rendszergazdai jogok szükségesek. Ha elfelejted a jelszót, az egyetlen megoldás a StrongWall eltávolítása és újratelepítése, ami a beállításait is törli.</value>
+A beállításához nem kell rendszergazda. Ha elfelejti, egy rendszergazda megadhat másikat, és a beállításai megmaradnak.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Beállítás</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Mégse</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Jelszó:</value>
@@ -570,6 +559,15 @@ A StrongWall ezután csak emelt jogú rendszergazdától fogad el módosítást.
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>A StrongWall ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: a StrongWall mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>A StrongWall nem tudta beolvasni a beállításfájlt, ezért az utolsó jó másolatot használta. A legutóbbi módosítás hiányozhat.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>A StrongWall nem tudta beolvasni a beállításait, ezért a kezdeti beállításokkal indult el. A korábban engedélyezett programok le vannak tiltva, amíg újra nem engedélyezi őket.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>A módot nem sikerült menteni (megtelt a lemez?): újraindítás után a StrongWall visszatér az előzőhöz.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Tanuló mód: jelszó minden „Engedélyezés” előtt</value>

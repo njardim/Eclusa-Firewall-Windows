@@ -264,14 +264,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Lernmodus</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Möchten Sie den Lernmodus starten?
-Im Lernmodus blockiert StrongWall weiterhin jede Anwendung, die nicht bereits durch Ihre Ausnahmen erlaubt ist. Versucht eine blockierte Anwendung, auf das Netzwerk zuzugreifen, fragt StrongWall Sie, was geschehen soll: Die Anwendung erhält erst Netzwerkzugriff, wenn Sie auf „Erlauben“ klicken; sie wird dann zu Ihren Ausnahmen hinzugefügt. „Blockieren“ lässt sie blockiert, und „Lernmodus beenden“ verlässt den Lernmodus sofort. Für spezielle Ausnahmen können keine Regeln gelernt werden.
-
-Erlauben Sie nur Anwendungen, die Sie kennen und denen Sie vertrauen.
-
-Möchten Sie den Lernmodus jetzt starten?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Haben Sie die Deinstallation/Aktualisierung von StrongWall gestartet?</value>
   </data>
@@ -398,7 +390,7 @@ Die ausgewählte ausführbare Datei gehört möglicherweise zu {0}, das auch die
     <value>Erlauben</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall ist gesperrt: {0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung. Entsperren Sie StrongWall, um sie zu prüfen.</value>
+    <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, und das Passwort wird erneut benötigt. Klicken Sie hier, um es einzugeben und sie zu prüfen.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} im Lernmodus erkannte Anwendung(en) wurden noch nicht geprüft. Wenn Sie den Modus jetzt ändern, werden diese Anfragen verworfen und die Anwendungen nicht zu Ihren Ausnahmen hinzugefügt.
@@ -429,13 +421,10 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nimmt keine Änderungen an, solange kein Passwort festgelegt ist: Es blockiert weiterhin alles, was nicht erlaubt ist, und kein Programm kann die Regeln ändern oder die Firewall ausschalten. Mit einem Passwort fragt StrongWall vor jeder Änderung danach.
 
-Zum Festlegen sind Administratorrechte erforderlich. Wenn Sie das Passwort vergessen, hilft nur, StrongWall zu deinstallieren und neu zu installieren; dabei werden auch die Einstellungen gelöscht.</value>
+Zum Festlegen ist kein Administrator nötig. Wenn Sie es vergessen, kann ein Administrator ein anderes festlegen; Ihre Einstellungen bleiben erhalten.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Festlegen</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Abbrechen</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Passwort:</value>
@@ -547,6 +536,15 @@ StrongWall nimmt Änderungen dann nur noch von einem Administrator mit erhöhten
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Diese StrongWall-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: StrongWall startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall konnte seine Einstellungsdatei nicht lesen und hat stattdessen die letzte gültige Kopie verwendet. Ihre letzte Änderung fehlt möglicherweise.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall konnte seine Einstellungen nicht lesen und ist mit den Anfangseinstellungen gestartet. Die von Ihnen erlaubten Programme sind blockiert, bis Sie sie erneut erlauben.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Der Modus konnte nicht gespeichert werden (ist der Datenträger voll?): Nach einem Neustart kehrt StrongWall zum vorherigen zurück.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>

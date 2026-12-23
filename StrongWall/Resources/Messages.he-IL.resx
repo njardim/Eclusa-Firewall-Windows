@@ -297,14 +297,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>למידה-אוטומטית</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>להפעיל את מצב הלמידה-האוטומטית?
-במצב למידה-אוטומטית, כל יישום שכללי-החריגה עדיין אינם מתירים נשאר חסום. כאשר יישום חסום מנסה לגשת לרשת, תוצג שאלה מה לעשות: היישום מקבל גישה לרשת רק לאחר לחיצה על "מתן רשות", ואז הוא מתווסף לכללי-החריגה. "חסימה" משאירה אותו חסום, ו"עצירת למידה-אוטומטית" יוצאת מיד ממצב הלמידה-האוטומטית. לא ניתן ללמוד כללים עבור "חריגים מיוחדים".
-
-יש לתת רשות רק ליישומים מוכרים ומהימנים.
-
-לעבור עכשיו למצב למידה-אוטומטית?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>הפעלת עדכון/הסרה של StrongWall?</value>
   </data>
@@ -396,7 +388,7 @@
     <value>מתן רשות</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall נעול: יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}). יש לבטל את נעילת StrongWall כדי לבדוק אותם.</value>
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), ונדרשת שוב הסיסמה. יש ללחוץ כאן כדי להזין אותה ולבדוק אותם.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>יישומים שזוהו במצב למידה אוטומטית טרם נבדקו (מספר: {0}). אם המצב ישונה עכשיו, הבקשות האלה יימחקו והיישומים לא יתווספו לחריגים.
@@ -451,13 +443,10 @@
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall לא מקבל שום שינוי עד שמוגדרת סיסמה: הוא ממשיך לחסום כל מה שלא הותר, ואף תוכנה לא יכולה לשנות את הכללים או לכבות את חומת האש. כשמוגדרת סיסמה, StrongWall מבקש אותה לפני כל שינוי.
 
-הגדרתה דורשת הרשאות מנהל. אם תשכח את הסיסמה, הדרך היחידה היא להסיר את StrongWall ולהתקין אותו מחדש, מה שמוחק גם את ההגדרות שלו.</value>
+הגדרתה אינה דורשת מנהל. אם תשכח אותה, מנהל יכול להגדיר סיסמה אחרת וההגדרות שלך נשמרות.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>הגדרה</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>ביטול</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>סיסמה:</value>
@@ -569,6 +558,15 @@ StrongWall יקבל שינויים רק ממנהל עם הרשאות מוגבה�
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>בגרסה זו של StrongWall כבר אין 'ביטול חומת-האש', 'מתן-רשות לתעבורת-רשת יוצאת' ו'מתן-רשות לכל תעבורת-רשת מקומית LAN', שפתחו את הרשת לכל התוכניות. ההגדרות שלך השתמשו בהן: StrongWall מופעל כעת ב'הגנה רגילה' והרשת המקומית אינה פתוחה עוד לכל התוכניות. כדי לאפשר לתוכנית רק את הרשת המקומית, אפשר אותה עם 'הגבלה לרשת-מקומית'.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>‏StrongWall לא הצליח לקרוא את קובץ ההגדרות והשתמש בעותק התקין האחרון. ייתכן שהשינוי האחרון שלך חסר.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>‏StrongWall לא הצליח לקרוא את ההגדרות והופעל עם ההגדרות ההתחלתיות. התוכניות שאישרת חסומות עד שתאשר אותן שוב.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>לא ניתן היה לשמור את המצב (האם הדיסק מלא?): לאחר הפעלה מחדש, StrongWall יחזור למצב הקודם.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>למידה אוטומטית: לבקש סיסמה בכל "מתן רשות"</value>

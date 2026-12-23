@@ -277,14 +277,6 @@ Server může být vypnutý, ale prosím ujistěte se, že StrongWall má přís
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Autotrénink</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>Chcete spustit režim Autotrénink?
-V režimu Autotrénink StrongWall dál blokuje každou aplikaci, kterou vaše výjimky ještě nepovolují. Když se blokovaná aplikace pokusí o přístup k síti, StrongWall se vás zeptá, co dělat: aplikace získá přístup k síti až poté, co kliknete na „Povolit“, čímž se přidá k vašim výjimkám. „Blokovat“ ji ponechá blokovanou a „Zastavit Autotrénink“ režim Autotrénink okamžitě ukončí. Pro „Speciální výjimky“ se pravidla naučit nelze.
-
-Povolujte pouze aplikace, které znáte a kterým důvěřujete.
-
-Chcete nyní přejít do režimu Autotrénink?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>Vyvolal jste odinstalaci/aktualizaci aplikace StrongWall?</value>
   </data>
@@ -360,7 +352,7 @@ Vybraný spustitelný soubor může být součástí {0}, která používá i n�
     <value>Povolit</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall je uzamčen: na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}). Odemkněte StrongWall a zkontrolujte je.</value>
+    <value>Na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}) a je znovu potřeba heslo. Klikněte sem, zadejte ho a zkontrolujte je.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Aplikace zjištěné v režimu Autotrénink zatím nebyly zkontrolovány (počet: {0}). Pokud nyní změníte režim, tyto požadavky budou zahozeny a aplikace nebudou přidány do výjimek.
@@ -430,13 +422,10 @@ Chcete je před změnou režimu zkontrolovat?</value>
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>StrongWall nepřijme žádné změny, dokud není nastaveno heslo: dál blokuje vše, co není povoleno, a žádný program nemůže měnit pravidla ani vypnout bránu firewall. S heslem si ho StrongWall vyžádá před každou změnou.
 
-Nastavení hesla vyžaduje oprávnění správce. Pokud heslo zapomenete, jedinou možností je StrongWall odinstalovat a znovu nainstalovat, čímž se smažou i jeho nastavení.</value>
+K nastavení není potřeba správce. Pokud heslo zapomenete, správce může nastavit jiné a vaše nastavení zůstanou zachována.</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>Nastavit</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>Zrušit</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>Heslo:</value>
@@ -548,6 +537,15 @@ StrongWall pak přijímá změny jen od správce se zvýšenými oprávněními.
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Tato verze StrongWallu už nemá „Vypnout firewall“, „Povolit odchozí“ ani „Odblokovat LAN komunikaci“, které otevíraly síť všem programům. Vaše nastavení je používalo: StrongWall nyní startuje v režimu „Normální ochrana“ a místní síť už není otevřená všem programům. Chcete-li programu povolit jen místní síť, povolte ho s volbou „Omezit na lokální síť“.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall nemohl načíst soubor s nastavením a použil poslední platnou kopii. Vaše poslední změna může chybět.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall nemohl načíst nastavení a spustil se s výchozím nastavením. Programy, které jste povolili, jsou blokovány, dokud je znovu nepovolíte.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>Režim se nepodařilo uložit (není plný disk?): po restartu se StrongWall vrátí k předchozímu.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>Autotrénink: heslo při každém „Povolit“</value>

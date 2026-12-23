@@ -17,7 +17,7 @@ namespace StrongWall
 
         /// <summary>
         /// Shows the password form and sends the new password. False if the user closed the form; otherwise
-        /// <paramref name="resp"/> is the service's answer (SET_PASSPHRASE on success). Must run elevated.
+        /// <paramref name="resp"/> is the service's answer (SET_PASSPHRASE on success). Needs no administrator.
         /// </summary>
         internal static bool ShowAndSend(Controller service, IWin32Window? owner, out MessageType resp)
         {

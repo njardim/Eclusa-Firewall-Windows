@@ -39,9 +39,12 @@ namespace StrongWall
         internal static string BuildScript(bool block)
         {
             string action = block ? "Block" : "NotConfigured";
+            string settings = $"-Name '{WSL_VM_CREATOR_ID}' -DefaultInboundAction {action} -DefaultOutboundAction {action}";
+            // Until WSL is installed there is nothing for Set to change: New prepares the settings WSL will find.
+            string create = block ? $"New-NetFirewallHyperVVMSetting {settings} | Out-Null" : string.Empty;
             return "$ErrorActionPreference = 'Stop'; "
                 + $"if (-not (Get-Command Set-NetFirewallHyperVVMSetting -ErrorAction SilentlyContinue)) {{ exit {EXIT_NOT_SUPPORTED} }}; "
-                + $"Set-NetFirewallHyperVVMSetting -Name '{WSL_VM_CREATOR_ID}' -DefaultInboundAction {action} -DefaultOutboundAction {action}; "
+                + $"if (Get-NetFirewallHyperVVMSetting -Name '{WSL_VM_CREATOR_ID}' -ErrorAction SilentlyContinue) {{ Set-NetFirewallHyperVVMSetting {settings} }} else {{ {create} }}; "
                 + "exit 0";
         }
 
@@ -75,7 +78,7 @@ namespace StrongWall
                 if (!block && !File.Exists(MarkerPath))
                     return;
 
-                int exitCode = RunPowerShell(BuildScript(block));
+                int exitCode = RunPowerShell(BuildScript(block), out string error);
                 if (exitCode == 0)
                 {
                     if (block)
@@ -86,7 +89,7 @@ namespace StrongWall
                 }
                 else if (exitCode != EXIT_NOT_SUPPORTED)
                 {
-                    Utils.Log($"Could not {(block ? "block WSL 2 in" : "restore WSL 2's defaults in")} the Hyper-V firewall (PowerShell exit code {exitCode}).", logContext);
+                    Utils.Log($"Could not {(block ? "block WSL 2 in" : "restore WSL 2's defaults in")} the Hyper-V firewall (PowerShell exit code {exitCode}). {error}", logContext);
                 }
             }
             catch (Exception e)
@@ -95,12 +98,14 @@ namespace StrongWall
             }
         }
 
-        private static int RunPowerShell(string script)
+        private static int RunPowerShell(string script, out string error)
         {
+            error = string.Empty;
             string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
             var psi = new ProcessStartInfo(powershell, $"-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{script}\"")
             {
                 UseShellExecute = false,
+                RedirectStandardError = true,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden,
                 WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System)
@@ -108,11 +113,16 @@ namespace StrongWall
             using var p = Process.Start(psi);
             if (p is null)
                 return -1;
+            Task<string> stderr = p.StandardError.ReadToEndAsync();
             if (!p.WaitForExit((int)Timeout.TotalMilliseconds))
             {
                 try { p.Kill(); } catch { }
                 return -2;
             }
+            if (stderr.Wait(5000))
+                error = System.Text.RegularExpressions.Regex.Replace(stderr.Result, "\\s+", " ").Trim();
+            if (error.Length > 600)
+                error = error.Substring(0, 600);
             return p.ExitCode;
         }
     }

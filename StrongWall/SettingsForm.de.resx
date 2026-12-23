@@ -193,7 +193,7 @@
     <value>Frage nach Ausnahmedetails</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Um den Passwortschutz zu deaktivieren wählen Sie Passwortschutz und lassen Sie das Feld frei.</value>
+    <value>Das Passwort kann geändert, aber nicht entfernt werden.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Wiederholen:</value>

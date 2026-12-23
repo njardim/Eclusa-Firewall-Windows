@@ -198,8 +198,7 @@
     <value>Chiedi dettagli sulle eccezioni</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Per rimuovere una protezione con password abilitata, controllare "Cambia password" e lasciare vuoti i campi di testo.
-</value>
+    <value>La password può essere cambiata, ma non rimossa.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Ripeti:</value>

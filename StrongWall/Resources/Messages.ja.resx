@@ -298,14 +298,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>自動学習</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>自動学習モードを開始しますか?
-自動学習モードでは、StrongWall は例外でまだ許可されていないすべてのアプリケーションを引き続きブロックします。ブロックされたアプリケーションがネットワークにアクセスしようとすると、StrongWall が対応を確認します。アプリケーションは「許可」をクリックした後にのみネットワークにアクセスでき、例外に追加されます。「ブロック」を選ぶとブロックされたままになり、「自動学習を停止」を選ぶと直ちに自動学習モードを終了します。「特殊例外」のルールは学習できません。
-
-既知で信頼できるアプリケーションのみを許可してください。
-
-今すぐ自動学習モードにしますか?</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>StrongWall のアンインストールを開始しますか?</value>
   </data>
@@ -398,7 +390,7 @@
     <value>許可</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall はロックされています。自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。確認するには StrongWall のロックを解除してください。</value>
+    <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。もう一度パスワードが必要です。ここをクリックして入力し、確認してください。</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>自動学習モードで検出された {0} 個のアプリケーションがまだ確認されていません。今モードを変更すると、これらの要求は破棄され、アプリケーションは例外に追加されません。
@@ -450,13 +442,10 @@
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>パスワードが設定されるまで、StrongWall は変更を一切受け付けません。許可されていないものはすべて引き続きブロックされ、どのプログラムもルールを変更したりファイアウォールを無効にしたりできません。パスワードを設定すると、StrongWall は変更のたびにパスワードを求めます。
 
-設定には管理者権限が必要です。パスワードを忘れた場合は、StrongWall をアンインストールして再インストールするしかなく、その際に設定も削除されます。</value>
+設定に管理者は必要ありません。忘れた場合は、管理者が別のパスワードを設定でき、設定内容は保持されます。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>設定</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>キャンセル</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>パスワード:</value>
@@ -568,6 +557,15 @@ StrongWall は昇格した管理者からの変更だけを受け付けるよう
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>このバージョンの StrongWall には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、StrongWall は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall は設定ファイルを読み取れなかったため、最後の正常なコピーを使用しました。直近の変更が失われている可能性があります。</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall は設定を読み取れなかったため、初期設定で起動しました。許可していたプログラムは、もう一度許可するまでブロックされます。</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>モードを保存できませんでした（ディスクがいっぱいですか？）。再起動後、StrongWall は前のモードに戻ります。</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>自動学習:「許可」のたびにパスワードを確認</value>

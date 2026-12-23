@@ -131,6 +131,98 @@ namespace StrongWall.Tests
             Assert.IsTrue(StrongWallServer.MayChangeRequireAdmin(current: true, requested: true, callerIsAdmin: false), "Unchanged (NeedsElevation refuses the rest).");
         }
 
+        // ---- Tray actions and reads are bound to the process that showed the password ----
+
+        [TestMethod]
+        public void TrayActionKey_AllowsOneChangeByTheProcessItWasGivenTo()
+        {
+            CallerKeys keys = CallerKeys.ForTrayActions();
+            string key = keys.Issue(100, 1, T0);
+            Assert.IsFalse(keys.Validate(key, 101, 1, T0), "Another process.");
+            Assert.IsFalse(keys.Validate(key, 100, 2, T0), "Another session.");
+            Assert.IsFalse(keys.Validate(key, null, 1, T0), "Unknown process.");
+            Assert.IsTrue(keys.Validate(key, 100, 1, T0), "A refused attempt does not use the key up.");
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0), "Only one change.");
+
+            string expired = keys.Issue(100, 1, T0);
+            Assert.IsFalse(keys.Validate(expired, 100, 1, T0.AddMinutes(2)));
+
+            // Cancelling gives the key back; giving back an old key leaves the current one alone.
+            string first = keys.Issue(100, 1, T0);
+            string second = keys.Issue(100, 1, T0);
+            keys.Release(first, 100);
+            keys.Release(second, 101);
+            Assert.AreEqual(1, keys.Count);
+            keys.Release(second, 100);
+            Assert.IsFalse(keys.Validate(second, 100, 1, T0));
+        }
+
+        [TestMethod]
+        public void Keys_OfOnePurposeAreWorthNothingForAnother()
+        {
+            CallerKeys views = CallerKeys.ForViews();
+            CallerKeys actions = CallerKeys.ForTrayActions();
+            var autoLearn = new CallerKeys();
+            string view = views.Issue(100, 1, T0);
+            string action = actions.Issue(100, 1, T0);
+            string learn = autoLearn.Issue(100, 1, T0);
+            Assert.IsFalse(actions.Validate(view, 100, 1, T0));
+            Assert.IsFalse(actions.Validate(learn, 100, 1, T0));
+            Assert.IsFalse(autoLearn.Validate(action, 100, 1, T0));
+            Assert.IsFalse(views.Validate(action, 100, 1, T0));
+            foreach (string key in new[] { view, action, learn })
+                Assert.IsTrue(CallerKeys.LooksLikeKey(key), "Never checked, or counted, as a password.");
+
+            // A view key is for reading repeatedly while a window is open, for as long as an AutoLearn key.
+            Assert.IsTrue(views.Validate(view, 100, 1, T0));
+            Assert.IsTrue(views.Validate(view, 100, 1, T0.AddMinutes(9)));
+            Assert.IsFalse(views.Validate(view, 100, 1, T0 + CallerKeys.Lifetime));
+        }
+
+        [TestMethod]
+        public void TrayAction_AddsOnlyExceptionsForParticularPrograms()
+        {
+            var app = new FirewallExceptionV3(new ExecutableSubject(@"C:\Apps\a.exe"), new UnrestrictedPolicy());
+            Assert.IsTrue(StrongWallServer.IsValidTrayAddition(new List<FirewallExceptionV3> { app }));
+            Assert.IsTrue(StrongWallServer.IsValidTrayAddition(new List<FirewallExceptionV3> { new(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "Dnscache"), new UnrestrictedPolicy()) }));
+            Assert.IsFalse(StrongWallServer.IsValidTrayAddition(new List<FirewallExceptionV3>()));
+            Assert.IsFalse(StrongWallServer.IsValidTrayAddition(new List<FirewallExceptionV3> { app, new(GlobalSubject.Instance, new UnrestrictedPolicy()) }));
+
+            // It is a change like any other: elevation with RequireAdminForChanges, refused while no password is set.
+            Assert.IsTrue(StrongWallServer.NeedsElevation(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true, false));
+            Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
+            Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
+
+            var sent = (TwMessageAddExceptions)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(TwMessageAddExceptions.CreateRequest(new List<FirewallExceptionV3> { app }, "k")), TwMessageComError.Instance);
+            Assert.AreEqual("k", sent.Authorization);
+            Assert.AreEqual(app.Subject, sent.Exceptions[0].Subject);
+        }
+
+        [TestMethod]
+        public void PublicConfiguration_LeavesTheExceptionsOutAndCannotEraseThem()
+        {
+            var current = new ServerConfiguration { ActiveProfileName = "Default" };
+            current.ActiveProfile.AppExceptions.Add(new FirewallExceptionV3(new ExecutableSubject(@"C:\Apps\a.exe"), new UnrestrictedPolicy()));
+            current.ActiveProfile.SpecialExceptions.Add("Windows_DNS_Client");
+
+            ServerConfiguration seen = current.WithoutExceptions();
+            string json = System.Text.Encoding.UTF8.GetString(SerializationHelper.Serialize(seen));
+            Assert.IsFalse(json.Contains("a.exe") || json.Contains("Windows_DNS_Client"));
+            Assert.IsTrue(seen.ExceptionsOmitted);
+            Assert.IsFalse(current.ExceptionsOmitted);
+            Assert.AreEqual(1, current.ActiveProfile.AppExceptions.Count);
+
+            // A tray toggle sent back: the exceptions come from the service's configuration, even if the copy has others.
+            seen.RequireAdminForChanges = !current.RequireAdminForChanges;
+            seen.ActiveProfile.AppExceptions.Add(new FirewallExceptionV3(new ExecutableSubject(@"C:\Apps\evil.exe"), new UnrestrictedPolicy()));
+            seen.RestoreOmittedExceptions(current);
+            Assert.IsFalse(seen.ExceptionsOmitted);
+            Assert.AreNotEqual(current.RequireAdminForChanges, seen.RequireAdminForChanges);
+            Assert.AreEqual(1, seen.ActiveProfile.AppExceptions.Count);
+            Assert.AreEqual(current.ActiveProfile.AppExceptions[0].Subject, seen.ActiveProfile.AppExceptions[0].Subject);
+            CollectionAssert.AreEqual(current.ActiveProfile.SpecialExceptions, seen.ActiveProfile.SpecialExceptions);
+        }
+
         // ---- P3.2: AutoLearn keys are bound to a process and a session, and expire ----
 
         private static readonly DateTime T0 = new(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
@@ -138,10 +230,10 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_IsAcceptedOnlyFromTheProcessAndSessionItWasIssuedTo()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string key = keys.Issue(processId: 100, sessionId: 1, T0);
 
-            Assert.IsTrue(AutoLearnKeys.LooksLikeKey(key));
+            Assert.IsTrue(CallerKeys.LooksLikeKey(key));
             Assert.IsTrue(keys.Validate(key, 100, 1, T0));
             Assert.IsFalse(keys.Validate(key, 101, 1, T0), "Another process, even another StrongWall.exe, cannot use it.");
             Assert.IsFalse(keys.Validate(key, 100, 2, T0), "Nor the same process id in another session.");
@@ -151,14 +243,14 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_WrongMalformedAndReplacedKeysAreRefused()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string first = keys.Issue(100, 1, T0);
             string other = keys.Issue(200, 1, T0);
 
             Assert.IsFalse(keys.Validate(other, 100, 1, T0), "A key of another process.");
-            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + "not base64!", 100, 1, T0));
-            Assert.IsFalse(keys.Validate(AutoLearnKeys.Prefix + Convert.ToBase64String(new byte[32]), 100, 1, T0));
-            Assert.IsFalse(keys.Validate(first.Substring(AutoLearnKeys.Prefix.Length), 100, 1, T0), "Without the prefix it is not a key.");
+            Assert.IsFalse(keys.Validate(CallerKeys.Prefix + "not base64!", 100, 1, T0));
+            Assert.IsFalse(keys.Validate(CallerKeys.Prefix + Convert.ToBase64String(new byte[32]), 100, 1, T0));
+            Assert.IsFalse(keys.Validate(first.Substring(CallerKeys.Prefix.Length), 100, 1, T0), "Without the prefix it is not a key.");
             Assert.IsFalse(keys.Validate(null, 100, 1, T0));
 
             string second = keys.Issue(100, 1, T0);
@@ -170,12 +262,12 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_ExpiresTenMinutesAfterThePasswordIsGiven()
         {
-            Assert.AreEqual(TimeSpan.FromMinutes(10), AutoLearnKeys.Lifetime);
-            var keys = new AutoLearnKeys();
+            Assert.AreEqual(TimeSpan.FromMinutes(10), CallerKeys.Lifetime);
+            var keys = new CallerKeys();
             string key = keys.Issue(100, 1, T0);
 
             Assert.IsTrue(keys.Validate(key, 100, 1, T0 + TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1)));
-            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + AutoLearnKeys.Lifetime));
+            Assert.IsFalse(keys.Validate(key, 100, 1, T0 + CallerKeys.Lifetime));
             Assert.AreEqual(0, keys.Count, "An expired key is revoked.");
             Assert.IsFalse(keys.Validate(key, 100, 1, T0), "And stays revoked.");
         }
@@ -183,7 +275,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_UseDoesNotExtendIt()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string key = keys.Issue(100, 1, T0);
 
             for (int minute = 0; minute < 10; ++minute)
@@ -194,7 +286,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_GivingThePasswordAgainStartsANewWindow()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string first = keys.Issue(100, 1, T0);
             string second = keys.Issue(100, 1, T0 + TimeSpan.FromMinutes(9));
 
@@ -206,7 +298,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_AClockSetBackExpiresIt()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string key = keys.Issue(100, 1, T0);
             Assert.IsFalse(keys.Validate(key, 100, 1, T0 - TimeSpan.FromMinutes(1)));
         }
@@ -214,7 +306,7 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_ASessionLockRevokesOnlyThatSessionsKeys()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string inOne = keys.Issue(100, 1, T0);
             string inTwo = keys.Issue(200, 2, T0);
 
@@ -230,15 +322,15 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_KeepsAtMostAFewKeysDroppingTheOldest()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             var issued = new List<string>();
-            for (uint pid = 1; pid <= AutoLearnKeys.MaxKeys; ++pid)
+            for (uint pid = 1; pid <= CallerKeys.MaxKeys; ++pid)
                 issued.Add(keys.Issue(pid, 1, T0 + TimeSpan.FromSeconds(pid)));
             // Using process 1's key does not make it younger: it was still issued first.
             Assert.IsTrue(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(1)));
 
             keys.Issue(1000, 1, T0 + TimeSpan.FromMinutes(2));
-            Assert.AreEqual(AutoLearnKeys.MaxKeys, keys.Count);
+            Assert.AreEqual(CallerKeys.MaxKeys, keys.Count);
             Assert.IsFalse(keys.Validate(issued[0], 1, 1, T0 + TimeSpan.FromMinutes(2)));
             Assert.IsTrue(keys.Validate(issued[1], 2, 1, T0 + TimeSpan.FromMinutes(2)));
         }
@@ -258,16 +350,16 @@ namespace StrongWall.Tests
         [TestMethod]
         public void AutoLearnKey_NoTypedPasswordIsTakenForAKey()
         {
-            Assert.IsFalse(AutoLearnKeys.LooksLikeKey("correct horse battery staple"));
-            Assert.IsFalse(AutoLearnKeys.LooksLikeKey("alk:abcdef"), "The prefix starts with a control character a password box cannot produce.");
-            Assert.IsFalse(AutoLearnKeys.LooksLikeKey(null));
-            Assert.IsTrue(AutoLearnKeys.Prefix[0] < ' ');
+            Assert.IsFalse(CallerKeys.LooksLikeKey("correct horse battery staple"));
+            Assert.IsFalse(CallerKeys.LooksLikeKey("alk:abcdef"), "The prefix starts with a control character a password box cannot produce.");
+            Assert.IsFalse(CallerKeys.LooksLikeKey(null));
+            Assert.IsTrue(CallerKeys.Prefix[0] < ' ');
         }
 
         [TestMethod]
         public void AutoLearnKey_TheKeyTravelsInTheMessagesUnchanged()
         {
-            var keys = new AutoLearnKeys();
+            var keys = new CallerKeys();
             string key = keys.Issue(100, 1, T0);
             var allow = TwMessageAutoLearnAllow.CreateRequest(@"C:\Apps\tool.exe", false, new List<FirewallExceptionV3>(), key);
             var back = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(allow), TwMessageComError.Instance);

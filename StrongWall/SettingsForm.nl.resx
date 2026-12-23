@@ -175,7 +175,7 @@
     <value>Waarschuwing voor uitzonderingsdetails</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Om paswoordbeveiliging te verwijderen en aan te zetten, vink "Wijzig paswoord" aan en laat het tekstveld leeg.</value>
+    <value>Het wachtwoord kan worden gewijzigd, maar niet verwijderd.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Hertyp:</value>

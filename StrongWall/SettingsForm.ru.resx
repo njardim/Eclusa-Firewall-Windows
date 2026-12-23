@@ -196,7 +196,7 @@
     <value>Подробная информация об исключениях</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>Для удаления парольной защиты выберите "Изменить пароль" и оставьте текстовое поле пустым</value>
+    <value>Пароль можно изменить, но нельзя удалить.</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>Повторите:</value>

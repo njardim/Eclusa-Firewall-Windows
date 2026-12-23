@@ -32,6 +32,33 @@ namespace StrongWall.Windows.WFP
                 [In] Interop.FWPM_ENGINE_OPTION option,
                 [Out] out FwpmMemorySafeHandle value);
 
+            [DllImport("FWPUClnt.dll")]
+            internal static extern uint FwpmNetEventCreateEnumHandle0(
+                [In] FwpmEngineSafeHandle engineHandle,
+                [In] IntPtr enumTemplate,
+                [Out] out IntPtr enumHandle);
+
+            [DllImport("FWPUClnt.dll")]
+            internal static extern uint FwpmNetEventEnum1(
+                [In] FwpmEngineSafeHandle engineHandle,
+                [In] IntPtr enumHandle,
+                [In] int numEntriesRequested,
+                [Out] out FwpmMemorySafeHandle entries,
+                [Out] out int numEntriesReturned);
+
+            [DllImport("FWPUClnt.dll")]
+            internal static extern uint FwpmNetEventEnum2(
+                [In] FwpmEngineSafeHandle engineHandle,
+                [In] IntPtr enumHandle,
+                [In] int numEntriesRequested,
+                [Out] out FwpmMemorySafeHandle entries,
+                [Out] out int numEntriesReturned);
+
+            [DllImport("FWPUClnt.dll")]
+            internal static extern uint FwpmNetEventDestroyEnumHandle0(
+                [In] FwpmEngineSafeHandle engineHandle,
+                [In] IntPtr enumHandle);
+
             [DllImport("FWPUClnt.dll", EntryPoint = "FwpmProviderAdd0")]
             internal static extern uint FwpmProviderAdd0(
                 [In] FwpmEngineSafeHandle engineHandle,
@@ -175,21 +202,6 @@ namespace StrongWall.Windows.WFP
             get; private set;
         }
 
-        public SessionCollection GetSessions()
-        {
-            return new SessionCollection(this);
-        }
-
-        public ProviderCollection GetProviders()
-        {
-            return new ProviderCollection(this);
-        }
-
-        public SublayerCollection GetSublayers()
-        {
-            return new SublayerCollection(this);
-        }
-
         public FilterEnumerator EnumerateFilters(bool getFilterConditions)
         {
             return new FilterEnumerator(this, null, getFilterConditions);
@@ -301,6 +313,51 @@ namespace StrongWall.Windows.WFP
         public FilterSubscription SubscribeFilterChange(FilterChangeCallback callback, object context, Guid providerKey, Guid layerKey)
         {
             return new FilterSubscription(this, callback, context, providerKey, layerKey);
+        }
+
+        /// <summary>
+        /// The events Windows holds now, oldest first as far as it keeps them so. Subscribers get theirs in batches of
+        /// several dozen, which on a quiet computer can take minutes; this includes the ones not delivered yet.
+        /// </summary>
+        public List<NetEventData> GetNetEvents()
+        {
+            const int BatchSize = 128;
+            var events = new List<NetEventData>();
+
+            uint err = NativeMethods.FwpmNetEventCreateEnumHandle0(_nativeEngineHandle, IntPtr.Zero, out IntPtr enumHandle);
+            if (err != 0)
+                throw new WfpException(err, "FwpmNetEventCreateEnumHandle0");
+
+            try
+            {
+                int returned;
+                do
+                {
+                    FwpmMemorySafeHandle entries;
+                    err = VersionInfo.Win8OrNewer
+                        ? NativeMethods.FwpmNetEventEnum2(_nativeEngineHandle, enumHandle, BatchSize, out entries, out returned)
+                        : NativeMethods.FwpmNetEventEnum1(_nativeEngineHandle, enumHandle, BatchSize, out entries, out returned);
+                    using (entries)
+                    {
+                        if (err != 0)
+                            throw new WfpException(err, "FwpmNetEventEnum");
+
+                        for (int i = 0; i < returned; ++i)
+                        {
+                            IntPtr item = Marshal.ReadIntPtr(entries.DangerousGetHandle(), i * IntPtr.Size);
+                            events.Add(VersionInfo.Win8OrNewer
+                                ? new NetEventData(PInvokeHelper.PtrToStructure<Interop.FWPM_NET_EVENT2>(item))
+                                : new NetEventData(PInvokeHelper.PtrToStructure<Interop.FWPM_NET_EVENT1>(item)));
+                        }
+                    }
+                } while (returned == BatchSize);
+            }
+            finally
+            {
+                _ = NativeMethods.FwpmNetEventDestroyEnumHandle0(_nativeEngineHandle, enumHandle);
+            }
+
+            return events;
         }
 
         public NetEventSubscription SubscribeNetEvent(NetEventCallback callback)

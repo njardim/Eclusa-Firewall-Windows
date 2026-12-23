@@ -15,11 +15,6 @@ namespace StrongWall.Parser
 
         internal abstract string Resolve(string str);
 
-        internal string GetOpeningTag()
-        {
-            return OpeningTag;
-        }
-
         internal int GetOpeningTagLength()
         {
             return OpeningTag.Length;

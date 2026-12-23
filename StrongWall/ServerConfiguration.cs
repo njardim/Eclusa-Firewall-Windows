@@ -247,6 +247,57 @@ namespace StrongWall
 
         public int ConfigVersion { get; set; } = CurrentConfigVersion;
 
+        // Identifies the content. The service gives it a new value with every change it saves, and refuses a changed copy
+        // (PUT_SETTINGS) that was not made from the content it has now, which would undo what changed since.
+        [DataMember(EmitDefaultValue = false)]
+        public Guid Revision { get; set; }
+
+        // True in the copy the service gives to a caller that has not shown the password (WithoutExceptions): the
+        // exception lists were left out, which is not the same as being empty. Never true in the service's own
+        // configuration or on disk.
+        [DataMember(EmitDefaultValue = false)]
+        public bool ExceptionsOmitted { get; set; } = false;
+
+        /// <summary>A copy that does not tell which programs and special exceptions are allowed.</summary>
+        internal ServerConfiguration WithoutExceptions()
+        {
+            ServerConfiguration copy = Utils.DeepClone(this);
+            foreach (ServerProfileConfiguration profile in copy.Profiles)
+            {
+                profile.AppExceptions = new List<FirewallExceptionV3>();
+                profile.SpecialExceptions = new List<string>();
+            }
+            copy.ExceptionsOmitted = true;
+            return copy;
+        }
+
+        /// <summary>
+        /// A change made on a copy without exceptions (a tray toggle) must not erase them: they are put back from
+        /// <paramref name="current"/>, whatever lists the copy carries.
+        /// </summary>
+        internal void RestoreOmittedExceptions(ServerConfiguration current)
+        {
+            if (!ExceptionsOmitted)
+                return;
+
+            ServerConfiguration source = Utils.DeepClone(current);
+            foreach (ServerProfileConfiguration profile in Profiles)
+            {
+                profile.AppExceptions = new List<FirewallExceptionV3>();
+                profile.SpecialExceptions = new List<string>();
+                foreach (ServerProfileConfiguration original in source.Profiles)
+                {
+                    if (string.Equals(original.ProfileName, profile.ProfileName, StringComparison.Ordinal))
+                    {
+                        profile.AppExceptions = original.AppExceptions;
+                        profile.SpecialExceptions = original.SpecialExceptions;
+                        break;
+                    }
+                }
+            }
+            ExceptionsOmitted = false;
+        }
+
         // Machine settings
         [DataMember(EmitDefaultValue = false)]
         public BlockListSettings Blocklists { get; set; } = new BlockListSettings();
@@ -275,7 +326,7 @@ namespace StrongWall
         public bool RequireAdminForChanges { get; set; } = false;
 
         // AutoLearn: every Allow asks for the password, instead of the AutoLearn key letting the controller that gave it
-        // answer prompts for a while (AutoLearnKeys). Off by default: with many prompts the password would be asked for
+        // answer prompts for a while (CallerKeys). Off by default: with many prompts the password would be asked for
         // each one. The key then only lets that controller read its prompts.
         [DataMember(EmitDefaultValue = false)]
         public bool AutoLearnPasswordEveryAllow { get; set; } = false;

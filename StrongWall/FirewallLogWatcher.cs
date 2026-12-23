@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
+using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using StrongWall.Utilities;
 using StrongWall.Windows;
@@ -37,7 +39,6 @@ namespace StrongWall
         private readonly EventLogWatcher LogWatcher;
         private readonly object _policyLock = new();
         private bool _auditPolicyModified;
-        private bool _hasSavedConnectionPolicy;
         private NativeMethods.AuditingInformationEnum _savedConnectionPolicy;
 
         public delegate void NewLogEntryDelegate(FirewallLogWatcher sender, LogEntry entry);
@@ -69,6 +70,9 @@ namespace StrongWall
 
         internal FirewallLogWatcher()
         {
+            // AutoLearn was on when the service or the computer last went down without stopping it.
+            RestoreAuditPolicyLeftOn(Utils.LOG_ID_SERVICE);
+
             // Create event notifier. AutoLearn blocks by default and asks only about blocked attempts, so only the
             // blocked listen (5155) and blocked connection (5157) events are read; see EnableLoggingLocked.
             EventLogQuery evquery = new("Security", PathType.LogName, "*[System[(EventID=5155 or EventID=5157)]]");
@@ -231,6 +235,18 @@ namespace StrongWall
             }
         }
 
+        // The current policy of the audited subcategory, as POLICY_AUDIT_EVENT_* flags; null if it cannot be read.
+        internal static uint? QueryAuditPolicy()
+        {
+            uint? policy = null;
+            PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
+            {
+                if (TryQueryAuditSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, out var current))
+                    policy = (uint)current;
+            });
+            return policy;
+        }
+
         private static void AuditSetSystemPolicy(Guid guid, bool success, bool failure)
         {
             var pol = new NativeMethods.AUDIT_POLICY_INFORMATION
@@ -252,14 +268,57 @@ namespace StrongWall
                 throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
-        private static void RestoreSavedAuditPolicy(Guid guid, bool hasSavedPolicy, NativeMethods.AuditingInformationEnum savedPolicy)
-        {
-            if (!hasSavedPolicy)
-            {
-                AuditSetSystemPolicy(guid, false, false);
-                return;
-            }
+        // The audit policy as it was before AutoLearn changed it, on disk for as long as the change lasts. If the service or
+        // the computer goes down meanwhile, the next start (or the uninstaller) puts it back from here; the value in memory
+        // is gone by then, and reading the policy would take AutoLearn's own setting for the original.
+        internal static string SavedAuditPolicyPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "auditpolicy");
 
+        internal static void WriteSavedAuditPolicy(uint policy)
+        {
+            using var afu = new AtomicFileUpdater(SavedAuditPolicyPath);
+            File.WriteAllText(afu.TemporaryFilePath, policy.ToString(CultureInfo.InvariantCulture));
+            afu.Commit();
+        }
+
+        // The saved policy, or null if none was left. A file that cannot be understood counts as "no auditing", which is
+        // Windows' default for this subcategory.
+        internal static uint? ReadSavedAuditPolicy()
+        {
+            if (!File.Exists(SavedAuditPolicyPath))
+                return null;
+
+            const uint KNOWN_FLAGS = (uint)(NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_SUCCESS
+                | NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_FAILURE
+                | NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_NONE);
+            return uint.TryParse(File.ReadAllText(SavedAuditPolicyPath), NumberStyles.None, CultureInfo.InvariantCulture, out uint policy)
+                && ((policy & ~KNOWN_FLAGS) == 0)
+                    ? policy
+                    : (uint)NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_NONE;
+        }
+
+        /// <summary>
+        /// Puts the audit policy back if AutoLearn changed it and never got to undo that. Does nothing otherwise. If it
+        /// fails, the saved value stays for the next attempt.
+        /// </summary>
+        internal static void RestoreAuditPolicyLeftOn(string logContext)
+        {
+            try
+            {
+                if (ReadSavedAuditPolicy() is not uint policy)
+                    return;
+
+                PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
+                    RestoreSavedAuditPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, (NativeMethods.AuditingInformationEnum)policy));
+                File.Delete(SavedAuditPolicyPath);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, logContext);
+            }
+        }
+
+        private static void RestoreSavedAuditPolicy(Guid guid, NativeMethods.AuditingInformationEnum savedPolicy)
+        {
             bool wantSuccess = (savedPolicy & NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_SUCCESS) != 0;
             bool wantFailure = (savedPolicy & NativeMethods.AuditingInformationEnum.POLICY_AUDIT_EVENT_FAILURE) != 0;
 
@@ -286,7 +345,22 @@ namespace StrongWall
                 PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
                     if (!_auditPolicyModified)
-                        _hasSavedConnectionPolicy = TryQueryAuditSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, out _savedConnectionPolicy);
+                    {
+                        TryQueryAuditSystemPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, out _savedConnectionPolicy);
+                        try
+                        {
+                            // A value still on disk is the original one: undoing an earlier change failed.
+                            if (ReadSavedAuditPolicy() is uint left)
+                                _savedConnectionPolicy = (NativeMethods.AuditingInformationEnum)left;
+                            else
+                                WriteSavedAuditPolicy((uint)_savedConnectionPolicy);
+                        }
+                        catch (Exception e)
+                        {
+                            // AutoLearn works without the file; only a crash would then leave the policy changed.
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                        }
+                    }
 
                     // Only failure auditing is needed: AutoLearn prompts come from blocked attempts. Success auditing
                     // and the "Filtering Platform Packet Drop" subcategory (5152, one event per dropped packet) are left
@@ -307,8 +381,9 @@ namespace StrongWall
             {
                 PrivilegeScope.Run(PrivilegeScope.SeSecurityPrivilege, () =>
                 {
-                    RestoreSavedAuditPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, _hasSavedConnectionPolicy, _savedConnectionPolicy);
+                    RestoreSavedAuditPolicy(CONNECTION_LOGGING_AUDIT_SUBCAT, _savedConnectionPolicy);
                     _auditPolicyModified = false;
+                    File.Delete(SavedAuditPolicyPath);
                 });
             }
             catch { }

@@ -277,6 +277,14 @@ namespace StrongWall
         }
     }
 
+    // What the service did at its start about a settings file it could not read.
+    public enum ConfigRecovery
+    {
+        None,
+        FromCopy,   // it used the second copy, written with every save
+        Reset,      // the copy could not be read either: it started with the initial settings
+    }
+
     public class ServerState : ISerializable<ServerState>
     {
         public bool HasPassword = false;
@@ -299,6 +307,9 @@ namespace StrongWall
         // mode, "Allow local subnet") that this service start turned off (ServerConfiguration.ClearRetiredModes), so that
         // the controller can tell the user once.
         public List<string> RetiredModes = new();
+
+        // Whether this service start could not read its settings, so that the controller can tell the user once.
+        public ConfigRecovery ConfigRecovery = ConfigRecovery.None;
 
         // Special exceptions in use whose definition a downloaded database changes: that database waits until the user
         // applies it in Manage (APPLY_DATABASE_UPDATE). Empty when nothing waits.

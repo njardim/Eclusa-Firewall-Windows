@@ -133,6 +133,16 @@ namespace StrongWall.Utilities
             return this.Subnet.Equals(other.Subnet);
         }
 
+        /// <summary>The addresses both cover: the narrower of the two if one contains the other, otherwise null.</summary>
+        public IpAddrMask? Intersect(IpAddrMask other)
+        {
+            if (Address.AddressFamily != other.Address.AddressFamily)
+                return null;
+
+            (IpAddrMask wide, IpAddrMask narrow) = (PrefixLen <= other.PrefixLen) ? (this, other) : (other, this);
+            return wide.ContainsHost(narrow.Address) ? narrow : null;
+        }
+
         public IPAddress SubnetMask
         {
             get

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <LangVersion>11</LangVersion>
+    <!-- The same source is built under several names, each a program of its own to the firewall. -->
+    <ProbeName Condition="'$(ProbeName)' == ''">probe</ProbeName>
+    <AssemblyName>$(ProbeName)</AssemblyName>
+    <Product>$(ProbeName)</Product>
+    <AssemblyTitle>$(ProbeName)</AssemblyTitle>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IntermediateOutputPath>obj/$(ProbeName)/</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Probe.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+</Project>

@@ -26,6 +26,8 @@ namespace StrongWall
                 MessageType.UNLOCK => (TwMessage?)JsonSerializer.Deserialize<TwMessageUnlock>(ref reader, SourceGenerationContext.Default.TwMessageUnlock),
                 MessageType.MODE_SWITCH => (TwMessage?)JsonSerializer.Deserialize<TwMessageModeSwitch>(ref reader, SourceGenerationContext.Default.TwMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (TwMessage?)JsonSerializer.Deserialize<TwMessageSetPassword>(ref reader, SourceGenerationContext.Default.TwMessageSetPassword),
+                MessageType.RELEASE_KEY => (TwMessage?)JsonSerializer.Deserialize<TwMessageReleaseKey>(ref reader, SourceGenerationContext.Default.TwMessageReleaseKey),
+                MessageType.ADD_EXCEPTIONS => (TwMessage?)JsonSerializer.Deserialize<TwMessageAddExceptions>(ref reader, SourceGenerationContext.Default.TwMessageAddExceptions),
                 MessageType.RESET_PASSPHRASE => (TwMessage?)JsonSerializer.Deserialize<TwMessageResetPassword>(ref reader, SourceGenerationContext.Default.TwMessageResetPassword),
                 MessageType.AUTOLEARN_ALLOW => (TwMessage?)JsonSerializer.Deserialize<TwMessageAutoLearnAllow>(ref reader, SourceGenerationContext.Default.TwMessageAutoLearnAllow),
                 MessageType.REINIT => (TwMessage?)JsonSerializer.Deserialize<TwMessageSimple>(ref reader, SourceGenerationContext.Default.TwMessageSimple),
@@ -69,6 +71,10 @@ namespace StrongWall
                     JsonSerializer.Serialize<TwMessageModeSwitch>(writer, typedVal, SourceGenerationContext.Default.TwMessageModeSwitch); break;
                 case TwMessageSetPassword typedVal:
                     JsonSerializer.Serialize<TwMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageSetPassword); break;
+                case TwMessageReleaseKey typedVal:
+                    JsonSerializer.Serialize<TwMessageReleaseKey>(writer, typedVal, SourceGenerationContext.Default.TwMessageReleaseKey); break;
+                case TwMessageAddExceptions typedVal:
+                    JsonSerializer.Serialize<TwMessageAddExceptions>(writer, typedVal, SourceGenerationContext.Default.TwMessageAddExceptions); break;
                 case TwMessageResetPassword typedVal:
                     JsonSerializer.Serialize<TwMessageResetPassword>(writer, typedVal, SourceGenerationContext.Default.TwMessageResetPassword); break;
                 case TwMessageAutoLearnAllow typedVal:
@@ -141,24 +147,29 @@ namespace StrongWall
         public ServerConfiguration? Config { get; }
         public ServerState? State { get; }
 
+        // A view or AutoLearn key (see CallerKeys). Without a valid one, the answer leaves the exceptions out
+        // (ServerConfiguration.WithoutExceptions). Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessageGetSettings(Guid changeset, ServerConfiguration? config, ServerState? state) :
+        public TwMessageGetSettings(Guid changeset, ServerConfiguration? config, ServerState? state, string? authorization = null) :
             base(MessageType.GET_SETTINGS)
         {
+            Authorization = authorization;
             Changeset = changeset;
             Config = config;
             State = state;
         }
 
-        public static TwMessageGetSettings CreateRequest(Guid clientChangeset)
+        public static TwMessageGetSettings CreateRequest(Guid clientChangeset, string? authorization = null)
         {
-            return new TwMessageGetSettings(clientChangeset, null, null);
+            return new TwMessageGetSettings(clientChangeset, null, null, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageGetSettings CreateResponse(Guid serverChangeset, ServerConfiguration config, ServerState state)
+        public TwMessageGetSettings CreateResponse(Guid serverChangeset, ServerConfiguration config, ServerState? state)
         {
             return new TwMessageGetSettings(serverChangeset, config, state);
         }
@@ -193,9 +204,10 @@ namespace StrongWall
             Authorization = authorization;
         }
 
-        public static TwMessagePutSettings CreateRequest(Guid clientChangeset, ServerConfiguration config, string? authorization = null)
+        // config: made from a copy the service gave, whose Revision it keeps (see ServerConfiguration.Revision).
+        public static TwMessagePutSettings CreateRequest(ServerConfiguration config, string? authorization = null)
         {
-            return new TwMessagePutSettings(clientChangeset, config, null, false, authorization);
+            return new TwMessagePutSettings(Guid.Empty, config, null, false, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -238,16 +250,20 @@ namespace StrongWall
     {
         public FirewallLogEntry[] Entries { get; }
 
+        // A view key (see CallerKeys); without a valid one the log is refused. Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public TwMessageReadFwLog(FirewallLogEntry[] entries) :
+        public TwMessageReadFwLog(FirewallLogEntry[] entries, string? authorization = null) :
             base(MessageType.READ_FW_LOG)
         {
+            Authorization = authorization;
             Entries = entries;
         }
 
-        public static TwMessageReadFwLog CreateRequest()
+        public static TwMessageReadFwLog CreateRequest(string? authorization)
         {
-            return new TwMessageReadFwLog(Array.Empty<FirewallLogEntry>());
+            return new TwMessageReadFwLog(Array.Empty<FirewallLogEntry>(), authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -329,26 +345,74 @@ namespace StrongWall
         // answering prompts. Never in requests.
         public string? AutoLearnKey { get; }
 
+        // What the caller is about to do, and in the response the key for it (null if it may not have one).
+        public KeyPurpose Purpose { get; }
+        public string? Key { get; }
+
         [JsonConstructor]
-        public TwMessageUnlock(string password, string? autoLearnKey = null) :
+        public TwMessageUnlock(string password, string? autoLearnKey = null, KeyPurpose purpose = KeyPurpose.None, string? key = null) :
             base(MessageType.UNLOCK)
         {
             Password = password;
             AutoLearnKey = autoLearnKey;
+            Purpose = purpose;
+            Key = key;
         }
 
-        public static TwMessageUnlock CreateRequest(string password)
+        public static TwMessageUnlock CreateRequest(string password, KeyPurpose purpose = KeyPurpose.None)
         {
-            return new TwMessageUnlock(password);
+            return new TwMessageUnlock(password, null, purpose);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageUnlock CreateResponse(string? autoLearnKey = null)
+        public TwMessageUnlock CreateResponse(string? autoLearnKey = null, string? key = null)
         {
-            return new TwMessageUnlock(string.Empty, autoLearnKey);
+            return new TwMessageUnlock(string.Empty, autoLearnKey, Purpose, key);
         }
+    }
+
+    // What a key given against the password is for (see CallerKeys).
+    public enum KeyPurpose
+    {
+        None,
+        // Reading the exceptions and the firewall log, for Manage and Connections.
+        View,
+        // One change from the tray or from Connections (ADD_EXCEPTIONS).
+        TrayAction
+    }
+
+    public record TwMessageReleaseKey : TwMessage
+    {
+        public string? Key { get; }
+
+        [JsonConstructor]
+        public TwMessageReleaseKey(string? key) :
+            base(MessageType.RELEASE_KEY)
+        {
+            Key = key;
+        }
+    }
+
+    public record TwMessageAddExceptions : TwMessage
+    {
+        // Only what the user just chose: the controller never sends the whole configuration for a tray action.
+        public List<FirewallExceptionV3> Exceptions { get; }
+
+        // The one-use key of this action. Never in responses.
+        public string? Authorization { get; }
+
+        [JsonConstructor]
+        public TwMessageAddExceptions(List<FirewallExceptionV3> exceptions, string? authorization = null) :
+            base(MessageType.ADD_EXCEPTIONS)
+        {
+            Exceptions = exceptions;
+            Authorization = authorization;
+        }
+
+        public static TwMessageAddExceptions CreateRequest(List<FirewallExceptionV3> exceptions, string? key) => new(exceptions, key);
+        public static TwMessageAddExceptions CreateResponse() => new(new List<FirewallExceptionV3>());
     }
 
     public record TwMessageModeSwitch : TwMessage
@@ -361,16 +425,20 @@ namespace StrongWall
         // In the response to entering AutoLearn: a random key that authorizes this controller's reading of the prompts
         // and, unless every Allow asks for the password, its Allow answers (AUTOLEARN_ALLOW), and nothing else. Accepted
         // only from the process it was issued to, in its session, for 10 minutes from when the password was given (use
-        // does not extend it), and less if the session locks or AutoLearn ends first (see AutoLearnKeys). The service stays locked during AutoLearn. Never in requests.
+        // does not extend it), and less if the session locks or AutoLearn ends first (see CallerKeys). The service stays locked during AutoLearn. Never in requests.
         public string? AutoLearnKey { get; }
 
+        // In responses: false if the mode is in force but could not be saved, so that the next start uses the previous one.
+        public bool Saved { get; }
+
         [JsonConstructor]
-        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null, string? autoLearnKey = null) :
+        public TwMessageModeSwitch(FirewallMode mode, string? authorization = null, string? autoLearnKey = null, bool saved = true) :
             base(MessageType.MODE_SWITCH)
         {
             Mode = mode;
             Authorization = authorization;
             AutoLearnKey = autoLearnKey;
+            Saved = saved;
         }
 
         public static TwMessageModeSwitch CreateRequest(FirewallMode mode, string? authorization = null)
@@ -381,9 +449,9 @@ namespace StrongWall
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageModeSwitch CreateResponse(FirewallMode mode, string? autoLearnKey = null)
+        public TwMessageModeSwitch CreateResponse(FirewallMode mode, string? autoLearnKey = null, bool saved = true)
         {
-            return new TwMessageModeSwitch(mode, null, autoLearnKey);
+            return new TwMessageModeSwitch(mode, null, autoLearnKey, saved);
         }
     }
 
@@ -399,14 +467,22 @@ namespace StrongWall
         // The AutoLearn key, or the password. Never in responses.
         public string? Authorization { get; }
 
+        // In responses: the configuration's revision before and after this Allow, so that an open Manage window, which adds
+        // the same exceptions to its own copy, can tell whether that copy is still the service's current one.
+        public Guid RevisionBefore { get; }
+        public Guid RevisionAfter { get; }
+
         [JsonConstructor]
-        public TwMessageAutoLearnAllow(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization = null) :
+        public TwMessageAutoLearnAllow(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization = null,
+            Guid revisionBefore = default, Guid revisionAfter = default) :
             base(MessageType.AUTOLEARN_ALLOW)
         {
             AppPath = appPath ?? string.Empty;
             IsInboundRequest = isInboundRequest;
             Exceptions = exceptions ?? new List<FirewallExceptionV3>();
             Authorization = authorization;
+            RevisionBefore = revisionBefore;
+            RevisionAfter = revisionAfter;
         }
 
         public static TwMessageAutoLearnAllow CreateRequest(string appPath, bool isInboundRequest, List<FirewallExceptionV3> exceptions, string? authorization)
@@ -414,9 +490,10 @@ namespace StrongWall
             return new TwMessageAutoLearnAllow(appPath, isInboundRequest, exceptions, authorization);
         }
 
-        public TwMessageAutoLearnAllow CreateResponse()
+        // The exceptions go back as the service stored them, pinned to the file it checked.
+        public TwMessageAutoLearnAllow CreateResponse(Guid revisionBefore, Guid revisionAfter)
         {
-            return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, new List<FirewallExceptionV3>());
+            return new TwMessageAutoLearnAllow(AppPath, IsInboundRequest, Exceptions, null, revisionBefore, revisionAfter);
         }
     }
 
@@ -545,6 +622,23 @@ namespace StrongWall
         public TwMessageQueueWildcardScan CreateResponse()
         {
             return new TwMessageQueueWildcardScan(AppPath);
+        }
+    }
+
+    // What an automatic update check downloaded in the background. Only ever passed inside the service: it has no serialized
+    // form, so it can neither be sent nor received through the pipe.
+    internal record TwMessageUpdateDownloaded : TwMessage
+    {
+        public UpdateDescriptor Descriptor { get; }
+        public byte[]? HostsFile { get; }       // null: up to date, or not downloaded
+        public byte[]? DatabaseFile { get; }    // null: up to date, or not downloaded
+
+        public TwMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile) :
+            base(MessageType.UPDATE_DOWNLOADED)
+        {
+            Descriptor = descriptor;
+            HostsFile = hostsFile;
+            DatabaseFile = databaseFile;
         }
     }
 

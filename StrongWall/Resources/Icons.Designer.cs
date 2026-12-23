@@ -323,9 +323,9 @@ namespace StrongWall.Resources {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Icon similar to (Icon).
         /// </summary>
-        internal static System.Drawing.Icon shield_blue_small {
+        internal static System.Drawing.Icon shield_purple_small {
             get {
-                object obj = ResourceManager.GetObject("shield_blue_small", resourceCulture);
+                object obj = ResourceManager.GetObject("shield_purple_small", resourceCulture);
                 return ((System.Drawing.Icon)(obj));
             }
         }

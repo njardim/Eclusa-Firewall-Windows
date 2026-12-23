@@ -199,7 +199,7 @@
     <value>例外時に詳細を表示する</value>
   </data>
   <data name="label9.Text" xml:space="preserve">
-    <value>有効になっているパスワードを変更したい時は、"パスワードを変更" にチェックを入れ、テキストフィールドを空にしておいてください。</value>
+    <value>パスワードは変更できますが、削除はできません。</value>
   </data>
   <data name="label8.Text" xml:space="preserve">
     <value>再入力:</value>

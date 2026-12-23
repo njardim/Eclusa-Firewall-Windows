@@ -51,7 +51,6 @@ namespace StrongWall
             // btnStartDetection
             // 
             resources.ApplyResources(this.btnStartDetection, "btnStartDetection");
-            this.btnStartDetection.Image = global::StrongWall.Resources.Icons.accept;
             this.btnStartDetection.Name = "btnStartDetection";
             this.btnStartDetection.UseVisualStyleBackColor = true;
             this.btnStartDetection.Click += new System.EventHandler(this.btnStartDetection_Click);
@@ -88,7 +87,6 @@ namespace StrongWall
             // 
             resources.ApplyResources(this.btnCancel, "btnCancel");
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnCancel.Image = global::StrongWall.Resources.Icons.cancel;
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
@@ -96,7 +94,6 @@ namespace StrongWall
             // btnOK
             // 
             resources.ApplyResources(this.btnOK, "btnOK");
-            this.btnOK.Image = global::StrongWall.Resources.Icons.accept;
             this.btnOK.Name = "btnOK";
             this.btnOK.UseVisualStyleBackColor = true;
             this.btnOK.Click += new System.EventHandler(this.btnOK_Click);

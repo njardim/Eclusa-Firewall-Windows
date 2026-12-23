@@ -72,6 +72,7 @@ namespace StrongWall.Windows
             int size = Marshal.SizeOf<T>();
             unsafe
             {
+                System.Diagnostics.Debug.Assert(sizeof(T) == size);
                 Buffer.MemoryCopy(&obj, (byte*)this.handle.ToPointer() + offset, size, size);
             }
             MarshalDestroyType = null;
@@ -89,6 +90,7 @@ namespace StrongWall.Windows
             var size = Marshal.SizeOf<T>();
             unsafe
             {
+                System.Diagnostics.Debug.Assert(sizeof(T) == size);
                 Buffer.MemoryCopy(handle.ToPointer(), &ret, size, size);
             }
             return ret;

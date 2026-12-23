@@ -282,14 +282,6 @@
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>自动学习</value>
   </data>
-  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
-    <value>您要启动自动学习模式吗？
-在自动学习模式下，StrongWall 会继续拦截所有尚未被您的例外允许的应用程序。当被拦截的应用程序尝试访问网络时，StrongWall 会询问您如何处理：只有在您点击“允许”后，该应用程序才能访问网络，并会被添加到您的例外中。“拦截”会使其保持被拦截状态，“停止自动学习”会立即退出自动学习模式。无法为“特殊例外”学习规则。
-
-请只允许您了解并信任的应用程序。
-
-您希望立即进入自动学习模式吗？</value>
-  </data>
   <data name="DidYouInitiateTheUninstall" xml:space="preserve">
     <value>您希望卸载StrongWall吗？</value>
   </data>
@@ -365,7 +357,7 @@
     <value>允许</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall 已锁定：自动学习模式下检测到的 {0} 个程序正在等待您的决定。请解锁 StrongWall 以进行审查。</value>
+    <value>自动学习模式下检测到的 {0} 个程序正在等待您的决定，并且需要再次输入密码。请单击此处输入密码并进行审查。</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>自动学习模式下检测到的 {0} 个程序尚未审查。如果现在更改模式，这些请求将被丢弃，且这些程序不会被添加到例外中。
@@ -432,13 +424,10 @@
   <data name="PasswordSetupContent" xml:space="preserve">
     <value>在设置密码之前，StrongWall 不接受任何更改：它会继续阻止所有未被允许的内容，任何程序都无法更改规则或关闭防火墙。设置密码后，StrongWall 会在每次更改前要求输入密码。
 
-设置密码需要管理员权限。如果忘记密码，唯一的办法是卸载并重新安装 StrongWall，这也会删除其设置。</value>
+设置密码不需要管理员。如果忘记，管理员可以设置另一个密码，您的设置会保留。</value>
   </data>
   <data name="PasswordSetupDefine" xml:space="preserve">
     <value>设置</value>
-  </data>
-  <data name="PasswordSetupNotNow" xml:space="preserve">
-    <value>取消</value>
   </data>
   <data name="PasswordSetupNewLabel" xml:space="preserve">
     <value>密码：</value>
@@ -550,6 +539,15 @@ StrongWall 将只接受权限已提升的管理员所做的更改。以您的账
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>此版本的 StrongWall 不再提供“禁用防火墙”、“允许发送”和“取消LAN流量拦截”，它们会向所有程序开放网络。你的设置使用了它们：StrongWall 现在以“普通保护”启动，本地网络也不再向所有程序开放。若要只允许某个程序使用本地网络，请勾选“只限于本地网络”来允许它。</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>StrongWall 无法读取设置文件，已改用最后一个完好的副本。您最近的更改可能丢失。</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>StrongWall 无法读取设置，已使用初始设置启动。您之前允许的程序将被阻止，直到您再次允许它们。</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>无法保存该模式（磁盘已满？）：重新启动后，StrongWall 将恢复到之前的模式。</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
     <value>自动学习：每次“允许”都询问密码</value>
