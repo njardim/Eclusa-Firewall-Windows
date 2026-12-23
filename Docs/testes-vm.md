@@ -2,6 +2,19 @@
 
 O #16 inclui o código dos três PRs, por isso basta testar o instalador dele. O bloco A decide a integração: qualquer falha é para corrigir antes. O bloco B recolhe factos e não bloqueia.
 
+## Estado
+
+**O bloco A está automatizado e passou por inteiro (29 de 29)** em 2026-12-23, com o instalador `StrongWall-1.1.0-VS2026-20261223-cb687db-Packages`: [run 51239908140](https://github.com/njardim/StrongWall/actions/runs/51239908140). O bloco B não está automatizado e ninguém o correu ainda.
+
+- **Onde corre:** no workflow "VM tests (Windows 11)", numa máquina virtual que é deitada fora no fim. Cada teste está em `StrongWall.VmTests/tests.py` com o mesmo número desta lista. Usa a aplicação com rato e teclado, incluindo o UAC e os reinícios, e confirma se os programas têm ou não rede.
+- **O que fica:** o resultado de cada teste e imagens do ecrã, nos artefactos da run.
+- **Repetir com outro instalador:** mudar a linha `new` de `INSTALLERS` em `.github/workflows/vm-tests.yml`. Corre a cada envio para o ramo do #16 que mexa nos testes; depois da integração, só à mão, em "Run workflow". Os instaladores guardados pelo GitHub expiram em março de 2027.
+- **Diferença para a lista:** no A20 o serviço é terminado com `Stop-Process` e não pelo Gestor de Tarefas.
+- **O que não cobre:** só Windows 11 x64 24H2 em inglês, com rede virtual. Ficam por testar os instaladores x86 e ARM64, o Windows 10, Wi-Fi, VPN, suspensão e programas do dia a dia.
+- **Licença:** a máquina virtual usa a edição de avaliação do Windows 11 Enterprise, e a instalação automática aceita os termos da Microsoft.
+
+As instruções que se seguem servem para fazer os testes à mão.
+
 ## Preparação
 
 - Windows 11 x64 com duas contas: uma de administrador e uma normal. Faça um snapshot antes de instalar.
@@ -15,51 +28,51 @@ Os testes A23 a A29 foram acrescentados com as correções da segunda revisão; 
 
 **Primeiro arranque e bloqueio por omissão**
 
-- [ ] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não".
-- [ ] **A2.** Fechar essa janela: aparece a explicação. Fechá-la também: o tabuleiro fecha e `curl.exe https://example.com` continua a falhar. Abrir de novo o StrongWall: volta a pedir a password.
-- [ ] **A3.** Uma password com menos de 10 caracteres é recusada; uma com 10 ou mais é aceite.
-- [ ] **A4.** Reiniciar. `ipconfig` mostra um endereço válido, e nenhum programa sem permissão tem rede.
+- [x] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não".
+- [x] **A2.** Fechar essa janela: aparece a explicação. Fechá-la também: o tabuleiro fecha e `curl.exe https://example.com` continua a falhar. Abrir de novo o StrongWall: volta a pedir a password.
+- [x] **A3.** Uma password com menos de 10 caracteres é recusada; uma com 10 ou mais é aceite.
+- [x] **A4.** Reiniciar. `ipconfig` mostra um endereço válido, e nenhum programa sem permissão tem rede.
 
 **Desbloquear**
 
 Numa instalação nova, "Exigir administrador para alterações" vem ligada, por isso A5 a A17 fazem-se com o tabuleiro elevado. Na conta de administrador já arranca assim depois do reinício do A4; se não, use "Elevar privilégios". No fim, desligue a opção e repita A5 a A7 sem elevação, como numa instalação antiga.
 
-- [ ] **A5.** Por executável: a password é pedida antes de escolher o ficheiro. Depois, só esse programa tem rede.
-- [ ] **A6.** Por processo: igual, com um programa já aberto.
-- [ ] **A7.** Por janela: a password vem antes de poder clicar na janela. Escolher a opção outra vez cancela, e nada muda.
-- [ ] **A8.** Cancelar a password, ou a escolha, em cada um dos três: nenhuma exceção nova em Gerir.
-- [ ] **A9.** Deixar a janela de escolha aberta mais de 2 minutos e só depois escolher: a password é pedida outra vez e a escolha não se perde.
+- [x] **A5.** Por executável: a password é pedida antes de escolher o ficheiro. Depois, só esse programa tem rede.
+- [x] **A6.** Por processo: igual, com um programa já aberto.
+- [x] **A7.** Por janela: a password vem antes de poder clicar na janela. Escolher a opção outra vez cancela, e nada muda.
+- [x] **A8.** Cancelar a password, ou a escolha, em cada um dos três: nenhuma exceção nova em Gerir.
+- [x] **A9.** Deixar a janela de escolha aberta mais de 2 minutos e só depois escolher: a password é pedida outra vez e a escolha não se perde.
 
 **Gerir e Mostrar ligações**
 
-- [ ] **A10.** Gerir pede a password ao abrir e mostra todas as exceções criadas em A5 a A7.
-- [ ] **A11.** Mudar uma exceção e carregar em OK com a password errada: as alterações continuam na janela. Com a certa, ficam gravadas.
-- [ ] **A12.** Ligar e desligar "Ativar listas de bloqueio" no tabuleiro e voltar a Gerir: **todas as exceções continuam lá**. É o teste mais importante do #16.
-- [ ] **A23.** Com o Gerir aberto: "Permitir por..." (menu e teclas de atalho) só faz piscar o Gerir. Escolher "Bloquear tudo", mudar uma opção no Gerir e carregar em OK. Reiniciar a VM: continua em "Bloquear tudo" e a opção ficou gravada.
-- [ ] **A24.** Permitir um programa sem assinatura em `C:\ProgramData\Teste\` (por exemplo uma cópia de um programa seu). Apagar a pasta e, na conta normal, criá-la de novo com outro programa com o mesmo nome: esse programa **não tem rede** e o tabuleiro avisa que o ficheiro mudou.
-- [ ] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
-- [ ] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
-- [ ] **A28.** Em Gerir, ligar 'AutoLearn: pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
-- [ ] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
+- [x] **A10.** Gerir pede a password ao abrir e mostra todas as exceções criadas em A5 a A7.
+- [x] **A11.** Mudar uma exceção e carregar em OK com a password errada: as alterações continuam na janela. Com a certa, ficam gravadas.
+- [x] **A12.** Ligar e desligar "Ativar listas de bloqueio" no tabuleiro e voltar a Gerir: **todas as exceções continuam lá**. É o teste mais importante do #16.
+- [x] **A23.** Com o Gerir aberto: "Permitir por..." (menu e teclas de atalho) só faz piscar o Gerir. Escolher "Bloquear tudo", mudar uma opção no Gerir e carregar em OK. Reiniciar a VM: continua em "Bloquear tudo" e a opção ficou gravada.
+- [x] **A24.** Permitir um programa sem assinatura em `C:\ProgramData\Teste\` (por exemplo uma cópia de um programa seu). Apagar a pasta e, na conta normal, criá-la de novo com outro programa com o mesmo nome: esse programa **não tem rede** e o tabuleiro avisa que o ficheiro mudou.
+- [x] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
+- [x] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
+- [x] **A28.** Em Gerir, ligar 'AutoLearn: pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
+- [x] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
 
 **Password e administrador**
 
-- [ ] **A16.** "Esqueceu a palavra-passe?" abre o UAC. Recusar não muda nada. Aceitar permite definir outra: a antiga deixa de servir e as exceções mantêm-se.
-- [ ] **A17.** Mudar a password em Gerir pede a atual e não pede administrador.
-- [ ] **A18.** Na conta normal, com "Exigir administrador para alterações" ligada: desbloquear é recusado com uma explicação, "Bloquear tudo" funciona, e "Elevar privilégios" permite alterar.
-- [ ] **A19.** Ligar a opção de administrador basta com a password; desligá-la sem elevação é recusado.
+- [x] **A16.** "Esqueceu a palavra-passe?" abre o UAC. Recusar não muda nada. Aceitar permite definir outra: a antiga deixa de servir e as exceções mantêm-se.
+- [x] **A17.** Mudar a password em Gerir pede a atual e não pede administrador.
+- [x] **A18.** Na conta normal, com "Exigir administrador para alterações" ligada: desbloquear é recusado com uma explicação, "Bloquear tudo" funciona, e "Elevar privilégios" permite alterar.
+- [x] **A19.** Ligar a opção de administrador basta com a password; desligá-la sem elevação é recusado.
 
 **Falha, atualização e remoção**
 
-- [ ] **A20.** Terminar o processo do serviço no Gestor de Tarefas: a rede continua bloqueada, o serviço volta sozinho e os programas permitidos funcionam. Em PowerShell, `Get-NetFirewallProfile | Select Name, Enabled, DefaultInboundAction, DefaultOutboundAction` mostra `True`, `Block` e `Block` nos três perfis.
-- [ ] **A21.** Atualizar a partir do snapshot limpo, duas vezes, cada uma com a password definida e duas exceções criadas antes. Nas duas, a password e as exceções mantêm-se e "Aplicações instaladas" mostra um só StrongWall, 1.1.0.
+- [x] **A20.** Terminar o processo do serviço no Gestor de Tarefas: a rede continua bloqueada, o serviço volta sozinho e os programas permitidos funcionam. Em PowerShell, `Get-NetFirewallProfile | Select Name, Enabled, DefaultInboundAction, DefaultOutboundAction` mostra `True`, `Block` e `Block` nos três perfis.
+- [x] **A21.** Atualizar a partir do snapshot limpo, duas vezes, cada uma com a password definida e duas exceções criadas antes. Nas duas, a password e as exceções mantêm-se e "Aplicações instaladas" mostra um só StrongWall, 1.1.0.
   - **a)** De [1.0.0 com o código dos três PRs](https://github.com/njardim/StrongWall/actions/runs/50938112172) para 1.1.0: a rede **não abre** durante a instalação.
   - **b)** De [1.0.0 do `main`](https://github.com/njardim/StrongWall/actions/runs/50419304368) para 1.1.0: a rede pode abrir enquanto a versão antiga é removida, porque quem a remove é o código antigo, que pergunta "Did you initiate the uninstall/update of StrongWall?" (responder Sim). É um limite conhecido; no fim tem de estar bloqueada.
-- [ ] **A25.** Atualização cancelada. Partir do 1.0.0 do A21 a), com password e duas exceções, abrir o instalador 1.1.0 e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar o StrongWall 1.0.0 e a rede continua bloqueada. Abrir o StrongWall como administrador repõe o serviço (o 1.0.0 ainda não o faz sozinho); a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
-- [ ] **A26.** Desinstalação cancelada, com o 1.1.0. Desinstalar, responder Sim e carregar logo em Cancelar. O StrongWall continua instalado e, passados uns segundos e **sem abrir nada**, `Get-Service StrongWall` mostra `Running`. É este código que protege a próxima atualização.
-- [ ] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name StrongWall -Force`, e logo a seguir `Set-Content C:\ProgramData\StrongWall\config 'x'`. Quando o serviço voltar, abrir o StrongWall: avisa que usou a cópia, e as duas exceções estão no Gerir.
-- [ ] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name StrongWall -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
-- [ ] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
+- [x] **A25.** Atualização cancelada. Partir do 1.0.0 do A21 a), com password e duas exceções, abrir o instalador 1.1.0 e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar o StrongWall 1.0.0 e a rede continua bloqueada. Abrir o StrongWall como administrador repõe o serviço (o 1.0.0 ainda não o faz sozinho); a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
+- [x] **A26.** Desinstalação cancelada, com o 1.1.0. Desinstalar, responder Sim e carregar logo em Cancelar. O StrongWall continua instalado e, passados uns segundos e **sem abrir nada**, `Get-Service StrongWall` mostra `Running`. É este código que protege a próxima atualização.
+- [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name StrongWall -Force`, e logo a seguir `Set-Content C:\ProgramData\StrongWall\config 'x'`. Quando o serviço voltar, abrir o StrongWall: avisa que usou a cópia, e as duas exceções estão no Gerir.
+- [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name StrongWall -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
+- [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'StrongWall'` não devolve nada.
 
 Para ver se a rede abre no A21, deixe isto a correr em PowerShell durante a instalação. Cada linha deve mostrar um código diferente de 0; um 0 quer dizer que o `curl.exe`, que não tem permissão, chegou à Internet:
 
