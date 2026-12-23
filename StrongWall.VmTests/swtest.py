@@ -186,8 +186,17 @@ class StrongWall:
             self.ui("tray")
             try:
                 for item in path:
+                    self.ui("find", 5, proc="StrongWall", type="MenuItem", name="^" + item)
+                    time.sleep(0.4)     # a menu that is still opening loses clicks
                     self.ui("click", timeout=5, proc="StrongWall", type="MenuItem", name="^" + item)
-                return
+                if self.ui("gone", 4, proc="StrongWall", type="MenuItem", name="^" + path[-1]):
+                    return
+                self.note(f"the menu stayed open after the click on '{path[-1]}' (try {attempt})")
+                self.vm.screenshot("menu-still-open")
+                if attempt == 3:
+                    raise Failed(f"'{path[-1]}' in the menu does not react")
+                self.keys("{ESC}{ESC}")
+                time.sleep(1)
             except VmError as e:
                 if attempt == 3 or "not found" not in str(e):
                     raise

@@ -702,7 +702,11 @@ def a22(s):
     left = s.ps(r"netsh wfp show filters file=C:\vmtest\out\wfp.xml | Out-Null; @(Select-String C:\vmtest\out\wfp.xml -Pattern 'StrongWall').Count")
     s.check(left == "0", f"no filter is left ({left})")
     s.check("Block" not in wsl_defaults(s), f"the Hyper-V firewall no longer blocks WSL 2 ({wsl_defaults(s) or 'nothing set'})")
-    s.check(s.ps(r"Test-Path C:\ProgramData\StrongWall") == "False" or not s.ps(r"Get-ChildItem C:\ProgramData\StrongWall -Recurse -File | % FullName"), "no settings are left")
+    # The settings stay until the next installation, which removes them (RemoveAppDataDir in Product.wxs): only for administrators.
+    kept = s.ps(r"Get-ChildItem C:\ProgramData\StrongWall -Recurse -File -Force -ErrorAction SilentlyContinue | % FullName; exit 0").splitlines()
+    s.note("files left: " + (", ".join(kept) or "none"))
+    seen = s.ps(r"Get-ChildItem C:\ProgramData\StrongWall -Recurse -File -Force -ErrorAction SilentlyContinue | ? { try { [IO.File]::OpenRead($_.FullName).Dispose(); $true } catch { $false } } | % FullName; exit 0", to="ana")
+    s.check(not seen, f"a program without elevation can read none of them ({seen or 'none'})")
 
 
 def install_old(s, msi):
