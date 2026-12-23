@@ -12,11 +12,18 @@ from pathlib import Path
 import tests
 from build_image import tools_cd
 from swtest import Failed, StrongWall
-from vm import Vm
+from vm import Vm, VmError
 
 
 def prepare(vm):
     """The programs and installers the tests use, copied from the CD to where a user would have them."""
+    try:
+        vm.wait_agent("system", 150)
+    except VmError as e:
+        # Reported and tried once more: nothing of StrongWall is installed yet.
+        print(f"Windows starts again: {e}", flush=True)
+        vm.restarting()
+        vm.qmp("system_reset")
     for agent in ("system", "ana-high", "ana"):
         print(agent, "=", vm.wait_agent(agent, 300), flush=True)
     print(vm.ps(r"""

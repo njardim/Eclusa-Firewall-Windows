@@ -23,6 +23,7 @@ class Vm:
         self.shots.mkdir(parents=True, exist_ok=True)
         self.process = self._qmp = self._serial = None
         self._answers, self._next_id, self._arrived = {}, 0, threading.Condition()
+        self._hello = threading.Event()
         self._shot = 0
 
     # ---- the machine ----
@@ -43,7 +44,7 @@ class Vm:
             "-device", "ide-hd,drive=disk,bus=ide.0,bootindex=1,rotation_rate=1",
             # 15201 on the host reaches port 5201 in the VM: the host is "another computer on the local network".
             "-netdev", "user,id=net,hostfwd=tcp:127.0.0.1:15201-:5201", "-device", "e1000e,netdev=net,mac=52:54:00:12:34:56",
-            "-serial", f"unix:{self.work}/com1.sock,server=on,wait=off",
+            "-serial", f"unix:{self.work}/com1.sock,server=on,wait=off", "-serial", f"file:{self.work}/com2.log",
             "-qmp", f"unix:{self.work}/qmp.sock,server=on,wait=off",
         ]
         for n, cd in enumerate(self.cds, 1):
@@ -53,6 +54,7 @@ class Vm:
         self._qmp = self._connect("qmp.sock").makefile("rw", encoding="utf-8")
         self._qmp.readline()
         self.qmp("qmp_capabilities")
+        self._hello.clear()
         self._serial = self._connect("com1.sock")
         threading.Thread(target=self._read_serial, daemon=True).start()
 
@@ -106,6 +108,10 @@ class Vm:
         host = subprocess.run("free -m | sed -n 2p; df -m / | tail -1; uptime", shell=True, capture_output=True, text=True).stdout
         return " ".join([self.monitor("info status").strip(), *registers]) + "\n" + host
 
+    def restarting(self):
+        """To be called before Windows restarts, so that wait_agent waits for the new one."""
+        self._hello.clear()
+
     def stop(self, timeout=120):
         """Shuts Windows down and waits for the machine to go off."""
         self.qmp("system_powerdown")
@@ -155,6 +161,8 @@ class Vm:
                     answer = json.loads(line.strip(b"\r\0 "))
                 except ValueError:
                     continue
+                if "hello" in answer:
+                    self._hello.set()
                 if "req" in answer:
                     with self._arrived:
                         self._answers[answer["req"]] = answer
@@ -189,10 +197,14 @@ class Vm:
         return r["out"].strip()
 
     def wait_agent(self, to, timeout=300, progress=None):
-        end, next_shot = time.time() + timeout, time.time() + 60
+        end, next_shot, listen = time.time() + timeout, time.time() + 60, time.time() + 90
         while time.time() < end:
             if self.process.poll() is not None:
                 raise VmError("QEMU stopped: " + (self.work / "qemu.log").read_text()[-2000:])
+            # The agent speaks first: nothing is sent to a computer that is still starting, or to the Windows that is going away.
+            if not self._hello.is_set() and time.time() < listen:
+                self._hello.wait(2)
+                continue
             try:
                 with self._arrived:
                     self._next_id += 1
@@ -210,4 +222,5 @@ class Vm:
                 next_shot = time.time() + 60
                 progress()
         self.screenshot(f"no-agent-{to}")
-        raise VmError(f"the agent {to} did not start within {timeout} s")
+        said = (self.work / "com2.log").read_text(errors="replace")[-600:]
+        raise VmError(f"the agent {to} did not start within {timeout} s; it said: {said!r}")

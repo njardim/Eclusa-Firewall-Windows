@@ -116,8 +116,8 @@ def wsl_defaults(s):
 
 
 def restart(s, user="ana"):
-    s.ps("shutdown /r /t 0")
-    time.sleep(12)
+    s.vm.restarting()
+    s.ps("shutdown /r /t 3", check=False)   # not at once: the answer has to get out first
     s.forget()
     s.vm.wait_agent("system", 240)
     s.vm.wait_agent(user, 240)

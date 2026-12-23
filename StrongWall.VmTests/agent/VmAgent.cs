@@ -65,6 +65,7 @@ namespace VmTests
                 RtsEnable = true,
             };
             port.Open();
+            Console.WriteLine("COM1 is open");
             var write = new object();
             void Reply(Json answer)
             {
@@ -79,9 +80,13 @@ namespace VmTests
             // Requests by number, with the answer once there is one: the other end repeats a request whose answer got lost.
             var answers = new Dictionary<int, Json>();
             Reply(new Json { ["hello"] = Environment.OSVersion.VersionString });
+            Console.WriteLine("said hello");
+            bool heard = false;
             while (true)
             {
                 string line = port.ReadLine().Trim('\r', '\0', ' ');
+                if (!heard) Console.WriteLine("heard " + line);
+                heard = true;
                 if (line.Length == 0) continue;
                 Json request;
                 try { request = Program.Serializer.Deserialize<Json>(line); }
