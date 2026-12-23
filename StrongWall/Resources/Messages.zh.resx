@@ -357,7 +357,7 @@
     <value>允许</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall 已锁定：自动学习模式下检测到的 {0} 个程序正在等待您的决定。请解锁 StrongWall 以进行审查。</value>
+    <value>自动学习模式下检测到的 {0} 个程序正在等待您的决定，并且需要再次输入密码。请单击此处输入密码并进行审查。</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>自动学习模式下检测到的 {0} 个程序尚未审查。如果现在更改模式，这些请求将被丢弃，且这些程序不会被添加到例外中。

@@ -370,7 +370,7 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
     <value>Permitir</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall está bloqueado: {0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión. Desbloquee StrongWall para revisarlos.</value>
+    <value>{0} programa(s) detectado(s) en modo Auto aprendizaje esperan su decisión y se necesita de nuevo la contraseña. Haga clic aquí para introducirla y revisarlos.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} programa(s) detectado(s) en modo Auto aprendizaje aún no se han revisado. Si cambia de modo ahora, estas solicitudes se descartarán y los programas no se añadirán a sus excepciones.

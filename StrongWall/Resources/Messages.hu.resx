@@ -422,7 +422,7 @@ A kiválasztott futtatható fájl a(z) {0} része lehet, amely az alább felsoro
     <value>Engedélyezés</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>A StrongWall le van zárva: {0} Tanuló módban észlelt alkalmazás vár a döntésére. Oldja fel a StrongWall zárolását az áttekintésükhöz.</value>
+    <value>{0} Tanuló módban észlelt alkalmazás vár a döntésére, és ismét szükség van a jelszóra. Kattintson ide a megadásához és az áttekintésükhöz.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} Tanuló módban észlelt alkalmazás még nincs áttekintve. Ha most módot vált, ezek a kérések elvesznek, és az alkalmazások nem kerülnek a kivételek közé.

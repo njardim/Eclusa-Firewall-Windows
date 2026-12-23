@@ -374,7 +374,7 @@ L'eseguibile selezionato potrebbe far parte di {0}, che usa anche i programmi el
     <value>Permetti</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall è bloccato: applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione: {0}. Sblocca StrongWall per esaminarle.</value>
+    <value>Applicazioni rilevate in modalità autoapprendimento in attesa della tua decisione: {0}. È di nuovo necessaria la password: fai clic qui per inserirla ed esaminarle.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Applicazioni rilevate in modalità autoapprendimento non ancora esaminate: {0}. Se cambi modalità ora, queste richieste verranno scartate e le applicazioni non saranno aggiunte alle eccezioni.

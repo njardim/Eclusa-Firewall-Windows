@@ -390,7 +390,7 @@
     <value>許可</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall はロックされています。自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。確認するには StrongWall のロックを解除してください。</value>
+    <value>自動学習モードで検出された {0} 個のアプリケーションが判断を待っています。もう一度パスワードが必要です。ここをクリックして入力し、確認してください。</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>自動学習モードで検出された {0} 個のアプリケーションがまだ確認されていません。今モードを変更すると、これらの要求は破棄され、アプリケーションは例外に追加されません。

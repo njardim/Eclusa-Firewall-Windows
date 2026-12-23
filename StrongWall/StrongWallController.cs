@@ -1078,9 +1078,11 @@ namespace StrongWall
         internal void MouseInterceptor_MouseLButtonDown(int x, int y)
         {
             // Read now: by the time the code below runs, this click may have closed or moved the window. StrongWall's own
-            // windows cannot be chosen; the click only goes to them, so that the tray menu can cancel the choice.
+            // windows cannot be chosen; the click only goes to them, so that the tray menu can cancel the choice. Nor can the
+            // taskbar, a notification or the desktop: dismissing StrongWall's own balloon would give the network to a part of
+            // Windows that nobody meant.
             uint pid = Utils.GetPidUnderCursor(x, y);
-            if (pid == OwnProcessId)
+            if ((pid == OwnProcessId) || Utils.IsShellSurfaceUnderCursor(x, y))
                 return;
 
             // So, this looks crazy, doesn't it?

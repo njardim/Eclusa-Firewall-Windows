@@ -453,8 +453,9 @@ namespace VmTests
 
         internal static void OpenTrayMenu(string proc, int timeout)
         {
+            // Away from the corner where balloons, which stay on top, would cover the menu.
             var area = Screen.PrimaryScreen.WorkingArea;
-            Native.SetCursorPos(area.Right - 40, area.Bottom - 40);
+            Native.SetCursorPos(area.Left + area.Width / 3, area.Bottom - 20);
             NotifyIconMessage(proc, 0x0205 /* WM_RBUTTONUP */, timeout);
         }
     }

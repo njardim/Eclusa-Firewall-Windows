@@ -388,7 +388,7 @@
     <value>מתן רשות</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall נעול: יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}). יש לבטל את נעילת StrongWall כדי לבדוק אותם.</value>
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), ונדרשת שוב הסיסמה. יש ללחוץ כאן כדי להזין אותה ולבדוק אותם.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>יישומים שזוהו במצב למידה אוטומטית טרם נבדקו (מספר: {0}). אם המצב ישונה עכשיו, הבקשות האלה יימחקו והיישומים לא יתווספו לחריגים.

@@ -150,6 +150,9 @@ def by_process(s):
     s.close_window("beta")
 
 
+BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="Click on the inner area")
+
+
 def wait_pick(s):
     """The service takes a moment to check the password; a balloon then says that a window can be clicked."""
     time.sleep(5)
@@ -172,10 +175,17 @@ def by_window(s):
     s.tray("Whitelist by window")
     s.give_password()
     wait_pick(s)
-    s.ui("click", win="gamma window")
+    # Clicks on Windows itself choose nothing: the balloon that explains what to do, the taskbar and the desktop.
+    s.check(bool(s.there(8, **BALLOON)), "a balloon says what to do")
+    s.ui("click", **BALLOON)
+    s.ui("clickat", x=90, y=780)
+    s.ui("clickat", x=1000, y=120)
+    time.sleep(2)
+    s.ui("click", win="gamma window")   # would do nothing if one of those had been taken as the choice
     s.expect_network("gamma", "its window was clicked")
     s.expect_blocked("delta", "nobody chose it")
     s.close_window("gamma")
+    s.check(set(s.exceptions()) == {"alpha.exe", "beta.exe", "gamma.exe"}, "only the three programs chosen are allowed")
 
 
 test("A5", "permitir por executável", "ready", "a5")(by_file)
@@ -444,11 +454,20 @@ def a14(s):
     s.give_password()
     s.expect_network("delta", "the password was given")
     time.sleep(605)
+    # The service names no program any more; a balloon says how many wait, and leads to the password.
+    end, balloon = time.time() + 60, dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
+    while not s.there(0, **balloon) and time.time() < end:
+        s.expect_blocked("epsilon", "10 minutes have passed")
+        s.check(not [t for t in s.there(0, id="lblExecutablePath", **ALERT) if "epsilon" in t["name"].lower()], "no alert names epsilon")
+        if s.there(0, **ALERT):
+            answer(s, "btnBlock")   # fetched before the 10 minutes were over
+    s.vm.screenshot("password-needed-again")
+    s.ui("click", 5, **balloon)
+    s.expect_password_prompt("10 minutes have passed")
+    s.give_password()
     wait_alert(s, "epsilon")
     answer(s, "btnAllow")
-    s.expect_password_prompt("10 minutes have passed")
-    s.expect_blocked("epsilon", "the password was not given yet")
-    s.give_password()
+    s.expect_no_password_prompt("Allow within 10 minutes", 2)
     s.expect_network("epsilon", "the password was given")
     s.tray("Change mode", "Normal protection")
     if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
@@ -492,9 +511,17 @@ def a15(s):
     s.ui("find", 15, **window)
     if not s.ui("find", id="chkShowBlocked", **window)["checked"]:
         s.ui("click", id="chkShowBlocked", **window)
+    began = time.time()
     s.connects("delta")
-    s.ui("click", id="btnRefresh", **window)
-    s.ui("find", 20, name=r"^delta\.exe", **window)
+    while True:     # Windows reports blocked connections with some delay
+        s.ui("click", id="btnRefresh", **window)
+        if s.there(4, name=r"^delta\.exe", **window):
+            break
+        if time.time() > began + 90:
+            s.ps(r"netsh wfp show netevents file=C:\vmtest\out\netevents.xml | Out-Null; exit 0")
+            s.note("Windows itself has " + s.ps(r"@(Select-String C:\vmtest\out\netevents.xml -Pattern 'delta').Count") + " lines about delta")
+            raise Failed("Connections does not list delta as blocked")
+    s.note(f"listed after {time.time() - began:.0f} s")
     s.vm.screenshot("connections")
     s.ui("click", name=r"^delta\.exe", right=True, **window)
     s.ui("click", proc="StrongWall", type="MenuItem", name="^Unblock")

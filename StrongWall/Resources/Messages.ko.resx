@@ -376,7 +376,7 @@
     <value>허용</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall이 잠겨 있습니다. 자동 학습 모드에서 감지된 애플리케이션 {0}개가 결정을 기다리고 있습니다. 검토하려면 StrongWall의 잠금을 해제하세요.</value>
+    <value>자동 학습 모드에서 감지된 애플리케이션 {0}개가 결정을 기다리고 있으며 암호를 다시 입력해야 합니다. 여기를 클릭하여 암호를 입력하고 검토하세요.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>자동 학습 모드에서 감지된 애플리케이션 {0}개를 아직 검토하지 않았습니다. 지금 모드를 변경하면 이 요청은 삭제되고 애플리케이션은 예외에 추가되지 않습니다.

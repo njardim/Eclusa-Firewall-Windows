@@ -129,7 +129,18 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
+      - name: Pick this part's tests
+        # A commit message with a line "VM-tests: A5 A12" runs only those.
+        id: pick
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          only=$(git log -1 --format=%B | sed -n 's/^VM-tests: //p')
+          [ -z "$only" ] || TESTS=$(comm -12 <(tr ' ' '\n' <<< "$TESTS" | sort) <(tr ' ' '\n' <<< "$only" | sort) | xargs)
+          echo "tests=$TESTS" | tee -a "$GITHUB_OUTPUT"
+
       - name: Prepare the runner
+        if: steps.pick.outputs.tests != ''
         run: |
           nproc; free -g | sed -n 2p; df -h / /mnt | cat
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift &
@@ -140,6 +151,7 @@ jobs:
           ls -l /dev/kvm; qemu-system-x86_64 --version | head -1; df -h / | cat
 
       - name: Build the test agent and the programs to allow and block
+        if: steps.pick.outputs.tests != ''
         working-directory: StrongWall.VmTests   # its global.json takes whatever SDK the runner has
         run: |
           dotnet build agent/VmAgent.csproj -c Release -o "$RUNNER_TEMP/agent" -v q
@@ -151,6 +163,7 @@ jobs:
           ls -l "$RUNNER_TEMP/programs"
 
       - name: Download the installers under test
+        if: steps.pick.outputs.tests != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -162,6 +175,7 @@ jobs:
           (cd "$RUNNER_TEMP/msi" && sha256sum *.msi | tee -a "$GITHUB_STEP_SUMMARY")
 
       - name: Find the installed Windows of an earlier run
+        if: steps.pick.outputs.tests != ''
         id: image
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
@@ -170,17 +184,14 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run the tests
-        # A commit message with a line "VM-tests: A5 A12" runs only those.
+        if: steps.pick.outputs.tests != ''
         env:
-          TESTS: ${{ matrix.tests }}
+          TESTS: ${{ steps.pick.outputs.tests }}
         run: |
-          only=$(git log -1 --format=%B | sed -n 's/^VM-tests: //p')
-          [ -z "$only" ] || TESTS=$(comm -12 <(tr ' ' '\n' <<< "$TESTS" | sort) <(tr ' ' '\n' <<< "$only" | sort) | xargs)
-          [ -n "$TESTS" ] || { echo "Nothing to run in this part."; exit 0; }
           python3 -u StrongWall.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS"
 
       - name: Upload the evidence
-        if: always()
+        if: always() && steps.pick.outputs.tests != ''
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: vm-tests-${{ matrix.part }}

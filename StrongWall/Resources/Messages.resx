@@ -437,7 +437,7 @@ The selected executable may be part of {0}, which also uses the programs listed 
     <value>Allow</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall is locked: {0} application(s) detected in AutoLearn mode are waiting for your decision. Unlock StrongWall to review them.</value>
+    <value>{0} application(s) detected in AutoLearn mode are waiting for your decision, and the password is needed again. Click here to enter it and review them.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} application(s) detected in AutoLearn mode have not been reviewed yet. If you change the mode now, these requests are discarded and the applications are not added to your exceptions.

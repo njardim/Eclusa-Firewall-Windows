@@ -352,7 +352,7 @@ Vybraný spustitelný soubor může být součástí {0}, která používá i n�
     <value>Povolit</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall je uzamčen: na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}). Odemkněte StrongWall a zkontrolujte je.</value>
+    <value>Na vaše rozhodnutí čekají aplikace zjištěné v režimu Autotrénink (počet: {0}) a je znovu potřeba heslo. Klikněte sem, zadejte ho a zkontrolujte je.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Aplikace zjištěné v režimu Autotrénink zatím nebyly zkontrolovány (počet: {0}). Pokud nyní změníte režim, tyto požadavky budou zahozeny a aplikace nebudou přidány do výjimek.

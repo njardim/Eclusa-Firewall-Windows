@@ -192,6 +192,8 @@ class Vm:
     def ps(self, script, to="system", timeout=60, check=True):
         """Runs PowerShell in the VM and returns what it printed."""
         r = self.call(to, "ps", timeout, script=script)
+        if r["err"].startswith("#< CLIXML") and 'S="Error"' not in r["err"]:
+            r["err"] = ""       # only progress ("Preparing modules for first use")
         if check and (r["timedout"] or r["code"] != 0 or r["err"].strip()):
             raise VmError(f"PowerShell as {to}: exit {r['code']}{', timed out' if r['timedout'] else ''}: {r['err'].strip()[:1500]} {r['out'].strip()[-500:]}")
         return r["out"].strip()

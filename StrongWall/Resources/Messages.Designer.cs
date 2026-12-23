@@ -956,7 +956,7 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to StrongWall is locked: {0} application(s) detected in AutoLearn mode are waiting for your decision. [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to {0} application(s) detected in AutoLearn mode are waiting for your decision, and the password is needed again. Click here to enter it and review them.
         /// </summary>
         internal static string AutoLearnPendingWhileLocked {
             get {

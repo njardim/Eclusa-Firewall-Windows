@@ -48,6 +48,12 @@ namespace StrongWall
             [DllImport("user32.dll")]
             internal static extern IntPtr WindowFromPoint(Point pt);
 
+            [DllImport("user32.dll")]
+            internal static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            internal static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
+
             [DllImport("user32.dll", SetLastError = true)]
             internal static extern int GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
@@ -349,6 +355,28 @@ namespace StrongWall
             _ = SafeNativeMethods.GetWindowThreadProcessId(SafeNativeMethods.WindowFromPoint(new System.Drawing.Point(x, y)), out uint procId);
             return procId;
         }
+
+        /// <summary>
+        /// Whether the window at this point is part of Windows itself (taskbar, notification, Start, desktop) and not one
+        /// that a program opened.
+        /// </summary>
+        internal static bool IsShellSurfaceUnderCursor(int x, int y)
+        {
+            const uint GA_ROOT = 2;
+            IntPtr root = SafeNativeMethods.GetAncestor(SafeNativeMethods.WindowFromPoint(new System.Drawing.Point(x, y)), GA_ROOT);
+            var name = new System.Text.StringBuilder(256);
+            _ = SafeNativeMethods.GetClassName(root, name, name.Capacity);
+            return IsShellSurfaceClass(name.ToString());
+        }
+
+        /// <param name="rootClassName">Class of a top-level window. File Explorer's windows ("CabinetWClass") are not in the
+        /// list, and store applications are inside an "ApplicationFrameWindow".</param>
+        internal static bool IsShellSurfaceClass(string rootClassName) => rootClassName is
+            "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"                                 // taskbar
+            or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland"      // hidden tray icons
+            or "Windows.UI.Core.CoreWindow" or "ControlCenterWindow"                    // notifications, Start, search, quick settings
+            or "XamlExplorerHostIslandWindow"                                           // task switcher
+            or "Progman" or "WorkerW";                                                  // desktop
 
         /// <summary>
         /// Converts a short path to a long path.

@@ -333,7 +333,7 @@ Het geselecteerde uitvoerbare bestand maakt mogelijk deel uit van {0}, dat ook d
     <value>Toestaan</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall is vergrendeld: {0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing. Ontgrendel StrongWall om ze te beoordelen.</value>
+    <value>{0} in de modus Auto leren gedetecteerde toepassing(en) wachten op uw beslissing en het wachtwoord is opnieuw nodig. Klik hier om het in te voeren en ze te beoordelen.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} in de modus Auto leren gedetecteerde toepassing(en) zijn nog niet beoordeeld. Als u nu van modus wisselt, worden deze verzoeken verwijderd en worden de toepassingen niet aan uw uitzonderingen toegevoegd.

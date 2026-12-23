@@ -358,7 +358,7 @@ Wybrany plik wykonywalny może być częścią {0}, który używa także program
     <value>Zezwól</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall jest zablokowany: aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}). Odblokuj StrongWall, aby je przejrzeć.</value>
+    <value>Aplikacje wykryte w trybie uczenia czekają na Twoją decyzję (liczba: {0}) i ponownie potrzebne jest hasło. Kliknij tutaj, aby je wpisać i przejrzeć aplikacje.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Aplikacje wykryte w trybie uczenia nie zostały jeszcze przejrzane (liczba: {0}). Jeśli zmienisz teraz tryb, te żądania zostaną odrzucone, a aplikacje nie zostaną dodane do wyjątków.

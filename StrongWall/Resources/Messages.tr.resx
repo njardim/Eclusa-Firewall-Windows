@@ -355,7 +355,7 @@ Seçilen yürütülebilir dosya, aşağıda listelenen programları da kullanan 
     <value>İzin ver</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall kilitli: Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor. İncelemek için StrongWall kilidini açın.</value>
+    <value>Otomatik öğrenme kipinde algılanan {0} uygulama kararınızı bekliyor ve parola yeniden gerekiyor. Parolayı girip bunları incelemek için buraya tıklayın.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>Otomatik öğrenme kipinde algılanan {0} uygulama henüz incelenmedi. Kipi şimdi değiştirirseniz bu istekler atılır ve uygulamalar istisnalarınıza eklenmez.

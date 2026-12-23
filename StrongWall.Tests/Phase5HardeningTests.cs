@@ -12,6 +12,17 @@ namespace StrongWall.Tests
     [TestClass]
     public class Phase5HardeningTests
     {
+        // ---- Whitelist by window ----
+
+        [TestMethod]
+        public void WhitelistByWindow_TakesProgramsButNotPartsOfWindows()
+        {
+            foreach (string shell in new[] { "Shell_TrayWnd", "Windows.UI.Core.CoreWindow", "TopLevelWindowForOverflowXamlIsland", "Progman" })
+                Assert.IsTrue(Utils.IsShellSurfaceClass(shell), shell);
+            foreach (string program in new[] { "CabinetWClass", "ApplicationFrameWindow", "Chrome_WidgetWin_1", "Notepad", "" })
+                Assert.IsFalse(Utils.IsShellSurfaceClass(program), program);
+        }
+
         // ---- R-07: a slow or silent service does not make the tray repeat a change ----
 
         // Sends one request to a service that reads it and hangs up without answering, and counts how often it arrived.

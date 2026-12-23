@@ -390,7 +390,7 @@ Die ausgewählte ausführbare Datei gehört möglicherweise zu {0}, das auch die
     <value>Erlauben</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall ist gesperrt: {0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung. Entsperren Sie StrongWall, um sie zu prüfen.</value>
+    <value>{0} im Lernmodus erkannte Anwendung(en) warten auf Ihre Entscheidung, und das Passwort wird erneut benötigt. Klicken Sie hier, um es einzugeben und sie zu prüfen.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} im Lernmodus erkannte Anwendung(en) wurden noch nicht geprüft. Wenn Sie den Modus jetzt ändern, werden diese Anfragen verworfen und die Anwendungen nicht zu Ihren Ausnahmen hinzugefügt.

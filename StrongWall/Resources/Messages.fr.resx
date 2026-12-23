@@ -379,7 +379,7 @@ L'exécutable sélectionné fait peut-être partie de {0}, qui utilise aussi les
     <value>Autoriser</value>
   </data>
   <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
-    <value>StrongWall est verrouillé : {0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision. Déverrouillez StrongWall pour les examiner.</value>
+    <value>{0} application(s) détectée(s) en mode auto-apprentissage attendent votre décision et le mot de passe est de nouveau nécessaire. Cliquez ici pour le saisir et les examiner.</value>
   </data>
   <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
     <value>{0} application(s) détectée(s) en mode auto-apprentissage n'ont pas encore été examinée(s). Si vous changez de mode maintenant, ces demandes seront abandonnées et les applications ne seront pas ajoutées à vos exceptions.
