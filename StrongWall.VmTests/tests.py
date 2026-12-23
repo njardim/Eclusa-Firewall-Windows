@@ -386,12 +386,21 @@ def start_autolearn(s):
 PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
 
 
-def click_balloon(s):
-    """Only the mouse, like a person: the agent's own click first brings the window it clicks to the front, which gives a
-    notification the keyboard. A person's click does not."""
-    x, y, width, height = s.ui("find", 5, **PASSWORD_BALLOON)["rect"]
-    s.note(f"in front before the click: {s.ui('foreground')['name']!r}")
-    s.ui("clickat", x=x + width // 2, y=y + height // 2)
+def click_balloon(s, again):
+    """Clicks StrongWall's balloon about the password, which Windows shows for a few seconds only: until it is on screen,
+    again() makes StrongWall show the next one. It is clicked once; the caller checks what that opens.
+    Only the mouse is used: the agent's usual click first brings the window to the front, which gives a notification the
+    keyboard. A person's click does not."""
+    end = time.time() + 180
+    while True:
+        try:
+            s.ui("click", 6, mouse=True, **PASSWORD_BALLOON)
+            return
+        except VmError as e:
+            if time.time() > end:
+                raise
+            s.note("no balloon to click yet: " + str(e).split(". Open windows")[0])
+        again()
 
 
 def expect_keyboard(s, what):
@@ -500,14 +509,13 @@ def a14(s):
     s.expect_network("delta", "the password was given")
     time.sleep(605)
     # The service names no program any more; a balloon says how many wait, and leads to the password.
-    end = time.time() + 120
-    while not s.there(6, **PASSWORD_BALLOON) and time.time() < end:      # Windows shows it for a few seconds only
+    def epsilon_waits():
         s.expect_blocked("epsilon", "10 minutes have passed")
         s.check(not [t for t in s.there(0, id="lblExecutablePath", **ALERT) if "epsilon" in t["name"].lower()], "no alert names epsilon")
         if s.there(0, **ALERT):
             answer(s, "btnBlock")   # fetched before the 10 minutes were over
-    s.vm.screenshot("password-needed-again")
-    click_balloon(s)
+    epsilon_waits()
+    click_balloon(s, epsilon_waits)
     s.expect_password_prompt("10 minutes have passed")
     s.give_password()
     wait_alert(s, "epsilon")
@@ -546,12 +554,8 @@ def a30(s):
     start_autolearn(s)
     wait_alert(s, "delta")
     lock_and_unlock(s)      # takes back the authorization, as the 10 minutes do
-    end = time.time() + 120
-    while not s.there(6, **PASSWORD_BALLOON) and time.time() < end:
-        s.expect_blocked("epsilon", "the session was locked meanwhile")
     s.check(bool(s.there(0, **ALERT)), "control: the alert about delta is still open")
-    s.vm.screenshot("balloon-over-alert")
-    click_balloon(s)
+    click_balloon(s, lambda: s.expect_blocked("epsilon", "the session was locked meanwhile"))
     s.expect_password_prompt("the balloon was clicked with an alert open")
     s.vm.screenshot("prompt-over-alert")
     expect_keyboard(s, "it has the keyboard")

@@ -183,7 +183,7 @@ namespace VmTests
                 case "find": return Ui.Describe(Ui.Find(r, timeout));
                 case "all": return Ui.FindAll(r, timeout).Select(Ui.Describe).ToList();
                 case "gone": return Ui.WaitGone(r, timeout);
-                case "click": Ui.Click(Ui.Find(r, timeout), Bool(r, "double"), Bool(r, "right")); return null;
+                case "click": Ui.Click(Ui.Find(r, timeout), Bool(r, "double"), Bool(r, "right"), Bool(r, "mouse")); return null;
                 case "clickat": Ui.ClickAt(Int(r, "x", 0), Int(r, "y", 0)); return null;
                 case "type": Ui.SetText(Ui.Find(r, timeout), Str(r, "text")); return null;
                 case "keys": Keyboard.Press(Str(r, "text")); return null;
@@ -399,9 +399,11 @@ namespace VmTests
             Thread.Sleep(150);
         }
 
-        internal static void Click(AutomationElement e, bool twice, bool right)
+        /// <param name="mouse">Only move the mouse and click, like a person: the window is not brought to the front first, and
+        /// something in the way is an error at once instead of being waited for.</param>
+        internal static void Click(AutomationElement e, bool twice, bool right, bool mouse = false)
         {
-            if (TypeName(e.Current.ControlType) != "MenuItem") Activate(e);
+            if (!mouse && TypeName(e.Current.ControlType) != "MenuItem") Activate(e);
             if (e.TryGetCurrentPattern(ScrollItemPattern.Pattern, out object scroll)) try { ((ScrollItemPattern)scroll).ScrollIntoView(); Thread.Sleep(100); } catch (InvalidOperationException) { }
             var box = e.Current.BoundingRectangle;
             if (box.IsEmpty) throw new Exception("the element has no place on screen: " + e.Current.Name);
@@ -410,7 +412,7 @@ namespace VmTests
             int y = (int)(box.Top + box.Height / 2);
             // A balloon on top, or a menu that closed meanwhile, would send the click to something else.
             string covering = Covering(e, x, y);
-            for (int i = 0; covering != null && i < 20 && TypeName(e.Current.ControlType) != "MenuItem"; ++i)
+            for (int i = 0; !mouse && covering != null && i < 20 && TypeName(e.Current.ControlType) != "MenuItem"; ++i)
             {
                 Thread.Sleep(500);
                 covering = Covering(e, x, y);
