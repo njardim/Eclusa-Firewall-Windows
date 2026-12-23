@@ -669,7 +669,10 @@ def look(s, label):
     s.ui("gone", 10, **window)
     icon("normal")
     s.tray("Change mode", "Block all")
+    time.sleep(10)      # its balloon covers the icons
     icon("block-all")
+    s.tray("Change mode", "Normal protection")      # AutoLearn starts only from there
+    time.sleep(3)
     start_autolearn(s)
     wait_alert(s, "delta")
     shot("autolearn")
