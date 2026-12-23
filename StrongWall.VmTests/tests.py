@@ -238,7 +238,9 @@ def a8(s):
     s.keys("{ESC}")
     s.tray("Whitelist by process")
     s.give_password()
-    s.ui("click", 15, proc="StrongWall", win="ProcessesForm|Processes - StrongWall", id="btnCancel")
+    processes = dict(proc="StrongWall", win="ProcessesForm|Processes - StrongWall")
+    s.ui("click", 15, id="btnCancel", **processes)
+    s.check(s.ui("gone", 10, **processes), "Cancel closes the list of processes")   # a menu opened before that takes the click away
     s.tray("Whitelist by window")
     s.give_password()
     s.tray("Whitelist by window")
@@ -387,28 +389,34 @@ PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="pas
 
 
 def click_balloon(s, again):
-    """Clicks StrongWall's balloon about the password. Windows shows it for a few seconds only: until it is on screen,
-    again() makes StrongWall show the next one. Like a person, this waits a second, until the balloon has slid into place,
-    uses only the mouse (the agent's usual click first brings the window to the front, which gives a notification the
-    keyboard), and clicks once more if the balloon is still there: Windows closes a balloon whose click it took. When it
-    has closed, the caller checks what that opened; that click is never repeated."""
+    """Clicks StrongWall's balloon about the password. Windows shows it for about five seconds only: until it is on
+    screen, again() makes StrongWall show the next one. Like a person, this waits a second, until the balloon has slid
+    into place, uses only the mouse (the agent's usual click first brings the window to the front, which gives a
+    notification the keyboard), and clicks once more while the balloon is still there. A balloon that goes right after a
+    click was clicked: the caller then checks what that opened, and that click is never repeated. One that goes later
+    has only expired."""
     end = time.time() + 180
-    while True:
-        try:
-            s.ui("find", 6, **PASSWORD_BALLOON)
+    while time.time() < end:
+        if s.there(6, **PASSWORD_BALLOON):
             time.sleep(1)
-            for _ in range(3):
-                s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
-                if s.there(4, **s.PROMPT) or not s.there(0, **PASSWORD_BALLOON):
-                    return
+            clicked = 0
+            while True:
+                try:
+                    s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
+                    clicked = time.time()
+                except VmError as e:
+                    if "not found" not in str(e):
+                        raise
+                    break
+                while time.time() - clicked < 1.2:
+                    if s.there(0, **s.PROMPT) or not s.there(0, **PASSWORD_BALLOON):
+                        s.note(f"the balloon went {time.time() - clicked:.1f} s after the click")
+                        return
                 s.note("the balloon is still there: Windows did not take the click")
-                s.vm.screenshot("balloon-still-there")
-            raise Failed("the balloon does not react to clicks")
-        except VmError as e:
-            if time.time() > end:
-                raise
-            s.note("no balloon to click yet: " + str(e).split(". Open windows")[0])
+            s.vm.screenshot("balloon-expired")
+        s.note("no balloon to click yet")
         again()
+    raise Failed("the balloon does not come, or does not react to clicks")
 
 
 def expect_keyboard(s, what):
@@ -575,7 +583,10 @@ def a30(s):
     wait_alert(s, "delta")
     lock_and_unlock(s)      # takes back the authorization, as the 10 minutes do
     s.check(bool(s.there(0, **ALERT)), "control: the alert about delta is still open")
-    click_balloon(s, lambda: s.expect_blocked("epsilon", "the session was locked meanwhile"))
+    def another_waits():        # StrongWall shows the balloon again only when more programs wait
+        s.expect_blocked("epsilon", "the session was locked meanwhile")
+        s.expect_curl_blocked("the session was locked meanwhile")
+    click_balloon(s, another_waits)
     s.expect_password_prompt("the balloon was clicked with an alert open")
     s.vm.screenshot("prompt-over-alert")
     expect_keyboard(s, "it has the keyboard")
@@ -642,9 +653,12 @@ def b5(s):
         Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0 -Type DWord
         Set-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize SystemUsesLightTheme 0 -Type DWord
         Set-ItemProperty 'HKCU:\Control Panel\Desktop' LogPixels 144 -Type DWord
-        Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord
-        Get-Process StrongWall -ErrorAction SilentlyContinue | ? { $_.SessionId -gt 0 } | Stop-Process -Force
-        Remove-Item "$env:APPDATA\StrongWall\ControllerConfig*" -Force""", to="ana")    # window sizes saved at 100%: someone who always works at 150% has none
+        Set-ItemProperty 'HKCU:\Control Panel\Desktop' Win8DpiScaling 1 -Type DWord""", to="ana")
+    # Someone who always works at 150% has no window sizes saved at 100%. (A normal account may not stop the tray program.)
+    s.ps(r"""
+        Get-Process StrongWall | ? { $_.SessionId -gt 0 } | Stop-Process -Force
+        Start-Sleep 1
+        Remove-Item C:\Users\ana\AppData\Roaming\StrongWall\ControllerConfig* -Force""")
     restart(s)
     s.wait_tray()
     look(s, "150-dark")
