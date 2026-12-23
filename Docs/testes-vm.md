@@ -2,17 +2,18 @@
 
 O bloco A decide se um instalador serve: qualquer falha é para corrigir antes de integrar ou publicar. O bloco B recolhe factos e não bloqueia.
 
-Até à 1.1.0 a aplicação chamava-se StrongWall. Os testes passaram todos com esse nome em 2026-12-23 ([run 51421539891](https://github.com/njardim/StrongWall/actions/runs/51421539891)) e foram repetidos com o nome Eclusa Firewall.
+Até à 1.1.0 a aplicação chamava-se StrongWall. Os testes passaram todos com esse nome em 2026-12-23 ([run 51421539891](https://github.com/njardim/StrongWall/actions/runs/51421539891)) e voltaram a passar com o nome Eclusa Firewall.
 
 ## Estado
 
-@@ESTADO@@
+**O bloco A está automatizado e passou por inteiro** em 2026-12-23, com o instalador `Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages`: tudo menos o A21 b) na [run 51459944612](https://github.com/njardim/StrongWall/actions/runs/51459944612), e o A21 b) na [run 51465256868](https://github.com/njardim/StrongWall/actions/runs/51465256868), depois de corrigido o próprio teste. Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
 
 - **Onde corre:** no workflow "VM tests (Windows 11)", numa máquina virtual que é deitada fora no fim. Cada teste está em `Eclusa.VmTests/tests.py` com o mesmo número desta lista. Usa a aplicação com rato e teclado, incluindo o UAC e os reinícios, e confirma se os programas têm ou não rede.
 - **O que fica:** o resultado de cada teste e imagens do ecrã, nos artefactos da run.
 - **Repetir com outro instalador:** mudar a linha `new` de `INSTALLERS` em `.github/workflows/vm-tests.yml`. Corre só à mão, em "Run workflow", onde se pode escolher um ramo e só alguns testes. Os instaladores guardados pelo GitHub expiram em março de 2027.
 - **Diferença para a lista:** no A20 o serviço é terminado com `Stop-Process` e não pelo Gestor de Tarefas.
 - **O que não cobre:** só Windows 11 x64 24H2 em inglês, com rede virtual. Ficam por testar os instaladores x86 e ARM64, o Windows 10, Wi-Fi, VPN, suspensão e programas do dia a dia.
+- **Primeira run depois de mudar a imagem do Windows:** demora mais uma hora. O Windows 11 acabado de instalar fica em "Não incomodar" na primeira hora e cala os avisos que os testes procuram, por isso a run espera.
 - **Licença:** a máquina virtual usa a edição de avaliação do Windows 11 Enterprise, e a instalação automática aceita os termos da Microsoft.
 
 As instruções que se seguem servem para fazer os testes à mão.
