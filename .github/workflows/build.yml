@@ -160,7 +160,7 @@ jobs:
       # Release only: a Debug build is for development and must never be handed out, even as a CI artifact.
       - name: Upload raw build output
         if: matrix.configuration == 'Release'
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: StrongWall-${{ matrix.name }}-${{ matrix.configuration }}-Binaries
           path: StrongWall/bin/${{ matrix.configuration }}/
@@ -365,7 +365,7 @@ jobs:
 
       - name: Upload packaged installers & portable bundle
         if: matrix.configuration == 'Release'
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ steps.version.outputs.package_prefix }}-Packages
           path: dist-packages/
@@ -422,7 +422,7 @@ jobs:
 
       - name: Upload staged release assets
         if: matrix.configuration == 'Release' && matrix.publishes_release && startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: StrongWall-Release-Assets
           path: release-assets/
