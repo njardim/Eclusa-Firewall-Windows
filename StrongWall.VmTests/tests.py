@@ -364,7 +364,7 @@ def a24(s):
     owner = s.ps(rf"(Get-Acl {tool}).Owner; (Get-FileHash {tool}).Hash -eq (Get-FileHash '{APPS}\epsilon.exe').Hash")
     s.check("rui" in owner and "True" in owner, "a standard user put another program in its place")
     s.expect_blocked(tool, "it is not the program that was allowed")
-    text = s.toast("program file changed|changed after you allowed", 100)    # the service looks every minute
+    text = s.toast("program file changed|changed after you allowed", 130)    # the service looks every minute, and the tray asks it every 30 s
     s.vm.screenshot("changed-file")
     s.check(bool(text), f"the tray says so: {text}")
     s.expect_network("alpha", "the others are not affected")

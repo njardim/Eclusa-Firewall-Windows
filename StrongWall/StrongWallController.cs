@@ -18,6 +18,7 @@ namespace StrongWall
         private readonly MouseInterceptor MouseInterceptor = new();
         private readonly System.Threading.Timer UpdateTimer;
         private readonly System.Windows.Forms.Timer ServiceTimer;
+        private readonly System.Windows.Forms.Timer NoticeTimer;
         private readonly System.Windows.Forms.Timer AutoLearnTimer;
         private readonly DateTime AppStarted = DateTime.Now;
         private readonly List<Form> ActiveForms = new();
@@ -101,6 +102,8 @@ namespace StrongWall
             ServiceTimer = new System.Windows.Forms.Timer(components);
             AutoLearnTimer = new System.Windows.Forms.Timer(components) { Interval = 750 };
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
+            NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
+            NoticeTimer.Tick += NoticeTimer_Tick;
 
             System.Windows.Forms.Application.Idle += Application_Idle;
             using var p = Process.GetCurrentProcess();
@@ -450,6 +453,11 @@ namespace StrongWall
             MessageType ret = GlobalInstances.Controller.GetServerConfig(out ServerConfiguration? config, out ServerState? state, ref outChangeset, sentKey);
 
             comError = (MessageType.COM_ERROR == ret);
+            return ApplySettingsFromServer(ret, config, state, inChangeset, outChangeset, sentKey);
+        }
+
+        private bool ApplySettingsFromServer(MessageType ret, ServerConfiguration? config, ServerState? state, Guid inChangeset, Guid outChangeset, string? sentKey)
+        {
             bool updated = (inChangeset != outChangeset);
 
             if (MessageType.GET_SETTINGS == ret)
@@ -477,17 +485,7 @@ namespace StrongWall
                 ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default, ExceptionsOmitted = true };
             }
 
-            // See if there is a new notification for the client
-            for (int i = 0; i < FirewallState.ClientNotifs.Count; ++i)
-            {
-                switch (FirewallState.ClientNotifs[i])
-                {
-                    case MessageType.DATABASE_UPDATED:
-                        LoadDatabase();
-                        break;
-                }
-            }
-            FirewallState.ClientNotifs.Clear();
+            HandleClientNotifs(FirewallState);
 
             ShowServiceNotices();
 
@@ -495,6 +493,65 @@ namespace StrongWall
                 UpdateDisplay();
 
             return updated;
+        }
+
+        // See if there is a new notification for the client
+        private void HandleClientNotifs(ServerState state)
+        {
+            for (int i = 0; i < state.ClientNotifs.Count; ++i)
+            {
+                switch (state.ClientNotifs[i])
+                {
+                    case MessageType.DATABASE_UPDATED:
+                        LoadDatabase();
+                        break;
+                }
+            }
+            state.ClientNotifs.Clear();
+        }
+
+        // The service never calls its controllers. Without this, what it has to tell (a program blocked because its file
+        // changed, Windows Firewall turned off, a mode another user chose) would wait until the user opens the menu.
+        private bool _noticePollInFlight;
+
+        private bool CanApplyInBackground => Tray.Visible && !TrayMenuShowing && (System.Windows.Forms.Application.OpenForms.Count == 0);
+
+        private void NoticeTimer_Tick(object sender, EventArgs e)
+        {
+            if (_noticePollInFlight || (SyncCtx is null) || !CanApplyInBackground)
+                return;
+
+            Guid inChangeset = GlobalInstances.ClientChangeset;
+            string? sentKey = _autoLearnKey;
+            _noticePollInFlight = true;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                // A service that does not answer now is not news: opening the menu tells.
+                Guid outChangeset = inChangeset;
+                ServerConfiguration? config = null;
+                ServerState? state = null;
+                MessageType ret = MessageType.COM_ERROR;
+                try
+                {
+                    ret = GlobalInstances.Controller.GetServerConfig(out config, out state, ref outChangeset, sentKey);
+                }
+                catch
+                {
+                }
+
+                SyncCtx?.Post(delegate
+                {
+                    _noticePollInFlight = false;
+                    if ((ret != MessageType.GET_SETTINGS) || (state is null))
+                        return;
+
+                    if ((inChangeset == GlobalInstances.ClientChangeset) && CanApplyInBackground)
+                        ApplySettingsFromServer(ret, config, state, inChangeset, outChangeset, sentKey);
+                    else
+                        HandleClientNotifs(state);  // the service sends these once; the rest comes again with the next poll
+                }, null);
+            });
         }
 
         // What the service has to tell the user. The first settings are read before the tray icon is there, and without it
