@@ -3,13 +3,11 @@
 //                                                on this computer) or "failed <reason>"
 //   <name> watch <log file> <address> <port>     tries about ten times a second until it is killed; one line per try
 //   <name> listen <port>                         accepts connections and greets each one
-//   <name> events <log file>                     writes a line for each connection Windows reports as blocked
 //   <name> window                                shows a window
 using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -44,10 +42,6 @@ static class Probe
                         client.GetStream().Write(hello, 0, hello.Length);
                     }
 
-            case "events":
-                Events.Log(args[1]);
-                return 0;
-
             case "window":
                 string name = Path.GetFileNameWithoutExtension(AppDomain.CurrentDomain.FriendlyName);
                 Application.Run(new Form { Text = name + " window", Width = 320, Height = 220, StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(40, 40), TopMost = true });
@@ -74,43 +68,5 @@ static class Probe
         }
         catch (SocketException e) { return e.SocketErrorCode == SocketError.AccessDenied ? "denied" : "failed " + e.SocketErrorCode; }
         catch (Exception e) { return "failed " + e.GetType().Name; }
-    }
-}
-
-// Subscribes to Windows' own list of blocked connections, as StrongWall's service does.
-static class Events
-{
-    [StructLayout(LayoutKind.Sequential)]
-    struct Subscription { public IntPtr Template; public uint Flags; public Guid Session; }
-
-    delegate void Callback(IntPtr context, IntPtr netEvent);
-
-    [DllImport("fwpuclnt.dll", CharSet = CharSet.Unicode)]
-    static extern uint FwpmEngineOpen0(string server, uint authentication, IntPtr identity, IntPtr session, out IntPtr engine);
-
-    [DllImport("fwpuclnt.dll")]
-    static extern uint FwpmNetEventSubscribe1(IntPtr engine, ref Subscription subscription, Callback callback, IntPtr context, out IntPtr handle);
-
-    static readonly object Gate = new object();
-    static Callback _keep;
-
-    public static void Log(string file)
-    {
-        var log = new StreamWriter(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
-        uint error = FwpmEngineOpen0(null, 10, IntPtr.Zero, IntPtr.Zero, out IntPtr engine);
-        _keep = (context, e) =>
-        {
-            // FWPM_NET_EVENT_HEADER2 on x64: time at 0, flags at 8, size and address of the program's path at 64 and 72.
-            string app = "-";
-            if ((Marshal.ReadInt32(e, 8) & 0x20) != 0)
-                app = Path.GetFileName(Marshal.PtrToStringUni(Marshal.ReadIntPtr(e, 72), Marshal.ReadInt32(e, 64) / 2).TrimEnd('\0'));
-            lock (Gate)
-                log.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff") + " " + DateTime.FromFileTime(Marshal.ReadInt64(e, 0)).ToString("HH:mm:ss.fff") + " " + app);
-        };
-        var subscription = new Subscription();
-        if (error == 0)
-            error = FwpmNetEventSubscribe1(engine, ref subscription, _keep, IntPtr.Zero, out IntPtr _);
-        log.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff") + " subscribed: " + error);
-        Thread.Sleep(Timeout.Infinite);
     }
 }

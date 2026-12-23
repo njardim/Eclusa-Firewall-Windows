@@ -62,7 +62,8 @@ namespace StrongWall
         private readonly PipeServerEndpoint ServerPipe;
         private readonly Timer MinuteTimer;
 
-        private readonly CircularBuffer<FirewallLogEntry> FirewallLogEntries = new(500);
+        private const int FirewallLogCapacity = 500;
+        private readonly CircularBuffer<FirewallLogEntry> FirewallLogEntries = new(FirewallLogCapacity);
         private readonly FileLocker FileLocker = new();
         private readonly HostsFileManager HostsFileManager = new();
         private readonly TransactionalDictionary<ulong, FilterGroup> FilterGrouping = new();
@@ -774,7 +775,15 @@ namespace StrongWall
             // firewall rules have been installed at least once.
             // This avoids incorrect filter category association in netevents by making sure
             // FilterCategories is set up correctly according to the firewall settings.
-            try { WfpNetEventSubscription ??= WfpEngine.SubscribeNetEvent(WfpNetEventCallback); }
+            try
+            {
+                if (WfpNetEventSubscription is null)
+                {
+                    DateTime now = DateTime.Now;
+                    WfpNetEventSubscription = WfpEngine.SubscribeNetEvent(WfpNetEventCallback);
+                    NetEventsSince = now;
+                }
+            }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
@@ -2679,7 +2688,7 @@ namespace StrongWall
                         {
                             entries = FirewallLogEntries.ToArray();
                         }
-                        return args.CreateResponse(entries);
+                        return args.CreateResponse(MergeFirewallLog(entries, ReadPendingNetEvents(), FirewallLogCapacity));
                     }
                 case MessageType.READ_AUTOLEARN_PROMPTS:
                     {
@@ -3608,7 +3617,40 @@ namespace StrongWall
             }
         }
 
-        private void WfpNetEventCallback(NetEventData data)
+        // Earlier events belong to filters this service did not install, so it cannot tell why they were blocked.
+        private DateTime NetEventsSince = DateTime.MaxValue;
+
+        // Windows hands its events to WfpNetEventCallback in batches of several dozen. On a quiet computer the last ones
+        // wait for minutes, and those are what the user looks for: the program that has just been blocked.
+        private List<FirewallLogEntry> ReadPendingNetEvents()
+        {
+            var entries = new List<FirewallLogEntry>();
+            try
+            {
+                foreach (NetEventData data in WfpEngine.GetNetEvents())
+                {
+                    if ((data.timeStamp >= NetEventsSince) && (ToFirewallLogEntry(data) is FirewallLogEntry entry))
+                        entries.Add(entry);
+                }
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+            return entries;
+        }
+
+        // The entries already received plus those of the second list that are not among them, oldest first, at most max of
+        // the newest. The filter group is not compared: it is looked up when the event is read, and changes with the rules.
+        internal static FirewallLogEntry[] MergeFirewallLog(FirewallLogEntry[] received, List<FirewallLogEntry> pending, int max)
+        {
+            static (DateTime, string?, Protocol, RuleDirection, int, int) Key(FirewallLogEntry e)
+                => (e.Timestamp, e.AppPath, e.Protocol, e.Direction, e.LocalPort, e.RemotePort);
+
+            var known = new HashSet<(DateTime, string?, Protocol, RuleDirection, int, int)>(received.Select(Key));
+            FirewallLogEntry[] merged = received.Concat(pending.Where(e => !known.Contains(Key(e)))).OrderBy(e => e.Timestamp).ToArray();
+            return (merged.Length <= max) ? merged : merged.Skip(merged.Length - max).ToArray();
+        }
+
+        // Null for the kinds of event the log does not keep.
+        private FirewallLogEntry? ToFirewallLogEntry(NetEventData data)
         {
             var filterGrouping = FilterGrouping.Snapshot;
 
@@ -3618,7 +3660,7 @@ namespace StrongWall
             else if (data.EventType == FWPM_NET_EVENT_TYPE.FWPM_NET_EVENT_TYPE_CLASSIFY_ALLOW)
                 eventType = FirewallLogEvent.ClassifyAllow;
             else
-                return;
+                return null;
 
             var entry = new FirewallLogEntry
             {
@@ -3652,13 +3694,22 @@ namespace StrongWall
                     entry.FilterGroup = FilterGroup.ExternalApp;
             }
 
+            return entry;
+        }
+
+        private void WfpNetEventCallback(NetEventData data)
+        {
+            if (ToFirewallLogEntry(data) is not FirewallLogEntry entry)
+                return;
+
             lock (FirewallLogEntries)
             {
                 FirewallLogEntries.Enqueue(entry);
             }
 
-            if (eventType == FirewallLogEvent.ClassifyDrop)
+            if (entry.Event == FirewallLogEvent.ClassifyDrop)
             {
+                string appPath = entry.AppPath!;
                 bool doDropScan = false;
                 lock (UserSubjectGuard)
                 lock (WildcardGuard)

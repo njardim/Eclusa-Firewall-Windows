@@ -24,6 +24,7 @@ StrongWall Changelog
 - Manage asks for the password every time before it opens, and again when OK would change the service (or set a new password), checking it before the window closes, so a wrong password keeps your edits; changing only the language, theme or hotkeys needs no second password
 - The password note in Manage no longer says the password can be removed (it can only be changed) and shows the minimum length
 - Connections asks for the password every time before it opens, since it shows what StrongWall blocks
+- Connections shows a program that was just blocked at once. Windows reports blocked connections in batches, so on a quiet computer it could take more than a minute to appear
 - The first password is mandatory: StrongWall asks for it when it first starts (no "Not now"; closing the window closes the tray, the firewall keeps blocking) and needs no administrator, on new installations and upgrades alike
 - Allowing by window, process or executable, and unblocking in Connections, ask for the password first and get a one-use key for that action, valid only for the StrongWall process that asked; only the chosen exceptions are sent, never the whole configuration
 - The service no longer tells which programs are allowed, nor gives the log of blocked traffic, to a process that has not shown the password

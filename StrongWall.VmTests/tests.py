@@ -514,7 +514,6 @@ def a28(s):
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
 def a15(s):
     window = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
-    s.connects("delta")
     s.tray("Show connections")
     s.expect_password_prompt("Show connections")
     s.check(not s.there(**window), "nothing is shown before the password")
@@ -522,17 +521,13 @@ def a15(s):
     s.ui("find", 15, **window)
     if not s.ui("find", id="chkShowBlocked", **window)["checked"]:
         s.ui("click", id="chkShowBlocked", **window)
+    s.check(s.connects("delta") == "denied", "delta is blocked")
     began = time.time()
-    s.connects("delta")
-    while True:     # Windows reports blocked connections with some delay
-        s.ui("click", id="btnRefresh", **window)
-        if s.there(4, name=r"^delta\.exe", **window):
-            break
-        if time.time() > began + 90:
-            s.ps(r"netsh wfp show netevents file=C:\vmtest\out\netevents.xml | Out-Null; exit 0")
-            s.note("Windows itself has " + s.ps(r"@(Select-String C:\vmtest\out\netevents.xml -Pattern 'delta').Count") + " lines about delta")
+    while not s.there(4, name=r"^delta\.exe", **window):
+        if time.time() > began + 20:
             raise Failed("Connections does not list delta as blocked")
-    s.note(f"listed after {time.time() - began:.0f} s")
+        s.ui("click", id="btnRefresh", **window)
+    s.check(True, f"the program that was just blocked is listed ({time.time() - began:.0f} s)")
     s.vm.screenshot("connections")
     s.ui("click", name=r"^delta\.exe", right=True, **window)
     s.ui("click", proc="StrongWall", type="MenuItem", name="^Unblock")
@@ -545,60 +540,6 @@ def a15(s):
     s.expect_password_prompt("Refresh after 10 minutes")
     s.cancel_password()
     s.check(s.ui("gone", 10, **window), "cancelling closes the window")
-
-
-CONNECTIONS = dict(proc="StrongWall", win="ConnectionsForm|Connections - StrongWall")
-
-
-def blocked_shown(s, when):
-    """One more blocked connection: who hears of it, StrongWall or a second subscriber to the same Windows events?"""
-    if not s.there(**CONNECTIONS):
-        s.tray("Show connections")
-        s.give_password()
-        s.ui("find", 15, **CONNECTIONS)
-    start = s.ps("Get-Date -Format 'yyyy/MM/dd HH:mm:ss'").strip()
-    result, began, listed = s.connects("delta"), time.time(), None
-    while listed is None and time.time() < began + 25:
-        s.ui("click", id="btnRefresh", **CONNECTIONS)
-        if s.asks_password(1):
-            s.give_password()
-        time.sleep(2)
-        rows = [r for r in s.ui("rows", id="list", **CONNECTIONS) if len(r) > 9 and r[8].startswith("Blocked")]
-        if any(r[0].startswith("delta") and r[9] >= start for r in rows):
-            listed = time.time() - began
-    heard = s.ps(r"""foreach ($f in Get-ChildItem C:\vmtest\out\events-*.log) {
-        $l = @(Get-Content $f.FullName); $d = @($l | ? { $_ -like '*delta.exe*' })
-        "$($f.BaseName): $($l.Count) events, newest $(@($l)[-1]); delta $($d.Count), newest $(@($d)[-1])" }; exit 0""")
-    newest = max((r[9] for r in rows), default="none")
-    s.note(f"{when}, {start[11:]}: delta {result}; StrongWall " + (f"lists it after {listed:.0f} s" if listed is not None else "does not list it") + f" (its newest: {newest}) | {heard}")
-
-
-@test("A15-events", "medição: quem deixa de receber as ligações bloqueadas, e quando", "allowed")
-def a15_events(s):
-    def subscribe(n):
-        s.ps(rf"Start-Process '{APPS}\epsilon.exe' -ArgumentList 'events', 'C:\vmtest\out\events-{n}.log'; Start-Sleep 2")
-
-    subscribe(1)
-    blocked_shown(s, "after the usual load")
-    s.ui("click", id="btnClose", **CONNECTIONS)
-    pid = s.service_pid()
-    s.ps(f"Stop-Process -Id {pid} -Force")
-    s.check(s.wait_service() and s.service_pid() != pid, "the service comes back")
-    time.sleep(10)
-    for minute in range(6):
-        blocked_shown(s, f"service restarted, minute {minute}")
-        time.sleep(50)
-    s.vm.save("diag")
-    for minute in range(3):
-        blocked_shown(s, f"after saving a snapshot, minute {minute}")
-        time.sleep(40)
-    s.vm.load("diag")
-    s.forget()
-    for minute in range(3):
-        blocked_shown(s, f"after loading it, minute {minute}")
-        time.sleep(40)
-    subscribe(2)
-    blocked_shown(s, "with a new subscriber")
 
 
 # ---- the password and the administrator ----

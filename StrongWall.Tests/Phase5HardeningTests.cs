@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +23,34 @@ namespace StrongWall.Tests
                 Assert.IsTrue(Utils.IsShellSurfaceClass(shell), shell);
             foreach (string program in new[] { "CabinetWClass", "ApplicationFrameWindow", "Chrome_WidgetWin_1", "Notepad", "" })
                 Assert.IsFalse(Utils.IsShellSurfaceClass(program), program);
+        }
+
+        // ---- Connections: what Windows has not delivered yet ----
+
+        private static FirewallLogEntry Blocked(string app, int second, int localPort, FilterGroup group = FilterGroup.DefaultAction) => new()
+        {
+            Timestamp = new DateTime(2026, 12, 23, 3, 0, second),
+            Event = FirewallLogEvent.ClassifyDrop,
+            Protocol = Protocol.TCP,
+            Direction = RuleDirection.Out,
+            AppPath = app,
+            LocalPort = localPort,
+            RemotePort = 443,
+            FilterGroup = group
+        };
+
+        [TestMethod]
+        public void FirewallLog_AddsWhatWindowsStillHoldsOnceAndInOrder()
+        {
+            FirewallLogEntry[] received = { Blocked("a.exe", 1, 50001), Blocked("b.exe", 3, 50003) };
+            // b.exe again, read after the rules changed; and two that only Windows has, one of them older.
+            var pending = new List<FirewallLogEntry> { Blocked("b.exe", 3, 50003, FilterGroup.ExternalApp), Blocked("new.exe", 9, 50009), Blocked("late.exe", 2, 50002) };
+
+            FirewallLogEntry[] merged = StrongWallServer.MergeFirewallLog(received, pending, 500);
+            CollectionAssert.AreEqual(new[] { "a.exe", "late.exe", "b.exe", "new.exe" }, merged.Select(e => e.AppPath).ToArray());
+            Assert.AreEqual(FilterGroup.DefaultAction, merged[2].FilterGroup, "The reason found when the event arrived is kept.");
+
+            CollectionAssert.AreEqual(new[] { "b.exe", "new.exe" }, StrongWallServer.MergeFirewallLog(received, pending, 2).Select(e => e.AppPath).ToArray(), "Over the limit, the newest stay.");
         }
 
         // ---- R-07: a slow or silent service does not make the tray repeat a change ----
