@@ -472,7 +472,7 @@ def leave_autolearn(s):
     s.tray("Change mode", "Normal protection")
     if s.there(3, win="#32770", proc="StrongWall", type="Button", name="^No$"):
         s.vm.screenshot("leaving-autolearn")    # programs still waiting for an answer: do not review them
-        s.keys("n")
+        s.ui("click", win="#32770", proc="StrongWall", type="Button", name="^No$")     # a notification may have the keyboard
     time.sleep(3)
 
 
@@ -628,6 +628,62 @@ def a30(s):
     s.vm.type_keys(PASSWORD + "\n")
     s.check(s.ui("gone", 10, **s.PROMPT), "what is typed reaches it")
     s.expect_network("delta", "the password was given")
+
+
+TWICE = r"""
+using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.Windows.Forms;
+class P {
+    static string log; static NotifyIcon icon; static Stopwatch clock = Stopwatch.StartNew();
+    static void Log(string s) { File.AppendAllText(log, "    " + clock.ElapsedMilliseconds + " " + s + "\r\n"); }
+    static void Show(int n) { Log("show " + n); icon.ShowBalloonTip(5000, "TwiceProbe", n + " waiting, balloon of the probe", ToolTipIcon.Warning); }
+    static void After(int ms, Action what) { var t = new Timer { Interval = ms }; t.Tick += delegate { t.Dispose(); what(); }; t.Start(); }
+    [STAThread] static void Main(string[] a) {
+        string how = a[0]; log = a[1];
+        icon = new NotifyIcon { Icon = SystemIcons.Shield, Text = "TwiceProbe", Visible = true };
+        icon.BalloonTipShown += delegate { Log("event shown"); };
+        icon.BalloonTipClosed += delegate { Log("event closed"); };
+        icon.BalloonTipClicked += delegate { Log("event CLICKED"); };
+        Show(1);
+        After(2000, delegate {
+            if (how == "twice") Show(2);
+            if (how == "same") Show(1);
+            if (how == "hide") { icon.Visible = false; icon.Visible = true; Show(2); }
+        });
+        After(14000, delegate { icon.Visible = false; Application.Exit(); });
+        Application.Run();
+    }
+}
+"""
+
+
+@test("X1", "TEMPORARY: is a click on a balloon lost when another one waits behind it?", "clean")
+def x1(s):
+    s.vm.call("system", "ps", script="Set-Content C:\\vmtest\\out\\twice.cs @'\n" + TWICE + "\n'@")
+    s.ps(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /out:C:\vmtest\out\twice.exe C:\vmtest\out\twice.cs")
+    balloon = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="balloon of the probe")
+    for seconds in (30, 5):
+        keep_notifications(s, seconds)
+        for how in "once once twice hide same twice hide same twice hide same".split():
+            s.ps(r"Remove-Item C:\vmtest\out\twice.log -ErrorAction SilentlyContinue; exit 0")
+            s.vm.call("ana-high", "start", file=r"C:\vmtest\out\twice.exe", args=rf"{how} C:\vmtest\out\twice.log")
+            seen = []
+            try:
+                s.ui("find", 15, **balloon)
+                time.sleep(3)
+                seen.append("before the click: " + str([t["name"][:9] for t in s.there(0, **balloon)]))
+                s.ui("click", 3, mouse=True, **balloon)
+                clicked, last = time.time(), None
+                while time.time() - clicked < 5:
+                    now = str([t["name"][:9] for t in s.there(0, **balloon)])
+                    if now != last:
+                        seen.append(f"{time.time() - clicked:.1f} s: {now}")
+                        last = now
+            except VmError as e:
+                seen.append(str(e)[:80])
+            s.ps("$end = (Get-Date).AddSeconds(40); while ((Get-Process twice -ErrorAction SilentlyContinue) -and (Get-Date) -lt $end) { sleep -Milliseconds 300 }; exit 0")
+            s.note(f"## {how}, notifications stay {seconds} s: " + "; ".join(seen))
+            for line in s.ps(r"Get-Content C:\vmtest\out\twice.log").splitlines():
+                s.note(line)
 
 
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
