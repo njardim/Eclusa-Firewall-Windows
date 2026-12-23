@@ -386,6 +386,16 @@ def start_autolearn(s):
 PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
 
 
+def expect_keyboard(s, what):
+    """The password prompt is in front within 3 seconds (a notification that was clicked takes one to go) and stays there."""
+    end = time.time() + 3
+    while not s.ui("foreground")["name"].startswith("Password") and time.time() < end:
+        time.sleep(0.2)
+    s.note(f"in front after {3 - max(0, end - time.time()):.1f} s: {s.ui('foreground')['name']!r}")
+    time.sleep(2)
+    s.check(s.ui("foreground")["name"].startswith("Password"), what)
+
+
 def lock_and_unlock(s):
     s.vm.call("ana", "lock")
     time.sleep(4)
@@ -536,7 +546,7 @@ def a30(s):
     s.ui("click", 5, **PASSWORD_BALLOON)
     s.expect_password_prompt("the balloon was clicked with an alert open")
     s.vm.screenshot("prompt-over-alert")
-    s.check(s.ui("foreground")["name"].startswith("Password"), "it has the keyboard")
+    expect_keyboard(s, "it has the keyboard")
     s.cancel_password()
     # Windows gives the keyboard to its own notifications at times; when the alert closes, it goes back to them.
     s.ps(r"""
@@ -551,9 +561,8 @@ def a30(s):
     s.check("notification" in s.ui("foreground")["name"].lower(), "control: a notification of Windows has the keyboard")
     answer(s, "btnAllow")
     s.expect_password_prompt("Allow, with the notification on screen")
-    time.sleep(1)
+    expect_keyboard(s, "it has the keyboard, not the notification")
     s.vm.screenshot("prompt-with-notification")
-    s.check(s.ui("foreground")["name"].startswith("Password"), "it has the keyboard, not the notification")
     s.vm.type_keys(PASSWORD + "\n")
     s.check(s.ui("gone", 10, **s.PROMPT), "what is typed reaches it")
     s.expect_network("delta", "the password was given")
