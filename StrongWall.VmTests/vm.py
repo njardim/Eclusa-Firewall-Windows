@@ -24,6 +24,7 @@ class Vm:
         self.process = self._qmp = self._serial = None
         self._answers, self._next_id, self._arrived = {}, 0, threading.Condition()
         self._hello = threading.Event()
+        self._wedged = False
         self._shot = 0
 
     # ---- the machine ----
@@ -93,13 +94,36 @@ class Vm:
         return out
 
     def save(self, name):
+        # Windows sometimes freezes on these machines with one processor inside the kernel and its interrupts off. A snapshot
+        # taken when that has begun freezes again each time it is loaded: wait until it is over, or give the snapshot up.
+        for _ in range(30):
+            if not self._stuck():
+                break
+        else:
+            self._wedged = True
+            raise VmError(f"a processor keeps its interrupts off: no snapshot '{name}'")
         self.monitor(f"savevm {name}")
 
     def load(self, name):
+        self._wedged = False
         self.monitor(f"loadvm {name}")
+
+    def _stuck(self):
+        """Whether a processor that is not idle had its interrupts off each time in two seconds."""
+        stuck = None
+        for _ in range(5):
+            cpus = re.findall(r"CPU#(\d+).*?RFL=(\w+).*?HLT=(\d)", self.monitor("info registers -a"), re.S)
+            off = {cpu for cpu, flags, idle in cpus if idle == "0" and not int(flags, 16) & 0x200}
+            stuck = off if stuck is None else stuck & off
+            if not stuck:
+                return False
+            time.sleep(0.5)
+        return True
 
     def frozen(self):
         """Whether Windows itself has stopped: not even the agent's ping gets an answer."""
+        if self._wedged:
+            return True
         for _ in range(3):
             try:
                 self.call("system", "ping", 0)
