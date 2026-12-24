@@ -3429,6 +3429,7 @@ namespace Eclusa
 #if !DEBUG
             // Basic software health checks
             EclusaDoctor.EnsureHealth(Utils.LOG_ID_SERVICE);
+            EclusaDoctor.CheckControllerAfterBoot(Utils.LOG_ID_SERVICE);
 #endif
 
             MinuteTimer.Change(60000, 60000);
@@ -4047,6 +4048,11 @@ namespace Eclusa
 
         protected override void OnSessionChange(SessionChangeData data)
         {
+#if !DEBUG
+            if (data.Reason == SessionChangeReason.SessionLogon)
+                EclusaDoctor.CheckControllerAfterLogon(data.SessionId, Utils.LOG_ID_SERVICE);
+#endif
+
             string? why = data.Reason switch
             {
                 SessionChangeReason.SessionLock => "the session locked",

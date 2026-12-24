@@ -386,6 +386,62 @@ namespace Eclusa
             }
         }
 
+        // Windows starts the tray within a second of the logon.
+        private static readonly TimeSpan ControllerStartAllowance = TimeSpan.FromMinutes(1);
+
+        /// <summary>
+        /// Checks, a minute after a logon, that the tray runs. Once in several hundred restarts of the tests it did not, and
+        /// nothing showed why. Without the tray the user has no menu and gets no notices. Only once per logon: a user who
+        /// closes the tray later on wants it closed.
+        /// </summary>
+        internal static void CheckControllerAfterLogon(uint sessionId, string logContext)
+        {
+            System.Threading.Tasks.Task.Delay(ControllerStartAllowance).ContinueWith(_ => EnsureControllerRunning(sessionId, logContext));
+        }
+
+        /// <summary>The same for a user who logged on while Windows started, before the service was there to be told.</summary>
+        internal static void CheckControllerAfterBoot(string logContext)
+        {
+            if (Utils.SafeNativeMethods.GetTickCount64() > TimeSpan.FromMinutes(5).TotalMilliseconds)
+                return;
+
+            uint sessionId = Utils.SafeNativeMethods.WTSGetActiveConsoleSessionId();
+            if ((sessionId != uint.MaxValue) && Utils.IsUserLoggedOn(sessionId))
+                CheckControllerAfterLogon(sessionId, logContext);
+        }
+
+        private static void EnsureControllerRunning(uint sessionId, string logContext)
+        {
+            try
+            {
+                if (IsControllerRunning(sessionId) || !Utils.IsUserLoggedOn(sessionId))
+                    return;
+
+                const int TASK_RUN_USE_SESSION_ID = 4;
+                var taskService = new TaskScheduler.TaskScheduler();
+                taskService.Connect();
+                IRegisteredTask task = taskService.GetFolder(@"\").GetTask(CONTROLLER_START_TASKSCH_NAME);
+                Utils.Log($"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after a user logged on to session {sessionId}; starting it. "
+                    + $"Its task last ran at {task.LastRunTime:yyyy-MM-dd HH:mm:ss}, with the result 0x{task.LastTaskResult:X8}.", logContext);
+                task.RunEx(null, TASK_RUN_USE_SESSION_ID, (int)sessionId, null);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, logContext);
+            }
+        }
+
+        private static bool IsControllerRunning(uint sessionId)
+        {
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try { return processes.Any(p => p.SessionId == sessionId); }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
         private static void EnsureServiceDependencies()
         {
             // First, do a recursive scan of all service dependencies

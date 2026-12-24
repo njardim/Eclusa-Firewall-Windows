@@ -27,7 +27,7 @@ As instruções que se seguem servem para fazer os testes à mão.
 
 ## A. Bloqueiam
 
-Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, e A30 a A32 com os defeitos que a VM mostrou; os outros mantêm o número.
+Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, A30 a A32 com os defeitos que a VM mostrou, e A33 e A34 com as correções da 1.2.1; os outros mantêm o número.
 
 **Primeiro arranque e bloqueio por omissão**
 
@@ -77,6 +77,8 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A26.** Desinstalação cancelada. Desinstalar, responder Sim e carregar logo em Cancelar. A Eclusa continua instalada e, passados uns segundos e **sem abrir nada**, `Get-Service Eclusa` mostra `Running`. É este código que protege a próxima atualização.
 - [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name Eclusa -Force`, e logo a seguir `Set-Content C:\ProgramData\Eclusa\config 'x'`. Quando o serviço voltar, abrir a Eclusa: avisa que usou a cópia, e as duas exceções estão no Gerir.
 - [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/StrongWall/actions/runs/51390242101).)
+- [ ] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
+- [ ] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name Eclusa -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
 - [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'Eclusa'` não devolve nada.
 

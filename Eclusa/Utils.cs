@@ -44,28 +44,6 @@ namespace Eclusa
         [SuppressUnmanagedCodeSecurity]
         internal static class SafeNativeMethods
         {
-            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-            internal struct NOTIFYICONDATA
-            {
-                public int cbSize;
-                public IntPtr hWnd;
-                public int uID;
-                public int uFlags;
-                public int uCallbackMessage;
-                public IntPtr hIcon;
-                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string szTip;
-                public int dwState;
-                public int dwStateMask;
-                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string szInfo;
-                public int uTimeoutOrVersion;
-                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string szInfoTitle;
-                public int dwInfoFlags;
-            }
-
-            [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            internal static extern bool Shell_NotifyIcon(int message, ref NOTIFYICONDATA data);
-
             [DllImport("user32.dll", CharSet = CharSet.Unicode)]
             internal static extern uint RegisterWindowMessage([MarshalAs(UnmanagedType.LPWStr)] string lpString);
 
@@ -100,6 +78,12 @@ namespace Eclusa
 
             [DllImport("wtsapi32.dll")]
             internal static extern void WTSFreeMemory(IntPtr pMemory);
+
+            [DllImport("kernel32.dll")]
+            internal static extern uint WTSGetActiveConsoleSessionId();
+
+            [DllImport("kernel32.dll")]
+            internal static extern ulong GetTickCount64();
 
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
@@ -445,6 +429,16 @@ namespace Eclusa
             }
         }
 
+        /// <summary>Whether a user is logged on to this session.</summary>
+        internal static bool IsUserLoggedOn(uint sessionId)
+        {
+            const int WTSUserName = 5;
+            if (!SafeNativeMethods.WTSQuerySessionInformation(IntPtr.Zero, (int)sessionId, WTSUserName, out IntPtr name, out _))
+                return false;
+            try { return !string.IsNullOrEmpty(Marshal.PtrToStringUni(name)); }
+            finally { SafeNativeMethods.WTSFreeMemory(name); }
+        }
+
         /// <summary>
         /// How many seconds Windows leaves a notification on screen: 5, unless the user chose more in the accessibility settings.
         /// </summary>
@@ -452,24 +446,6 @@ namespace Eclusa
         {
             const uint SPI_GETMESSAGEDURATION = 0x2016;
             return SafeNativeMethods.SystemParametersInfo(SPI_GETMESSAGEDURATION, 0, out uint seconds, 0) && (seconds >= 5) && (seconds <= 300) ? (int)seconds : 5;
-        }
-
-        /// <summary>
-        /// Whether Windows has this icon on the taskbar. It gives up on a new one if the taskbar does not answer within a few
-        /// seconds, as it may while Windows starts, and NotifyIcon does not notice.
-        /// </summary>
-        internal static bool IsOnTaskbar(NotifyIcon icon)
-        {
-            const System.Reflection.BindingFlags PRIVATE = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            if ((typeof(NotifyIcon).GetField("window", PRIVATE)?.GetValue(icon) is not NativeWindow window)
-                || (typeof(NotifyIcon).GetField("id", PRIVATE)?.GetValue(icon) is not int id))
-            {
-                return true;    // no way to know: leave the icon alone
-            }
-
-            const int NIM_MODIFY = 1;
-            var data = new SafeNativeMethods.NOTIFYICONDATA { cbSize = Marshal.SizeOf<SafeNativeMethods.NOTIFYICONDATA>(), hWnd = window.Handle, uID = id };
-            return SafeNativeMethods.Shell_NotifyIcon(NIM_MODIFY, ref data);    // changes nothing, and fails without the icon
         }
 
         /// <summary>Dots per inch of the screen, as this process sees them: 96 at 100%, 144 at 150%.</summary>

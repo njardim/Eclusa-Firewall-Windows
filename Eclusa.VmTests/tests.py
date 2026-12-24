@@ -122,11 +122,14 @@ def wsl_defaults(s):
         if ($x) { "$($x.DefaultInboundAction) $($x.DefaultOutboundAction)" }; exit 0""", check=False)
 
 
-def restart(s, user="ana"):
+def restart(s, user="ana", early=None):
+    """early: what to do as soon as Windows is up, about when the user logs on."""
     s.vm.restarting()
     s.ps("shutdown /r /t 3", check=False)   # not at once: the answer has to get out first
     s.forget()
     s.vm.wait_agent("system", 240)
+    if early:
+        early()
     s.vm.wait_agent(user, 240)
     rescued = s.ps(r"Get-Content C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; exit 0")
     if rescued:
@@ -667,22 +670,28 @@ def a34(s):
     s.check(s.connects("epsilon") != "ok", "epsilon is blocked")
     first = s.there(30, **PASSWORD_BALLOON)
     s.check(bool(first), "the notice comes")
-    # From here on the user works and ignores it. The keys go to no window that does something with them.
-    began, gone, again = time.time(), None, None
-    while time.time() - began < 720 and not again:
+    # From here on the user works and ignores it; the keys go to no window that does something with them. Windows' own programs
+    # may join those that wait, which brings the notice back at once, so the time counts from the last notice with a new number.
+    def number(notice):
+        return int(notice[0]["name"].split()[0])
+    began = time.time()
+    since, waiting, visible, again = 0, number(first), True, None
+    while again is None and time.time() - began < 2400:
         s.keys("{ESC}")
-        seen = s.there(0, **PASSWORD_BALLOON)
+        seen, now = s.there(0, **PASSWORD_BALLOON), time.time() - began
         if not seen:
-            gone = gone or time.time() - began
-        elif gone:
-            again = seen
+            visible = False
+        elif number(seen) != waiting:
+            s.note(f"{now:.0f} s: {number(seen)} programs wait instead of {waiting}")
+            since, waiting, visible = now, number(seen), True
+        elif not visible:
+            again = now - since
+        if now - since > 720:
+            break
         time.sleep(3)
     s.vm.screenshot("notice-again")
-    s.check(gone is not None and gone < 120, f"it leaves the screen ({gone and round(gone)} s)")
-    s.check(bool(again), f"it comes back ({time.time() - began:.0f} s after the first)")
-    s.note(f"first: {first[0]['name']!r}; again: {again[0]['name']!r}")
-    s.check(time.time() - began > 540, "not before 10 minutes")
-    s.check(again[0]["name"].split()[0] == first[0]["name"].split()[0], "for the same number of programs: no other one brought it back")
+    s.check(again is not None, f"it comes back while the same {waiting} programs wait")
+    s.check(540 < again < 720, f"10 minutes after it was last shown ({again:.0f} s)")
 
 
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
@@ -981,32 +990,38 @@ def has_icon(s):
     return bool(icons)
 
 
-def freeze_taskbar(s, frozen):
-    s.ps(r"""
-        Add-Type -Namespace Vm -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr process); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr process);'
-        Get-Process explorer | % { [void][Vm.Nt]::""" + ("NtSuspendProcess" if frozen else "NtResumeProcess") + "($_.Handle) }", to="ana-high")
-
-
-@test("A33", "o ícone aparece mesmo que a barra de tarefas não responda quando o tabuleiro arranca", "allowed")
+@test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")
 def a33(s):
     s.check(has_icon(s), "the icon is there")
-    s.quit_tray()
-    time.sleep(2)
-    s.check(not has_icon(s), "control: without the tray there is no icon")
-    freeze_taskbar(s, True)
-    try:
-        s.vm.call("ana-high", "start", file=r"C:\Program Files\Eclusa\Eclusa.exe")
-        time.sleep(30)      # Windows gives up on an icon after a few seconds
-    finally:
-        freeze_taskbar(s, False)
+
+    # As after the one restart of all these tests that left no tray: it goes as soon as Windows has started it.
+    def no_tray():
+        stopped = s.ps(r"""
+            $until = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $until) {
+                $tray = Get-Process Eclusa -ErrorAction SilentlyContinue | ? SessionId -ne 0
+                if ($tray) { $tray | Stop-Process -Force; Get-Date -Format 'HH:mm:ss.fff'; break }
+                Start-Sleep -Milliseconds 100
+            }; exit 0""", timeout=150).strip()
+        s.note(f"the tray was stopped at {stopped or '-'}")
+        s.check(bool(stopped), "Windows starts the tray")
+
+    restart(s, early=no_tray)
+    logon = [e for e in task_events(s) if e.endswith("logon")]
+    s.note(f"logon: {logon}")
+    s.check(not s.tray_processes(), "control: without help the tray is not there")
     began = time.time()
-    while not has_icon(s) and time.time() - began < 60:
-        time.sleep(2)
-    s.vm.screenshot("icon-after-a-frozen-taskbar")
-    s.check(has_icon(s), f"the icon comes once the taskbar answers again ({time.time() - began:.0f} s)")
-    s.tray("Manage")
-    s.expect_password_prompt("Manage")
-    s.keys("{ESC}")
+    tray = s.wait_tray(timeout=90)
+    s.check(tray["elevated"], f"it is started, as at a logon ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
+    time.sleep(5)
+    s.check(has_icon(s), "with its icon")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12")
+    s.note(log)
+    s.check("The tray was not running" in log, "the service's log says so")
+
+    s.tray("Quit")
+    time.sleep(90)
+    s.check(not s.tray_processes(), "it stays closed when the user closes it")
 
 
 def audit(s):

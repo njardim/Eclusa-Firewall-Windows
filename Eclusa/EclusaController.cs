@@ -50,8 +50,6 @@ namespace Eclusa
 
         private readonly BalloonQueue Balloons;
         private readonly System.Windows.Forms.Timer BalloonTimer;
-        private readonly System.Windows.Forms.Timer TrayIconTimer;
-        private int TrayIconChecks;
         [AllowNull]
         private SynchronizationContext SyncCtx;
 
@@ -107,8 +105,6 @@ namespace Eclusa
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
             NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
             NoticeTimer.Tick += NoticeTimer_Tick;
-            TrayIconTimer = new System.Windows.Forms.Timer(components) { Interval = 5000 };
-            TrayIconTimer.Tick += TrayIconTimer_Tick;
             Balloons = new BalloonQueue(ShowBalloon, Utils.GetNotificationSeconds);
             BalloonTimer = new System.Windows.Forms.Timer(components) { Interval = 1000 };
             BalloonTimer.Tick += BalloonTimer_Tick;
@@ -2301,7 +2297,7 @@ namespace Eclusa
 
             if ((FirewallState.Mode != FirewallMode.Unknown) || (!StartupOpts.Controller.Startup.Value))
             {
-                ShowTrayIcon();
+                Tray.Visible = true;
 
                 // Posted, so that start-up finishes before the dialog is shown.
                 SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
@@ -2315,30 +2311,6 @@ namespace Eclusa
             }
         }
 
-        private void ShowTrayIcon()
-        {
-            Tray.Visible = true;
-            TrayIconChecks = 0;
-            TrayIconTimer.Start();
-        }
-
-        // Without its icon, Eclusa has no menu and no notices, and the user cannot tell that it is running.
-        private void TrayIconTimer_Tick(object sender, EventArgs e)
-        {
-            if (!Tray.Visible || Utils.IsOnTaskbar(Tray))
-            {
-                TrayIconTimer.Stop();
-                return;
-            }
-
-            if (TrayIconChecks++ == 0)
-                Utils.Log("The taskbar did not take Eclusa's icon; adding it again until it does.", Utils.LOG_ID_GUI);
-            Tray.Visible = false;
-            Tray.Visible = true;
-            if (TrayIconChecks >= 60)
-                TrayIconTimer.Stop();
-        }
-
         private void ServiceTimer_Tick(object sender, EventArgs e)
         {
             LoadSettingsFromServer(out bool comError, true);
@@ -2346,7 +2318,7 @@ namespace Eclusa
             if (!comError || maxTimeElapsed)
             {
                 ServiceTimer.Enabled = false;
-                ShowTrayIcon();
+                Tray.Visible = true;
                 SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
             }
         }
