@@ -34,9 +34,9 @@ namespace Eclusa
             }
             this.IconList.ImageSize = IconSize;
             this.Icon = Resources.Icons.firewall;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnStartDetection.Image = GlobalInstances.ApplyBtnIcon;
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnStartDetection, GlobalInstances.ApplyBtnIcon);
         }
 
         private void btnStartDetection_Click(object sender, EventArgs e)
@@ -44,7 +44,7 @@ namespace Eclusa
             if (!RunSearch)
             {
                 btnStartDetection.Text = Resources.Messages.Stop;
-                this.btnStartDetection.Image = GlobalInstances.CancelBtnIcon;
+                Utils.SetIcon(btnStartDetection, GlobalInstances.CancelBtnIcon);
                 list.Items.Clear();
 
                 RunSearch = true;
@@ -171,7 +171,7 @@ namespace Eclusa
                     {
                         lblStatus.Text = Resources.Messages.SearchResults;
                         btnStartDetection.Text = Resources.Messages.Start;
-                        btnStartDetection.Image = GlobalInstances.ApplyBtnIcon;
+                        Utils.SetIcon(btnStartDetection, GlobalInstances.ApplyBtnIcon);
                         btnStartDetection.Enabled = true;
                     }
                     catch

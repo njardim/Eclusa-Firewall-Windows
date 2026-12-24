@@ -191,6 +191,60 @@ namespace Eclusa.Tests
             });
         }
 
+        private static void FindCutButtons(Control window, List<string> cut)
+        {
+            foreach (Button button in Below(window).OfType<Button>().Where(b => b.Image is not null))
+            {
+                // Text in the middle of the button leaves the icon's width on both sides.
+                int width = button.Width - ((button.TextImageRelation == TextImageRelation.Overlay) ? (2 * (button.Image.Width + 6)) : (button.Image.Width + 14));
+                Size text = TextRenderer.MeasureText(button.Text, button.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
+                if ((text.Width > width) || (text.Height > button.Height - 4))
+                    cut.Add($"{window.Name}.{button.Name} '{button.Text}' {button.Size}, {button.TextImageRelation}: {text} does not fit in {width}");
+            }
+        }
+
+        [TestMethod]
+        [DataRow("en")]
+        [DataRow("bg")]
+        [DataRow("cs")]
+        [DataRow("de")]
+        [DataRow("es")]
+        [DataRow("fr")]
+        [DataRow("he-IL")]
+        [DataRow("hu")]
+        [DataRow("it")]
+        [DataRow("ja")]
+        [DataRow("ko")]
+        [DataRow("nl")]
+        [DataRow("pl")]
+        [DataRow("pt-PT")]
+        [DataRow("ru")]
+        [DataRow("tr")]
+        [DataRow("uk")]
+        [DataRow("zh")]
+        public void NoButtonHasItsIconOverItsText(string language)
+        {
+            WithManage(language, form =>
+            {
+                var cut = new List<string>();
+                FindCutButtons(form, cut);
+                var program = new FirewallExceptionV3(new ExecutableSubject(@"C:\Program Files\Test\1.0.0\test.exe"), new TcpUdpPolicy());
+                var windows = new Func<Form>[]
+                {
+                    () => new PasswordForm(), () => new SetPasswordForm(), () => new ApplicationExceptionForm(program), () => new AppFinderForm(),
+                    () => new ProcessesForm(false), () => new ServicesForm(), () => new UwpPackagesForm(false),
+                    () => new AutoLearnAlertForm(new AutoLearnCandidate { AppPath = @"C:\Program Files\Test\1.0.0\test.exe", Protocol = Protocol.TCP, RemoteIp = "192.0.2.1", RemotePort = 443 }, new ControllerSettings { UiTheme = "light" }, _ => { }),
+                    () => new WildcardPatternForm(@"C:\Program Files\Test\1.0.0\test.exe", null)
+                };
+                foreach (Func<Form> open in windows)
+                {
+                    using Form window = open();
+                    FindCutButtons(window, cut);
+                }
+                Assert.AreEqual(0, cut.Count, string.Join("; ", cut));
+            });
+        }
+
         // A password can be set with any number of characters, so no window may cut it: what is typed or pasted would be
         // another password, and the right one would be refused for ever.
         [TestMethod]

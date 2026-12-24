@@ -217,10 +217,10 @@
     <value>Загальні</value>
   </data>
   <data name="btnImport.Text" xml:space="preserve">
-    <value>Імпортувати налаштування</value>
+    <value>Імпорт налаштувань</value>
   </data>
   <data name="btnExport.Text" xml:space="preserve">
-    <value>Експортувати налаштування</value>
+    <value>Експорт налаштувань</value>
   </data>
   <data name="lblLinkAttributions.Text" xml:space="preserve">
     <value>Подяки</value>

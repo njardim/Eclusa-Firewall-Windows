@@ -1128,7 +1128,7 @@ namespace DarkModeForms
                 flags |= TextFormatFlags.WordBreak;
             Size text = TextRenderer.MeasureText(g, control.Text, control.Font, space, flags);
             TextRenderer.DrawText(g, control.Text, control.Font,
-                new Rectangle(new Point(rightToLeft ? 0 : (glyph.Width + GAP), Math.Max(0, (control.Height - text.Height) / 2)), space), textColor, flags);
+                new Rectangle(new Point(rightToLeft ? -2 : (glyph.Width + GAP), Math.Max(0, (control.Height - text.Height) / 2)), space), textColor, flags);
 
             var box = new RectangleF(rightToLeft ? (control.Width - glyph.Width) : 0, (control.Height - glyph.Height) / 2, glyph.Width - 1, glyph.Height - 1);
             SmoothingMode smoothing = g.SmoothingMode;

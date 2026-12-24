@@ -50,8 +50,8 @@ namespace Eclusa
             }
 
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
             this.PreserveSettingsOnSubjectChange = preserveSettingsOnSubjectChange;
             this.TmpExceptionSettings.Add(fwex);
 

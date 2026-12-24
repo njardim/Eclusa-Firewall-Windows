@@ -82,18 +82,18 @@ namespace Eclusa
             }
             this.IconList.ImageSize = IconSize;
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
-            this.btnAppAutoDetect.Image = GlobalInstances.UninstallBtnIcon;
-            this.btnAppAdd.Image = GlobalInstances.AddBtnIcon;
-            this.btnAppModify.Image = GlobalInstances.ModifyBtnIcon;
-            this.btnAppRemove.Image = GlobalInstances.RemoveBtnIcon;
-            this.btnAppRemoveAll.Image = GlobalInstances.RemoveBtnIcon;
-            this.btnImport.Image = GlobalInstances.ImportBtnIcon;
-            this.btnExport.Image = GlobalInstances.ExportBtnIcon;
-            this.btnUpdate.Image = GlobalInstances.UpdateBtnIcon;
-            this.btnFaq.Image = GlobalInstances.WebBtnIcon;
-            this.btnGithub.Image = Utils.FitIcon(Resources.Icons.github_mark);
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
+            Utils.SetIcon(btnAppAutoDetect, GlobalInstances.UninstallBtnIcon);
+            Utils.SetIcon(btnAppAdd, GlobalInstances.AddBtnIcon);
+            Utils.SetIcon(btnAppModify, GlobalInstances.ModifyBtnIcon);
+            Utils.SetIcon(btnAppRemove, GlobalInstances.RemoveBtnIcon);
+            Utils.SetIcon(btnAppRemoveAll, GlobalInstances.RemoveBtnIcon);
+            Utils.SetIcon(btnImport, GlobalInstances.ImportBtnIcon);
+            Utils.SetIcon(btnExport, GlobalInstances.ExportBtnIcon);
+            Utils.SetIcon(btnUpdate, GlobalInstances.UpdateBtnIcon);
+            Utils.SetIcon(btnFaq, GlobalInstances.WebBtnIcon);
+            Utils.SetIcon(btnGithub, Utils.FitIcon(Resources.Icons.github_mark));
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
@@ -141,8 +141,20 @@ namespace Eclusa
             {
                 foreach (Control text in layout.Controls)
                 {
-                    if ((text is CheckBox or Label) && (layout.GetColumnSpan(text) == layout.ColumnCount))
-                        text.MaximumSize = new Size(Math.Max(1, layout.ClientSize.Width - text.Margin.Horizontal), 0);
+                    if ((text is not (CheckBox or Label)) || (layout.GetColumnSpan(text) != layout.ColumnCount))
+                        continue;
+
+                    int width = Math.Max(1, layout.ClientSize.Width - text.Margin.Horizontal);
+                    if (text is CheckBox box)
+                    {
+                        // A check box measures its text on one line even with a limit: its height has to be told.
+                        const TextFormatFlags flags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl;
+                        int beside = (int)Math.Round(20 * Utils.DpiScalingFactor);
+                        int height = TextRenderer.MeasureText(box.Text, box.Font, new Size(Math.Max(1, width - beside), int.MaxValue), flags).Height;
+                        bool wraps = height > TextRenderer.MeasureText(box.Text, box.Font).Height;
+                        box.MinimumSize = new Size(0, wraps ? (height + (int)Math.Round(4 * Utils.DpiScalingFactor)) : 0);
+                    }
+                    text.MaximumSize = new Size(width, 0);
                 }
             }
             layout.SizeChanged += Limit;
