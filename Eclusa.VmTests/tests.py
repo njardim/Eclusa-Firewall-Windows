@@ -1,4 +1,5 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
+import os
 import re
 import socket
 import time
@@ -10,7 +11,10 @@ NEW = r"C:\vmtest\msi\new.msi"
 OLD = r"C:\vmtest\msi\old.msi"                  # the version before it
 STRONGWALL = r"C:\vmtest\msi\strongwall.msi"    # the application under its former name
 EXPORTED = r"C:\Users\Public\strongwall.sws"
-VERSION, OLD_VERSION = "1.2.1", "1.2.0"
+# The versions under test, from the installers' names in the workflow.
+VERSION, OLD_VERSION = (re.search(rf"^\s*{name} \d+ \w+-([\d.]+)-", os.environ["INSTALLERS"], re.M)[1] for name in ("new", "old"))
+if os.environ.get("PREVIOUS") == "true":
+    VERSION = OLD_VERSION
 AUDIT = "{0CCE9226-69AE-11D9-BED3-505054503030}"
 CONFIG = r"C:\ProgramData\Eclusa\config"
 
