@@ -1,10 +1,11 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
+import base64
 import os
 import re
 import socket
 import time
 
-from driver import ANA, APPS, PASSWORD, RUI, Failed
+from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
 
 NEW = r"C:\vmtest\msi\new.msi"
@@ -381,33 +382,66 @@ def a24(s):
     s.expect_network("alpha", "the others are not affected")
 
 
+# What the computer's address, its DNS and two allowed programs (one to an address, one to a name) do, ten times a second.
+RETURN_LOG = r"""
+    $ErrorActionPreference = 'Continue'
+    function now { (Get-Date).ToUniversalTime().ToString('HH:mm:ss.fff') }
+    $last = ''; $name = $null; $lastName = ''; $end = (Get-Date).AddSeconds(200)
+    $log = [IO.StreamWriter]::new('C:\vmtest\out\return.log', $false); $log.AutoFlush = $true
+    while ((Get-Date) -lt $end) {
+        $ip = ([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ? { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | % {
+            $p = $_.GetIPProperties()
+            (($p.UnicastAddresses | ? { $_.Address.AddressFamily -eq 'InterNetwork' } | % { "$($_.Address) $($_.DuplicateAddressDetectionState)" }) -join ' ') + ' dns ' + ($p.DnsAddresses -join ' ') }) -join '; '
+        if ($ip -ne $last) { $log.WriteLine("$(now) address $ip"); $last = $ip }
+        if (-not $name) { $asked = now; $name = [Net.Dns]::GetHostAddressesAsync('example.com') }
+        elseif ($name.IsCompleted) {
+            $r = if ($name.IsFaulted) { $name.Exception.InnerException.SocketErrorCode } else { 'ok' }
+            if ($r -ne $lastName) { $log.WriteLine("$(now) name $r (asked $asked)"); $lastName = $r }
+            $name = $null
+        }
+        Start-Sleep -Milliseconds 100
+    }"""
+
+
 @test("A35", "arrancar em Bloquear tudo e voltar a Normal: a rede volta logo", "allowed")
 def a35(s):
-    def address():
-        return s.ps(r"""
-            $ip = (Get-NetIPAddress -AddressFamily IPv4 | ? InterfaceAlias -notlike 'Loopback*' | % { "$($_.IPAddress) $($_.AddressState)" }) -join ', '
-            $dns = try { (Resolve-DnsName example.com -Type A -DnsOnly -QuickTimeout -ErrorAction Stop | select -First 1).IPAddress } catch { $_.Exception.Message }
-            "address: $ip; name: $dns" """, check=False)
-    s.tray("Change mode", "Block all")
-    restart(s)
-    s.wait_tray()
-    s.expect_blocked("alpha", "Block all survives the restart")
-    s.note(address())
-    time.sleep(360)     # Windows stops asking for an address after some tries, and asks again only every few minutes
-    s.note(address())
-    s.tray("Change mode", "Normal protection")
-    s.expect_password_prompt("leaving Block all")
-    s.give_password()
-    began, last, result = time.time(), None, None
-    while time.time() - began < 420 and result != "ok":
-        result = s.connects("alpha")
-        now = f"{result}; {address()}"
-        if now != last:
-            s.note(f"after {time.time() - began:.0f} s: {now}")
-            last = now
-        time.sleep(1)
-    took = time.time() - began
-    s.check(result == "ok" and took < 60, f"the network is back in less than a minute: {took:.0f} s")
+    site = s.ps(f"wevtutil sl Microsoft-Windows-Dhcp-Client/Operational /e:true /q:true; (Resolve-DnsName {SITE} -Type A | ? IPAddress | select -First 1).IPAddress")
+    encoded = base64.b64encode(RETURN_LOG.encode("utf-16-le")).decode()
+    slowest = 0
+    for wait in (5, 60, 330):     # Windows asks for an address less and less often
+        s.tray("Change mode", "Block all")
+        restart(s)
+        s.wait_tray()
+        s.expect_blocked("alpha", "Block all survives the restart")
+        time.sleep(wait)
+        s.ps(rf"""
+            Remove-Item C:\vmtest\out\alpha.log, C:\vmtest\out\beta.log -ErrorAction SilentlyContinue
+            Start-Process '{APPS}\alpha.exe' -ArgumentList 'watch C:\vmtest\out\alpha.log {site} 443'
+            Start-Process '{APPS}\beta.exe' -ArgumentList 'watch C:\vmtest\out\beta.log {SITE} 443'""", "ana")
+        s.ps(f"Start-Process powershell.exe -ArgumentList '-NoProfile', '-EncodedCommand', '{encoded}'")
+        s.tray("Change mode", "Normal protection")
+        s.expect_password_prompt("leaving Block all")
+        began = s.ps("(Get-Date).ToUniversalTime().ToString('HH:mm:ss.fff')")
+        s.give_password()
+        end = time.time() + 150
+        while time.time() < end and "ok" not in s.ps(r"Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1 | % Line", check=False):
+            time.sleep(2)
+        time.sleep(3)
+        s.note(f"after {wait} s in Block all; password given at {began}")
+        for line in s.ps(r"""
+                foreach ($p in 'alpha', 'beta') {
+                    $last = ''; Get-Content "C:\vmtest\out\$p.log" | % { $t, $r = $_ -split ' ', 2; if ($r -ne $last) { "$t $p $r"; $last = $r } } | select -Last 8 }
+                Get-Content C:\vmtest\out\return.log
+                Get-WinEvent -LogName Microsoft-Windows-Dhcp-Client/Operational, Microsoft-Windows-Dhcp-Client/Admin -ErrorAction SilentlyContinue | ? TimeCreated -gt (Get-Date).AddMinutes(-4) |
+                    % { "$($_.TimeCreated.ToUniversalTime().ToString('HH:mm:ss.fff')) dhcp $($_.Id) $(($_.Message -split "`n")[0])" }""", check=False).splitlines():
+            s.note(line.strip())
+        back = s.ps(r"(Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1).Line; Get-Process alpha, beta -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
+        s.check(back, "the network is back")
+        clock = lambda t: sum(float(x) * k for x, k in zip(t.split()[0].split(":"), (3600, 60, 1)))
+        took = (clock(back) - clock(began)) % 86400
+        s.note(f"back after {took:.1f} s")
+        slowest = max(slowest, took)
+    s.check(slowest < 60, f"the network is back in less than a minute: {slowest:.0f} s")
 
 
 # ---- AutoLearn ----
