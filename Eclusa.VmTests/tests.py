@@ -910,6 +910,66 @@ def a31(s):
     s.check(not written, f"Eclusa does not write its task again while Windows starts ({written} of 5)")
 
 
+def has_icon(s):
+    """Whether Windows has an icon of Eclusa's tray, on the taskbar or behind its arrow."""
+    return s.ps(r"""
+        Add-Type -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class TrayIcon {
+    [StructLayout(LayoutKind.Sequential)] struct Id { public int Size; public IntPtr Window; public uint Number; public Guid Guid; }
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+    delegate bool Each(IntPtr window, IntPtr arg);
+    [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref Id id, out Rect rect);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr arg);
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+    public static bool Exists(int[] pids) {
+        bool found = false;
+        EnumWindows((window, arg) => {
+            int pid; GetWindowThreadProcessId(window, out pid);
+            var name = new StringBuilder(256); GetClassName(window, name, 256);
+            if (Array.IndexOf(pids, pid) >= 0 && name.ToString().StartsWith("WindowsForms10.Window.0."))
+                for (uint n = 1; n <= 4; ++n) {
+                    var id = new Id { Size = Marshal.SizeOf(typeof(Id)), Window = window, Number = n }; Rect rect;
+                    found |= Shell_NotifyIconGetRect(ref id, out rect) == 0;
+                }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+}
+'@
+        [TrayIcon]::Exists(@(Get-Process Eclusa | ? SessionId -ne 0 | % Id))""", to="ana") == "True"
+
+
+def freeze_taskbar(s, frozen):
+    s.ps(r"""
+        Add-Type -Namespace Vm -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr process); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr process);'
+        Get-Process explorer | % { [void][Vm.Nt]::""" + ("NtSuspendProcess" if frozen else "NtResumeProcess") + "($_.Handle) }", to="ana-high")
+
+
+@test("A33", "o ícone aparece mesmo que a barra de tarefas não responda quando o tabuleiro arranca", "allowed")
+def a33(s):
+    s.check(has_icon(s), "the icon is there")
+    s.quit_tray()
+    time.sleep(2)
+    s.check(not has_icon(s), "control: without the tray there is no icon")
+    freeze_taskbar(s, True)
+    try:
+        s.vm.call("ana-high", "start", file=r"C:\Program Files\Eclusa\Eclusa.exe")
+        time.sleep(30)      # Windows gives up on an icon after a few seconds
+    finally:
+        freeze_taskbar(s, False)
+    began = time.time()
+    while not has_icon(s) and time.time() - began < 60:
+        time.sleep(2)
+    s.vm.screenshot("icon-after-a-frozen-taskbar")
+    s.check(has_icon(s), f"the icon comes once the taskbar answers again ({time.time() - began:.0f} s)")
+    s.tray("Manage")
+    s.expect_password_prompt("Manage")
+    s.keys("{ESC}")
+
+
 def audit(s):
     return s.ps(f"(auditpol /get /subcategory:'{AUDIT}' /r | ? {{ $_ }} | ConvertFrom-Csv).'Inclusion Setting'")
 
