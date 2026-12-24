@@ -25,7 +25,7 @@ env:
   # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25)
   # and StrongWall, the application under its former name (A21b).
   INSTALLERS: |-
-    new 51472681401 Eclusa-1.2.1-VS2026-20261224-fe0fc0a-Packages
+    new 51479496160 Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages
     old 51445971645 Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages
     strongwall 51443910148 StrongWall-1.1.0-VS2026-20261223-ee72b65-Packages
   PREVIOUS: ${{ inputs.previous }}
