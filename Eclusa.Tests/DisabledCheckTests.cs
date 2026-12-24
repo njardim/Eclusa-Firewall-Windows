@@ -26,6 +26,7 @@ namespace Eclusa.Tests
             control.BackColor = Back;
             control.ForeColor = Color.White;
             control.AutoSize = true;
+            control.UseCompatibleTextRendering = false;     // as the application sets it for all
             control.CreateControl();
             control.Size = control.PreferredSize;
             return control;

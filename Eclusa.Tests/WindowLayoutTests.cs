@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -81,15 +82,22 @@ namespace Eclusa.Tests
             Assert.AreEqual(new Rectangle(0, 0, 800, 500), Utils.FitToScreens(new Rectangle(-3000, -900, 800, 500), true, Small, new[] { Small }));
         }
 
-        /// <summary>A window the way the designer writes it: Windows Forms cuts it to the screen when its size is set.</summary>
-        private static Form WindowOf(Size whole, FormBorderStyle border, out Button close, out ListView list)
+        /// <summary>
+        /// A window the way the designer writes it, for a screen on which everything is scaled. Its size is the one after that.
+        /// </summary>
+        private static Form WindowOf(Size whole, FormBorderStyle border, out Button close, out ListView list, float scale = 1)
         {
-            var form = new Form();
+            Rectangle Designed(int x, int y, int width, int height) =>
+                new((int)Math.Round(x / scale), (int)Math.Round(y / scale), (int)Math.Round(width / scale), (int)Math.Round(height / scale));
+
+            var form = new Form { AutoScaleMode = AutoScaleMode.Font };
+            SizeF unit = form.CurrentAutoScaleDimensions;
             form.SuspendLayout();
-            list = new ListView { Bounds = new Rectangle(12, 12, whole.Width - 24, whole.Height - 80), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-            close = new Button { Bounds = new Rectangle(whole.Width - 102, whole.Height - 45, 90, 33), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            list = new ListView { Bounds = Designed(12, 12, whole.Width - 24, whole.Height - 80), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            close = new Button { Bounds = Designed(whole.Width - 102, whole.Height - 46, 90, 34), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            form.AutoScaleDimensions = new SizeF(unit.Width / scale, unit.Height / scale);
             form.FormBorderStyle = border;
-            form.ClientSize = whole;
+            form.ClientSize = Designed(0, 0, whole.Width, whole.Height).Size;
             form.Controls.Add(list);
             form.Controls.Add(close);
             form.ResumeLayout(false);
@@ -97,21 +105,34 @@ namespace Eclusa.Tests
             return form;
         }
 
+        private static void AreNear(int expected, int actual, string what)
+        {
+            Assert.IsTrue(Math.Abs(expected - actual) <= 2, $"{what}: {actual} instead of {expected}");
+        }
+
         [TestMethod]
-        public void AResizableWindowLargerThanTheScreen_KeepsItsControlsInside()
+        [DataRow(1f)]
+        [DataRow(2f)]
+        public void AResizableWindowLargerThanTheScreen_KeepsItsControlsInside(float scale)
         {
             Size whole = SystemInformation.MaxWindowTrackSize + new Size(300, 200);
-            using Form form = WindowOf(whole, FormBorderStyle.Sizable, out Button close, out ListView list);
-            Assert.IsTrue(form.ClientSize.Width < whole.Width, "control: Windows Forms has cut the window");
+            using (Form before = WindowOf(whole, FormBorderStyle.Sizable, out Button cut, out _, scale))
+            {
+                before.Show();
+                Console.WriteLine($"without the correction, scale {scale}: window {before.Size}, inside {before.ClientSize}, button {cut.Bounds}");
+                Assert.IsTrue((scale == 1) || (cut.Left > before.ClientSize.Width), "control: a scaled window loses its button");
+            }
 
+            using Form form = WindowOf(whole, FormBorderStyle.Sizable, out Button close, out ListView list, scale);
             Utils.KeepControlsReachable(form, whole);
+            form.Show();
             foreach (Size size in new[] { form.Size, new Size(900, 500), new Size(700, 400) })
             {
                 form.Size = size;
-                Assert.AreEqual(form.ClientSize.Width - 12, close.Right, $"the button, {size}");
-                Assert.AreEqual(form.ClientSize.Height - 12, close.Bottom, $"the button, {size}");
-                Assert.AreEqual(form.ClientSize.Width - 12, list.Right, $"the list, {size}");
-                Assert.AreEqual(12, list.Left);
+                AreNear(form.ClientSize.Width - 12, close.Right, $"right of the button, {size}");
+                AreNear(form.ClientSize.Height - 12, close.Bottom, $"bottom of the button, {size}");
+                AreNear(form.ClientSize.Width - 12, list.Right, $"right of the list, {size}");
+                AreNear(12, list.Left, $"left of the list, {size}");
             }
         }
 
@@ -122,30 +143,32 @@ namespace Eclusa.Tests
             using Form form = WindowOf(whole, FormBorderStyle.Sizable, out Button close, out _);
             Utils.KeepControlsReachable(form, whole);
             Assert.AreEqual(whole, form.ClientSize);
-            Assert.AreEqual(new Point(498, 355), close.Location);
+            Assert.AreEqual(new Point(498, 354), close.Location);
         }
 
         [TestMethod]
-        public void AFixedWindowTallerThanTheScreen_ScrollsToItsButtons()
+        [DataRow(1f, -60)]      // taller than the free part of the screen
+        [DataRow(1f, 200)]      // taller than all of it
+        [DataRow(2f, 200)]
+        public void AFixedWindowTallerThanTheScreen_ScrollsToItsButtons(float scale, int more)
         {
-            foreach (int more in new[] { -60, 200 })     // taller than the free part of the screen, and than all of it
-            {
-                Size whole = new(600, SystemInformation.MaxWindowTrackSize.Height + more);
-                using Form form = WindowOf(whole, FormBorderStyle.FixedDialog, out Button close, out _);
-                var workArea = new Rectangle(0, 0, 1000, SystemInformation.MaxWindowTrackSize.Height - 90);
-                form.StartPosition = FormStartPosition.Manual;
-                form.Show();
+            Size whole = new(600, SystemInformation.MaxWindowTrackSize.Height + more);
+            using Form form = WindowOf(whole, FormBorderStyle.FixedDialog, out Button close, out _, scale);
+            Rectangle workArea = Screen.PrimaryScreen.WorkingArea;
+            workArea.Height -= 50;
+            Utils.KeepControlsReachable(form, whole);
+            form.Show();
 
-                Utils.ScrollIfTaller(form, whole, workArea);
+            Utils.ScrollIfTaller(form, whole, workArea);
 
-                Assert.AreEqual(workArea.Height, form.Height);
-                Assert.IsTrue(form.VerticalScroll.Visible, "it scrolls");
-                Assert.IsFalse(form.HorizontalScroll.Visible, "only up and down");
-                Assert.AreEqual(whole.Width, form.ClientSize.Width);
-                Assert.AreEqual(new Point(498, whole.Height - 45), close.Location, "the button stays at its place");
-                form.ScrollControlIntoView(close);
-                Assert.IsTrue(form.ClientRectangle.Contains(close.Bounds), $"the button can be reached: {close.Bounds} in {form.ClientRectangle}");
-            }
+            Assert.AreEqual(workArea.Height, form.Height);
+            Assert.IsTrue(form.VerticalScroll.Visible, "it scrolls");
+            Assert.IsFalse(form.HorizontalScroll.Visible, "only up and down");
+            Assert.AreEqual(whole.Width, form.ClientSize.Width);
+            AreNear(498, close.Left - form.AutoScrollPosition.X, "left of the button");
+            AreNear(whole.Height - 46, close.Top - form.AutoScrollPosition.Y, "top of the button");
+            form.ScrollControlIntoView(close);
+            Assert.IsTrue(form.ClientRectangle.Contains(close.Bounds), $"the button can be reached: {close.Bounds} in {form.ClientRectangle}");
         }
 
         [TestMethod]

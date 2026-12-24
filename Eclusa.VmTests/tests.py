@@ -967,35 +967,14 @@ def a31(s):
 
 
 def has_icon(s):
-    """Whether Windows has an icon of Eclusa's tray, on the taskbar or behind its arrow."""
-    return s.ps(r"""
-        Add-Type -TypeDefinition @'
-using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
-public static class TrayIcon {
-    [StructLayout(LayoutKind.Sequential)] struct Id { public int Size; public IntPtr Window; public uint Number; public Guid Guid; }
-    [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
-    delegate bool Each(IntPtr window, IntPtr arg);
-    [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref Id id, out Rect rect);
-    [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr arg);
-    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int pid);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
-    public static bool Exists(int[] pids) {
-        bool found = false;
-        EnumWindows((window, arg) => {
-            int pid; GetWindowThreadProcessId(window, out pid);
-            var name = new StringBuilder(256); GetClassName(window, name, 256);
-            if (Array.IndexOf(pids, pid) >= 0 && name.ToString().StartsWith("WindowsForms10.Window.0."))
-                for (uint n = 1; n <= 4; ++n) {
-                    var id = new Id { Size = Marshal.SizeOf(typeof(Id)), Window = window, Number = n }; Rect rect;
-                    found |= Shell_NotifyIconGetRect(ref id, out rect) == 0;
-                }
-            return true;
-        }, IntPtr.Zero);
-        return found;
-    }
-}
-'@
-        [TrayIcon]::Exists(@(Get-Process Eclusa | ? SessionId -ne 0 | % Id))""", to="ana") == "True"
+    """Whether Eclusa's icon is on the taskbar or behind its arrow, as a person would look for it."""
+    s.ui("click", win="Shell_TrayWnd", type="Button", name="(?i)^show hidden icons")
+    time.sleep(2)
+    names = [e["name"] for e in s.there(proc="explorer", type="Button") if e.get("name")]
+    s.keys("{ESC}")
+    icons = [n for n in names if "Eclusa" in n and "running window" not in n]
+    s.note(f"Eclusa's icon: {icons}; all buttons: {names}")
+    return bool(icons)
 
 
 def freeze_taskbar(s, frozen):

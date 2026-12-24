@@ -812,8 +812,8 @@ namespace Eclusa
         {
             if (WindowPlacement.IsResizable(form))
             {
-                // Windows Forms has cut the window to the size of the screen, but not its controls. It remembers how far they
-                // reach beyond the edge, and keeps that distance from then on, whatever the size of the window.
+                // While it scales a window, Windows Forms cuts it to the size of the screen, but not its controls. It remembers
+                // how far they reach beyond the edge, and keeps that distance from then on, whatever the size of the window.
                 var beyond = new Size(Math.Max(0, whole.Width - form.ClientSize.Width), Math.Max(0, whole.Height - form.ClientSize.Height));
                 if (beyond.IsEmpty)
                     return;
@@ -842,6 +842,9 @@ namespace Eclusa
             }
             else
             {
+                // The controls stay where they are designed to be, however much of the window Windows shows.
+                foreach (Control control in form.Controls)
+                    control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
                 form.Load += (_, _) => ScrollIfTaller(form, whole, Screen.FromRectangle(form.Bounds).WorkingArea);
             }
         }
@@ -853,9 +856,6 @@ namespace Eclusa
             if (whole.Height + frame.Height <= workArea.Height)
                 return;
 
-            // The controls stay where they are designed to be, and the window shows a part of that.
-            foreach (Control control in form.Controls)
-                control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             form.AutoScrollMinSize = whole;
             form.Size = new Size(whole.Width + frame.Width + SystemInformation.VerticalScrollBarWidth, workArea.Height);
             FixupFormPosition(form);
