@@ -442,9 +442,7 @@ namespace Eclusa.Tests
                 source.Service.ActiveProfile.AppExceptions.Add(Utils.DeepClone(exception));     // the same twice
                 SerializationHelper.SerializeToFile(source, exported);
 
-                var imported = SerializationHelper.DeserializeFromFile(exported, new ConfigContainer());
-                imported.Service.Normalize();
-                imported.Controller.NormalizeLanguage();
+                var imported = ConfigContainer.Import(exported);
 
                 Assert.AreEqual("pt-PT", imported.Controller.Language);
                 Assert.AreEqual("Default", imported.Service.ActiveProfileName);
@@ -463,8 +461,25 @@ namespace Eclusa.Tests
                 })
                 {
                     File.WriteAllText(exported, content);
-                    Assert.ThrowsExactly<System.Text.Json.JsonException>(() => SerializationHelper.DeserializeFromFile(exported, new ConfigContainer()), content);
+                    Assert.ThrowsExactly<System.Text.Json.JsonException>(() => ConfigContainer.Import(exported), content);
                     Assert.AreEqual(content, File.ReadAllText(exported));
+                }
+
+                // JSON that is something else, or settings with a part missing: taken as settings, it broke Manage.
+                foreach (string content in new[]
+                {
+                    "{}",
+                    "{\"name\":\"another program's file\"}",
+                    "{\"Service\":null,\"Controller\":null}",
+                    "{\"Service\":{}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":null}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[null]}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[{\"ProfileName\":\"Default\",\"AppExceptions\":[null]}]}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[{\"ProfileName\":\"Default\",\"SpecialExceptions\":null}]}}",
+                })
+                {
+                    File.WriteAllText(exported, content);
+                    Assert.ThrowsExactly<InvalidDataException>(() => ConfigContainer.Import(exported), content);
                 }
             }
             finally

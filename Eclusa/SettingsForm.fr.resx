@@ -169,13 +169,13 @@
     <value>Langue:</value>
   </data>
   <data name="chkHostsBlocklist.Text" xml:space="preserve">
-    <value>Liste de blocage des malwares et pubs (basée sur les domaines)</value>
+    <value>Bloquer les domaines malveillants et publicitaires</value>
   </data>
   <data name="chkEnableBlocklists.Text" xml:space="preserve">
     <value>Activer les listes de blocages</value>
   </data>
   <data name="chkBlockMalwarePorts.Text" xml:space="preserve">
-    <value>Liste de blocage des malware (basée sur les ports)</value>
+    <value>Bloquer les ports utilisés par les malwares</value>
   </data>
   <data name="chkDisplayOffBlock.Text" xml:space="preserve">
     <value>Désactiver Internet pendant mode économie d'affichage</value>

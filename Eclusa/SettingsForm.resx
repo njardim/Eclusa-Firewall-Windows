@@ -126,7 +126,7 @@
     <value>MiddleLeft</value>
   </data>
   <data name="btnCancel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>632, 409</value>
+    <value>632, 393</value>
   </data>
   <data name="btnCancel.Size" type="System.Drawing.Size, System.Drawing">
     <value>100, 33</value>
@@ -157,7 +157,7 @@
     <value>MiddleLeft</value>
   </data>
   <data name="btnOK.Location" type="System.Drawing.Point, System.Drawing">
-    <value>526, 409</value>
+    <value>526, 393</value>
   </data>
   <data name="btnOK.Size" type="System.Drawing.Size, System.Drawing">
     <value>100, 33</value>
@@ -421,7 +421,7 @@
     <value>26, 97</value>
   </data>
   <data name="listApplications.Size" type="System.Drawing.Size, System.Drawing">
-    <value>515, 245</value>
+    <value>515, 229</value>
   </data>
   <metadata name="IconList.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>85, 17</value>
@@ -475,7 +475,7 @@
     <value>4, 22</value>
   </data>
   <data name="tabPage3.Size" type="System.Drawing.Size, System.Drawing">
-    <value>716, 365</value>
+    <value>716, 349</value>
   </data>
   <data name="tabPage3.TabIndex" type="System.Int32, mscorlib">
     <value>2</value>
@@ -583,7 +583,7 @@
     <value>372, 91</value>
   </data>
   <data name="listOptionalGlobalProfiles.Size" type="System.Drawing.Size, System.Drawing">
-    <value>318, 245</value>
+    <value>318, 229</value>
   </data>
   <data name="listOptionalGlobalProfiles.TabIndex" type="System.Int32, mscorlib">
     <value>20</value>
@@ -607,7 +607,7 @@
     <value>26, 91</value>
   </data>
   <data name="listRecommendedGlobalProfiles.Size" type="System.Drawing.Size, System.Drawing">
-    <value>318, 245</value>
+    <value>318, 229</value>
   </data>
   <data name="listRecommendedGlobalProfiles.TabIndex" type="System.Int32, mscorlib">
     <value>10</value>
@@ -631,7 +631,7 @@
     <value>3, 3, 3, 3</value>
   </data>
   <data name="tabPage2.Size" type="System.Drawing.Size, System.Drawing">
-    <value>716, 365</value>
+    <value>716, 349</value>
   </data>
   <data name="tabPage2.TabIndex" type="System.Int32, mscorlib">
     <value>1</value>
@@ -1519,7 +1519,7 @@
     <value>4, 22</value>
   </data>
   <data name="tabPage1.Size" type="System.Drawing.Size, System.Drawing">
-    <value>716, 365</value>
+    <value>716, 349</value>
   </data>
   <data name="tabPage1.TabIndex" type="System.Int32, mscorlib">
     <value>0</value>
@@ -1574,7 +1574,7 @@
     <value>4, 22</value>
   </data>
   <data name="tabPage4.Size" type="System.Drawing.Size, System.Drawing">
-    <value>716, 365</value>
+    <value>716, 349</value>
   </data>
   <data name="tabPage4.TabIndex" type="System.Int32, mscorlib">
     <value>3</value>
@@ -1598,7 +1598,7 @@
     <value>12, 12</value>
   </data>
   <data name="tabControl1.Size" type="System.Drawing.Size, System.Drawing">
-    <value>724, 391</value>
+    <value>724, 375</value>
   </data>
   <data name="tabControl1.TabIndex" type="System.Int32, mscorlib">
     <value>6</value>
@@ -1628,7 +1628,7 @@
     <value>6, 13</value>
   </data>
   <data name="$this.ClientSize" type="System.Drawing.Size, System.Drawing">
-    <value>748, 454</value>
+    <value>748, 438</value>
   </data>
   <data name="$this.Text" xml:space="preserve">
     <value>Eclusa Firewall Settings</value>

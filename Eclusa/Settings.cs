@@ -622,6 +622,27 @@ namespace Eclusa
         {
             return SourceGenerationContext.Default.ConfigContainer;
         }
+
+        // The settings in a file the user chose. Any JSON object can be read as this class, with what it lacks left empty,
+        // so only one that has all that Manage and the service need counts as exported settings. Throws for anything else.
+        internal static ConfigContainer Import(string filePath)
+        {
+            ConfigContainer imported = SerializationHelper.DeserializeFromFile(filePath, new ConfigContainer());
+
+            static bool IsWhole(ServerProfileConfiguration? profile) =>
+                !string.IsNullOrEmpty(profile?.ProfileName)
+                && (profile!.SpecialExceptions is not null) && !profile.SpecialExceptions.Contains(null!)
+                && (profile.AppExceptions is not null) && profile.AppExceptions.TrueForAll(ex => (ex?.Subject is not null) && (ex.Policy is not null));
+
+            ServerConfiguration? service = imported.Service;
+            if (string.IsNullOrEmpty(service?.ActiveProfileName) || (service!.Blocklists is null) || (service.Profiles is null) || !service.Profiles.TrueForAll(IsWhole))
+                throw new InvalidDataException("Not a file with exported settings.");
+
+            service.Normalize();
+            imported.Controller ??= new ControllerSettings();
+            imported.Controller.NormalizeLanguage();
+            return imported;
+        }
     }
 
     internal static class ActiveConfig

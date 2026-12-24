@@ -69,7 +69,7 @@ namespace Eclusa.Tests
             Application.DoEvents();
         }
 
-        private static void AssertWhole(string language, Control page)
+        private static void AssertWhole(string language, Control page, bool wide = true)
         {
             foreach (Control control in Below(page))
             {
@@ -79,18 +79,20 @@ namespace Eclusa.Tests
                     Assert.IsTrue((other == control) || !other.Bounds.IntersectsWith(control.Bounds), $"{name} is clear of {other.Name} {other.Bounds}.");
 
                 Size text = TextRenderer.MeasureText(control.Text, control.Font);
-                if (control is Button button)
+                if ((control is Button button) && wide)
                 {
-                    Assert.IsTrue(text.Width + button.Image.Width + 8 <= button.Width, $"{name} has room for its text ({text.Width}) and its image ({button.Image.Width}) on one line.");
+                    Assert.IsTrue(text.Width + button.Image.Width + 14 <= button.Width, $"{name} has room for its text ({text.Width}) and its image ({button.Image.Width}) on one line.");
                 }
-                else if (control is GroupBox)
+                else if ((control is GroupBox) && wide)
                 {
                     Assert.IsTrue(text.Width + 16 <= control.Width, $"{name} has room for its title ({text.Width}).");
                 }
                 else if (control is Label or CheckBox)
                 {
-                    Size needed = control.GetPreferredSize(new Size(control.Width, 0));
-                    Assert.IsTrue((needed.Width <= control.Width) && (needed.Height <= control.Height), $"{name} has room for its text ({needed}).");
+                    // A check box's text begins after the box.
+                    int width = control.Width - ((control is CheckBox) ? 16 : 0);
+                    Size needed = TextRenderer.MeasureText(control.Text, control.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
+                    Assert.IsTrue((needed.Width <= width) && (needed.Height <= control.Height), $"{name} has room for its text ({needed}).");
                 }
             }
         }
@@ -148,7 +150,8 @@ namespace Eclusa.Tests
                 {
                     var page = Find<TabPage>(form, name);
                     Show(form, page);
-                    Assert.IsTrue(page.VerticalScroll.Visible, $"{name} scrolls.");
+                    Assert.IsTrue(page.VerticalScroll.Visible && !page.HorizontalScroll.Visible, $"{name} scrolls, and only up and down.");
+                    AssertWhole("pt-PT, narrow", page, wide: false);
                 }
             });
         }

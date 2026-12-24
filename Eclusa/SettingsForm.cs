@@ -73,6 +73,8 @@ namespace Eclusa
         {
             InitializeComponent();
             Utils.SetRightToLeft(this);
+            foreach (TableLayoutPanel layout in new[] { layoutInterface, layoutAutoLearn, layoutSettingsProtection, layoutNetworkProtection, layoutBackup, layoutUpdates, layoutAbout })
+                WrapLongTexts(layout);
             if (Utils.IsDarkModeActive(controller))
             {
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };
@@ -129,6 +131,22 @@ namespace Eclusa
             TmpConfig.Service.Normalize();
             m_OriginalRequireAdminForChanges = TmpConfig.Service.RequireAdminForChanges;
             m_BaselineService = Utils.DeepClone(TmpConfig.Service);
+        }
+
+        // A text longer than its group is wide continues on the next line. A layout measures its texts as if they had all the
+        // width they want, and makes room for one line only; with the width there is as their limit, it makes room for all.
+        private static void WrapLongTexts(TableLayoutPanel layout)
+        {
+            void Limit(object? sender, EventArgs e)
+            {
+                foreach (Control text in layout.Controls)
+                {
+                    if ((text is CheckBox or Label) && (layout.GetColumnSpan(text) == layout.ColumnCount))
+                        text.MaximumSize = new Size(Math.Max(1, layout.ClientSize.Width - text.Margin.Horizontal), 0);
+                }
+            }
+            layout.SizeChanged += Limit;
+            Limit(layout, EventArgs.Empty);
         }
 
         private void ListApplications_DragDrop(object sender, DragEventArgs e)
@@ -690,12 +708,8 @@ namespace Eclusa
             {
                 try
                 {
-                    TmpConfig = SerializationHelper.DeserializeFromFile(ofd.FileName, new ConfigContainer());
-                    TmpConfig.Service ??= new ServerConfiguration();
-                    TmpConfig.Controller ??= new ControllerSettings();
-                    TmpConfig.Service.Normalize();
+                    TmpConfig = ConfigContainer.Import(ofd.FileName);
                     TmpConfig.Service.Revision = m_BaselineService.Revision;    // it replaces the settings this window opened with
-                    TmpConfig.Controller.NormalizeLanguage();
                 }
                 catch
                 {
@@ -715,7 +729,16 @@ namespace Eclusa
             sfd.DefaultExt = "eclusa";
             if (sfd.ShowDialog(this) == DialogResult.OK)
             {
-                SerializationHelper.SerializeToFile(this.TmpConfig, sfd.FileName);
+                try
+                {
+                    SerializationHelper.SerializeToFile(this.TmpConfig, sfd.FileName);
+                }
+                catch (Exception ex)
+                {
+                    // The disk is full or gone, or the file is in use: Windows' own words say which.
+                    MessageBox.Show(this, ex.Message, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
                 MessageBox.Show(this, Resources.Messages.ConfigurationHasBeenExported, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -777,7 +800,7 @@ namespace Eclusa
             listApplications.ListViewItemSorter = new ListViewItemComparer(0, IconList);
             tabControl1.SelectedIndex = TmpConfig.Controller.SettingsTabIndex;
 
-            comboLanguages.Items.Add(new IdWithName("auto", "Automatic"));
+            comboLanguages.Items.Add(new IdWithName("auto", Resources.Messages.UiThemeAuto));
             comboLanguages.Items.Add(new IdWithName("bg", "български"));
             comboLanguages.Items.Add(new IdWithName("cs", "Čeština"));
             comboLanguages.Items.Add(new IdWithName("de", "Deutsch"));

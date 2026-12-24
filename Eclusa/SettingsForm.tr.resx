@@ -166,13 +166,13 @@
     <value>Lisan:</value>
   </data>
   <data name="chkHostsBlocklist.Text" xml:space="preserve">
-    <value>Domain tabanlı kötü amaçlı yazılım ve reklam yazılımı engelleme listesi</value>
+    <value>Zararlı yazılım ve reklam alan adları listesi</value>
   </data>
   <data name="chkEnableBlocklists.Text" xml:space="preserve">
     <value>Engelleme listesini aktif et</value>
   </data>
   <data name="chkBlockMalwarePorts.Text" xml:space="preserve">
-    <value>Port tabanlı kötü amaçlı yazılım engelleme listesi</value>
+    <value>Zararlı yazılım portları listesi</value>
   </data>
   <data name="chkLockHostsFile.Text" xml:space="preserve">
     <value>Barındırılan dosya değişikliklerini engelle.</value>

@@ -759,8 +759,8 @@ namespace Eclusa
             this.layoutUpdates.AutoSize = true;
             this.layoutUpdates.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.layoutUpdates.ColumnCount = 2;
-            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
             this.layoutUpdates.Controls.Add(this.chkAutoUpdateCheck, 0, 0);
             this.layoutUpdates.Controls.Add(this.btnUpdate, 0, 1);
             this.layoutUpdates.Dock = System.Windows.Forms.DockStyle.Top;
@@ -900,8 +900,8 @@ namespace Eclusa
             this.layoutHelp.AutoSize = true;
             this.layoutHelp.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.layoutHelp.ColumnCount = 2;
-            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
             this.layoutHelp.Controls.Add(this.btnFaq, 0, 0);
             this.layoutHelp.Controls.Add(this.btnGithub, 1, 0);
             this.layoutHelp.Dock = System.Windows.Forms.DockStyle.Top;
