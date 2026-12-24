@@ -151,8 +151,9 @@ namespace Eclusa.Windows
         }
 
         /// <summary>
-        /// Asks at once for an address for every connected adapter that should get one from DHCP and has none. Windows does so
-        /// by itself, but only from time to time. Returns when each was answered or gave up, which can take a minute.
+        /// Asks for an address for every connected adapter that should get one from DHCP and has none. If Windows is still
+        /// waiting for an answer to an earlier request, it asks when that wait ends, which can take half a minute. Returns when
+        /// each adapter was answered or gave up.
         /// </summary>
         public static void RenewMissingAddresses()
         {

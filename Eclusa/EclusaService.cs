@@ -3280,8 +3280,9 @@ namespace Eclusa
             }
         }
 
-        // A computer that started in Block all could not ask for a network address, and Windows asks again only from time to
-        // time: without this, the network can take a minute to come back after leaving that mode.
+        // A computer that started in Block all got no answer when it asked for a network address. After about two minutes
+        // Windows gives up and asks again only every few minutes: without this, leaving that mode would leave the computer
+        // without network until then.
         private int AddressRenewalRunning;
         private void RenewMissingAddresses()
         {

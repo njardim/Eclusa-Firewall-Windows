@@ -25,7 +25,7 @@ As instruções que se seguem servem para fazer os testes à mão.
 
 ## A. Bloqueiam
 
-Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, A30 a A32 com os defeitos que a VM mostrou, e A33 e A34 com as correções da 1.2.1; os outros mantêm o número.
+Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, A30 a A32 com os defeitos que a VM mostrou, A33 e A34 com as correções da 1.2.1, e A35 com as da 1.3.0; os outros mantêm o número.
 
 **Primeiro arranque e bloqueio por omissão**
 
@@ -77,6 +77,7 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51390242101).)
 - [x] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
 - [x] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
+- [ ] **A35.** Escolher "Bloquear tudo", reiniciar, esperar três minutos e voltar a "Normal": um programa permitido volta a ter rede em menos de 45 segundos. (O Windows desiste de pedir um endereço de rede ao fim de cerca de dois minutos bloqueado, e depois só volta a tentar passados alguns minutos; a Eclusa pede-o logo.)
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name Eclusa -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
 - [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'Eclusa'` não devolve nada.
 

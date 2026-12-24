@@ -330,6 +330,11 @@ def a12(s):
     s.expect_blocked("delta", "still not allowed")
 
 
+# After starting in Block all the computer has no address. Windows waits up to 32 s for the answer to a request it has already
+# sent before it sends another; the rest is for the address, its DNS and the test itself.
+RETURN = 45
+
+
 @test("A23", "Gerir aberto: o tabuleiro não altera exceções, e Bloquear tudo sobrevive", "allowed")
 def a23(s):
     s.open_manage()
@@ -358,7 +363,7 @@ def a23(s):
     s.tray("Change mode", "Normal protection")
     s.expect_password_prompt("leaving Block all")
     s.give_password()
-    s.expect_network("alpha", "back in Normal")
+    s.expect_network("alpha", "back in Normal", timeout=RETURN)
 
 
 @test("A24", "outro programa no lugar do permitido não herda a rede", "allowed")
@@ -407,8 +412,7 @@ RETURN_LOG = r"""
 def a35(s):
     site = s.ps(f"wevtutil sl Microsoft-Windows-Dhcp-Client/Operational /e:true /q:true; (Resolve-DnsName {SITE} -Type A | ? IPAddress | select -First 1).IPAddress")
     encoded = base64.b64encode(RETURN_LOG.encode("utf-16-le")).decode()
-    slowest = 0
-    for wait in (5, 60, 330):     # Windows asks for an address less and less often
+    for wait, state in ((5, "Windows is still asking"), (150, "Windows gave up")):     # for an address
         s.tray("Change mode", "Block all")
         restart(s)
         s.wait_tray()
@@ -427,21 +431,19 @@ def a35(s):
         while time.time() < end and "ok" not in s.ps(r"Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1 | % Line", check=False):
             time.sleep(2)
         time.sleep(3)
-        s.note(f"after {wait} s in Block all; password given at {began}")
+        s.note(f"{state}; password given at {began}")
         for line in s.ps(r"""
                 foreach ($p in 'alpha', 'beta') {
                     $last = ''; Get-Content "C:\vmtest\out\$p.log" | % { $t, $r = $_ -split ' ', 2; if ($r -ne $last) { "$t $p $r"; $last = $r } } | select -Last 8 }
                 Get-Content C:\vmtest\out\return.log
-                Get-WinEvent -LogName Microsoft-Windows-Dhcp-Client/Operational, Microsoft-Windows-Dhcp-Client/Admin -ErrorAction SilentlyContinue | ? TimeCreated -gt (Get-Date).AddMinutes(-4) |
+                Get-WinEvent -LogName Microsoft-Windows-Dhcp-Client/Operational, Microsoft-Windows-Dhcp-Client/Admin -ErrorAction SilentlyContinue | ? TimeCreated -gt (Get-Date).AddMinutes(-4) | ? Id -in 50009, 1001, 50013, 50028 |
                     % { "$($_.TimeCreated.ToUniversalTime().ToString('HH:mm:ss.fff')) dhcp $($_.Id) $(($_.Message -split "`n")[0])" }""", check=False).splitlines():
             s.note(line.strip())
         back = s.ps(r"(Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1).Line; Get-Process alpha, beta -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
-        s.check(back, "the network is back")
+        s.check(back, f"the network is back: {state}")
         clock = lambda t: sum(float(x) * k for x, k in zip(t.split()[0].split(":"), (3600, 60, 1)))
         took = (clock(back) - clock(began)) % 86400
-        s.note(f"back after {took:.1f} s")
-        slowest = max(slowest, took)
-    s.check(slowest < 60, f"the network is back in less than a minute: {slowest:.0f} s")
+        s.check(took < RETURN, f"it took less than {RETURN} s: {took:.1f} s")
 
 
 # ---- AutoLearn ----
