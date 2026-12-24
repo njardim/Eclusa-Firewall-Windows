@@ -250,10 +250,10 @@
     <value>MiddleLeft</value>
   </data>
   <data name="btnCancel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>421, 432</value>
+    <value>407, 432</value>
   </data>
   <data name="btnCancel.Size" type="System.Drawing.Size, System.Drawing">
-    <value>90, 33</value>
+    <value>104, 33</value>
   </data>
   <data name="btnCancel.TabIndex" type="System.Int32, mscorlib">
     <value>1000</value>
@@ -280,10 +280,10 @@
     <value>MiddleLeft</value>
   </data>
   <data name="btnOK.Location" type="System.Drawing.Point, System.Drawing">
-    <value>325, 432</value>
+    <value>297, 432</value>
   </data>
   <data name="btnOK.Size" type="System.Drawing.Size, System.Drawing">
-    <value>90, 33</value>
+    <value>104, 33</value>
   </data>
   <data name="btnOK.TabIndex" type="System.Int32, mscorlib">
     <value>900</value>
@@ -307,7 +307,7 @@
     <value>Bottom, Left</value>
   </data>
   <data name="btnSelectAll.Location" type="System.Drawing.Point, System.Drawing">
-    <value>115, 432</value>
+    <value>15, 432</value>
   </data>
   <data name="btnSelectAll.Size" type="System.Drawing.Size, System.Drawing">
     <value>94, 33</value>
@@ -334,7 +334,7 @@
     <value>Bottom, Left</value>
   </data>
   <data name="btnDeselectAll.Location" type="System.Drawing.Point, System.Drawing">
-    <value>215, 432</value>
+    <value>115, 432</value>
   </data>
   <data name="btnDeselectAll.Size" type="System.Drawing.Size, System.Drawing">
     <value>94, 33</value>

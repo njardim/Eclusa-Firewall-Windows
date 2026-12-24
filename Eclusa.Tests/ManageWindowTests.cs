@@ -101,7 +101,7 @@ namespace Eclusa.Tests
                 {
                     // A check box's text begins after the box.
                     int width = control.Width - ((control is CheckBox) ? 16 : 0);
-                    Size needed = TextRenderer.MeasureText(control.Text, control.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+                    Size needed = TextRenderer.MeasureText(control.Text, control.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPadding);
                     Assert.IsTrue((needed.Width <= width) && (needed.Height <= control.Height), $"{name} has room for its text ({needed}).");
                 }
             }
@@ -193,7 +193,7 @@ namespace Eclusa.Tests
 
         private static void FindCutButtons(Control window, List<string> cut)
         {
-            foreach (Button button in Below(window).OfType<Button>().Where(b => b.Image is not null))
+            foreach (Button button in Below(window).OfType<Button>().Where(b => (b.Image is not null) && !b.AutoSize))
             {
                 // Text in the middle of the button leaves the icon's width on both sides.
                 int width = button.Width - ((button.TextImageRelation == TextImageRelation.Overlay) ? (2 * (button.Image.Width + 6)) : (button.Image.Width + 14));

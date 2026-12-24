@@ -65,7 +65,7 @@ namespace Eclusa
             int pad = (int)Math.Round(16 * scale);
             int gap = (int)Math.Round(16 * scale);
             int contentWidth = (int)Math.Round(400 * scale);
-            int btnWidth = (int)Math.Round(104 * scale);
+            int btnWidth = (int)Math.Round(112 * scale);
             int btnHeight = (int)Math.Round(30 * scale);
             int btnGap = (int)Math.Round(10 * scale);
 
