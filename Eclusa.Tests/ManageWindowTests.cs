@@ -18,6 +18,14 @@ namespace Eclusa.Tests
         // With a value, a folder for pictures of the two tabs in every language, for a person to look at.
         private const string PICTURES_VARIABLE = "ECLUSA_TEST_PICTURES";
 
+        // As Program does before the first window: without this, texts are measured and drawn in a way the application never uses.
+        [AssemblyInitialize]
+        public static void DrawAsTheApplicationDoes(TestContext context)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+        }
+
         // Shows the window in that language, at its first size, and hands it over. Windows Forms needs a single-threaded apartment.
         private static void WithManage(string language, Action<SettingsForm> look)
         {
