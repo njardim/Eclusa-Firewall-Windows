@@ -1220,3 +1220,22 @@ def a25(s):
     s.quit_tray()
     s.install(NEW)
     upgraded(s)
+
+
+def after_the_unlock(s):
+    keep_notifications(s)
+    start_autolearn(s)
+    wait_alert(s, "delta")
+    curl = []
+    lock_and_unlock(s, lambda: curl.append(s.ps("curl.exe -s -o NUL -m 3 -w 'dns %{time_namelookup} s, all %{time_total} s' https://example.com; 'exit ' + $LASTEXITCODE; exit 0", to="ana")))
+    began, shown = time.time(), None
+    while shown is None and time.time() - began < 100:
+        if s.there(0, **PASSWORD_BALLOON):
+            shown = time.time() - began
+        time.sleep(1)
+    s.note(f"MEASURED curl: {' '.join(curl[0].split())}; balloon: {'none' if shown is None else f'{shown:.0f} s'}")
+    s.check(shown is not None and shown < 20, "the balloon comes")
+
+
+for _i in range(1, 7):
+    test(f"X{_i}", "o aviso depois de desbloquear (temporário)", "allowed")(after_the_unlock)
