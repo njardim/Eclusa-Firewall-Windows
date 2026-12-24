@@ -126,15 +126,15 @@ jobs:
       matrix:
         include:
           - part: allowing
-            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24 X1 X2 X3 X4 X5 X6
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
           - part: autolearn
-            tests: A13 A14 A28 X1 X2 X3 X4 X5 X6
+            tests: A13 A14 A28
           - part: prompts
-            tests: A30 A32 A15 X1 X2 X3 X4 X5 X6
+            tests: A30 A32 A15
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33 X1 X2 X3 X4 X5 X6
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
           - part: looks
-            tests: B5 A34 X1 X2 X3 X4 X5 X6
+            tests: B5 A34
           - part: installer
             tests: A26 A22 A21a A21b A25
     name: vm (${{ matrix.part }})

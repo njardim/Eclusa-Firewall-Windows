@@ -558,12 +558,14 @@ def a14(s):
     wait_alert(s, "delta")
     # A balloon comes after the unlock and is not answered. Nobody uses the computer for 10 minutes, so Windows leaves it on
     # screen: one more must not wait behind it, or the click on it is lost.
-    lock_and_unlock(s, lambda: s.ps("curl.exe -s -m 3 https://example.com; exit 0", to="ana"))
+    lock_and_unlock(s, lambda: s.expect_blocked("watcher", "the session is locked"))
     s.check(bool(s.there(20, **PASSWORD_BALLOON)), "a balloon says that a program waits")
     answer(s, "btnAllow")
     s.expect_password_prompt("the session was locked meanwhile")
     s.give_password()
     s.expect_network("delta", "the password was given")
+    wait_alert(s, "watcher")        # what the balloon was about; Windows' own programs may have been waiting too
+    answer(s, "btnBlock")
     time.sleep(605)
     # The service names no program any more; a balloon says how many wait, and leads to the password.
     def epsilon_waits():
@@ -1220,22 +1222,3 @@ def a25(s):
     s.quit_tray()
     s.install(NEW)
     upgraded(s)
-
-
-def after_the_unlock(s):
-    keep_notifications(s)
-    start_autolearn(s)
-    wait_alert(s, "delta")
-    curl = []
-    lock_and_unlock(s, lambda: curl.append(s.ps("curl.exe -s -o NUL -m 3 -w 'dns %{time_namelookup} s, all %{time_total} s' https://example.com; 'exit ' + $LASTEXITCODE; exit 0", to="ana")))
-    began, shown = time.time(), None
-    while shown is None and time.time() - began < 100:
-        if s.there(0, **PASSWORD_BALLOON):
-            shown = time.time() - began
-        time.sleep(1)
-    s.note(f"MEASURED curl: {' '.join(curl[0].split())}; balloon: {'none' if shown is None else f'{shown:.0f} s'}")
-    s.check(shown is not None and shown < 20, "the balloon comes")
-
-
-for _i in range(1, 7):
-    test(f"X{_i}", "o aviso depois de desbloquear (temporário)", "allowed")(after_the_unlock)
