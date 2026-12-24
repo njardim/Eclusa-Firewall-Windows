@@ -1,4 +1,0 @@
-<Project>
-  <!-- Stops here on purpose: these tools are built on Linux, without the .NET Framework targeting pack and outside the
-       lock files of the product (see ../Directory.Build.props). Nothing in this folder ships with StrongWall. -->
-</Project>

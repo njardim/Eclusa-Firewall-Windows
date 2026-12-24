@@ -17,7 +17,7 @@ updates:
           - "version-update:semver-major"
           - "version-update:semver-minor"
 
-  # NuGet packages of every project in StrongWall.sln. System.Text.Json and its runtime family follow the same policy
+  # NuGet packages of every project in Eclusa.sln. System.Text.Json and its runtime family follow the same policy
   # as the SDK: stay on the .NET 10 LTS line (supported until November 2028) and take its patches; a move to another
   # major line is a manual decision (it can change the DLLs the MSI must ship, see MsiSetup/Product.wxs).
   - package-ecosystem: "nuget"

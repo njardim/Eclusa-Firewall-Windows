@@ -1,0 +1,57 @@
+namespace Eclusa
+{
+    // Possible message types from controller to service
+    public enum MessageType
+    {
+        // General responses
+        INVALID_COMMAND,
+        RESPONSE_ERROR,
+        RESPONSE_LOCKED,
+        COM_ERROR,
+
+        // Read commands (>31)
+        GET_SETTINGS = 32,
+        GET_PROCESS_PATH,
+        READ_FW_LOG,
+        READ_AUTOLEARN_PROMPTS,
+        IS_LOCKED,
+
+        // Unprivileged write commands (>1023)
+        UNLOCK = 1024,
+        // A controller gives back a key it no longer needs (see CallerKeys). Works only on the caller's own key.
+        RELEASE_KEY,
+
+        // Privileged write commands (>2047)
+        MODE_SWITCH = 2048,
+        REINIT,
+        PUT_SETTINGS,
+        LOCK,
+        SET_PASSPHRASE,
+        STOP_SERVICE,
+        MINUTE_TIMER,
+        REENUMERATE_ADDRESSES,
+        // AutoLearn's Allow for one prompt. Numbered explicitly so that DATABASE_UPDATED keeps its value.
+        AUTOLEARN_ALLOW = 2064,
+        // Applies the downloaded database that waits because it changes special exceptions in use (needs the password).
+        APPLY_DATABASE_UPDATE = 2065,
+        // An administrator's manual update check: opens Eclusa's own HTTPS rule for a few minutes when automatic
+        // checks are off (administrators only).
+        SELF_UPDATE_WINDOW = 2066,
+        // An administrator's reset of a forgotten password: sets a new one without the current one (administrators only).
+        RESET_PASSPHRASE = 2067,
+        // Adds the exceptions the user just chose in the tray or in Connections. Needs the one-use key given for that
+        // action to that process (see KeyPurpose.TrayAction); never a password.
+        ADD_EXCEPTIONS = 2068,
+
+        // Service-to-client messages
+        DATABASE_UPDATED = 2056,
+
+        // Service-to-service only (>4095). 4096 was the temporary exception of a child process, retired with child-process
+        // inheritance; the others keep their numbers.
+        RELOAD_WFP_FILTERS = 4097,
+        DISPLAY_POWER_EVENT,
+        QUEUE_WILDCARD_SCAN,
+        // The files of an automatic update check, downloaded in the background, for the service thread to install.
+        UPDATE_DOWNLOADED,
+    }
+}

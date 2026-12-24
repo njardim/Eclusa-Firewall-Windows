@@ -1,0 +1,580 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EclusaUpdater" xml:space="preserve">
+    <value>עדכון Eclusa</value>
+  </data>
+  <data name="ErrorCheckingForUpdates" xml:space="preserve">
+    <value>לא ניתן לגשת לשרת-העדכונים של Eclusa.
+כדאי לוודא שליישום Eclusa יש רשות לגשת לאינטרנט, שהאינטרנט מחובר, ולנסות שוב.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>גרסה חדשה זמינה ({0}), האם לעדכן את Eclusa?</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>מוריד עדכון חדש...</value>
+  </data>
+  <data name="NoUpdateAvailable" xml:space="preserve">
+    <value>Eclusa מעודכן לגרסה החדשה ביותר.</value>
+  </data>
+  <data name="DownloadInterrupted" xml:space="preserve">
+    <value>ההורדה הופסקה...</value>
+  </data>
+  <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
+    <value>Eclusa נעול כרגע. ניתן להסיר את הנעילה ולנסות שוב.</value>
+  </data>
+  <data name="PleaseWaitWhileEclusaChecksForUpdates" xml:space="preserve">
+    <value>יש להמתין, Eclusa בודק האם קיימים עדכונים זמינים.</value>
+  </data>
+  <data name="CouldNotWhitelistProcess" xml:space="preserve">
+    <value>לא ניתן להוסיף את היישום {0} לרשימת היישומים-המותרים</value>
+    <comment>Param0 is a file path.</comment>
+  </data>
+  <data name="CouldNotCloseProcess" xml:space="preserve">
+    <value>לא ניתן לסיים-פעולת יישום {0}({1}).</value>
+  </data>
+  <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
+    <value>שדות הסיסמה לא-תואמים. יש לנסות שוב.</value>
+  </data>
+  <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
+    <value>האם להסיר את כל החריגות הקיימות של חומת-האש?</value>
+  </data>
+  <data name="EclusaSettingsFileFilter" xml:space="preserve">
+    <value>הגדרות Eclusa</value>
+    <comment>File filter description</comment>
+  </data>
+  <data name="AllFilesFileFilter" xml:space="preserve">
+    <value>כל הקבצים</value>
+    <comment>File filter description</comment>
+  </data>
+  <data name="ConfigurationHasBeenImported" xml:space="preserve">
+    <value>קובץ ההגדרות ייובא בהצלחה, יש ללחוץ על שמירה בחלון הניהול וההגדרות החדשות ישמרו.</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>לא ניתן לייבא את קובץ ההגדרות.</value>
+  </data>
+  <data name="ConfigurationHasBeenExported" xml:space="preserve">
+    <value>קובץ ההגדרות ייוצא בהצלחה.</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>מצב</value>
+    <comment>Tray text</comment>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>נעילה</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="UpdateAvailableBubble" xml:space="preserve">
+    <value>גרסה חדשה {0} של Eclusa זמינה להורדה. ניתן ללחוץ כאן לעדכון.</value>
+    <comment>Param0 is version number of new version</comment>
+  </data>
+  <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
+    <value>חומת-האש פועלת כעת באופן המומלץ ביותר.</value>
+  </data>
+  <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
+    <value>חומת-האש כעת חוסמת את כל תעבורת-הרשת הנכנסת והיוצאת.</value>
+  </data>
+  <data name="TheEclusaServiceIsUnavailable" xml:space="preserve">
+    <value>יישום מסוג-שירות Eclusa לא זמין. יש לוודא כי היישום מסוג-שירות של Eclusa מותקן ורץ. ניתן להשתמש ב services.msc כדי לברר זאת, ולנסות שוב.</value>
+  </data>
+  <data name="TrafficIn" xml:space="preserve">
+    <value>תעבורת-רשת נכנסת</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="TrafficOut" xml:space="preserve">
+    <value>תעבורת-רשת יוצאת</value>
+    <comment>Tray menu text</comment>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>הגדרות היו צריכות להתעדכן באותו הזמן בו ביצעת שינויים בהעדפותיך. עליך לבצע את השינויים שלך שוב, כדי למנוע איבוד מידע.</value>
+  </data>
+  <data name="TheFirewallSettingsHaveBeenUpdated" xml:space="preserve">
+    <value>הגדרות חומת-האש עודכנו בהצלחה.</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>הצלחה.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>הפעולה לא-הצליחה!</value>
+  </data>
+  <data name="CommunicationWithTheServiceError" xml:space="preserve">
+    <value>היישום מסוג-שירות של Eclusa מדווח על שגיאה.</value>
+  </data>
+  <data name="ClickOnAWindowWhitelisting" xml:space="preserve">
+    <value>באמצעות מצביע העכבר הקלק על חלקו הפנימי של חלון פתוח לבחירתך, כדי להוסיף לרשימת היישומים המותרים.</value>
+  </data>
+  <data name="WhitelistingCancelled" xml:space="preserve">
+    <value>בוטלה פעולת ההוספה לרשימת-היישומים המותרים.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>לא ניתן למצא את נתיב קובץ ההרצה של היישום, פעולת ההוספה לרשימת-היישומים המותרים בוטלה.</value>
+  </data>
+  <data name="FirewallRulesForRecognizedChanged" xml:space="preserve">
+    <value>כלל חומת-האש מזוהה {0} השתנה. הקלד על הודעה זו כדי לערוך מחדש את כלל החריגה.</value>
+  </data>
+  <data name="FirewallRulesForUnrecognizedChanged" xml:space="preserve">
+    <value>כלל חומת-האש מזוהה {0} השתנה. הקלד על הודעה זו כדי לערוך מחדש את כלל החריגה.</value>
+  </data>
+  <data name="UnlockFailed" xml:space="preserve">
+    <value>הסיסמה שהוכנסה לא מאפשרת לפתוח את נעילת Eclusa, ניתן לנסות שוב עם הסיסמה הנכונה.</value>
+  </data>
+  <data name="CouldNotElevatePrivileges" xml:space="preserve">
+    <value>פעולת elevate נכשלה, לא ניתן לקבל הרשאות ניהול.</value>
+  </data>
+  <data name="DatabaseIsMissingOrCorrupt" xml:space="preserve">
+    <value>לא ניתן לפתוח את מסד-הנתונים המשמש לשמירת המידע (לא קיים או לא תקין).</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>עצירה</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>התחלה</value>
+  </data>
+  <data name="SearchingPath" xml:space="preserve">
+    <value>חיפוש: {0}</value>
+    <comment>Param0 is a path which is being searched</comment>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>תוצאות חיפוש:</value>
+  </data>
+  <data name="RecognizedApplication" xml:space="preserve">
+    <value>כלל מזוהה {0}</value>
+    <comment>Exception details window banner text. Param0 is name of application.</comment>
+  </data>
+  <data name="UnknownApplication" xml:space="preserve">
+    <value>יישום לא ידוע</value>
+    <comment>Exception details window banner text</comment>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>באופן קבוע</value>
+  </data>
+  <data name="UntilReboot" xml:space="preserve">
+    <value>עד הפעלה מחדש</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} דקות</value>
+    <comment>Param0 is &gt; 1</comment>
+  </data>
+  <data name="XHour" xml:space="preserve">
+    <value>{0} שעה</value>
+    <comment>Param0 is &lt;=1</comment>
+  </data>
+  <data name="XHours" xml:space="preserve">
+    <value>{0} שעות</value>
+    <comment>Param0 is &gt; 1</comment>
+  </data>
+  <data name="FirewallModeBlockAll" xml:space="preserve">
+    <value>חסימת הכול</value>
+  </data>
+  <data name="FirewallModeNormal" xml:space="preserve">
+    <value>רגיל</value>
+  </data>
+  <data name="FirewallModeUnknown" xml:space="preserve">
+    <value>לא ידוע</value>
+  </data>
+  <data name="CannotGetPathOfProcess" xml:space="preserve">
+    <value>לא ניתן למצא את הנתיב ליישום.</value>
+  </data>
+  <data name="TheFirewallIsNowLearning" xml:space="preserve">
+    <value>חומת-האש נמצאת כעת במצב למידה-אוטומטית: יישומים חדשים נשארים חסומים עד שתינתן להם רשות.</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>למידה-אוטומטית</value>
+  </data>
+  <data name="DidYouInitiateTheUninstall" xml:space="preserve">
+    <value>הפעלת עדכון/הסרה של Eclusa?</value>
+  </data>
+  <data name="PortListInvalid" xml:space="preserve">
+    <value>רשימת-הפורטים לא תקינה.
+ניתן להשתמש בתו-הכוכבית (*) המציין כל הפורטים אפשריים, 
+או רשימה מופרדת בפסיקים של מספרים מהתחום 1-65535 בלבד.
+ניתן לתקן את הרשימה ולנסות שוב.</value>
+    <comment>First line is dialog main text. Rest are further information in smaller letters.</comment>
+  </data>
+  <data name="UnblockAppCancel" xml:space="preserve">
+    <value>ביטול רשימת היישומים-המותרים</value>
+  </data>
+  <data name="UnblockApp" xml:space="preserve">
+    <value>נמצאו קבצים קשורים
+קובץ ההפעלה שנבחר עשוי להיות חלק מ-{0}, שמשתמש גם בתוכנות המפורטות למטה. רק הקובץ שנבחר ישוחרר מחסימה, אלא אם תבחר גם באחרים.</value>
+    <comment>First line is dialog main text. Rest are further information in smaller letters. Param0 is name of the app.</comment>
+  </data>
+  <data name="UnblockAppShowRelated" xml:space="preserve">
+    <value>הצגה/הסתרה של קבצי-הרצה הקשורים ליישום</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, עלול להיות זדוני</value>
+    <comment>Exception details window banner text. Param0 is name of application.</comment>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>שגיאה פנימית מונעת מהגדרות חומת-האש לפעול.</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>ברירת-מחדל</value>
+    <comment>As in, the standard, or default, if nothing else is set.</comment>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>כל היישומים</value>
+    <comment>Shown in settings for application exceptions that are global</comment>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>קובץ הרצה</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>יישום מסוג שירות</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>יישום אוניברסלי UWP</value>
+  </data>
+  <data name="WildcardPatternMissingWildcard" xml:space="preserve">
+    <value>תבנית התווים הכלליים לא יכולה להיות ריקה וחייבת להכיל לפחות תו כללי אחד (* או ?).</value>
+  </data>
+  <data name="WildcardPatternMustMatchOriginalPath" xml:space="preserve">
+    <value>תבנית התווים הכלליים חייבת לקבל את נתיב קובץ ההרצה המקורי המוצג למעלה.</value>
+  </data>
+  <data name="WildcardPatternMustUseExactFilename" xml:space="preserve">
+    <value>תבנית התווים הכלליים חייבת להשתמש בשם הקובץ המדויק של הקובץ המקורי.</value>
+  </data>
+  <data name="WildcardPatternDisallowedFolder" xml:space="preserve">
+    <value>מיקום זה או רכיב נתיב זה אינו מתיר תווים כלליים.</value>
+  </data>
+  <data name="WildcardPatternMustBeAbsolutePath" xml:space="preserve">
+    <value>למעט תווים כלליים, התבנית חייבת להיות נתיב קובץ מקומי מוחלט חוקי.</value>
+  </data>
+  <data name="WildcardPatternSignatureRequired" xml:space="preserve">
+    <value>נדרשת חתימה דיגיטלית תקפה על קובץ ההרצה כדי לאפשר אותו באמצעות תבנית תווים כלליים.</value>
+  </data>
+  <data name="WildcardPatternValidationFailed" xml:space="preserve">
+    <value>לא ניתן לאמת את תבנית התווים הכלליים. נא לבדוק ולנסות שוב.</value>
+  </data>
+  <data name="WildcardPatternNetworkPathNotAllowed" xml:space="preserve">
+    <value>תבניות תווים כלליים אינן מותרות עבור מיקומי רשת, כגון נתיבי UNC וכונני רשת.</value>
+  </data>
+  <data name="WildcardPatternFileMissing" xml:space="preserve">
+    <value>קובץ המקור חייב להתקיים כדי להגדיר תבנית חדשה.</value>
+  </data>
+  <data name="AutoLearnAlertTitle" xml:space="preserve">
+    <value>Eclusa – התראת למידה אוטומטית</value>
+  </data>
+  <data name="AutoLearnAlertNetworkMessage" xml:space="preserve">
+    <value>היישום {0} מנסה לגשת לרשת ונשאר חסום עד שתינתן לו רשות.</value>
+  </data>
+  <data name="AutoLearnAlertPathLabel" xml:space="preserve">
+    <value>נתיב: {0}</value>
+  </data>
+  <data name="AutoLearnStopButton" xml:space="preserve">
+    <value>עצירת למידה-אוטומטית</value>
+  </data>
+  <data name="AutoLearnBlockButton" xml:space="preserve">
+    <value>חסימה</value>
+  </data>
+  <data name="AutoLearnAllowButton" xml:space="preserve">
+    <value>מתן רשות</value>
+  </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), ונדרשת שוב הסיסמה. יש ללחוץ כאן כדי להזין אותה ולבדוק אותם.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית טרם נבדקו (מספר: {0}). אם המצב ישונה עכשיו, הבקשות האלה יימחקו והיישומים לא יתווספו לחריגים.
+
+האם לבדוק אותם לפני שינוי המצב?</value>
+  </data>
+  <data name="ChangesRequireAdministrator" xml:space="preserve">
+    <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>בהיר</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>כהה</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>אוטומטי</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>בעיה מנעה את התקנת העדכון. יש לנסות שוב מאוחר יותר.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>חסום ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>פעולת ברירת מחדל</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>סריקת פורטים</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>רשימת חסימה</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>כלל משתמש</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>על ידי יישום צד שלישי</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>שחרר מחסימה גם את הקבצים הקשורים</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>ביטול החסימה של הקובץ שנבחר בלבד</value>
+  </data>
+  <data name="AutoLearnPendingNeedsElevation" xml:space="preserve">
+    <value>יישומים שזוהו במצב למידה אוטומטית ממתינים להחלטתך (מספר: {0}), והיא דורשת הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות כדי לבדוק אותם.</value>
+  </data>
+  <data name="PasswordSetupInstruction" xml:space="preserve">
+    <value>הגנה על Eclusa באמצעות סיסמה</value>
+  </data>
+  <data name="PasswordSetupContent" xml:space="preserve">
+    <value>Eclusa לא מקבל שום שינוי עד שמוגדרת סיסמה: הוא ממשיך לחסום כל מה שלא הותר, ואף תוכנה לא יכולה לשנות את הכללים או לכבות את חומת האש. כשמוגדרת סיסמה, Eclusa מבקש אותה לפני כל שינוי.
+
+הגדרתה אינה דורשת מנהל. אם תשכח אותה, מנהל יכול להגדיר סיסמה אחרת וההגדרות שלך נשמרות.</value>
+  </data>
+  <data name="PasswordSetupDefine" xml:space="preserve">
+    <value>הגדרה</value>
+  </data>
+  <data name="PasswordSetupNewLabel" xml:space="preserve">
+    <value>סיסמה:</value>
+  </data>
+  <data name="PasswordSetupConfirmLabel" xml:space="preserve">
+    <value>חזרה על הסיסמה:</value>
+  </data>
+  <data name="PasswordCannotBeEmpty" xml:space="preserve">
+    <value>הסיסמה לא יכולה להיות ריקה.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>הסיסמה חייבת להכיל לפחות {0} תווים.</value>
+  </data>
+  <data name="PasswordHasBeenSet" xml:space="preserve">
+    <value>הסיסמה הוגדרה. מעכשיו Eclusa מבקש אותה לפני כל שינוי.</value>
+  </data>
+  <data name="PasswordForgotLink" xml:space="preserve">
+    <value>שכחת את הסיסמה? (מנהל)</value>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>כבר הוגדרה סיסמה. ניתן לשנות אותה בחלון ניהול.</value>
+  </data>
+  <data name="AutoLearnAlertInboundMessage" xml:space="preserve">
+    <value>היישום {0} רוצה לקבל חיבורים ממחשבים אחרים ונשאר חסום עד שתינתן לו רשות.</value>
+  </data>
+  <data name="AutoLearnOnlyFromNormal" xml:space="preserve">
+    <value>למידה אוטומטית מתחילה רק ממצב רגיל
+תחילה העבר את חומת האש למצב רגיל, ורק אז הפעל למידה אוטומטית. כך הפעלת הלמידה האוטומטית לעולם אינה משנה אילו יישומים יכולים להשתמש ברשת: רק לחיצה על „מתן רשות” עושה זאת.</value>
+  </data>
+  <data name="CodeRunnerExceptionWarning" xml:space="preserve">
+    <value>{0} יכול להריץ קוד של תוכנות אחרות
+{0} מריץ סקריפטים, פקודות או ספריות שמספקות תוכנות אחרות. אם תתיר לו להשתמש ברשת, כל סקריפט או תוכנה זדונית שמשתמשים בו יקבלו את אותה גישה. לכן הלמידה האוטומטית לעולם אינה מציעה תוכנות אלה.
+
+להתיר בכל זאת?</value>
+  </data>
+  <data name="PinnedExecutableChanged" xml:space="preserve">
+    <value>Eclusa חסם את {0}: קובץ התוכנה השתנה אחרי שהתרת אותה. אם עדכנת אותה בעצמך, הוסף אותה שוב בניהול או התר אותה בלמידה האוטומטית.</value>
+  </data>
+  <data name="RetiredSpecialExceptionsNotice" xml:space="preserve">
+    <value>Eclusa כיבה את החריגים המיוחדים הבאים, ש-Windows לא צריך כדי לפעול: {0}. כדי להשתמש בהם שוב, הפעל אותם בניהול, חריגים מיוחדים.</value>
+  </data>
+  <data name="ChildInheritanceRetiredNotice" xml:space="preserve">
+    <value>תוכניות שהופעלו על ידי תוכניות אלה כבר לא מקבלות גישה לרשת דרך החריג שלהן: {0}. תוכנית שזקוקה לרשת צריכה כעת חריג משלה.</value>
+  </data>
+  <data name="DatabaseUpdatePendingNotice" xml:space="preserve">
+    <value>עדכון של מסד נתוני הפרופילים משנה חריגים מיוחדים שבשימושך ({0}). הם שומרים על הכללים הנוכחיים עד שתחיל את העדכון בחלון 'ניהול'.</value>
+  </data>
+  <data name="DatabaseUpdateApplyPrompt" xml:space="preserve">
+    <value>להחיל את עדכון מסד נתוני הפרופילים?
+הוא משנה את מה שהחריגים המיוחדים האלה מתירים או חוסמים: {0}. אם תבחר 'לא', הם ישמרו על הכללים הנוכחיים ותישאל שוב בפעם הבאה שתפתח את 'ניהול'.</value>
+  </data>
+  <data name="BitsSpecialExceptionWarning" xml:space="preserve">
+    <value>להפעיל את BITS?
+BITS (שירות העברה חכמה ברקע) מעביר קבצים ברקע עבור כל תוכנה שמבקשת זאת. תוכנות זדוניות משתמשות בו כדי להוריד תוכנות זדוניות נוספות או לשלוח נתונים החוצה בלי להתחבר בעצמן לרשת, ולכן Eclusa לא יכול לראות איזו תוכנה עומדת מאחורי כל העברה.
+
+Windows Update מוריד באמצעות אופטימיזציית מסירה, שנשארת מותרת. הפעל את BITS רק אם תוכנה שאתה סומך עליה זקוקה לו.</value>
+  </data>
+  <data name="PasswordRequiredForChange" xml:space="preserve">
+    <value>הגדר קודם סיסמה
+Eclusa מקבל שינויים רק אחרי שהוגדרה סיסמה, כדי שאף תוכנה אחרת לא תוכל לבצע אותם בשמך. עד אז הוא ממשיך לחסום כל מה שלא הותר.
+
+הגדר את הסיסמה ואז בצע שוב את השינוי.</value>
+  </data>
+  <data name="ForwardingSpecialExceptionWarning" xml:space="preserve">
+    <value>לאפשר תעבורה מועברת?
+התעבורה שמחשב זה מנתב עבור אחרים תעבור ללא סינון: מכשירים המחוברים לנקודה החמה הניידת שלו או לשיתוף החיבור לאינטרנט, וכן מחשבים וירטואליים של Hyper-V ומכולות מאחורי ה-NAT שלו. Eclusa לא יכול לראות איזו תוכנה שולחת אותה, ואף אחד מהחריגים שלך לא חל עליה.
+
+ל-WSL 2 יש חריג מיוחד משלו. הפעל אפשרות זו רק אם אתה משתף את החיבור של מחשב זה או משתמש במחשבים וירטואליים שזקוקים לרשת.</value>
+  </data>
+  <data name="SecondBarrierActive" xml:space="preserve">
+    <value>חומת האש של Windows (מחסום שני): פעילה</value>
+  </data>
+  <data name="SecondBarrierProblems" xml:space="preserve">
+    <value>חומת האש של Windows (מחסום שני): {0}</value>
+  </data>
+  <data name="SecondBarrierProblemNotice" xml:space="preserve">
+    <value>חומת האש של Windows כבר אינה פועלת כמחסום השני של Eclusa. {0} Eclusa עצמו ממשיך לחסום לפי ההגדרות.</value>
+  </data>
+  <data name="FwProblemUnavailable" xml:space="preserve">
+    <value>לא ניתן לקרוא את ההגדרות שלה.</value>
+  </data>
+  <data name="FwProblemServiceStopped" xml:space="preserve">
+    <value>השירות חומת האש של Windows Defender מופסק.</value>
+  </data>
+  <data name="FwProblemProfileOff" xml:space="preserve">
+    <value>היא כבויה בפרופיל רשת אחד או יותר.</value>
+  </data>
+  <data name="FwProblemNotBlocking" xml:space="preserve">
+    <value>היא אינה חוסמת כברירת מחדל בפרופיל רשת אחד או יותר.</value>
+  </data>
+  <data name="FwProblemPolicyOverride" xml:space="preserve">
+    <value>מדיניות קבוצתית שולטת בהגדרות שלה, ולכן ייתכן שהכללים של Eclusa לא יחולו.</value>
+  </data>
+  <data name="FwProblemRulesRejected" xml:space="preserve">
+    <value>היא דחתה {0} מהכללים של Eclusa; התוכניות שהם מכסים נשארות חסומות.</value>
+  </data>
+  <data name="WslSpecialExceptionWarning" xml:space="preserve">
+    <value>לאפשר את WSL 2?
+כל תוכנית במחשב זה תוכל לתקשר עם WSL 2 בכל יציאה, בשני הכיוונים, והתוכניות בתוך WSL 2 יגיעו לרשת דרך מחשב זה. Eclusa לא יכול לראות איזו תוכנית בתוך WSL 2 שולחת את התעבורה, ואף אחד מהחריגים שלך לא חל עליה.
+
+הפעל זאת רק אם אתה משתמש ב-WSL 2 וסומך על התוכניות שאתה מריץ בו.</value>
+  </data>
+  <data name="AutoUpdateCheckToolTip" xml:space="preserve">
+    <value>אחת ליומיים Eclusa מתחבר ל-github.com ב-HTTPS כדי לבדוק אם יש עדכונים. רק Eclusa שפועל כמנהל רשאי ליצור חיבור זה, ורק כל עוד אפשרות זו מופעלת. כשהיא כבויה, הכפתור 'עדכון' פותח אותו ל-10 דקות.</value>
+  </data>
+  <data name="RequireAdminOfferPrompt" xml:space="preserve">
+    <value>לדרוש הרשאות מנהל לשינויים?
+Eclusa יקבל שינויים רק ממנהל עם הרשאות מוגבהות. תוכנית שפועלת בחשבון שלך לא תוכל לבצע אותם, גם אם תגלה את הסיסמה שלך, כי היא לא יכולה לקבל הרשאות מנהל בלי בקשת האישור של Windows. חסימת הכול, יציאה מלמידה אוטומטית ונעילה נשארות זמינות לכולם. חשבונות במחשב זה ללא הרשאות מנהל ישתמשו ב"הפעלה כמנהל" ובפרטי הכניסה של מנהל כדי לבצע שינויים. התקנות חדשות מתחילות עם אפשרות זו מופעלת; אפשר לכבות אותה מאוחר יותר באמצעות "דרישת הרשאות מנהל לשינויים".</value>
+  </data>
+  <data name="RetiredModesNotice" xml:space="preserve">
+    <value>בגרסה זו של Eclusa כבר אין 'ביטול חומת-האש', 'מתן-רשות לתעבורת-רשת יוצאת' ו'מתן-רשות לכל תעבורת-רשת מקומית LAN', שפתחו את הרשת לכל התוכניות. ההגדרות שלך השתמשו בהן: Eclusa מופעל כעת ב'הגנה רגילה' והרשת המקומית אינה פתוחה עוד לכל התוכניות. כדי לאפשר לתוכנית רק את הרשת המקומית, אפשר אותה עם 'הגבלה לרשת-מקומית'.</value>
+  </data>
+  <data name="ConfigRestoredNotice" xml:space="preserve">
+    <value>‏Eclusa לא הצליח לקרוא את קובץ ההגדרות והשתמש בעותק התקין האחרון. ייתכן שהשינוי האחרון שלך חסר.</value>
+  </data>
+  <data name="ConfigResetNotice" xml:space="preserve">
+    <value>‏Eclusa לא הצליח לקרוא את ההגדרות והופעל עם ההגדרות ההתחלתיות. התוכניות שאישרת חסומות עד שתאשר אותן שוב.</value>
+  </data>
+  <data name="ModeNotSavedNotice" xml:space="preserve">
+    <value>לא ניתן היה לשמור את המצב (האם הדיסק מלא?): לאחר הפעלה מחדש, Eclusa יחזור למצב הקודם.</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
+    <value>למידה אוטומטית: לבקש סיסמה בכל "מתן רשות"</value>
+  </data>
+  <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
+    <value>כבויה: הסיסמה שהוזנה בהפעלת למידה אוטומטית מאפשרת לחלון Eclusa הזה לענות "מתן רשות" בלי לשאול שוב במשך 10 דקות, אלא אם הסשן יינעל או שהלמידה האוטומטית תסתיים קודם לכן; לאחר מכן הסיסמה תתבקש שוב. מופעלת: כל "מתן רשות" מבקש את הסיסמה. בטוח יותר אם מישהו אחר עשוי להשתמש בסשן הזה; איטי יותר כשתוכניות רבות שואלות בבת אחת.</value>
+  </data>
+  <data name="PasswordPolicyNote" xml:space="preserve">
+    <value>אפשר לשנות את הסיסמה אך לא להסיר אותה. היא חייבת להכיל לפחות {0} תווים.</value>
+  </data>
+</root>
