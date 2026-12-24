@@ -1472,7 +1472,7 @@ namespace Eclusa.Tests
 
             // A renamed copy is recognised by the original name in its version resource. Checked on the Windows binaries
             // themselves, so that the ".MUI" form of that name is confirmed on a real system.
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-coderunner-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-coderunner-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
@@ -1556,7 +1556,7 @@ namespace Eclusa.Tests
 
             Assert.IsFalse(ExecutablePins.IsUserWritable(kernel32), "System32 is writable only by TrustedInstaller and administrators.");
 
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
@@ -1593,7 +1593,7 @@ namespace Eclusa.Tests
             if (!File.Exists(signed) || (ExecutablePins.GetValidSigner(signed) is null))
                 Assert.Inconclusive("Needs a validly signed dotnet.exe: " + signed);
 
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {

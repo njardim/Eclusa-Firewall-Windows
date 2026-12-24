@@ -31,7 +31,7 @@ namespace Eclusa.Tests
                 {
                     ActiveConfig.Controller = new ControllerSettings { UiTheme = "light" };
                     GlobalInstances.AppDatabase = new DatabaseClasses.AppDatabase();
-                    using var form = new SettingsForm(new ServerConfiguration(), new ControllerSettings { UiTheme = "light" }) { ShowInTaskbar = false };
+                    using var form = new SettingsForm(new ServerConfiguration { ActiveProfileName = "Default" }, new ControllerSettings { UiTheme = "light" }) { ShowInTaskbar = false };
                     form.Show();
                     look(form);
                     // Disposed, not closed: closing saves the window's place in the profile of whoever runs the tests.
@@ -50,7 +50,7 @@ namespace Eclusa.Tests
             thread.Start();
             thread.Join();
             if (failure is not null)
-                throw new AssertFailedException($"{language}: {failure.Message}", failure);
+                throw new AssertFailedException($"{language}: {failure}", failure);
         }
 
         private static T Find<T>(Control form, string name) where T : Control

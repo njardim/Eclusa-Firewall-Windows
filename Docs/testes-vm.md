@@ -93,10 +93,10 @@ while ($true) { curl.exe -s -o NUL -m 2 https://example.com; "$(Get-Date -Format
 
 ```powershell
 $fw = New-Object -ComObject HNetCfg.FwPolicy2
-1..2 | ForEach-Object { $r = New-Object -ComObject HNetCfg.FWRule; $r.Name = 'SWTest'; $r.Enabled = $false; $fw.Rules.Add($r) }
-$fw.Rules.Remove('SWTest')
-@($fw.Rules | Where-Object Name -eq 'SWTest').Count
-$fw.Rules.Remove('SWTest')
+1..2 | ForEach-Object { $r = New-Object -ComObject HNetCfg.FWRule; $r.Name = 'EclusaTest'; $r.Enabled = $false; $fw.Rules.Add($r) }
+$fw.Rules.Remove('EclusaTest')
+@($fw.Rules | Where-Object Name -eq 'EclusaTest').Count
+$fw.Rules.Remove('EclusaTest')
 ```
 
 - [ ] **B3 (E3).** Com DNS manual e, se possível, uma VPN ativa: os nomes resolvem, e não há avisos sobre a Windows Firewall no tabuleiro nem no registo.

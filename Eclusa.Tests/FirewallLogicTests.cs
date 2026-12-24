@@ -89,7 +89,7 @@ namespace Eclusa.Tests
         public void ApplicationDatabase_Deserialization_PreservesCaseInsensitiveFlagsAndNonNullCollections()
         {
             byte[] mixedCaseFlagsJson = System.Text.Encoding.UTF8.GetBytes(
-                "{\"Name\":\"CustomApp\",\"Flags\":{\"twui:special\":null,\"twui:recommended\":null}}");
+                "{\"Name\":\"CustomApp\",\"Flags\":{\"ui:special\":null,\"ui:recommended\":null}}");
             var app = SerializationHelper.Deserialize(mixedCaseFlagsJson, new DatabaseClasses.Application());
             Assert.IsNotNull(app.Components);
             Assert.IsTrue(app.HasFlag("UI:Special"));

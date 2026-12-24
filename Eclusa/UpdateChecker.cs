@@ -373,11 +373,6 @@ namespace Eclusa
             for (int redirectCount = 0; ; ++redirectCount)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
-                if (redirectCount == 0)
-                {
-                    try { request.Headers.TryAddWithoutValidation("TW-Version", Application.ProductVersion); } catch { }
-                }
-
                 using HttpResponseMessage response = SharedHttpClient
                     .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                     .GetAwaiter()

@@ -310,7 +310,7 @@ namespace Eclusa.Tests
         [TestMethod]
         public void Pin_ACodeRunnerNeverTakesThePlaceOfAProgramThatIsNotOne()
         {
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin2-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin2-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
@@ -351,7 +351,7 @@ namespace Eclusa.Tests
             if ((dotnetSigner is null) || (hostfxr is null) || (ExecutablePins.GetValidSigner(hostfxr) != dotnetSigner.Value.Subject))
                 Assert.Inconclusive("Needs dotnet.exe and hostfxr.dll validly signed by the same publisher.");
 
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin3-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin3-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {

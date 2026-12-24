@@ -124,7 +124,7 @@ namespace Eclusa.Tests
         private sealed class SavedPolicyFile : IDisposable
         {
             private readonly string _previous = FirewallLogWatcher.SavedAuditPolicyPath;
-            private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sw-audit-" + Guid.NewGuid().ToString("N"));
+            private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "eclusa-audit-" + Guid.NewGuid().ToString("N"));
 
             public SavedPolicyFile()
             {

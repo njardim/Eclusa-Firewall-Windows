@@ -282,7 +282,7 @@ namespace Eclusa.Tests
                 EclusaServer.ConfigSavePath = Settings;
             }
 
-            public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sw-config-" + Guid.NewGuid().ToString("N"));
+            public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "eclusa-config-" + Guid.NewGuid().ToString("N"));
             public string Settings => System.IO.Path.Combine(Path, "config");
 
             public void Dispose()
