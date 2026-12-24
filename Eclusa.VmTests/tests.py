@@ -1,4 +1,5 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
+import os
 import re
 import socket
 import time
@@ -10,7 +11,10 @@ NEW = r"C:\vmtest\msi\new.msi"
 OLD = r"C:\vmtest\msi\old.msi"                  # the version before it
 STRONGWALL = r"C:\vmtest\msi\strongwall.msi"    # the application under its former name
 EXPORTED = r"C:\Users\Public\strongwall.sws"
-VERSION, OLD_VERSION = "1.2.0", "1.1.0"
+# The versions under test, from the installers' names in the workflow.
+VERSION, OLD_VERSION = (re.search(rf"^\s*{name} \d+ \w+-([\d.]+)-", os.environ["INSTALLERS"], re.M)[1] for name in ("new", "old"))
+if os.environ.get("PREVIOUS") == "true":
+    VERSION = OLD_VERSION
 AUDIT = "{0CCE9226-69AE-11D9-BED3-505054503030}"
 CONFIG = r"C:\ProgramData\Eclusa\config"
 
@@ -118,11 +122,14 @@ def wsl_defaults(s):
         if ($x) { "$($x.DefaultInboundAction) $($x.DefaultOutboundAction)" }; exit 0""", check=False)
 
 
-def restart(s, user="ana"):
+def restart(s, user="ana", early=None):
+    """early: what to do as soon as Windows is up, about when the user logs on."""
     s.vm.restarting()
     s.ps("shutdown /r /t 3", check=False)   # not at once: the answer has to get out first
     s.forget()
     s.vm.wait_agent("system", 240)
+    if early:
+        early()
     s.vm.wait_agent(user, 240)
     rescued = s.ps(r"Get-Content C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\rescue.txt -ErrorAction SilentlyContinue; exit 0")
     if rescued:
@@ -551,12 +558,14 @@ def a14(s):
     wait_alert(s, "delta")
     # A balloon comes after the unlock and is not answered. Nobody uses the computer for 10 minutes, so Windows leaves it on
     # screen: one more must not wait behind it, or the click on it is lost.
-    lock_and_unlock(s, lambda: s.ps("curl.exe -s -m 3 https://example.com; exit 0", to="ana"))
+    lock_and_unlock(s, lambda: s.expect_blocked("watcher", "the session is locked"))
     s.check(bool(s.there(20, **PASSWORD_BALLOON)), "a balloon says that a program waits")
     answer(s, "btnAllow")
     s.expect_password_prompt("the session was locked meanwhile")
     s.give_password()
     s.expect_network("delta", "the password was given")
+    wait_alert(s, "watcher")        # what the balloon was about; Windows' own programs may have been waiting too
+    answer(s, "btnBlock")
     time.sleep(605)
     # The service names no program any more; a balloon says how many wait, and leads to the password.
     def epsilon_waits():
@@ -655,6 +664,42 @@ def a32(s):
     wait_alert(s, "delta")
 
 
+@test("A34", "o aviso de programas à espera volta 10 minutos depois de ser ignorado", "allowed")
+def a34(s):
+    keep_notifications(s, 5)
+    start_autolearn(s)
+    lock_and_unlock(s)      # takes back the authorization
+    s.check(s.connects("epsilon") != "ok", "epsilon is blocked")
+    first = s.there(30, **PASSWORD_BALLOON)
+    s.check(bool(first), "the notice comes")
+    # From here on the user works in another window and ignores it: Windows leaves a notice that has the keyboard on screen.
+    # Its own programs may join those that wait, which brings the notice back at once, so the time counts from the last notice
+    # with a new number.
+    def number(notice):
+        return int(notice[0]["name"].split()[0])
+    s.open_window("beta")
+    began = time.time()
+    since, waiting, visible, again = 0, number(first), True, None
+    while again is None and time.time() - began < 2400:
+        if not s.ui("foreground")["name"].startswith("beta"):
+            s.ui("click", win="beta window")
+        s.keys("{DOWN}")
+        seen, now = s.there(0, **PASSWORD_BALLOON), time.time() - began
+        if not seen:
+            visible = False
+        elif number(seen) != waiting:
+            s.note(f"{now:.0f} s: {number(seen)} programs wait instead of {waiting}")
+            since, waiting, visible = now, number(seen), True
+        elif not visible:
+            again = now - since
+        if now - since > 720:
+            break
+        time.sleep(3)
+    s.vm.screenshot("notice-again")
+    s.check(again is not None, f"it comes back while the same {waiting} programs wait")
+    s.check(540 < again < 720, f"10 minutes after it was last shown ({again:.0f} s)")
+
+
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
 def a15(s):
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
@@ -710,6 +755,23 @@ def b5(s):
     look(s, "150-dark")
 
 
+def tab_to(s, id, window):
+    for _ in range(40):
+        if s.ui("find", id=id, **window)["focused"]:
+            return
+        s.keys("{TAB}")
+    s.check(False, f"the Tab key reaches {id}")
+
+
+def on_screen(s, *ids, **window):
+    """All of these controls lie inside their window, and above the taskbar."""
+    left, top, width, height = s.ui("find", **{k: v for k, v in window.items() if k != "id"}, type="Window")["rect"]
+    bottom = min(top + height, s.ui("find", win="Shell_TrayWnd")["rect"][1])
+    for id in ids:
+        x, y, w, h = s.ui("find", id=id, **window)["rect"]
+        s.check(left <= x and x + w <= min(left + width, 1280) and top <= y and y + h <= bottom, f"{id} is on the screen: {x},{y} {w}x{h}")
+
+
 def look(s, label):
     """Pictures for a person to judge: nothing here says whether an image is right."""
     def shot(name):
@@ -739,8 +801,20 @@ def look(s, label):
     editor = dict(proc="Eclusa", win="ApplicationExceptionForm|Add/Modify Firewall Exception - Eclusa")
     s.ui("find", 10, id="btnCancel", **editor)
     shot("exception")
-    s.keys("{ESC}")     # at 150% its buttons are below the edge of this small screen
+    tab_to(s, "btnCancel", editor)      # at 150% it is below the edge of this small screen
+    shot("exception-end")
+    on_screen(s, "btnOK", "btnCancel", **editor)
+    s.keys("{ESC}")
     s.check(s.ui("gone", 10, **editor), "Escape closes the exception")
+    s.ui("click", id="btnAppAutoDetect", **s.MANAGE)
+    finder = dict(proc="Eclusa", win="AppFinderForm|Application Finder - Eclusa")
+    s.ui("find", 10, id="btnCancel", **finder)
+    shot("finder")
+    tab_to(s, "btnCancel", finder)
+    shot("finder-end")
+    on_screen(s, "btnCancel", **finder)
+    s.keys("{ESC}")
+    s.check(s.ui("gone", 10, **finder), "Escape closes the application finder")
     s.close_manage()        # with its button, which must be on the screen at 150% too
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
     s.connects("alpha")     # so that the list is not empty
@@ -752,8 +826,9 @@ def look(s, label):
     shot("connections")
     s.keys("{ESC}")
     s.check(s.ui("gone", 5, proc="Eclusa", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
-    s.keys("%{F4}")     # designed 1016 wide: at 150% this 1280 screen cuts off its buttons, on the right
-    s.check(s.ui("gone", 10, **window), "Alt+F4 closes the connections")
+    on_screen(s, "list", "btnRefresh", "btnClose", **window)    # designed 1016 wide: too wide for this screen at 150%
+    s.ui("click", id="btnClose", mouse=True, **window)
+    s.check(s.ui("gone", 10, **window), "its button closes the connections")
     icon("normal")
     s.tray("Change mode", "Block all")
     time.sleep(10)      # its balloon covers the icons
@@ -908,6 +983,51 @@ def a31(s):
         s.note(f"tray running: {bool(s.tray_processes())}; " + ", ".join(events))
         s.check(s.wait_tray()["elevated"], "the tray starts when the user logs on")
     s.check(not written, f"Eclusa does not write its task again while Windows starts ({written} of 5)")
+
+
+def has_icon(s):
+    """Whether Eclusa's icon is on the taskbar or behind its arrow, as a person would look for it."""
+    s.ui("click", win="Shell_TrayWnd", type="Button", name="(?i)^show hidden icons")
+    time.sleep(2)
+    names = [e["name"] for e in s.there(proc="explorer", type="Button") if e.get("name")]
+    s.keys("{ESC}")
+    icons = [n for n in names if "Eclusa" in n and "running window" not in n]
+    s.note(f"Eclusa's icon: {icons}; all buttons: {names}")
+    return bool(icons)
+
+
+@test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")
+def a33(s):
+    s.check(has_icon(s), "the icon is there")
+
+    # As after the one restart of all these tests that left no tray: it goes as soon as Windows has started it.
+    def no_tray():
+        stopped = s.ps(r"""
+            $until = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $until) {
+                $tray = Get-Process Eclusa -ErrorAction SilentlyContinue | ? SessionId -ne 0
+                if ($tray) { $tray | Stop-Process -Force; Get-Date -Format 'HH:mm:ss.fff'; break }
+                Start-Sleep -Milliseconds 100
+            }; exit 0""", timeout=150).strip()
+        s.note(f"the tray was stopped at {stopped or '-'}")
+        s.check(bool(stopped), "Windows starts the tray")
+
+    restart(s, early=no_tray)
+    logon = [e for e in task_events(s) if e.endswith("logon")]
+    s.note(f"logon: {logon}")
+    s.check(not s.tray_processes(), "control: without help the tray is not there")
+    began = time.time()
+    tray = s.wait_tray(timeout=90)
+    s.check(tray["elevated"], f"it is started, as at a logon ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
+    time.sleep(5)
+    s.check(has_icon(s), "with its icon")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12")
+    s.note(log)
+    s.check("The tray was not running" in log, "the service's log says so")
+
+    s.tray("Quit")
+    time.sleep(90)
+    s.check(not s.tray_processes(), "it stays closed when the user closes it")
 
 
 def audit(s):

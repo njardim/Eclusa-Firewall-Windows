@@ -79,6 +79,12 @@ namespace Eclusa
             [DllImport("wtsapi32.dll")]
             internal static extern void WTSFreeMemory(IntPtr pMemory);
 
+            [DllImport("kernel32.dll")]
+            internal static extern uint WTSGetActiveConsoleSessionId();
+
+            [DllImport("kernel32.dll")]
+            internal static extern ulong GetTickCount64();
+
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
 
@@ -423,6 +429,16 @@ namespace Eclusa
             }
         }
 
+        /// <summary>Whether a user is logged on to this session.</summary>
+        internal static bool IsUserLoggedOn(uint sessionId)
+        {
+            const int WTSUserName = 5;
+            if (!SafeNativeMethods.WTSQuerySessionInformation(IntPtr.Zero, (int)sessionId, WTSUserName, out IntPtr name, out _))
+                return false;
+            try { return !string.IsNullOrEmpty(Marshal.PtrToStringUni(name)); }
+            finally { SafeNativeMethods.WTSFreeMemory(name); }
+        }
+
         /// <summary>
         /// How many seconds Windows leaves a notification on screen: 5, unless the user chose more in the accessibility settings.
         /// </summary>
@@ -754,6 +770,75 @@ namespace Eclusa
                 parent.Width / 2 - control.Width / 2,
                 parent.Height / 2 - control.Height / 2
                 );
+        }
+
+        /// <summary>
+        /// Call it right after InitializeComponent(): makes everything in a window reachable on a screen that is too small
+        /// for it, such as one of 1280x800 at 150%.
+        /// </summary>
+        internal static void KeepControlsReachable(Form form)
+        {
+            var designed = (Size)new System.ComponentModel.ComponentResourceManager(form.GetType()).GetObject("$this.ClientSize");
+            SizeF unit = form.AutoScaleDimensions;      // of this screen by now; every window is designed for 6 by 13
+            KeepControlsReachable(form, new Size((int)Math.Ceiling(designed.Width * unit.Width / 6), (int)Math.Ceiling(designed.Height * unit.Height / 13)));
+        }
+
+        /// <param name="whole">The client area in which the controls have their designed places.</param>
+        internal static void KeepControlsReachable(Form form, Size whole)
+        {
+            if (WindowPlacement.IsResizable(form))
+            {
+                // While it scales a window, Windows Forms cuts it to the size of the screen, but not its controls. It remembers
+                // how far they reach beyond the edge, and keeps that distance from then on, whatever the size of the window.
+                var beyond = new Size(Math.Max(0, whole.Width - form.ClientSize.Width), Math.Max(0, whole.Height - form.ClientSize.Height));
+                if (beyond.IsEmpty)
+                    return;
+
+                foreach (Control control in form.Controls)
+                {
+                    if (control.Dock != DockStyle.None)
+                        continue;
+                    Rectangle place = control.Bounds;
+                    if (control.Anchor.HasFlag(AnchorStyles.Right))
+                    {
+                        if (control.Anchor.HasFlag(AnchorStyles.Left))
+                            place.Width -= beyond.Width;
+                        else
+                            place.X -= beyond.Width;
+                    }
+                    if (control.Anchor.HasFlag(AnchorStyles.Bottom))
+                    {
+                        if (control.Anchor.HasFlag(AnchorStyles.Top))
+                            place.Height -= beyond.Height;
+                        else
+                            place.Y -= beyond.Height;
+                    }
+                    control.Bounds = place;
+                }
+            }
+            else
+            {
+                // The controls stay where they are designed to be, however much of the window Windows shows.
+                foreach (Control control in form.Controls)
+                    control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                form.Load += (_, _) => ScrollIfTaller(form, whole, Screen.FromRectangle(form.Bounds).WorkingArea);
+            }
+        }
+
+        /// <summary>Lets a window that cannot be resized scroll, if it is taller than the screen.</summary>
+        internal static void ScrollIfTaller(Form form, Size whole, Rectangle workArea)
+        {
+            Size frame = form.Size - form.ClientSize;
+            if (whole.Height + frame.Height <= workArea.Height)
+                return;
+
+            // A banner that reaches beyond the edge would only bring a second scroll bar.
+            foreach (Control control in form.Controls)
+                control.Width = Math.Min(control.Width, Math.Max(1, whole.Width - control.Left));
+
+            form.AutoScrollMinSize = whole;
+            form.Size = new Size(whole.Width + frame.Width + SystemInformation.VerticalScrollBarWidth, workArea.Height);
+            FixupFormPosition(form);
         }
 
         /// <summary>

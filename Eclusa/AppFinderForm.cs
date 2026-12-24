@@ -24,6 +24,7 @@ namespace Eclusa
         internal AppFinderForm()
         {
             InitializeComponent();
+            Utils.KeepControlsReachable(this);
             WindowPlacement.Remember(this, "AppFinderForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))

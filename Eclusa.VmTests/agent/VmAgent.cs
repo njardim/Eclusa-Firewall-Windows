@@ -356,7 +356,7 @@ namespace VmTests
             try
             {
                 var c = e.Current;
-                var d = new Json { ["id"] = c.AutomationId, ["name"] = c.Name, ["type"] = TypeName(c.ControlType), ["class"] = c.ClassName, ["enabled"] = c.IsEnabled, ["offscreen"] = c.IsOffscreen, ["pid"] = c.ProcessId, ["hwnd"] = c.NativeWindowHandle };
+                var d = new Json { ["id"] = c.AutomationId, ["name"] = c.Name, ["type"] = TypeName(c.ControlType), ["class"] = c.ClassName, ["enabled"] = c.IsEnabled, ["offscreen"] = c.IsOffscreen, ["focused"] = c.HasKeyboardFocus, ["pid"] = c.ProcessId, ["hwnd"] = c.NativeWindowHandle };
                 if (!c.BoundingRectangle.IsEmpty)
                     d["rect"] = new[] { (int)c.BoundingRectangle.X, (int)c.BoundingRectangle.Y, (int)c.BoundingRectangle.Width, (int)c.BoundingRectangle.Height };
                 if (e.TryGetCurrentPattern(ValuePattern.Pattern, out object value)) try { d["value"] = ((ValuePattern)value).Current.Value; } catch { d["value"] = null; }

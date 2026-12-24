@@ -10,6 +10,10 @@ on:
         description: 'Only these tests, for example "A5 A12" (empty: all)'
         required: false
         type: string
+      previous:
+        description: 'Test the previous version instead: a test written for a fix has to fail there'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,9 +25,10 @@ env:
   # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25)
   # and StrongWall, the application under its former name (A21b).
   INSTALLERS: |-
-    new 51445971645 Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages
-    old 51445445118 Eclusa-1.1.0-VS2026-20261223-20e612e-Packages
+    new 51479496160 Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages
+    old 51445971645 Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages
     strongwall 51443910148 StrongWall-1.1.0-VS2026-20261223-ee72b65-Packages
+  PREVIOUS: ${{ inputs.previous }}
 
 jobs:
   # Windows is installed once and kept in the cache; it is installed again only when what goes into it changes.
@@ -127,9 +132,9 @@ jobs:
           - part: prompts
             tests: A30 A32 A15
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
           - part: looks
-            tests: B5
+            tests: B5 A34
           - part: installer
             tests: A26 A22 A21a A21b A25
     name: vm (${{ matrix.part }})
@@ -180,6 +185,7 @@ jobs:
             gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$RUNNER_TEMP/download-$name"
             cp "$RUNNER_TEMP/download-$name"/*-x64.msi "$RUNNER_TEMP/msi/$name.msi"
           done <<< "$INSTALLERS"
+          if [ "$PREVIOUS" = true ]; then cp "$RUNNER_TEMP/msi/old.msi" "$RUNNER_TEMP/msi/new.msi"; fi
           (cd "$RUNNER_TEMP/msi" && sha256sum *.msi | tee -a "$GITHUB_STEP_SUMMARY")
 
       - name: Find the installed Windows of an earlier run

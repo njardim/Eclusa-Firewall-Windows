@@ -32,8 +32,9 @@ namespace Eclusa
         private bool _autoLearnClientActive;
         private bool _autoLearnPollInFlight;
         private bool _autoLearnProcessingCurrent;
-        // Highest pending-prompt count already announced while the service was locked (0 = nothing announced).
-        private int _autoLearnLockedPendingNotified;
+        // The notice about prompts that wait because this controller may not read them (no valid key, or not elevated).
+        private readonly PendingNotice _autoLearnPendingNotice = new();
+        private readonly System.Diagnostics.Stopwatch _autoLearnPendingClock = System.Diagnostics.Stopwatch.StartNew();
         // The AutoLearn key the service gave this controller process when it entered AutoLearn with the password (or
         // confirmed the password during it): it lets this process read the prompts and, unless every Allow asks for the
         // password, send its Allow answers, and nothing else (see CallerKeys). The service stays locked during
@@ -1680,7 +1681,7 @@ namespace Eclusa
             // under the lock screen and take the Windows password typed next. AutoLearn's notice comes back after the unlock.
             if (Utils.IsSessionLocked())
             {
-                _autoLearnLockedPendingNotified = 0;
+                _autoLearnPendingNotice.Reset();
                 return;
             }
 
@@ -1903,7 +1904,7 @@ namespace Eclusa
                             return;
                         }
 
-                        _autoLearnLockedPendingNotified = 0;
+                        _autoLearnPendingNotice.Reset();
                         EnqueueFetchedAutoLearnCandidates(fetched);
                         ProcessNextAutoLearnCandidate();
                     }, null);
@@ -1938,17 +1939,16 @@ namespace Eclusa
 
         private void NotifyAutoLearnPendingWhileLocked(int pendingCount)
         {
-            // Announce once per lock episode, and again only if more prompts accumulate. While Windows is locked, nobody
-            // could read or answer it: the first poll after the unlock announces them. While another notice is on screen,
-            // maybe this one with fewer prompts, a later poll does.
-            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
+            // While Windows is locked, nobody could read or answer it: the first poll after the unlock announces them.
+            // While another notice is on screen, maybe this one with fewer prompts, a later poll does.
+            if (!_autoLearnPendingNotice.IsDue(pendingCount, _autoLearnPendingClock.Elapsed, Utils.IsUserActive()) || Utils.IsSessionLocked())
                 return;
 
             this.Locked = true;
             if (Balloons.IsBusy)
                 return;
 
-            _autoLearnLockedPendingNotified = pendingCount;
+            _autoLearnPendingNotice.Shown(pendingCount, _autoLearnPendingClock.Elapsed);
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingWhileLocked, pendingCount),
                 ToolTipIcon.Warning,
@@ -1972,7 +1972,7 @@ namespace Eclusa
             if ((resp == MessageType.UNLOCK) && (key is not null))
             {
                 _autoLearnKey = key;
-                _autoLearnLockedPendingNotified = 0;
+                _autoLearnPendingNotice.Reset();
                 return true;
             }
 
@@ -1987,10 +1987,10 @@ namespace Eclusa
         private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
         {
             // Same rules as above; there is nothing to unlock, the user has to elevate.
-            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked() || Balloons.IsBusy)
+            if (!_autoLearnPendingNotice.IsDue(pendingCount, _autoLearnPendingClock.Elapsed, Utils.IsUserActive()) || Utils.IsSessionLocked() || Balloons.IsBusy)
                 return;
 
-            _autoLearnLockedPendingNotified = pendingCount;
+            _autoLearnPendingNotice.Shown(pendingCount, _autoLearnPendingClock.Elapsed);
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingNeedsElevation, pendingCount),
                 ToolTipIcon.Warning,

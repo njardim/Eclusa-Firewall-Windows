@@ -28,6 +28,7 @@ namespace Eclusa
         {
             View = view;
             InitializeComponent();
+            Utils.KeepControlsReachable(this);
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))
             {

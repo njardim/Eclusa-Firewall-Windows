@@ -16,7 +16,7 @@
     <AssemblyTitle>Eclusa.Windows.WFP</AssemblyTitle>
     <Company>Eclusa Firewall</Company>
     <Copyright>Copyright © 2015 Károly Pados</Copyright>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Nullable" Version="1.3.1">
