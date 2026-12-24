@@ -742,7 +742,7 @@ namespace Eclusa
             {
                 ServerConfiguration conf = Utils.DeepClone(ActiveConfig.Service);
                 conf.RequireAdminForChanges = true;
-                TwMessage resp = ApplyFirewallSettings(conf, knownPassword: password);
+                PipeMessage resp = ApplyFirewallSettings(conf, knownPassword: password);
                 if (resp.Type != MessageType.PUT_SETTINGS)
                     return;
             }
@@ -913,18 +913,18 @@ namespace Eclusa
 
         // knownPassword: the password the user gave when the change started (Manage, tray actions); if there is none and
         // the service needs it, the user is asked now.
-        internal TwMessage ApplyFirewallSettings(ServerConfiguration srvConfig, bool showUI = true, string? knownPassword = null)
+        internal PipeMessage ApplyFirewallSettings(ServerConfiguration srvConfig, bool showUI = true, string? knownPassword = null)
         {
             string? password = knownPassword;
             if ((password is null) && !AskPasswordIfLocked(out password))
-                return TwMessageLocked.Instance;
+                return PipeMessageLocked.Instance;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out TwMessage resp))
-                return TwMessageLocked.Instance;
+            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out PipeMessage resp))
+                return PipeMessageLocked.Instance;
             switch (resp.Type)
             {
                 case MessageType.PUT_SETTINGS:
-                    var respArgs = (TwMessagePutSettings)resp;
+                    var respArgs = (PipeMessagePutSettings)resp;
                     if (respArgs.State is not null)
                         FirewallState = respArgs.State;
                     ActiveConfig.Service = respArgs.Config;
@@ -1254,7 +1254,7 @@ namespace Eclusa
             if (!confirmedInForm && !Utils.ConfirmCodeRunnerExceptions(list))
                 return;
 
-            TwMessage resp = GlobalInstances.Controller.AddExceptions(list, action.Value);
+            PipeMessage resp = GlobalInstances.Controller.AddExceptions(list, action.Value);
             if (resp.Type == MessageType.RESPONSE_LOCKED)
             {
                 // The key expired while the user was choosing, or a Lock revoked it: ask again rather than lose the choice.
@@ -1869,7 +1869,7 @@ namespace Eclusa
                 int pendingCount = 0;
                 try
                 {
-                    TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(autoLearnKey);
+                    PipeRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(autoLearnKey);
                     fetched = Controller.EndReadAutoLearnPrompts(req.Response, out pendingCount);
                 }
                 catch
@@ -2008,7 +2008,7 @@ namespace Eclusa
             int serverRemaining = 0;
             try
             {
-                TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(_autoLearnKey);
+                PipeRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts(_autoLearnKey);
                 serverPending = Controller.EndReadAutoLearnPrompts(req.Response, out serverRemaining);
             }
             catch
@@ -2189,7 +2189,7 @@ namespace Eclusa
                 exceptions[i].Timer = AppExceptionTimer.Permanent;
             _clientAutoLearnSeen.Add(candidate.PromptKey);
 
-            TwMessage resp;
+            PipeMessage resp;
             if (ActiveConfig.Service.AutoLearnPasswordEveryAllow)
             {
                 // Manage > General: every Allow asks for the password; the key only lets this controller read prompts.
@@ -2217,7 +2217,7 @@ namespace Eclusa
             switch (resp.Type)
             {
                 case MessageType.AUTOLEARN_ALLOW:
-                    var allowed = (TwMessageAutoLearnAllow)resp;
+                    var allowed = (PipeMessageAutoLearnAllow)resp;
                     LoadSettingsFromServer(out _, force: true);
                     for (int i = 0; i < ActiveForms.Count; ++i)
                     {

@@ -22,12 +22,10 @@ permissions:
 env:
   WINDOWS_ISO: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
 
-  # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25)
-  # and StrongWall, the application under its former name (A21b).
+  # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25).
   INSTALLERS: |-
-    new 51479496160 Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages
-    old 51445971645 Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages
-    strongwall 51443910148 StrongWall-1.1.0-VS2026-20261223-ee72b65-Packages
+    new 51630378394 Eclusa-1.3.0-VS2026-20261224-b2fb9ef-Packages
+    old 51582498762 Eclusa-1.2.1-VS2026-20261224-3dfa25e-Packages
   PREVIOUS: ${{ inputs.previous }}
 
 jobs:
@@ -130,7 +128,7 @@ jobs:
           - part: autolearn
             tests: A13 A14 A28
           - part: prompts
-            tests: A30 A32 A15
+            tests: A30 A32 A15 A35
           - part: password
             tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
           - part: looks

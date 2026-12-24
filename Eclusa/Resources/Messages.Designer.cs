@@ -1154,7 +1154,7 @@ namespace Eclusa.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to AutoLearn: ask for the password on every "Allow".
+        ///   Looks up a localized string similar to Ask for the password on every "Allow".
         /// </summary>
         internal static string AutoLearnPasswordEveryAllow {
             get {

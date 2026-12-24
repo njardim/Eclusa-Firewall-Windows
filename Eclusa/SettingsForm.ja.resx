@@ -210,9 +210,6 @@
   <data name="chkChangePassword.Text" xml:space="preserve">
     <value>パスワードを変更</value>
   </data>
-  <data name="groupBox1.Text" xml:space="preserve">
-    <value>パスワード保護</value>
-  </data>
   <data name="tabPage1.Text" xml:space="preserve">
     <value>一般</value>
   </data>
@@ -223,28 +220,16 @@
     <value>エクスポート</value>
   </data>
   <data name="lblLinkAttributions.Text" xml:space="preserve">
-    <value>属性</value>
-  </data>
-  <data name="btnDonate.AccessibleName" xml:space="preserve">
-    <value>寄付</value>
+    <value>クレジット</value>
   </data>
   <data name="lblLinkLicense.Text" xml:space="preserve">
     <value>利用許諾契約</value>
   </data>
-  <data name="label10.Text" xml:space="preserve">
-    <value>このフリーウェアプログラムに対して寄付することで、今後の開発の継続にご協力ください</value>
-  </data>
   <data name="label6.Text" xml:space="preserve">
-    <value>全著作権所有</value>
-  </data>
-  <data name="groupBox2.Text" xml:space="preserve">
-    <value>情報</value>
+    <value>GNU General Public License バージョン3以降で提供される自由ソフトウェアです。無保証です。</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
-    <value>アップデート</value>
-  </data>
-  <data name="btnWeb.Text" xml:space="preserve">
-    <value>ウェブサイトへ</value>
+    <value>更新を確認</value>
   </data>
   <data name="tabPage4.Text" xml:space="preserve">
     <value>メンテナンス</value>
@@ -265,6 +250,36 @@
     <value>UI テーマ:</value>
   </data>
   <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
-    <value>自動学習: 受信接続についても確認する</value>
+    <value>受信接続についても確認する</value>
+  </data>
+  <data name="groupAbout.Text" xml:space="preserve">
+    <value>情報</value>
+  </data>
+  <data name="groupAutoLearn.Text" xml:space="preserve">
+    <value>自動学習</value>
+  </data>
+  <data name="groupInterface.Text" xml:space="preserve">
+    <value>インターフェイス</value>
+  </data>
+  <data name="groupSettingsProtection.Text" xml:space="preserve">
+    <value>設定の保護</value>
+  </data>
+  <data name="groupNetworkProtection.Text" xml:space="preserve">
+    <value>ネットワーク保護</value>
+  </data>
+  <data name="groupBackup.Text" xml:space="preserve">
+    <value>設定のバックアップ</value>
+  </data>
+  <data name="groupUpdates.Text" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="groupHelp.Text" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="lblBackupNote.Text" xml:space="preserve">
+    <value>設定と例外のコピーをファイルに保存したり、ファイルから復元したりできます。パスワードはファイルに含まれません。</value>
+  </data>
+  <data name="btnFaq.Text" xml:space="preserve">
+    <value>よくある質問</value>
   </data>
 </root>

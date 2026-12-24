@@ -54,56 +54,85 @@ namespace Eclusa
             this.listOptionalGlobalProfiles = new System.Windows.Forms.CheckedListBox();
             this.listRecommendedGlobalProfiles = new System.Windows.Forms.CheckedListBox();
             this.tabPage1 = new System.Windows.Forms.TabPage();
-            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
-            this.comboUiTheme = new System.Windows.Forms.ComboBox();
-            this.label13 = new System.Windows.Forms.Label();
+            this.layoutGeneral = new System.Windows.Forms.TableLayoutPanel();
+            this.groupInterface = new System.Windows.Forms.GroupBox();
+            this.layoutInterface = new System.Windows.Forms.TableLayoutPanel();
             this.label11 = new System.Windows.Forms.Label();
-            this.chkHostsBlocklist = new System.Windows.Forms.CheckBox();
+            this.comboLanguages = new System.Windows.Forms.ComboBox();
+            this.label13 = new System.Windows.Forms.Label();
+            this.comboUiTheme = new System.Windows.Forms.ComboBox();
+            this.chkAskForExceptionDetails = new System.Windows.Forms.CheckBox();
+            this.chkEnableHotkeys = new System.Windows.Forms.CheckBox();
+            this.groupAutoLearn = new System.Windows.Forms.GroupBox();
+            this.layoutAutoLearn = new System.Windows.Forms.TableLayoutPanel();
+            this.chkAutoLearnAskInbound = new System.Windows.Forms.CheckBox();
+            this.chkAutoLearnPasswordEveryAllow = new System.Windows.Forms.CheckBox();
+            this.groupSettingsProtection = new System.Windows.Forms.GroupBox();
+            this.layoutSettingsProtection = new System.Windows.Forms.TableLayoutPanel();
+            this.chkRequireAdminForChanges = new System.Windows.Forms.CheckBox();
+            this.chkChangePassword = new System.Windows.Forms.CheckBox();
+            this.label7 = new System.Windows.Forms.Label();
+            this.txtPassword = new System.Windows.Forms.TextBox();
+            this.label8 = new System.Windows.Forms.Label();
+            this.txtPasswordAgain = new System.Windows.Forms.TextBox();
+            this.label9 = new System.Windows.Forms.Label();
+            this.groupNetworkProtection = new System.Windows.Forms.GroupBox();
+            this.layoutNetworkProtection = new System.Windows.Forms.TableLayoutPanel();
+            this.chkBootTimeBlock = new System.Windows.Forms.CheckBox();
+            this.chkLockHostsFile = new System.Windows.Forms.CheckBox();
+            this.chkDisplayOffBlock = new System.Windows.Forms.CheckBox();
             this.chkEnableBlocklists = new System.Windows.Forms.CheckBox();
             this.chkBlockMalwarePorts = new System.Windows.Forms.CheckBox();
-            this.chkDisplayOffBlock = new System.Windows.Forms.CheckBox();
-            this.chkLockHostsFile = new System.Windows.Forms.CheckBox();
-            this.chkBootTimeBlock = new System.Windows.Forms.CheckBox();
-            this.comboLanguages = new System.Windows.Forms.ComboBox();
-            this.chkEnableHotkeys = new System.Windows.Forms.CheckBox();
-            this.chkRequireAdminForChanges = new System.Windows.Forms.CheckBox();
-            this.chkAutoLearnAskInbound = new System.Windows.Forms.CheckBox();
-            this.chkAutoUpdateCheck = new System.Windows.Forms.CheckBox();
-            this.chkAskForExceptionDetails = new System.Windows.Forms.CheckBox();
-            this.groupBox1 = new System.Windows.Forms.GroupBox();
-            this.label9 = new System.Windows.Forms.Label();
-            this.label8 = new System.Windows.Forms.Label();
-            this.label7 = new System.Windows.Forms.Label();
-            this.chkChangePassword = new System.Windows.Forms.CheckBox();
-            this.txtPasswordAgain = new System.Windows.Forms.TextBox();
-            this.txtPassword = new System.Windows.Forms.TextBox();
+            this.chkHostsBlocklist = new System.Windows.Forms.CheckBox();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.tabPage4 = new System.Windows.Forms.TabPage();
-            this.btnGithub = new System.Windows.Forms.Button();
-            this.btnImport = new System.Windows.Forms.Button();
+            this.layoutMaintenance = new System.Windows.Forms.TableLayoutPanel();
+            this.groupBackup = new System.Windows.Forms.GroupBox();
+            this.layoutBackup = new System.Windows.Forms.TableLayoutPanel();
+            this.lblBackupNote = new System.Windows.Forms.Label();
             this.btnExport = new System.Windows.Forms.Button();
-            this.groupBox2 = new System.Windows.Forms.GroupBox();
-            this.lblLinkAttributions = new System.Windows.Forms.LinkLabel();
-            this.btnDonate = new System.Windows.Forms.PictureBox();
-            this.lblLinkLicense = new System.Windows.Forms.LinkLabel();
-            this.label10 = new System.Windows.Forms.Label();
-            this.lblAboutHomepageLink = new System.Windows.Forms.LinkLabel();
-            this.label6 = new System.Windows.Forms.Label();
+            this.btnImport = new System.Windows.Forms.Button();
+            this.groupUpdates = new System.Windows.Forms.GroupBox();
+            this.layoutUpdates = new System.Windows.Forms.TableLayoutPanel();
+            this.chkAutoUpdateCheck = new System.Windows.Forms.CheckBox();
+            this.btnUpdate = new System.Windows.Forms.Button();
+            this.groupAbout = new System.Windows.Forms.GroupBox();
+            this.layoutAbout = new System.Windows.Forms.TableLayoutPanel();
             this.lblVersion = new System.Windows.Forms.Label();
             this.label12 = new System.Windows.Forms.Label();
-            this.btnUpdate = new System.Windows.Forms.Button();
-            this.btnWeb = new System.Windows.Forms.Button();
+            this.label6 = new System.Windows.Forms.Label();
+            this.lblAboutHomepageLink = new System.Windows.Forms.LinkLabel();
+            this.lblLinkLicense = new System.Windows.Forms.LinkLabel();
+            this.lblLinkAttributions = new System.Windows.Forms.LinkLabel();
+            this.groupHelp = new System.Windows.Forms.GroupBox();
+            this.layoutHelp = new System.Windows.Forms.TableLayoutPanel();
+            this.btnFaq = new System.Windows.Forms.Button();
+            this.btnGithub = new System.Windows.Forms.Button();
             this.sfd = new System.Windows.Forms.SaveFileDialog();
             this.ofd = new System.Windows.Forms.OpenFileDialog();
             this.tabPage3.SuspendLayout();
             this.tabPage2.SuspendLayout();
-            this.tabPage1.SuspendLayout();
-            this.tableLayoutPanel1.SuspendLayout();
-            this.groupBox1.SuspendLayout();
             this.tabControl1.SuspendLayout();
+            this.tabPage1.SuspendLayout();
+            this.layoutGeneral.SuspendLayout();
+            this.groupInterface.SuspendLayout();
+            this.layoutInterface.SuspendLayout();
+            this.groupAutoLearn.SuspendLayout();
+            this.layoutAutoLearn.SuspendLayout();
+            this.groupSettingsProtection.SuspendLayout();
+            this.layoutSettingsProtection.SuspendLayout();
+            this.groupNetworkProtection.SuspendLayout();
+            this.layoutNetworkProtection.SuspendLayout();
             this.tabPage4.SuspendLayout();
-            this.groupBox2.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.btnDonate)).BeginInit();
+            this.layoutMaintenance.SuspendLayout();
+            this.groupBackup.SuspendLayout();
+            this.layoutBackup.SuspendLayout();
+            this.groupUpdates.SuspendLayout();
+            this.layoutUpdates.SuspendLayout();
+            this.groupAbout.SuspendLayout();
+            this.layoutAbout.SuspendLayout();
+            this.groupHelp.SuspendLayout();
+            this.layoutHelp.SuspendLayout();
             this.SuspendLayout();
             // 
             // btnCancel
@@ -281,59 +310,318 @@ namespace Eclusa
             // 
             // tabPage1
             // 
-            this.tabPage1.Controls.Add(this.tableLayoutPanel1);
-            this.tabPage1.Controls.Add(this.groupBox1);
             resources.ApplyResources(this.tabPage1, "tabPage1");
+            this.tabPage1.AutoScroll = true;
+            this.tabPage1.Controls.Add(this.layoutGeneral);
             this.tabPage1.Name = "tabPage1";
+            this.tabPage1.Padding = new System.Windows.Forms.Padding(6, 8, 6, 8);
             this.tabPage1.UseVisualStyleBackColor = true;
             // 
-            // tableLayoutPanel1
+            // layoutGeneral
             // 
-            resources.ApplyResources(this.tableLayoutPanel1, "tableLayoutPanel1");
-            this.tableLayoutPanel1.Controls.Add(this.comboUiTheme, 1, 1);
-            this.tableLayoutPanel1.Controls.Add(this.label13, 0, 1);
-            this.tableLayoutPanel1.Controls.Add(this.label11, 0, 0);
-            this.tableLayoutPanel1.Controls.Add(this.chkHostsBlocklist, 4, 5);
-            this.tableLayoutPanel1.Controls.Add(this.chkEnableBlocklists, 3, 3);
-            this.tableLayoutPanel1.Controls.Add(this.chkBlockMalwarePorts, 4, 4);
-            this.tableLayoutPanel1.Controls.Add(this.chkDisplayOffBlock, 3, 0);
-            this.tableLayoutPanel1.Controls.Add(this.chkLockHostsFile, 3, 1);
-            this.tableLayoutPanel1.Controls.Add(this.chkBootTimeBlock, 3, 2);
-            this.tableLayoutPanel1.Controls.Add(this.comboLanguages, 1, 0);
-            this.tableLayoutPanel1.Controls.Add(this.chkEnableHotkeys, 0, 4);
-            this.tableLayoutPanel1.Controls.Add(this.chkAutoUpdateCheck, 0, 2);
-            this.tableLayoutPanel1.Controls.Add(this.chkAskForExceptionDetails, 0, 3);
-            this.tableLayoutPanel1.Controls.Add(this.chkRequireAdminForChanges, 0, 5);
-            this.tableLayoutPanel1.Controls.Add(this.chkAutoLearnAskInbound, 0, 6);
-            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
+            resources.ApplyResources(this.layoutGeneral, "layoutGeneral");
+            this.layoutGeneral.AutoSize = true;
+            this.layoutGeneral.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutGeneral.ColumnCount = 2;
+            this.layoutGeneral.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutGeneral.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutGeneral.Controls.Add(this.groupInterface, 0, 0);
+            this.layoutGeneral.Controls.Add(this.groupAutoLearn, 1, 0);
+            this.layoutGeneral.Controls.Add(this.groupSettingsProtection, 0, 1);
+            this.layoutGeneral.Controls.Add(this.groupNetworkProtection, 1, 1);
+            this.layoutGeneral.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutGeneral.Name = "layoutGeneral";
+            this.layoutGeneral.RowCount = 2;
+            this.layoutGeneral.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutGeneral.RowStyles.Add(new System.Windows.Forms.RowStyle());
             // 
-            // comboUiTheme
+            // groupInterface
             // 
-            resources.ApplyResources(this.comboUiTheme, "comboUiTheme");
-            this.comboUiTheme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboUiTheme.FormattingEnabled = true;
-            this.comboUiTheme.Name = "comboUiTheme";
+            resources.ApplyResources(this.groupInterface, "groupInterface");
+            this.groupInterface.AutoSize = true;
+            this.groupInterface.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupInterface.Controls.Add(this.layoutInterface);
+            this.groupInterface.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupInterface.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupInterface.Name = "groupInterface";
+            this.groupInterface.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupInterface.TabStop = false;
             // 
-            // label13
+            // layoutInterface
             // 
-            resources.ApplyResources(this.label13, "label13");
-            this.label13.Name = "label13";
+            resources.ApplyResources(this.layoutInterface, "layoutInterface");
+            this.layoutInterface.AutoSize = true;
+            this.layoutInterface.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutInterface.ColumnCount = 2;
+            this.layoutInterface.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.layoutInterface.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layoutInterface.Controls.Add(this.label11, 0, 0);
+            this.layoutInterface.Controls.Add(this.comboLanguages, 1, 0);
+            this.layoutInterface.Controls.Add(this.label13, 0, 1);
+            this.layoutInterface.Controls.Add(this.comboUiTheme, 1, 1);
+            this.layoutInterface.Controls.Add(this.chkAskForExceptionDetails, 0, 2);
+            this.layoutInterface.Controls.Add(this.chkEnableHotkeys, 0, 3);
+            this.layoutInterface.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutInterface.Name = "layoutInterface";
+            this.layoutInterface.RowCount = 4;
+            this.layoutInterface.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutInterface.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutInterface.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutInterface.RowStyles.Add(new System.Windows.Forms.RowStyle());
             // 
             // label11
             // 
             resources.ApplyResources(this.label11, "label11");
+            this.label11.AutoSize = true;
+            this.label11.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label11.Name = "label11";
+            this.label11.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // chkHostsBlocklist
+            // comboLanguages
             // 
-            resources.ApplyResources(this.chkHostsBlocklist, "chkHostsBlocklist");
-            this.chkHostsBlocklist.Name = "chkHostsBlocklist";
-            this.chkHostsBlocklist.UseVisualStyleBackColor = true;
+            resources.ApplyResources(this.comboLanguages, "comboLanguages");
+            this.comboLanguages.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.comboLanguages.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboLanguages.FormattingEnabled = true;
+            this.comboLanguages.Name = "comboLanguages";
+            // 
+            // label13
+            // 
+            resources.ApplyResources(this.label13, "label13");
+            this.label13.AutoSize = true;
+            this.label13.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label13.Name = "label13";
+            this.label13.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // comboUiTheme
+            // 
+            resources.ApplyResources(this.comboUiTheme, "comboUiTheme");
+            this.comboUiTheme.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.comboUiTheme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboUiTheme.FormattingEnabled = true;
+            this.comboUiTheme.Name = "comboUiTheme";
+            // 
+            // chkAskForExceptionDetails
+            // 
+            resources.ApplyResources(this.chkAskForExceptionDetails, "chkAskForExceptionDetails");
+            this.layoutInterface.SetColumnSpan(this.chkAskForExceptionDetails, 2);
+            this.chkAskForExceptionDetails.AutoSize = true;
+            this.chkAskForExceptionDetails.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAskForExceptionDetails.Name = "chkAskForExceptionDetails";
+            this.chkAskForExceptionDetails.UseVisualStyleBackColor = true;
+            // 
+            // chkEnableHotkeys
+            // 
+            resources.ApplyResources(this.chkEnableHotkeys, "chkEnableHotkeys");
+            this.layoutInterface.SetColumnSpan(this.chkEnableHotkeys, 2);
+            this.chkEnableHotkeys.AutoSize = true;
+            this.chkEnableHotkeys.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkEnableHotkeys.Name = "chkEnableHotkeys";
+            this.chkEnableHotkeys.UseVisualStyleBackColor = true;
+            // 
+            // groupAutoLearn
+            // 
+            resources.ApplyResources(this.groupAutoLearn, "groupAutoLearn");
+            this.groupAutoLearn.AutoSize = true;
+            this.groupAutoLearn.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupAutoLearn.Controls.Add(this.layoutAutoLearn);
+            this.groupAutoLearn.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupAutoLearn.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupAutoLearn.Name = "groupAutoLearn";
+            this.groupAutoLearn.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupAutoLearn.TabStop = false;
+            // 
+            // layoutAutoLearn
+            // 
+            resources.ApplyResources(this.layoutAutoLearn, "layoutAutoLearn");
+            this.layoutAutoLearn.AutoSize = true;
+            this.layoutAutoLearn.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutAutoLearn.ColumnCount = 1;
+            this.layoutAutoLearn.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layoutAutoLearn.Controls.Add(this.chkAutoLearnAskInbound, 0, 0);
+            this.layoutAutoLearn.Controls.Add(this.chkAutoLearnPasswordEveryAllow, 0, 1);
+            this.layoutAutoLearn.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutAutoLearn.Name = "layoutAutoLearn";
+            this.layoutAutoLearn.RowCount = 2;
+            this.layoutAutoLearn.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutAutoLearn.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            // 
+            // chkAutoLearnAskInbound
+            // 
+            resources.ApplyResources(this.chkAutoLearnAskInbound, "chkAutoLearnAskInbound");
+            this.chkAutoLearnAskInbound.AutoSize = true;
+            this.chkAutoLearnAskInbound.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAutoLearnAskInbound.Name = "chkAutoLearnAskInbound";
+            this.chkAutoLearnAskInbound.UseVisualStyleBackColor = true;
+            // 
+            // chkAutoLearnPasswordEveryAllow
+            // 
+            resources.ApplyResources(this.chkAutoLearnPasswordEveryAllow, "chkAutoLearnPasswordEveryAllow");
+            this.chkAutoLearnPasswordEveryAllow.AutoSize = true;
+            this.chkAutoLearnPasswordEveryAllow.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAutoLearnPasswordEveryAllow.Name = "chkAutoLearnPasswordEveryAllow";
+            this.chkAutoLearnPasswordEveryAllow.UseVisualStyleBackColor = true;
+            // 
+            // groupSettingsProtection
+            // 
+            resources.ApplyResources(this.groupSettingsProtection, "groupSettingsProtection");
+            this.groupSettingsProtection.AutoSize = true;
+            this.groupSettingsProtection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupSettingsProtection.Controls.Add(this.layoutSettingsProtection);
+            this.groupSettingsProtection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupSettingsProtection.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupSettingsProtection.Name = "groupSettingsProtection";
+            this.groupSettingsProtection.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupSettingsProtection.TabStop = false;
+            // 
+            // layoutSettingsProtection
+            // 
+            resources.ApplyResources(this.layoutSettingsProtection, "layoutSettingsProtection");
+            this.layoutSettingsProtection.AutoSize = true;
+            this.layoutSettingsProtection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutSettingsProtection.ColumnCount = 2;
+            this.layoutSettingsProtection.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.layoutSettingsProtection.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layoutSettingsProtection.Controls.Add(this.chkRequireAdminForChanges, 0, 0);
+            this.layoutSettingsProtection.Controls.Add(this.chkChangePassword, 0, 1);
+            this.layoutSettingsProtection.Controls.Add(this.label7, 0, 2);
+            this.layoutSettingsProtection.Controls.Add(this.txtPassword, 1, 2);
+            this.layoutSettingsProtection.Controls.Add(this.label8, 0, 3);
+            this.layoutSettingsProtection.Controls.Add(this.txtPasswordAgain, 1, 3);
+            this.layoutSettingsProtection.Controls.Add(this.label9, 0, 4);
+            this.layoutSettingsProtection.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutSettingsProtection.Name = "layoutSettingsProtection";
+            this.layoutSettingsProtection.RowCount = 5;
+            this.layoutSettingsProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutSettingsProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutSettingsProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutSettingsProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutSettingsProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            // 
+            // chkRequireAdminForChanges
+            // 
+            resources.ApplyResources(this.chkRequireAdminForChanges, "chkRequireAdminForChanges");
+            this.layoutSettingsProtection.SetColumnSpan(this.chkRequireAdminForChanges, 2);
+            this.chkRequireAdminForChanges.AutoSize = true;
+            this.chkRequireAdminForChanges.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkRequireAdminForChanges.Name = "chkRequireAdminForChanges";
+            this.chkRequireAdminForChanges.UseVisualStyleBackColor = true;
+            // 
+            // chkChangePassword
+            // 
+            resources.ApplyResources(this.chkChangePassword, "chkChangePassword");
+            this.layoutSettingsProtection.SetColumnSpan(this.chkChangePassword, 2);
+            this.chkChangePassword.AutoSize = true;
+            this.chkChangePassword.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkChangePassword.Name = "chkChangePassword";
+            this.chkChangePassword.UseVisualStyleBackColor = true;
+            this.chkChangePassword.CheckedChanged += new System.EventHandler(this.chkEnablePassword_CheckedChanged);
+            // 
+            // label7
+            // 
+            resources.ApplyResources(this.label7, "label7");
+            this.label7.AutoSize = true;
+            this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label7.Name = "label7";
+            this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // txtPassword
+            // 
+            resources.ApplyResources(this.txtPassword, "txtPassword");
+            this.txtPassword.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtPassword.Enabled = false;
+            this.txtPassword.Name = "txtPassword";
+            this.txtPassword.UseSystemPasswordChar = true;
+            // 
+            // label8
+            // 
+            resources.ApplyResources(this.label8, "label8");
+            this.label8.AutoSize = true;
+            this.label8.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label8.Name = "label8";
+            this.label8.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // txtPasswordAgain
+            // 
+            resources.ApplyResources(this.txtPasswordAgain, "txtPasswordAgain");
+            this.txtPasswordAgain.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtPasswordAgain.Enabled = false;
+            this.txtPasswordAgain.Name = "txtPasswordAgain";
+            this.txtPasswordAgain.UseSystemPasswordChar = true;
+            // 
+            // label9
+            // 
+            resources.ApplyResources(this.label9, "label9");
+            this.layoutSettingsProtection.SetColumnSpan(this.label9, 2);
+            this.label9.AutoSize = true;
+            this.label9.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label9.Margin = new System.Windows.Forms.Padding(3, 3, 3, 5);
+            this.label9.Name = "label9";
+            // 
+            // groupNetworkProtection
+            // 
+            resources.ApplyResources(this.groupNetworkProtection, "groupNetworkProtection");
+            this.groupNetworkProtection.AutoSize = true;
+            this.groupNetworkProtection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupNetworkProtection.Controls.Add(this.layoutNetworkProtection);
+            this.groupNetworkProtection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupNetworkProtection.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupNetworkProtection.Name = "groupNetworkProtection";
+            this.groupNetworkProtection.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupNetworkProtection.TabStop = false;
+            // 
+            // layoutNetworkProtection
+            // 
+            resources.ApplyResources(this.layoutNetworkProtection, "layoutNetworkProtection");
+            this.layoutNetworkProtection.AutoSize = true;
+            this.layoutNetworkProtection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutNetworkProtection.ColumnCount = 1;
+            this.layoutNetworkProtection.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layoutNetworkProtection.Controls.Add(this.chkBootTimeBlock, 0, 0);
+            this.layoutNetworkProtection.Controls.Add(this.chkLockHostsFile, 0, 1);
+            this.layoutNetworkProtection.Controls.Add(this.chkDisplayOffBlock, 0, 2);
+            this.layoutNetworkProtection.Controls.Add(this.chkEnableBlocklists, 0, 3);
+            this.layoutNetworkProtection.Controls.Add(this.chkBlockMalwarePorts, 0, 4);
+            this.layoutNetworkProtection.Controls.Add(this.chkHostsBlocklist, 0, 5);
+            this.layoutNetworkProtection.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutNetworkProtection.Name = "layoutNetworkProtection";
+            this.layoutNetworkProtection.RowCount = 6;
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutNetworkProtection.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            // 
+            // chkBootTimeBlock
+            // 
+            resources.ApplyResources(this.chkBootTimeBlock, "chkBootTimeBlock");
+            this.chkBootTimeBlock.AutoSize = true;
+            this.chkBootTimeBlock.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkBootTimeBlock.Name = "chkBootTimeBlock";
+            this.chkBootTimeBlock.UseVisualStyleBackColor = true;
+            // 
+            // chkLockHostsFile
+            // 
+            resources.ApplyResources(this.chkLockHostsFile, "chkLockHostsFile");
+            this.chkLockHostsFile.AutoSize = true;
+            this.chkLockHostsFile.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkLockHostsFile.Name = "chkLockHostsFile";
+            this.chkLockHostsFile.UseVisualStyleBackColor = true;
+            // 
+            // chkDisplayOffBlock
+            // 
+            resources.ApplyResources(this.chkDisplayOffBlock, "chkDisplayOffBlock");
+            this.chkDisplayOffBlock.AutoSize = true;
+            this.chkDisplayOffBlock.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkDisplayOffBlock.Name = "chkDisplayOffBlock";
+            this.chkDisplayOffBlock.UseVisualStyleBackColor = true;
             // 
             // chkEnableBlocklists
             // 
             resources.ApplyResources(this.chkEnableBlocklists, "chkEnableBlocklists");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkEnableBlocklists, 2);
+            this.chkEnableBlocklists.AutoSize = true;
+            this.chkEnableBlocklists.Dock = System.Windows.Forms.DockStyle.Fill;
             this.chkEnableBlocklists.Name = "chkEnableBlocklists";
             this.chkEnableBlocklists.UseVisualStyleBackColor = true;
             this.chkEnableBlocklists.CheckedChanged += new System.EventHandler(this.chkEnableBlocklists_CheckedChanged);
@@ -341,117 +629,20 @@ namespace Eclusa
             // chkBlockMalwarePorts
             // 
             resources.ApplyResources(this.chkBlockMalwarePorts, "chkBlockMalwarePorts");
+            this.chkBlockMalwarePorts.AutoSize = true;
+            this.chkBlockMalwarePorts.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkBlockMalwarePorts.Margin = new System.Windows.Forms.Padding(21, 3, 3, 3);
             this.chkBlockMalwarePorts.Name = "chkBlockMalwarePorts";
             this.chkBlockMalwarePorts.UseVisualStyleBackColor = true;
             // 
-            // chkDisplayOffBlock
+            // chkHostsBlocklist
             // 
-            resources.ApplyResources(this.chkDisplayOffBlock, "chkDisplayOffBlock");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkDisplayOffBlock, 2);
-            this.chkDisplayOffBlock.Name = "chkDisplayOffBlock";
-            this.chkDisplayOffBlock.UseVisualStyleBackColor = true;
-            // 
-            // chkLockHostsFile
-            // 
-            resources.ApplyResources(this.chkLockHostsFile, "chkLockHostsFile");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkLockHostsFile, 2);
-            this.chkLockHostsFile.Name = "chkLockHostsFile";
-            this.chkLockHostsFile.UseVisualStyleBackColor = true;
-            // 
-            // chkBootTimeBlock
-            // 
-            resources.ApplyResources(this.chkBootTimeBlock, "chkBootTimeBlock");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkBootTimeBlock, 2);
-            this.chkBootTimeBlock.Name = "chkBootTimeBlock";
-            this.chkBootTimeBlock.UseVisualStyleBackColor = true;
-            // 
-            // comboLanguages
-            // 
-            resources.ApplyResources(this.comboLanguages, "comboLanguages");
-            this.comboLanguages.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboLanguages.FormattingEnabled = true;
-            this.comboLanguages.Name = "comboLanguages";
-            // 
-            // chkEnableHotkeys
-            // 
-            resources.ApplyResources(this.chkEnableHotkeys, "chkEnableHotkeys");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkEnableHotkeys, 2);
-            this.chkEnableHotkeys.Name = "chkEnableHotkeys";
-            this.chkEnableHotkeys.UseVisualStyleBackColor = true;
-            // 
-            // chkRequireAdminForChanges
-            // 
-            resources.ApplyResources(this.chkRequireAdminForChanges, "chkRequireAdminForChanges");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkRequireAdminForChanges, 2);
-            this.chkRequireAdminForChanges.Name = "chkRequireAdminForChanges";
-            this.chkRequireAdminForChanges.UseVisualStyleBackColor = true;
-            // 
-            // chkAutoLearnAskInbound
-            // 
-            resources.ApplyResources(this.chkAutoLearnAskInbound, "chkAutoLearnAskInbound");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkAutoLearnAskInbound, 5);
-            this.chkAutoLearnAskInbound.Name = "chkAutoLearnAskInbound";
-            this.chkAutoLearnAskInbound.UseVisualStyleBackColor = true;
-            // 
-            // chkAutoUpdateCheck
-            // 
-            resources.ApplyResources(this.chkAutoUpdateCheck, "chkAutoUpdateCheck");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkAutoUpdateCheck, 2);
-            this.chkAutoUpdateCheck.Name = "chkAutoUpdateCheck";
-            this.chkAutoUpdateCheck.UseVisualStyleBackColor = true;
-            // 
-            // chkAskForExceptionDetails
-            // 
-            resources.ApplyResources(this.chkAskForExceptionDetails, "chkAskForExceptionDetails");
-            this.tableLayoutPanel1.SetColumnSpan(this.chkAskForExceptionDetails, 2);
-            this.chkAskForExceptionDetails.Name = "chkAskForExceptionDetails";
-            this.chkAskForExceptionDetails.UseVisualStyleBackColor = true;
-            // 
-            // groupBox1
-            // 
-            this.groupBox1.Controls.Add(this.label9);
-            this.groupBox1.Controls.Add(this.label8);
-            this.groupBox1.Controls.Add(this.label7);
-            this.groupBox1.Controls.Add(this.chkChangePassword);
-            this.groupBox1.Controls.Add(this.txtPasswordAgain);
-            this.groupBox1.Controls.Add(this.txtPassword);
-            resources.ApplyResources(this.groupBox1, "groupBox1");
-            this.groupBox1.Name = "groupBox1";
-            this.groupBox1.TabStop = false;
-            // 
-            // label9
-            // 
-            resources.ApplyResources(this.label9, "label9");
-            this.label9.Name = "label9";
-            // 
-            // label8
-            // 
-            resources.ApplyResources(this.label8, "label8");
-            this.label8.Name = "label8";
-            // 
-            // label7
-            // 
-            resources.ApplyResources(this.label7, "label7");
-            this.label7.Name = "label7";
-            // 
-            // chkChangePassword
-            // 
-            resources.ApplyResources(this.chkChangePassword, "chkChangePassword");
-            this.chkChangePassword.Name = "chkChangePassword";
-            this.chkChangePassword.UseVisualStyleBackColor = true;
-            this.chkChangePassword.CheckedChanged += new System.EventHandler(this.chkEnablePassword_CheckedChanged);
-            // 
-            // txtPasswordAgain
-            // 
-            resources.ApplyResources(this.txtPasswordAgain, "txtPasswordAgain");
-            this.txtPasswordAgain.Name = "txtPasswordAgain";
-            this.txtPasswordAgain.UseSystemPasswordChar = true;
-            // 
-            // txtPassword
-            // 
-            resources.ApplyResources(this.txtPassword, "txtPassword");
-            this.txtPassword.Name = "txtPassword";
-            this.txtPassword.UseSystemPasswordChar = true;
+            resources.ApplyResources(this.chkHostsBlocklist, "chkHostsBlocklist");
+            this.chkHostsBlocklist.AutoSize = true;
+            this.chkHostsBlocklist.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkHostsBlocklist.Margin = new System.Windows.Forms.Padding(21, 3, 3, 3);
+            this.chkHostsBlocklist.Name = "chkHostsBlocklist";
+            this.chkHostsBlocklist.UseVisualStyleBackColor = true;
             // 
             // tabControl1
             // 
@@ -465,117 +656,280 @@ namespace Eclusa
             // 
             // tabPage4
             // 
-            this.tabPage4.Controls.Add(this.btnGithub);
-            this.tabPage4.Controls.Add(this.btnImport);
-            this.tabPage4.Controls.Add(this.btnExport);
-            this.tabPage4.Controls.Add(this.groupBox2);
-            this.tabPage4.Controls.Add(this.btnUpdate);
-            this.tabPage4.Controls.Add(this.btnWeb);
             resources.ApplyResources(this.tabPage4, "tabPage4");
+            this.tabPage4.AutoScroll = true;
+            this.tabPage4.Controls.Add(this.layoutMaintenance);
             this.tabPage4.Name = "tabPage4";
+            this.tabPage4.Padding = new System.Windows.Forms.Padding(6, 8, 6, 8);
             this.tabPage4.UseVisualStyleBackColor = true;
             // 
-            // btnGithub
+            // layoutMaintenance
             // 
-            resources.ApplyResources(this.btnGithub, "btnGithub");
-            this.btnGithub.Name = "btnGithub";
-            this.btnGithub.UseVisualStyleBackColor = true;
-            this.btnGithub.Click += new System.EventHandler(this.btnGithub_Click);
+            resources.ApplyResources(this.layoutMaintenance, "layoutMaintenance");
+            this.layoutMaintenance.AutoSize = true;
+            this.layoutMaintenance.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutMaintenance.ColumnCount = 2;
+            this.layoutMaintenance.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutMaintenance.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutMaintenance.Controls.Add(this.groupBackup, 0, 0);
+            this.layoutMaintenance.Controls.Add(this.groupUpdates, 1, 0);
+            this.layoutMaintenance.Controls.Add(this.groupAbout, 0, 1);
+            this.layoutMaintenance.Controls.Add(this.groupHelp, 1, 1);
+            this.layoutMaintenance.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutMaintenance.Name = "layoutMaintenance";
+            this.layoutMaintenance.RowCount = 2;
+            this.layoutMaintenance.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutMaintenance.RowStyles.Add(new System.Windows.Forms.RowStyle());
             // 
-            // btnImport
+            // groupBackup
             // 
-            resources.ApplyResources(this.btnImport, "btnImport");
-            this.btnImport.Name = "btnImport";
-            this.btnImport.UseVisualStyleBackColor = true;
-            this.btnImport.Click += new System.EventHandler(this.btnImport_Click);
+            resources.ApplyResources(this.groupBackup, "groupBackup");
+            this.groupBackup.AutoSize = true;
+            this.groupBackup.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupBackup.Controls.Add(this.layoutBackup);
+            this.groupBackup.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBackup.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupBackup.Name = "groupBackup";
+            this.groupBackup.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupBackup.TabStop = false;
+            // 
+            // layoutBackup
+            // 
+            resources.ApplyResources(this.layoutBackup, "layoutBackup");
+            this.layoutBackup.AutoSize = true;
+            this.layoutBackup.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutBackup.ColumnCount = 2;
+            this.layoutBackup.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutBackup.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.layoutBackup.Controls.Add(this.lblBackupNote, 0, 0);
+            this.layoutBackup.Controls.Add(this.btnExport, 0, 1);
+            this.layoutBackup.Controls.Add(this.btnImport, 1, 1);
+            this.layoutBackup.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutBackup.Name = "layoutBackup";
+            this.layoutBackup.RowCount = 2;
+            this.layoutBackup.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutBackup.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            // 
+            // lblBackupNote
+            // 
+            resources.ApplyResources(this.lblBackupNote, "lblBackupNote");
+            this.layoutBackup.SetColumnSpan(this.lblBackupNote, 2);
+            this.lblBackupNote.AutoSize = true;
+            this.lblBackupNote.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblBackupNote.Margin = new System.Windows.Forms.Padding(3, 3, 3, 5);
+            this.lblBackupNote.Name = "lblBackupNote";
             // 
             // btnExport
             // 
             resources.ApplyResources(this.btnExport, "btnExport");
+            this.btnExport.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnExport.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnExport.Name = "btnExport";
+            this.btnExport.Size = new System.Drawing.Size(127, 34);
+            this.btnExport.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnExport.UseVisualStyleBackColor = true;
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
             // 
-            // groupBox2
+            // btnImport
             // 
-            this.groupBox2.Controls.Add(this.lblLinkAttributions);
-            this.groupBox2.Controls.Add(this.btnDonate);
-            this.groupBox2.Controls.Add(this.lblLinkLicense);
-            this.groupBox2.Controls.Add(this.label10);
-            this.groupBox2.Controls.Add(this.lblAboutHomepageLink);
-            this.groupBox2.Controls.Add(this.label6);
-            this.groupBox2.Controls.Add(this.lblVersion);
-            this.groupBox2.Controls.Add(this.label12);
-            resources.ApplyResources(this.groupBox2, "groupBox2");
-            this.groupBox2.Name = "groupBox2";
-            this.groupBox2.TabStop = false;
+            resources.ApplyResources(this.btnImport, "btnImport");
+            this.btnImport.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnImport.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnImport.Name = "btnImport";
+            this.btnImport.Size = new System.Drawing.Size(127, 34);
+            this.btnImport.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnImport.UseVisualStyleBackColor = true;
+            this.btnImport.Click += new System.EventHandler(this.btnImport_Click);
             // 
-            // lblLinkAttributions
+            // groupUpdates
             // 
-            resources.ApplyResources(this.lblLinkAttributions, "lblLinkAttributions");
-            this.lblLinkAttributions.Name = "lblLinkAttributions";
-            this.lblLinkAttributions.TabStop = true;
-            this.lblLinkAttributions.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblLinkAttributions_LinkClicked);
+            resources.ApplyResources(this.groupUpdates, "groupUpdates");
+            this.groupUpdates.AutoSize = true;
+            this.groupUpdates.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupUpdates.Controls.Add(this.layoutUpdates);
+            this.groupUpdates.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupUpdates.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupUpdates.Name = "groupUpdates";
+            this.groupUpdates.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupUpdates.TabStop = false;
             // 
-            // btnDonate
+            // layoutUpdates
             // 
-            resources.ApplyResources(this.btnDonate, "btnDonate");
-            this.btnDonate.AccessibleRole = System.Windows.Forms.AccessibleRole.PushButton;
-            this.btnDonate.BackColor = System.Drawing.Color.Transparent;
-            this.btnDonate.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnDonate.Name = "btnDonate";
-            this.btnDonate.TabStop = false;
-            this.btnDonate.Click += new System.EventHandler(this.btnDonate_Click);
-            this.btnDonate.MouseEnter += new System.EventHandler(this.btnDonate_MouseEnter);
-            this.btnDonate.MouseLeave += new System.EventHandler(this.btnDonate_MouseLeave);
+            resources.ApplyResources(this.layoutUpdates, "layoutUpdates");
+            this.layoutUpdates.AutoSize = true;
+            this.layoutUpdates.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutUpdates.ColumnCount = 2;
+            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.layoutUpdates.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
+            this.layoutUpdates.Controls.Add(this.chkAutoUpdateCheck, 0, 0);
+            this.layoutUpdates.Controls.Add(this.btnUpdate, 0, 1);
+            this.layoutUpdates.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutUpdates.Name = "layoutUpdates";
+            this.layoutUpdates.RowCount = 2;
+            this.layoutUpdates.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutUpdates.RowStyles.Add(new System.Windows.Forms.RowStyle());
             // 
-            // lblLinkLicense
+            // chkAutoUpdateCheck
             // 
-            resources.ApplyResources(this.lblLinkLicense, "lblLinkLicense");
-            this.lblLinkLicense.Name = "lblLinkLicense";
-            this.lblLinkLicense.TabStop = true;
-            this.lblLinkLicense.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblLinkLicense_LinkClicked);
+            resources.ApplyResources(this.chkAutoUpdateCheck, "chkAutoUpdateCheck");
+            this.layoutUpdates.SetColumnSpan(this.chkAutoUpdateCheck, 2);
+            this.chkAutoUpdateCheck.AutoSize = true;
+            this.chkAutoUpdateCheck.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkAutoUpdateCheck.Name = "chkAutoUpdateCheck";
+            this.chkAutoUpdateCheck.UseVisualStyleBackColor = true;
             // 
-            // label10
+            // btnUpdate
             // 
-            resources.ApplyResources(this.label10, "label10");
-            this.label10.Name = "label10";
+            resources.ApplyResources(this.btnUpdate, "btnUpdate");
+            this.btnUpdate.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnUpdate.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnUpdate.Name = "btnUpdate";
+            this.btnUpdate.Size = new System.Drawing.Size(127, 34);
+            this.btnUpdate.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnUpdate.UseVisualStyleBackColor = true;
+            this.btnUpdate.Click += new System.EventHandler(this.btnUpdate_Click);
             // 
-            // lblAboutHomepageLink
+            // groupAbout
             // 
-            resources.ApplyResources(this.lblAboutHomepageLink, "lblAboutHomepageLink");
-            this.lblAboutHomepageLink.Name = "lblAboutHomepageLink";
-            this.lblAboutHomepageLink.TabStop = true;
-            this.lblAboutHomepageLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblAboutHomepageLink_LinkClicked);
+            resources.ApplyResources(this.groupAbout, "groupAbout");
+            this.groupAbout.AutoSize = true;
+            this.groupAbout.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupAbout.Controls.Add(this.layoutAbout);
+            this.groupAbout.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupAbout.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupAbout.Name = "groupAbout";
+            this.groupAbout.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupAbout.TabStop = false;
             // 
-            // label6
+            // layoutAbout
             // 
-            resources.ApplyResources(this.label6, "label6");
-            this.label6.Name = "label6";
+            resources.ApplyResources(this.layoutAbout, "layoutAbout");
+            this.layoutAbout.AutoSize = true;
+            this.layoutAbout.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutAbout.ColumnCount = 2;
+            this.layoutAbout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.layoutAbout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layoutAbout.Controls.Add(this.lblVersion, 0, 0);
+            this.layoutAbout.Controls.Add(this.label12, 0, 1);
+            this.layoutAbout.Controls.Add(this.label6, 0, 2);
+            this.layoutAbout.Controls.Add(this.lblAboutHomepageLink, 0, 3);
+            this.layoutAbout.Controls.Add(this.lblLinkLicense, 0, 4);
+            this.layoutAbout.Controls.Add(this.lblLinkAttributions, 1, 4);
+            this.layoutAbout.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutAbout.Name = "layoutAbout";
+            this.layoutAbout.RowCount = 5;
+            this.layoutAbout.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutAbout.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutAbout.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutAbout.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.layoutAbout.RowStyles.Add(new System.Windows.Forms.RowStyle());
             // 
             // lblVersion
             // 
             resources.ApplyResources(this.lblVersion, "lblVersion");
+            this.layoutAbout.SetColumnSpan(this.lblVersion, 2);
+            this.lblVersion.AutoSize = true;
+            this.lblVersion.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblVersion.Margin = new System.Windows.Forms.Padding(3, 3, 3, 5);
             this.lblVersion.Name = "lblVersion";
             // 
             // label12
             // 
             resources.ApplyResources(this.label12, "label12");
+            this.layoutAbout.SetColumnSpan(this.label12, 2);
+            this.label12.AutoSize = true;
+            this.label12.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label12.Margin = new System.Windows.Forms.Padding(3, 3, 3, 5);
             this.label12.Name = "label12";
             // 
-            // btnUpdate
+            // label6
             // 
-            resources.ApplyResources(this.btnUpdate, "btnUpdate");
-            this.btnUpdate.Name = "btnUpdate";
-            this.btnUpdate.UseVisualStyleBackColor = true;
-            this.btnUpdate.Click += new System.EventHandler(this.btnUpdate_Click);
+            resources.ApplyResources(this.label6, "label6");
+            this.layoutAbout.SetColumnSpan(this.label6, 2);
+            this.label6.AutoSize = true;
+            this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label6.Margin = new System.Windows.Forms.Padding(3, 3, 3, 5);
+            this.label6.Name = "label6";
             // 
-            // btnWeb
+            // lblAboutHomepageLink
             // 
-            resources.ApplyResources(this.btnWeb, "btnWeb");
-            this.btnWeb.Name = "btnWeb";
-            this.btnWeb.UseVisualStyleBackColor = true;
-            this.btnWeb.Click += new System.EventHandler(this.btnWeb_Click);
+            resources.ApplyResources(this.lblAboutHomepageLink, "lblAboutHomepageLink");
+            this.layoutAbout.SetColumnSpan(this.lblAboutHomepageLink, 2);
+            this.lblAboutHomepageLink.AutoSize = true;
+            this.lblAboutHomepageLink.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblAboutHomepageLink.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.lblAboutHomepageLink.Name = "lblAboutHomepageLink";
+            this.lblAboutHomepageLink.TabStop = true;
+            this.lblAboutHomepageLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblAboutHomepageLink_LinkClicked);
+            // 
+            // lblLinkLicense
+            // 
+            resources.ApplyResources(this.lblLinkLicense, "lblLinkLicense");
+            this.lblLinkLicense.AutoSize = true;
+            this.lblLinkLicense.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblLinkLicense.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.lblLinkLicense.Name = "lblLinkLicense";
+            this.lblLinkLicense.TabStop = true;
+            this.lblLinkLicense.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblLinkLicense_LinkClicked);
+            // 
+            // lblLinkAttributions
+            // 
+            resources.ApplyResources(this.lblLinkAttributions, "lblLinkAttributions");
+            this.lblLinkAttributions.AutoSize = true;
+            this.lblLinkAttributions.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblLinkAttributions.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.lblLinkAttributions.Name = "lblLinkAttributions";
+            this.lblLinkAttributions.TabStop = true;
+            this.lblLinkAttributions.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblLinkAttributions_LinkClicked);
+            // 
+            // groupHelp
+            // 
+            resources.ApplyResources(this.groupHelp, "groupHelp");
+            this.groupHelp.AutoSize = true;
+            this.groupHelp.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.groupHelp.Controls.Add(this.layoutHelp);
+            this.groupHelp.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupHelp.Margin = new System.Windows.Forms.Padding(6, 4, 6, 4);
+            this.groupHelp.Name = "groupHelp";
+            this.groupHelp.Padding = new System.Windows.Forms.Padding(8, 5, 8, 4);
+            this.groupHelp.TabStop = false;
+            // 
+            // layoutHelp
+            // 
+            resources.ApplyResources(this.layoutHelp, "layoutHelp");
+            this.layoutHelp.AutoSize = true;
+            this.layoutHelp.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.layoutHelp.ColumnCount = 2;
+            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.layoutHelp.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
+            this.layoutHelp.Controls.Add(this.btnFaq, 0, 0);
+            this.layoutHelp.Controls.Add(this.btnGithub, 1, 0);
+            this.layoutHelp.Dock = System.Windows.Forms.DockStyle.Top;
+            this.layoutHelp.Name = "layoutHelp";
+            this.layoutHelp.RowCount = 1;
+            this.layoutHelp.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            // 
+            // btnFaq
+            // 
+            resources.ApplyResources(this.btnFaq, "btnFaq");
+            this.btnFaq.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFaq.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnFaq.Name = "btnFaq";
+            this.btnFaq.Size = new System.Drawing.Size(127, 34);
+            this.btnFaq.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnFaq.UseVisualStyleBackColor = true;
+            this.btnFaq.Click += new System.EventHandler(this.btnFaq_Click);
+            // 
+            // btnGithub
+            // 
+            resources.ApplyResources(this.btnGithub, "btnGithub");
+            this.btnGithub.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnGithub.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnGithub.Name = "btnGithub";
+            this.btnGithub.Size = new System.Drawing.Size(127, 34);
+            this.btnGithub.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnGithub.UseVisualStyleBackColor = true;
+            this.btnGithub.Click += new System.EventHandler(this.btnGithub_Click);
             // 
             // sfd
             // 
@@ -600,17 +954,47 @@ namespace Eclusa
             this.tabPage3.PerformLayout();
             this.tabPage2.ResumeLayout(false);
             this.tabPage2.PerformLayout();
+            this.layoutHelp.ResumeLayout(false);
+            this.layoutHelp.PerformLayout();
+            this.groupHelp.ResumeLayout(false);
+            this.groupHelp.PerformLayout();
+            this.layoutAbout.ResumeLayout(false);
+            this.layoutAbout.PerformLayout();
+            this.groupAbout.ResumeLayout(false);
+            this.groupAbout.PerformLayout();
+            this.layoutUpdates.ResumeLayout(false);
+            this.layoutUpdates.PerformLayout();
+            this.groupUpdates.ResumeLayout(false);
+            this.groupUpdates.PerformLayout();
+            this.layoutBackup.ResumeLayout(false);
+            this.layoutBackup.PerformLayout();
+            this.groupBackup.ResumeLayout(false);
+            this.groupBackup.PerformLayout();
+            this.layoutMaintenance.ResumeLayout(false);
+            this.layoutMaintenance.PerformLayout();
+            this.tabPage4.ResumeLayout(false);
+            this.tabPage4.PerformLayout();
+            this.layoutNetworkProtection.ResumeLayout(false);
+            this.layoutNetworkProtection.PerformLayout();
+            this.groupNetworkProtection.ResumeLayout(false);
+            this.groupNetworkProtection.PerformLayout();
+            this.layoutSettingsProtection.ResumeLayout(false);
+            this.layoutSettingsProtection.PerformLayout();
+            this.groupSettingsProtection.ResumeLayout(false);
+            this.groupSettingsProtection.PerformLayout();
+            this.layoutAutoLearn.ResumeLayout(false);
+            this.layoutAutoLearn.PerformLayout();
+            this.groupAutoLearn.ResumeLayout(false);
+            this.groupAutoLearn.PerformLayout();
+            this.layoutInterface.ResumeLayout(false);
+            this.layoutInterface.PerformLayout();
+            this.groupInterface.ResumeLayout(false);
+            this.groupInterface.PerformLayout();
+            this.layoutGeneral.ResumeLayout(false);
+            this.layoutGeneral.PerformLayout();
             this.tabPage1.ResumeLayout(false);
             this.tabPage1.PerformLayout();
-            this.tableLayoutPanel1.ResumeLayout(false);
-            this.tableLayoutPanel1.PerformLayout();
-            this.groupBox1.ResumeLayout(false);
-            this.groupBox1.PerformLayout();
             this.tabControl1.ResumeLayout(false);
-            this.tabPage4.ResumeLayout(false);
-            this.groupBox2.ResumeLayout(false);
-            this.groupBox2.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.btnDonate)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -636,51 +1020,66 @@ namespace Eclusa
         private System.Windows.Forms.CheckedListBox listRecommendedGlobalProfiles;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TabControl tabControl1;
-        private System.Windows.Forms.CheckBox chkAskForExceptionDetails;
-        private System.Windows.Forms.GroupBox groupBox1;
-        private System.Windows.Forms.Label label8;
-        private System.Windows.Forms.Label label7;
-        private System.Windows.Forms.CheckBox chkChangePassword;
-        private System.Windows.Forms.TextBox txtPasswordAgain;
-        private System.Windows.Forms.TextBox txtPassword;
-        private System.Windows.Forms.Label label9;
         private System.Windows.Forms.SaveFileDialog sfd;
         private System.Windows.Forms.TabPage tabPage4;
-        private System.Windows.Forms.Button btnWeb;
-        private System.Windows.Forms.Label lblVersion;
-        private System.Windows.Forms.Label label12;
-        private System.Windows.Forms.Button btnUpdate;
-        private System.Windows.Forms.CheckBox chkBlockMalwarePorts;
         private System.Windows.Forms.Button btnAppAutoDetect;
         private System.Windows.Forms.ImageList IconList;
-        private System.Windows.Forms.CheckBox chkAutoUpdateCheck;
-        private System.Windows.Forms.GroupBox groupBox2;
-        private System.Windows.Forms.LinkLabel lblAboutHomepageLink;
-        private System.Windows.Forms.Label label6;
-        private System.Windows.Forms.Label label10;
-        private System.Windows.Forms.LinkLabel lblLinkLicense;
-        private System.Windows.Forms.PictureBox btnDonate;
-        private System.Windows.Forms.Button btnImport;
-        private System.Windows.Forms.Button btnExport;
         private System.Windows.Forms.OpenFileDialog ofd;
-        private System.Windows.Forms.CheckBox chkLockHostsFile;
-        private System.Windows.Forms.CheckBox chkHostsBlocklist;
         private System.Windows.Forms.Button btnAppRemoveAll;
         private System.Windows.Forms.TextBox txtExceptionListFilter;
-        private System.Windows.Forms.CheckBox chkEnableBlocklists;
-        private System.Windows.Forms.ComboBox comboLanguages;
-        private System.Windows.Forms.Label label11;
-        private System.Windows.Forms.CheckBox chkEnableHotkeys;
-        private System.Windows.Forms.CheckBox chkRequireAdminForChanges;
-        private System.Windows.Forms.CheckBox chkAutoLearnAskInbound;
-        private System.Windows.Forms.LinkLabel lblLinkAttributions;
         private System.Windows.Forms.ColumnHeader columnType;
-        private System.Windows.Forms.CheckBox chkDisplayOffBlock;
-        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
-        private System.Windows.Forms.Button btnGithub;
         private System.Windows.Forms.ColumnHeader columnLastModified;
-        private System.Windows.Forms.ComboBox comboUiTheme;
+        private System.Windows.Forms.TableLayoutPanel layoutGeneral;
+        private System.Windows.Forms.GroupBox groupInterface;
+        private System.Windows.Forms.TableLayoutPanel layoutInterface;
+        private System.Windows.Forms.Label label11;
+        private System.Windows.Forms.ComboBox comboLanguages;
         private System.Windows.Forms.Label label13;
+        private System.Windows.Forms.ComboBox comboUiTheme;
+        private System.Windows.Forms.CheckBox chkAskForExceptionDetails;
+        private System.Windows.Forms.CheckBox chkEnableHotkeys;
+        private System.Windows.Forms.GroupBox groupAutoLearn;
+        private System.Windows.Forms.TableLayoutPanel layoutAutoLearn;
+        private System.Windows.Forms.CheckBox chkAutoLearnAskInbound;
+        private System.Windows.Forms.CheckBox chkAutoLearnPasswordEveryAllow;
+        private System.Windows.Forms.GroupBox groupSettingsProtection;
+        private System.Windows.Forms.TableLayoutPanel layoutSettingsProtection;
+        private System.Windows.Forms.CheckBox chkRequireAdminForChanges;
+        private System.Windows.Forms.CheckBox chkChangePassword;
+        private System.Windows.Forms.Label label7;
+        private System.Windows.Forms.TextBox txtPassword;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.TextBox txtPasswordAgain;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.GroupBox groupNetworkProtection;
+        private System.Windows.Forms.TableLayoutPanel layoutNetworkProtection;
         private System.Windows.Forms.CheckBox chkBootTimeBlock;
+        private System.Windows.Forms.CheckBox chkLockHostsFile;
+        private System.Windows.Forms.CheckBox chkDisplayOffBlock;
+        private System.Windows.Forms.CheckBox chkEnableBlocklists;
+        private System.Windows.Forms.CheckBox chkBlockMalwarePorts;
+        private System.Windows.Forms.CheckBox chkHostsBlocklist;
+        private System.Windows.Forms.TableLayoutPanel layoutMaintenance;
+        private System.Windows.Forms.GroupBox groupBackup;
+        private System.Windows.Forms.TableLayoutPanel layoutBackup;
+        private System.Windows.Forms.Label lblBackupNote;
+        private System.Windows.Forms.Button btnExport;
+        private System.Windows.Forms.Button btnImport;
+        private System.Windows.Forms.GroupBox groupUpdates;
+        private System.Windows.Forms.TableLayoutPanel layoutUpdates;
+        private System.Windows.Forms.CheckBox chkAutoUpdateCheck;
+        private System.Windows.Forms.Button btnUpdate;
+        private System.Windows.Forms.GroupBox groupAbout;
+        private System.Windows.Forms.TableLayoutPanel layoutAbout;
+        private System.Windows.Forms.Label lblVersion;
+        private System.Windows.Forms.Label label12;
+        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.LinkLabel lblAboutHomepageLink;
+        private System.Windows.Forms.LinkLabel lblLinkLicense;
+        private System.Windows.Forms.LinkLabel lblLinkAttributions;
+        private System.Windows.Forms.GroupBox groupHelp;
+        private System.Windows.Forms.TableLayoutPanel layoutHelp;
+        private System.Windows.Forms.Button btnFaq;
+        private System.Windows.Forms.Button btnGithub;
     }
 }

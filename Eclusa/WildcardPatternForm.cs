@@ -22,8 +22,8 @@ namespace Eclusa
                 this.DarkMode = new(this, false) { ColorMode = DarkModeCS.DisplayMode.DarkMode };
 
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
 
             txtOriginalPath.Text = executablePath;
             txtPattern.Text = currentPattern ?? executablePath;

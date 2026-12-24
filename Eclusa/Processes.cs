@@ -31,8 +31,8 @@ namespace Eclusa
             this.IconList.ImageSize = IconSize;
             this.listView.MultiSelect = multiSelect;
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";

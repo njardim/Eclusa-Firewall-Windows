@@ -302,7 +302,7 @@ namespace Eclusa
         internal const int MAX_INSTALLER_BYTES = 128 * 1024 * 1024;
         private const int MAX_HTTPS_REDIRECTS = 5;
 
-        public const string URL_UPDATE_DESCRIPTOR = "https://github.com/njardim/StrongWall/releases/latest/download/update.json";
+        public const string URL_UPDATE_DESCRIPTOR = AppPaths.ProjectUrl + "/releases/latest/download/update.json";
 
         // Public ECDSA P-256 key (Base64 of Q.X || Q.Y) embedded at build time as assembly metadata through the
         // UpdatePublicKeyBase64 MSBuild property: GitHub Actions derives it from UPDATE_SIGNING_PRIVATE_KEY and
@@ -373,11 +373,6 @@ namespace Eclusa
             for (int redirectCount = 0; ; ++redirectCount)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
-                if (redirectCount == 0)
-                {
-                    try { request.Headers.TryAddWithoutValidation("TW-Version", Application.ProductVersion); } catch { }
-                }
-
                 using HttpResponseMessage response = SharedHttpClient
                     .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                     .GetAwaiter()

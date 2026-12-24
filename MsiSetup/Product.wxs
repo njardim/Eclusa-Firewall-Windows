@@ -7,8 +7,8 @@
   <?define ProductName="Eclusa Firewall" ?>
   <?define Manufacturer="Eclusa Firewall" ?>
   <?define Description="A non-intrusive firewall solution." ?>
-  <?define ProductURL="https://github.com/njardim/StrongWall" ?>
-  <?define ReleaseNotesURL="https://github.com/njardim/StrongWall/releases" ?>
+  <?define ProductURL="https://github.com/njardim/Eclusa-Firewall-Windows" ?>
+  <?define ReleaseNotesURL="$(var.ProductURL)/releases" ?>
   <?define ProductVersion="!(bind.fileVersion.EclusaEXE)" ?>
   <!-- Oldest installed version (same UpgradeCode) that a major upgrade may replace; older ones are refused.
        Eclusa Firewall has its own UpgradeCode and no version of it predates 1.1.0, so every earlier version is upgradeable.
@@ -102,17 +102,10 @@
       <UpgradeVersion OnlyDetect='yes' Property='NEWER_FOUND'
         Minimum="$(var.ProductVersion)" IncludeMinimum='no' />
     </Upgrade>
-    <!-- StrongWall, this application's former name. It is not replaced: its settings would be lost without a warning, and two
-         firewalls must not run side by side. -->
-    <Property Id="STRONGWALL_FOUND" Secure="yes" />
-    <Upgrade Id='{B47E91C2-6A3D-4E8F-9C25-7D1A4F8E3B90}'>
-      <UpgradeVersion OnlyDetect='yes' Property='STRONGWALL_FOUND' Minimum='0.0.0.0' IncludeMinimum='yes' />
-    </Upgrade>
 
     <!-- Custom actions -->
     <CustomAction Id='FoundIncompatibleVersion' Error='An older version of $(var.ProductName) is installed that cannot be automatically updated. Please uninstall the existing version first, then try again.' />
     <CustomAction Id='FoundNewerVersion' Error='A newer version of $(var.ProductName) is already installed. Installation cannot continue.' />
-    <CustomAction Id='FoundStrongWall' Error='StrongWall, the former name of $(var.ProductName), is installed on this computer. To keep its settings, open Manage in StrongWall and choose Export Settings. Then uninstall StrongWall and run this installer again.' />
     <CustomAction Id='InstallCustom' FileKey='EclusaEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
     <!-- A failed installation puts back what was there before, which may be an older version's filters: they stay (see
          EclusaDoctor.Uninstall). This installation has not installed any yet: /install runs only at its end. -->
@@ -130,7 +123,6 @@
       <!-- FindRelatedProducts -->
       <Custom Action='FoundNewerVersion' After='FindRelatedProducts'>NEWER_FOUND</Custom>
       <Custom Action='FoundIncompatibleVersion' After='FindRelatedProducts'>OLDER_INCOMPATIBLE_FOUND</Custom>
-      <Custom Action='FoundStrongWall' After='FindRelatedProducts'>STRONGWALL_FOUND AND NOT Installed</Custom>
       <!-- InstallValidate -->
       <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate"></Custom>
       <!-- InstallInitialize -->
@@ -157,7 +149,6 @@
     <InstallUISequence>
       <Custom Action='FoundNewerVersion' After='FindRelatedProducts'>NEWER_FOUND</Custom>
       <Custom Action='FoundIncompatibleVersion' After='FoundNewerVersion'>OLDER_INCOMPATIBLE_FOUND</Custom>
-      <Custom Action='FoundStrongWall' After='FoundIncompatibleVersion'>STRONGWALL_FOUND AND NOT Installed</Custom>
     </InstallUISequence>
 
     <!-- UI definition and overrides -->

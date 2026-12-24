@@ -569,7 +569,7 @@ Eclusa는 권한이 상승된 관리자의 변경만 받아들입니다. 사용�
     <value>모드를 저장하지 못했습니다(디스크가 가득 찼나요?). 다시 시작하면 Eclusa가 이전 모드로 돌아갑니다.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>자동 학습: "허용"할 때마다 암호 확인</value>
+    <value>"허용"할 때마다 암호 확인</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>끔: 자동 학습을 시작할 때 입력한 암호로 이 Eclusa 창은 다시 묻지 않고 "허용"으로 응답할 수 있습니다. 암호를 입력한 후 10분 동안 유효하며, 그 전에 세션이 잠기거나 자동 학습이 끝나면 그때까지만 유효합니다. 그 후에는 다시 암호를 묻습니다. 켬: "허용"할 때마다 암호를 묻습니다. 다른 사람이 이 세션을 사용할 수 있다면 더 안전하지만, 많은 프로그램이 한꺼번에 물으면 느려집니다.</value>

@@ -40,8 +40,8 @@ namespace Eclusa
                 this.ListRepaintFilter = new WmPaintFilter(listView);
             }
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
         }
 
         private static string GetServiceExecutable(string serviceName)

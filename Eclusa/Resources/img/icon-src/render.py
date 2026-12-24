@@ -63,7 +63,7 @@ def write_ico(path, images):
 
 
 def main():
-    special = {"Eclusa", "Eclusa-small", "lock", "donate"}
+    special = {"Eclusa", "Eclusa-small", "lock"}
     names = sorted(p.stem for p in HERE.glob("*.svg"))
     shields = [n for n in names if n.startswith("shield_")]
     banners = [n for n in names if n.endswith("_banner")]
@@ -72,7 +72,6 @@ def main():
     jobs = {IMG / f"{n}.png": (n, GLYPH, GLYPH) for n in glyphs}
     jobs |= {IMG / f"{n}.png": (n, 540 * 2, 48 * 2) for n in banners}
     jobs[IMG / "lock.png"] = ("lock", 192, 192)
-    jobs[IMG / "donate.png"] = ("donate", 92 * 2, 26 * 2)
     jobs[ROOT / "Docs" / "eclusa_icon.png"] = ("Eclusa", 128, 128)
     for path, image in zip(jobs, draw(list(jobs.values()))):
         image.save(path, optimize=True)

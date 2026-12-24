@@ -14,7 +14,7 @@ namespace Eclusa
     /// Process id of the connected client as reported by the kernel for the pipe (never taken from the message itself);
     /// null if it could not be determined.
     /// </param>
-    internal delegate TwMessage PipeDataReceived(TwMessage req, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId);
+    internal delegate PipeMessage PipeDataReceived(PipeMessage req, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId);
 
     internal class PipeServerEndpoint : Disposable
     {
@@ -132,7 +132,7 @@ namespace Eclusa
                         if (!AuthAsServer(pipeServer))
                             throw new InvalidOperationException("Client authentication failed.");
 
-                        var req = SerializationHelper.DeserializeFromPipe<TwMessage>(pipeServer, 3000, TwMessageComError.Instance);
+                        var req = SerializationHelper.DeserializeFromPipe<PipeMessage>(pipeServer, 3000, PipeMessageComError.Instance);
                         bool callerIsAdmin = IsPipeClientAdmin(pipeServer);
                         uint? callerSessionId = GetPipeClientSessionId(pipeServer);
                         uint? callerProcessId = GetPipeClientProcessId(pipeServer);

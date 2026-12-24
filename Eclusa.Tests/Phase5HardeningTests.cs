@@ -56,7 +56,7 @@ namespace Eclusa.Tests
         // ---- R-07: a slow or silent service does not make the tray repeat a change ----
 
         // Sends one request to a service that reads it and hangs up without answering, and counts how often it arrived.
-        private static int DeliveriesWithoutAnswer(TwMessage request)
+        private static int DeliveriesWithoutAnswer(PipeMessage request)
         {
             string name = "EclusaTests-" + Guid.NewGuid().ToString("N");
             int deliveries = 0;
@@ -77,7 +77,7 @@ namespace Eclusa.Tests
             });
             Assert.IsTrue(ready.Wait(5000));
 
-            TwMessage response = new PipeClientEndpoint(name).QueueMessage(request).Response;
+            PipeMessage response = new PipeClientEndpoint(name).QueueMessage(request).Response;
             Assert.AreEqual(MessageType.COM_ERROR, response.Type);
 
             stop.Cancel();
@@ -88,9 +88,9 @@ namespace Eclusa.Tests
         [TestMethod]
         public void Client_ARequestTheServiceReceivedIsRepeatedOnlyIfItJustReads()
         {
-            Assert.AreEqual(1, DeliveriesWithoutAnswer(TwMessageModeSwitch.CreateRequest(FirewallMode.BlockAll)));
-            Assert.AreEqual(1, DeliveriesWithoutAnswer(TwMessageSimple.CreateRequest(MessageType.LOCK)));
-            Assert.AreEqual(2, DeliveriesWithoutAnswer(TwMessageIsLocked.CreateRequest()));
+            Assert.AreEqual(1, DeliveriesWithoutAnswer(PipeMessageModeSwitch.CreateRequest(FirewallMode.BlockAll)));
+            Assert.AreEqual(1, DeliveriesWithoutAnswer(PipeMessageSimple.CreateRequest(MessageType.LOCK)));
+            Assert.AreEqual(2, DeliveriesWithoutAnswer(PipeMessageIsLocked.CreateRequest()));
         }
 
         [TestMethod]
@@ -114,7 +114,7 @@ namespace Eclusa.Tests
         [TestMethod]
         public void UpdateFiles_CannotComeThroughThePipe()
         {
-            TwMessage message = new TwMessageUpdateDownloaded(new UpdateDescriptor(), new byte[] { 1 }, null);
+            PipeMessage message = new PipeMessageUpdateDownloaded(new UpdateDescriptor(), new byte[] { 1 }, null);
             Assert.IsTrue((int)message.Type > 4095, "The pipe refuses internal messages by number.");
             Assert.ThrowsExactly<JsonException>(() => SerializationHelper.Serialize(message));
         }
@@ -124,7 +124,7 @@ namespace Eclusa.Tests
         private sealed class SavedPolicyFile : IDisposable
         {
             private readonly string _previous = FirewallLogWatcher.SavedAuditPolicyPath;
-            private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sw-audit-" + Guid.NewGuid().ToString("N"));
+            private readonly string _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "eclusa-audit-" + Guid.NewGuid().ToString("N"));
 
             public SavedPolicyFile()
             {

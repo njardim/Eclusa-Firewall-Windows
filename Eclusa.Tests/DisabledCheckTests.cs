@@ -115,6 +115,37 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        [DataRow(TextImageRelation.Overlay, RightToLeft.No)]
+        [DataRow(TextImageRelation.Overlay, RightToLeft.Yes)]
+        [DataRow(TextImageRelation.ImageBeforeText, RightToLeft.No)]
+        [DataRow(TextImageRelation.ImageBeforeText, RightToLeft.Yes)]
+        public void ADisabledButtonCanBeReadAndItsTextStaysInPlace(TextImageRelation relation, RightToLeft direction)
+        {
+            using var icon = new Bitmap(16, 16);
+            using (Graphics g = Graphics.FromImage(icon))
+                g.Clear(Color.Red);
+            using var button = new Button
+            {
+                Text = "HHH", Font = new Font("Microsoft Sans Serif", 8.25f), Size = new Size(120, 33), RightToLeft = direction, FlatStyle = FlatStyle.Flat,
+                Image = icon, ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = relation, BackColor = Back, ForeColor = Color.White, UseCompatibleTextRendering = false
+            };
+            button.FlatAppearance.BorderColor = Back;
+            button.CreateControl();
+            using Bitmap enabled = Draw(button);
+            button.Paint += (_, e) => DarkModeCS.PaintDisabledButton(e.Graphics, button, Text);
+            button.Enabled = false;
+            using Bitmap disabled = Draw(button);
+
+            const int ICON = 16 + 8;
+            (int First, int Last) before = TextColumns(enabled, direction == RightToLeft.Yes, ICON);
+            (int First, int Last) after = TextColumns(disabled, direction == RightToLeft.Yes, ICON);
+            Console.WriteLine($"{relation} {direction}: enabled {before}, disabled {after}");
+            Assert.IsTrue(before.First >= 0 && after.First >= 0, "both have a text that can be read");
+            Assert.IsTrue(Math.Abs(before.First - after.First) <= 2, $"the text begins at {after.First}, enabled at {before.First}");
+            Assert.IsTrue(Math.Abs(before.Last - after.Last) <= 2, $"the text ends at {after.Last}, enabled at {before.Last}");
+        }
+
+        [TestMethod]
         [DataRow(typeof(CheckBox))]
         [DataRow(typeof(RadioButton))]
         public void ACheckedOneShowsIt(Type type)

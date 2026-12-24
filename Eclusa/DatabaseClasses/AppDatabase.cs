@@ -59,7 +59,7 @@ namespace Eclusa.DatabaseClasses
         {
             foreach (var app in KnownApplications)
             {
-                if (!matchSpecial && app.HasFlag("TWUI:Special"))
+                if (!matchSpecial && app.HasFlag("UI:Special"))
                     continue;
 
                 foreach (var id in app.Components)

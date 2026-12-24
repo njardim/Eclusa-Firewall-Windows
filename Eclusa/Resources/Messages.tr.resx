@@ -548,7 +548,7 @@ Eclusa bundan sonra değişiklikleri yalnızca yetkisi yükseltilmiş bir yönet
     <value>Mod kaydedilemedi (disk dolu mu?): yeniden başlatmadan sonra Eclusa öncekine döner.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Otomatik öğrenme: her "İzin ver" için parola sor</value>
+    <value>Her "İzin ver" için parola sor</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Kapalı: Otomatik öğrenme başlarken girdiğiniz parola, bu Eclusa penceresinin yeniden sormadan "İzin ver" ile yanıt vermesini sağlar; parolayı girdikten sonra 10 dakika geçerlidir; oturum daha önce kilitlenirse ya da Otomatik öğrenme daha önce biterse o ana kadar. Sonra parola yeniden istenir. Açık: her "İzin ver" parola ister. Bu oturumu başka biri kullanabiliyorsa daha güvenli; birçok program aynı anda sorduğunda daha yavaş.</value>

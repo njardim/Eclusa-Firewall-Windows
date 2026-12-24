@@ -1,16 +1,16 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
+import base64
 import os
 import re
 import socket
 import time
 
-from swtest import ANA, APPS, PASSWORD, RUI, Failed
+from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
 
 NEW = r"C:\vmtest\msi\new.msi"
 OLD = r"C:\vmtest\msi\old.msi"                  # the version before it
-STRONGWALL = r"C:\vmtest\msi\strongwall.msi"    # the application under its former name
-EXPORTED = r"C:\Users\Public\strongwall.sws"
+EXPORTED = r"C:\Users\Public\settings.eclusa"
 # The versions under test, from the installers' names in the workflow.
 VERSION, OLD_VERSION = (re.search(rf"^\s*{name} \d+ \w+-([\d.]+)-", os.environ["INSTALLERS"], re.M)[1] for name in ("new", "old"))
 if os.environ.get("PREVIOUS") == "true":
@@ -330,6 +330,11 @@ def a12(s):
     s.expect_blocked("delta", "still not allowed")
 
 
+# After starting in Block all the computer has no address. Windows waits up to 32 s for the answer to a request it has already
+# sent before it sends another; the rest is for the address, its DNS and the test itself.
+RETURN = 45
+
+
 @test("A23", "Gerir aberto: o tabuleiro não altera exceções, e Bloquear tudo sobrevive", "allowed")
 def a23(s):
     s.open_manage()
@@ -358,7 +363,7 @@ def a23(s):
     s.tray("Change mode", "Normal protection")
     s.expect_password_prompt("leaving Block all")
     s.give_password()
-    s.expect_network("alpha", "back in Normal")
+    s.expect_network("alpha", "back in Normal", timeout=RETURN)
 
 
 @test("A24", "outro programa no lugar do permitido não herda a rede", "allowed")
@@ -380,6 +385,65 @@ def a24(s):
     s.vm.screenshot("changed-file")
     s.check(bool(text), f"the tray says so: {text}")
     s.expect_network("alpha", "the others are not affected")
+
+
+# What the computer's address, its DNS and two allowed programs (one to an address, one to a name) do, ten times a second.
+RETURN_LOG = r"""
+    $ErrorActionPreference = 'Continue'
+    function now { (Get-Date).ToUniversalTime().ToString('HH:mm:ss.fff') }
+    $last = ''; $name = $null; $lastName = ''; $end = (Get-Date).AddSeconds(200)
+    $log = [IO.StreamWriter]::new('C:\vmtest\out\return.log', $false); $log.AutoFlush = $true
+    while ((Get-Date) -lt $end) {
+        $ip = ([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ? { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | % {
+            $p = $_.GetIPProperties()
+            (($p.UnicastAddresses | ? { $_.Address.AddressFamily -eq 'InterNetwork' } | % { "$($_.Address) $($_.DuplicateAddressDetectionState)" }) -join ' ') + ' dns ' + ($p.DnsAddresses -join ' ') }) -join '; '
+        if ($ip -ne $last) { $log.WriteLine("$(now) address $ip"); $last = $ip }
+        if (-not $name) { $asked = now; $name = [Net.Dns]::GetHostAddressesAsync('example.com') }
+        elseif ($name.IsCompleted) {
+            $r = if ($name.IsFaulted) { $name.Exception.InnerException.SocketErrorCode } else { 'ok' }
+            if ($r -ne $lastName) { $log.WriteLine("$(now) name $r (asked $asked)"); $lastName = $r }
+            $name = $null
+        }
+        Start-Sleep -Milliseconds 100
+    }"""
+
+
+@test("A35", "arrancar em Bloquear tudo e voltar a Normal: a rede volta logo", "allowed")
+def a35(s):
+    site = s.ps(f"wevtutil sl Microsoft-Windows-Dhcp-Client/Operational /e:true /q:true; (Resolve-DnsName {SITE} -Type A | ? IPAddress | select -First 1).IPAddress")
+    encoded = base64.b64encode(RETURN_LOG.encode("utf-16-le")).decode()
+    for wait, state in ((5, "Windows is still asking"), (150, "Windows gave up")):     # for an address
+        s.tray("Change mode", "Block all")
+        restart(s)
+        s.wait_tray()
+        s.expect_blocked("alpha", "Block all survives the restart")
+        time.sleep(wait)
+        s.ps(rf"""
+            Remove-Item C:\vmtest\out\alpha.log, C:\vmtest\out\beta.log -ErrorAction SilentlyContinue
+            Start-Process '{APPS}\alpha.exe' -ArgumentList 'watch C:\vmtest\out\alpha.log {site} 443'
+            Start-Process '{APPS}\beta.exe' -ArgumentList 'watch C:\vmtest\out\beta.log {SITE} 443'""", "ana")
+        s.ps(f"Start-Process powershell.exe -ArgumentList '-NoProfile', '-EncodedCommand', '{encoded}'")
+        s.tray("Change mode", "Normal protection")
+        s.expect_password_prompt("leaving Block all")
+        began = s.ps("(Get-Date).ToUniversalTime().ToString('HH:mm:ss.fff')")
+        s.give_password()
+        end = time.time() + 150
+        while time.time() < end and "ok" not in s.ps(r"Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1 | % Line", check=False):
+            time.sleep(2)
+        time.sleep(3)
+        s.note(f"{state}; password given at {began}")
+        for line in s.ps(r"""
+                foreach ($p in 'alpha', 'beta') {
+                    $last = ''; Get-Content "C:\vmtest\out\$p.log" | % { $t, $r = $_ -split ' ', 2; if ($r -ne $last) { "$t $p $r"; $last = $r } } | select -Last 8 }
+                Get-Content C:\vmtest\out\return.log
+                Get-WinEvent -LogName Microsoft-Windows-Dhcp-Client/Operational, Microsoft-Windows-Dhcp-Client/Admin -ErrorAction SilentlyContinue | ? TimeCreated -gt (Get-Date).AddMinutes(-4) | ? Id -in 50009, 1001, 50013, 50028 |
+                    % { "$($_.TimeCreated.ToUniversalTime().ToString('HH:mm:ss.fff')) dhcp $($_.Id) $(($_.Message -split "`n")[0])" }""", check=False).splitlines():
+            s.note(line.strip())
+        back = s.ps(r"(Select-String -Path C:\vmtest\out\beta.log -Pattern ' ok' | select -First 1).Line; Get-Process alpha, beta -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
+        s.check(back, f"the network is back: {state}")
+        clock = lambda t: sum(float(x) * k for x, k in zip(t.split()[0].split(":"), (3600, 60, 1)))
+        took = (clock(back) - clock(began)) % 86400
+        s.check(took < RETURN, f"it took less than {RETURN} s: {took:.1f} s")
 
 
 # ---- AutoLearn ----
@@ -874,7 +938,7 @@ def a16(s):
 @test("A17", "mudar a própria password pede a atual e não um administrador", "allowed")
 def a17(s):
     s.start_tray(elevated=False)
-    other = "Outra-Pass-2027"
+    other = "Outra palavra-passe, bastante mais comprida do que 16 letras (2027)"
     s.open_manage()
     s.tab("General")
     s.ui("click", id="chkChangePassword", **s.MANAGE)
@@ -1136,6 +1200,8 @@ def upgraded(s):
     products = s.products()
     s.check(len(products) == 1 and products[0][1].startswith(VERSION), f"one Eclusa Firewall, {VERSION}: {products}")
     s.check(s.wait_service(), "the service runs")
+    known = s.ps(r"""@((Select-String C:\ProgramData\Eclusa\profiles.json -Pattern '"UI:SPECIAL"' -AllMatches).Matches).Count""")
+    s.check(int(known) > 10, f"the new version's database of programs is there: {known} special exceptions")
     s.expect_curl_blocked("after the upgrade")
     for program in ("alpha", "beta"):
         s.expect_network(program, "still allowed")
@@ -1158,49 +1224,24 @@ def a21a(s):
     upgraded(s)
 
 
-@test("A21b-prep", "instalar a StrongWall 1.1.0 e exportar as definições", "clean", "strongwall")
-def a21b_old(s):
-    s.app = "StrongWall"
-    install_old(s, STRONGWALL)
-    s.export_settings(EXPORTED)
-
-
-@test("A21b", "com a StrongWall instalada o instalador recusa; depois de a remover, a Eclusa importa as definições dela", "strongwall")
+@test("A21b", "exportar as definições, desinstalar, voltar a instalar e importá-las", "allowed")
 def a21b(s):
-    s.app = "StrongWall"
-    s.install(NEW, wait=False)
-    s.ui("find", 90, name="StrongWall, the former name of Eclusa Firewall, is installed")
-    s.vm.screenshot("refused")
-    s.ui("click", win="#32770", type="Button", name="^&?OK$")
-    s.wait_msi()
-    s.install(NEW, basic=False)     # the same with the installer's windows: it stops before asking for elevation
-    s.ui("find", 90, name="StrongWall, the former name of Eclusa Firewall, is installed")
-    s.vm.screenshot("refused-windows")
-    s.ui("click", win="MsiDialog.*", type="Button", name="^&?OK$")
-    if s.there(10, type="Button", name="^&?Finish$"):
-        s.ui("click", type="Button", name="^&?Finish$")
-    s.wait_msi()
-    s.check(len(s.products()) == 1, f"StrongWall is still installed: {s.products()}")
-    s.check(s.service() == "Running", "its service still runs")
-    s.expect_curl_blocked("StrongWall still protects")
-    s.expect_network("alpha", "it is still allowed")
+    s.export_settings(EXPORTED)
+    listed = s.exceptions()
     uninstall(s)
     s.ui("click", type="Button", name="^&?Yes")
     s.wait_msi()
-    s.check(not s.products(), "StrongWall is no longer installed")
-    s.app = "Eclusa"
-    s.check(not s.products(), "the refused installation left nothing of Eclusa Firewall")
+    s.check(not s.products(), "Eclusa is no longer installed")
     s.install(NEW)
-    s.check(len(s.products()) == 1, f"Eclusa Firewall is installed: {s.products()}")
     s.expect_curl_blocked("in the new installation")
     s.expect_blocked("alpha", "a new installation allows nothing by itself")
     s.set_first_password()
     s.ui("gone", 15, proc="Eclusa", id="txtConfirm")
     s.start_tray(elevated=True)
     s.import_settings(EXPORTED)
-    for program in ("alpha", "beta"):
-        s.expect_network(program, "allowed by the settings exported from StrongWall")
-    s.check({"alpha.exe", "beta.exe"} <= set(s.exceptions()), "the exceptions are listed in Manage")
+    for program in ("alpha", "beta", "gamma"):
+        s.expect_network(program, "allowed by the imported settings")
+    s.check(s.exceptions() == listed, f"Manage lists the same exceptions as before: {listed}")
     s.expect_curl_blocked("nobody allowed it")
 
 

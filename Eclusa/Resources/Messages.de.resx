@@ -547,7 +547,7 @@ Eclusa nimmt Änderungen dann nur noch von einem Administrator mit erhöhten Rec
     <value>Der Modus konnte nicht gespeichert werden (ist der Datenträger voll?): Nach einem Neustart kehrt Eclusa zum vorherigen zurück.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Lernmodus: bei jedem „Erlauben“ nach dem Passwort fragen</value>
+    <value>Bei jedem „Erlauben“ nach dem Passwort fragen</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Aus: Das Passwort, das Sie beim Start des Lernmodus eingeben, erlaubt diesem Eclusa-Fenster, mit „Erlauben“ zu antworten, ohne erneut zu fragen, für 10 Minuten, sofern nicht vorher die Sitzung gesperrt wird oder der Lernmodus endet; danach fragt Eclusa erneut nach dem Passwort. Ein: Jedes „Erlauben“ fragt nach dem Passwort. Sicherer, wenn jemand anderes diese Sitzung nutzen kann; langsamer, wenn viele Programme gleichzeitig fragen.</value>

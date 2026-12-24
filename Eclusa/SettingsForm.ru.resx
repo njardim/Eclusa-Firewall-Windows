@@ -175,13 +175,13 @@
     <value>Язык</value>
   </data>
   <data name="chkHostsBlocklist.Text" xml:space="preserve">
-    <value>Список заблокированных Domain-based вредоносных програм и рекламы</value>
+    <value>Список доменов вредоносных программ и рекламы</value>
   </data>
   <data name="chkEnableBlocklists.Text" xml:space="preserve">
     <value>Включить лист блокировки</value>
   </data>
   <data name="chkBlockMalwarePorts.Text" xml:space="preserve">
-    <value>Список заблокированных Port-based вредоносных програм</value>
+    <value>Список портов вредоносных программ</value>
   </data>
   <data name="chkLockHostsFile.Text" xml:space="preserve">
     <value>Предотвращение изменение файлов хоста</value>
@@ -207,9 +207,6 @@
   <data name="chkChangePassword.Text" xml:space="preserve">
     <value>Изменить пароль</value>
   </data>
-  <data name="groupBox1.Text" xml:space="preserve">
-    <value>Защита паролем</value>
-  </data>
   <data name="tabPage1.Text" xml:space="preserve">
     <value>Общие</value>
   </data>
@@ -219,26 +216,14 @@
   <data name="btnExport.Text" xml:space="preserve">
     <value>Экспорт</value>
   </data>
-  <data name="btnDonate.AccessibleName" xml:space="preserve">
-    <value>Помощь проекту</value>
-  </data>
   <data name="lblLinkLicense.Text" xml:space="preserve">
     <value>Лицензия</value>
   </data>
-  <data name="label10.Text" xml:space="preserve">
-    <value>Если вам нравится эта бесплатная программа, то пожалуйста, поддержите нас материально, чтобы мы могли покрыть расходы на хостинг, программное и аппаратное обеспечение.</value>
-  </data>
   <data name="label6.Text" xml:space="preserve">
-    <value>Все права защищены.</value>
-  </data>
-  <data name="groupBox2.Text" xml:space="preserve">
-    <value>О программе</value>
+    <value>Свободное ПО под лицензией GNU General Public License версии 3 или новее, без каких-либо гарантий.</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
-    <value>Обновление</value>
-  </data>
-  <data name="btnWeb.Text" xml:space="preserve">
-    <value>      Посетить вебсайт</value>
+    <value>Проверить обновления</value>
   </data>
   <data name="tabPage4.Text" xml:space="preserve">
     <value>Обслуживание</value>
@@ -265,6 +250,36 @@
     <value>Благодарности</value>
   </data>
   <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
-    <value>Автообучение: спрашивать и о входящих подключениях</value>
+    <value>Спрашивать и о входящих подключениях</value>
+  </data>
+  <data name="groupAbout.Text" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="groupAutoLearn.Text" xml:space="preserve">
+    <value>Автообучение</value>
+  </data>
+  <data name="groupInterface.Text" xml:space="preserve">
+    <value>Интерфейс</value>
+  </data>
+  <data name="groupSettingsProtection.Text" xml:space="preserve">
+    <value>Защита настроек</value>
+  </data>
+  <data name="groupNetworkProtection.Text" xml:space="preserve">
+    <value>Защита сети</value>
+  </data>
+  <data name="groupBackup.Text" xml:space="preserve">
+    <value>Резервная копия настроек</value>
+  </data>
+  <data name="groupUpdates.Text" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="groupHelp.Text" xml:space="preserve">
+    <value>Справка</value>
+  </data>
+  <data name="lblBackupNote.Text" xml:space="preserve">
+    <value>Сохраните копию настроек и исключений в файл или восстановите их из него. Пароль в файл не записывается.</value>
+  </data>
+  <data name="btnFaq.Text" xml:space="preserve">
+    <value>Частые вопросы</value>
   </data>
 </root>

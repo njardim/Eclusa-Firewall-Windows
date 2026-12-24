@@ -13,9 +13,9 @@ namespace Eclusa
             m_PipeName = clientPipeName;
         }
 
-        private void SendRequest(TwRequest req)
+        private void SendRequest(PipeRequest req)
         {
-            TwMessage ret = TwMessageComError.Instance;
+            PipeMessage ret = PipeMessageComError.Instance;
             lock (SenderSyncRoot)
             {
                 // In case of a communication error,
@@ -50,7 +50,7 @@ namespace Eclusa
         }
 
         // delivered: the whole request was written to the service, whether or not an answer came.
-        private TwMessage SendRequest(TwMessage msg, out bool delivered)
+        private PipeMessage SendRequest(PipeMessage msg, out bool delivered)
         {
             delivered = false;
             try
@@ -60,21 +60,21 @@ namespace Eclusa
                 pipeClient.ReadMode = PipeTransmissionMode.Message;
 
                 // Send command
-                SerializationHelper.SerializeToPipe<TwMessage>(pipeClient, msg);
+                SerializationHelper.SerializeToPipe<PipeMessage>(pipeClient, msg);
                 delivered = true;
 
                 // Get response
-                return SerializationHelper.DeserializeFromPipe<TwMessage>(pipeClient, 35000, TwMessageComError.Instance);
+                return SerializationHelper.DeserializeFromPipe<PipeMessage>(pipeClient, 35000, PipeMessageComError.Instance);
             }
             catch
             {
-                return TwMessageComError.Instance;
+                return PipeMessageComError.Instance;
             }
         }
 
-        public TwRequest QueueMessage(TwMessage msg)
+        public PipeRequest QueueMessage(PipeMessage msg)
         {
-            var req = new TwRequest(msg);
+            var req = new PipeRequest(msg);
             SendRequest(req);
             return req;
         }

@@ -37,8 +37,8 @@ namespace Eclusa.Tests
             Assert.IsNotNull(deserialized.ConnFormColumnWidths);
 
             // Imported .eclusa ConfigContainer files must also trigger IJsonOnDeserialized on nested ControllerSettings
-            byte[] importedTws = Encoding.UTF8.GetBytes("{\"Controller\":{\"Language\":\"PT-br\"}}");
-            var container = SerializationHelper.Deserialize(importedTws, new ConfigContainer());
+            byte[] imported = Encoding.UTF8.GetBytes("{\"Controller\":{\"Language\":\"PT-br\"}}");
+            var container = SerializationHelper.Deserialize(imported, new ConfigContainer());
             Assert.AreEqual("pt-PT", container.Controller.Language);
 
             var existingPt = new ControllerSettings { Language = "pt-PT" };
@@ -244,14 +244,14 @@ namespace Eclusa.Tests
                         Component = "Eclusa_x86",
                         ComponentVersion = "1.0.0",
                         DownloadHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/Eclusa_x86.msi"
+                        UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/Eclusa_x86.msi"
                     },
                     new UpdateModule
                     {
                         Component = "Database",
                         ComponentVersion = "2026-12-07T00:00:00Z",
                         DownloadHash = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/database.def"
+                        UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/database.def"
                     }
                 }
             };
@@ -312,14 +312,14 @@ namespace Eclusa.Tests
                         Component = "Database",
                         ComponentVersion = "2026-12-07T00:00:00Z",
                         DownloadHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/database.def"
+                        UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/database.def"
                     },
                     new UpdateModule
                     {
                         Component = "database",
                         ComponentVersion = "2026-12-08T00:00:00Z",
                         DownloadHash = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/database2.def"
+                        UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/database2.def"
                     }
                 }
             };
@@ -369,7 +369,7 @@ namespace Eclusa.Tests
                         Component = "Eclusa_x64",
                         ComponentVersion = "1.0.0",
                         DownloadHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-                        UpdateURL = "https://github.com/njardim/StrongWall/releases/download/v1.0.0/Eclusa_x64.msi"
+                        UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/Eclusa_x64.msi"
                     },
                 }
             };
@@ -426,108 +426,61 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void LegacyTinyWallConfigs_XmlPre30AndJsonV3_ImportAndNormalizeCleanly()
+        public void ExportedSettings_ImportAsTheyWere_AndAnythingElseIsRefused()
         {
-            string tempDir = Path.Combine(Path.GetTempPath(), "EclusaTests_LegacyTws_" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "EclusaTests_Import_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
-            string xmlTwsPath = Path.Combine(tempDir, "legacy_pre30.tws");
-            string xxeTwsPath = Path.Combine(tempDir, "malicious_xxe.tws");
-            string jsonTwsPath = Path.Combine(tempDir, "legacy_v3.tws");
-
+            string exported = Path.Combine(tempDir, "settings.eclusa");
             try
             {
-                var sourceContainer = new ConfigContainer();
-                sourceContainer.Controller.Language = "pt-BR";
-                sourceContainer.Service.ActiveProfileName = "Default";
-                sourceContainer.Service.ActiveProfile.SpecialExceptions.Add("TinyWall");
-                sourceContainer.Service.ActiveProfile.SpecialExceptions.Add("StrongWall");
-                sourceContainer.Service.ActiveProfile.SpecialExceptions.Add("Windows Update");
-                sourceContainer.Service.ActiveProfile.AppExceptions.Add(
-                    new FirewallExceptionV3(
-                        GlobalSubject.Instance,
-                        new TcpUdpPolicy(unrestricted: false) { AllowedRemoteTcpConnectPorts = "443" }));
+                var source = new ConfigContainer();
+                source.Controller.Language = "pt-BR";
+                source.Service.ActiveProfileName = "Default";
+                source.Service.ActiveProfile.SpecialExceptions.Add("Windows Update");
+                var exception = new FirewallExceptionV3(GlobalSubject.Instance, new TcpUdpPolicy(unrestricted: false) { AllowedRemoteTcpConnectPorts = "443" });
+                source.Service.ActiveProfile.AppExceptions.Add(exception);
+                source.Service.ActiveProfile.AppExceptions.Add(Utils.DeepClone(exception));     // the same twice
+                SerializationHelper.SerializeToFile(source, exported);
 
-                Type[] knownTypes =
-                {
-                    typeof(BlockListSettings),
-                    typeof(ServerProfileConfiguration),
-                    typeof(ServerConfiguration),
-                    typeof(ExceptionSubject),
-                    typeof(GlobalSubject),
-                    typeof(ExecutableSubject),
-                    typeof(ServiceSubject),
-                    typeof(AppContainerSubject),
-                    typeof(ExceptionPolicy),
-                    typeof(HardBlockPolicy),
-                    typeof(UnrestrictedPolicy),
-                    typeof(TcpUdpPolicy),
-                    typeof(RuleListPolicy),
-                    typeof(RuleDef),
-                    typeof(System.Collections.Generic.List<RuleDef>),
-                    typeof(FirewallExceptionV3)
-                };
+                var imported = ConfigContainer.Import(exported);
 
-                string serializedXml;
-                using (var ms = new MemoryStream())
+                Assert.AreEqual("pt-PT", imported.Controller.Language);
+                Assert.AreEqual("Default", imported.Service.ActiveProfileName);
+                Assert.IsTrue(imported.Service.ActiveProfile.HasSpecialException("Windows Update"));
+                Assert.AreEqual(1, imported.Service.ActiveProfile.AppExceptions.Count);
+                Assert.AreEqual(SubjectType.Global, imported.Service.ActiveProfile.AppExceptions[0].Subject.SubjectType);
+                Assert.AreEqual("443", ((TcpUdpPolicy)imported.Service.ActiveProfile.AppExceptions[0].Policy).AllowedRemoteTcpConnectPorts);
+
+                // Only exported settings are read. XML never is, so neither are its entities; and a refused file stays as it was.
+                foreach (string content in new[]
                 {
-                    var dcs = new System.Runtime.Serialization.DataContractSerializer(typeof(ConfigContainer), knownTypes);
-                    dcs.WriteObject(ms, sourceContainer);
-                    serializedXml = Encoding.UTF8.GetString(ms.ToArray());
+                    string.Empty,
+                    "{\"Service\":",
+                    "<?xml version=\"1.0\"?><ConfigContainer />",
+                    "<!DOCTYPE ConfigContainer [<!ENTITY xxe SYSTEM \"file:///c:/windows/win.ini\">]><ConfigContainer>&xxe;</ConfigContainer>",
+                })
+                {
+                    File.WriteAllText(exported, content);
+                    Assert.ThrowsExactly<System.Text.Json.JsonException>(() => ConfigContainer.Import(exported), content);
+                    Assert.AreEqual(content, File.ReadAllText(exported));
                 }
 
-                // Rewrite the DataContract namespace from "Eclusa" back to pre-3.0 "TinyWall"
-                string legacyTinyWallXml = serializedXml
-                    .Replace("=\"Eclusa\"", "=\"TinyWall\"")
-                    .Replace("http://schemas.datacontract.org/2004/07/Eclusa", "http://schemas.datacontract.org/2004/07/TinyWall");
-                File.WriteAllText(xmlTwsPath, legacyTinyWallXml, Encoding.UTF8);
-
-                var importedXml = SerializationHelper.DeserializeFromFile(xmlTwsPath, new ConfigContainer(), readOnlySource: true);
-                importedXml.Service.Normalize();
-                importedXml.Controller.NormalizeLanguage();
-
-                Assert.AreEqual("pt-PT", importedXml.Controller.Language);
-                Assert.AreEqual("Default", importedXml.Service.ActiveProfileName);
-                Assert.IsFalse(importedXml.Service.ActiveProfile.HasSpecialException("TinyWall"));
-                Assert.IsFalse(importedXml.Service.ActiveProfile.HasSpecialException("StrongWall"));
-                Assert.IsTrue(importedXml.Service.ActiveProfile.HasSpecialException("Windows Update"));
-                Assert.AreEqual(1, importedXml.Service.ActiveProfile.AppExceptions.Count);
-                Assert.AreEqual(SubjectType.Global, importedXml.Service.ActiveProfile.AppExceptions[0].Subject.SubjectType);
-                Assert.AreEqual("443", ((TcpUdpPolicy)importedXml.Service.ActiveProfile.AppExceptions[0].Policy).AllowedRemoteTcpConnectPorts);
-
-                // The same for the namespaces StrongWall used, the name before Eclusa
-                string strongWallXml = serializedXml
-                    .Replace("=\"Eclusa\"", "=\"StrongWall\"")
-                    .Replace("http://schemas.datacontract.org/2004/07/Eclusa", "http://schemas.datacontract.org/2004/07/StrongWall");
-                Assert.AreNotEqual(serializedXml, strongWallXml);
-                string strongWallPath = Path.Combine(tempDir, "strongwall.sws");
-                File.WriteAllText(strongWallPath, strongWallXml, Encoding.UTF8);
-                var importedStrongWall = SerializationHelper.DeserializeFromFile(strongWallPath, new ConfigContainer(), readOnlySource: true);
-                Assert.IsTrue(importedStrongWall.Service.ActiveProfile.HasSpecialException("Windows Update"));
-                Assert.AreEqual("443", ((TcpUdpPolicy)importedStrongWall.Service.ActiveProfile.AppExceptions[0].Policy).AllowedRemoteTcpConnectPorts);
-
-                // Adversarial check: DTD / XXE declarations in legacy XML files must be rejected
-                string dtdXml = "<!DOCTYPE ConfigContainer [<!ENTITY xxe \"boom\">]>\n" + legacyTinyWallXml;
-                File.WriteAllText(xxeTwsPath, dtdXml, Encoding.UTF8);
-                // DataContractSerializer.ReadObject wraps reader-level XmlExceptions (here: "DTD is prohibited")
-                // into a SerializationException, so assert on the wrapper AND on the XmlException root cause.
-                var dtdRejection = Assert.ThrowsExactly<System.Runtime.Serialization.SerializationException>(() =>
-                    SerializationHelper.DeserializeFromFile(xxeTwsPath, new ConfigContainer(), readOnlySource: true));
-                Assert.IsInstanceOfType(dtdRejection.InnerException, typeof(System.Xml.XmlException));
-
-                // TinyWall v3.x JSON .tws export containing legacy "TinyWall" special exception and "pt-BR" culture
-                string legacyV3Json =
-                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[{\"ProfileName\":\"Default\",\"SpecialExceptions\":[\"TinyWall\",\"StrongWall\",\"DNS\"]}]}," +
-                    "\"Controller\":{\"Language\":\"pt-BR\"}}";
-                File.WriteAllText(jsonTwsPath, legacyV3Json, Encoding.UTF8);
-
-                var importedJson = SerializationHelper.DeserializeFromFile(jsonTwsPath, new ConfigContainer(), readOnlySource: true);
-                importedJson.Service.Normalize();
-                importedJson.Controller.NormalizeLanguage();
-
-                Assert.AreEqual("pt-PT", importedJson.Controller.Language);
-                Assert.IsFalse(importedJson.Service.ActiveProfile.HasSpecialException("TinyWall"));
-                Assert.IsFalse(importedJson.Service.ActiveProfile.HasSpecialException("StrongWall"));
-                Assert.IsTrue(importedJson.Service.ActiveProfile.HasSpecialException("DNS"));
+                // JSON that is something else, or settings with a part missing: taken as settings, it broke Manage.
+                foreach (string content in new[]
+                {
+                    "{}",
+                    "{\"name\":\"another program's file\"}",
+                    "{\"Service\":null,\"Controller\":null}",
+                    "{\"Service\":{}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":null}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[null]}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[{\"ProfileName\":\"Default\",\"AppExceptions\":[null]}]}}",
+                    "{\"Service\":{\"ActiveProfileName\":\"Default\",\"Profiles\":[{\"ProfileName\":\"Default\",\"SpecialExceptions\":null}]}}",
+                })
+                {
+                    File.WriteAllText(exported, content);
+                    Assert.ThrowsExactly<InvalidDataException>(() => ConfigContainer.Import(exported), content);
+                }
             }
             finally
             {
@@ -563,7 +516,7 @@ namespace Eclusa.Tests
                 File.WriteAllText(Path.Combine(appDataDir, "profiles.json"), "{\"KnownApplications\":[]}", Encoding.UTF8);
                 File.Copy(typeof(DevelToolCli).Assembly.Location, Path.Combine(progFilesDir, "Eclusa.exe"), overwrite: true);
 
-                const string releaseUrl = "https://github.com/njardim/StrongWall/releases/download/v1.0.0";
+                const string releaseUrl = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0";
 
                 // Without /sign-key-file or ECLUSA_UPDATE_SIGNING_KEY, CreateUpdate must fail closed
                 Assert.ThrowsExactly<CryptographicException>(() =>
@@ -651,26 +604,26 @@ namespace Eclusa.Tests
                 // Edge traversal is an opt-in special exception: off unless the user turns it on.
                 var edge = db.GetApplicationByName("Edge_traversal");
                 Assert.IsNotNull(edge);
-                Assert.IsTrue(edge!.HasFlag("TWUI:Special"));
-                Assert.IsFalse(edge.HasFlag("TWUI:Recommended"));
+                Assert.IsTrue(edge!.HasFlag("UI:Special"));
+                Assert.IsFalse(edge.HasFlag("UI:Recommended"));
                 Assert.AreEqual(0, edge.Components.Count);
 
                 // Forwarded traffic is an opt-in special exception handled by the service (no rules of its own).
                 var forwarding = db.GetApplicationByName(EclusaServer.IP_FORWARDING_EXCEPTION);
                 Assert.IsNotNull(forwarding);
-                Assert.IsTrue(forwarding!.HasFlag("TWUI:Special"));
-                Assert.IsFalse(forwarding.HasFlag("TWUI:Recommended"));
+                Assert.IsTrue(forwarding!.HasFlag("UI:Special"));
+                Assert.IsFalse(forwarding.HasFlag("UI:Recommended"));
                 Assert.AreEqual(0, forwarding.Components.Count);
 
                 // Outgoing echo requests can carry data out for any program, so they are an opt-in special exception and
                 // the recommended (enabled by default) ICMP exception must not contain them.
                 var ping = db.GetApplicationByName("Outgoing_ping");
                 Assert.IsNotNull(ping);
-                Assert.IsTrue(ping!.HasFlag("TWUI:Special"));
-                Assert.IsFalse(ping.HasFlag("TWUI:Recommended"));
+                Assert.IsTrue(ping!.HasFlag("UI:Special"));
+                Assert.IsFalse(ping.HasFlag("UI:Recommended"));
                 var icmp = db.GetApplicationByName("Filtered_ICMP_Traffic");
                 Assert.IsNotNull(icmp);
-                Assert.IsTrue(icmp!.HasFlag("TWUI:Recommended"));
+                Assert.IsTrue(icmp!.HasFlag("UI:Recommended"));
                 foreach (var component in icmp.Components)
                 {
                     foreach (var rule in ((RuleListPolicy)component.Policy).Rules)
@@ -700,8 +653,8 @@ namespace Eclusa.Tests
                 Assert.IsFalse(updateServices.Contains("bits"), "BITS must not be part of the Windows Update exception.");
                 var bits = db.GetApplicationByName("BITS");
                 Assert.IsNotNull(bits);
-                Assert.IsTrue(bits!.HasFlag("TWUI:Special"));
-                Assert.IsFalse(bits.HasFlag("TWUI:Recommended"));
+                Assert.IsTrue(bits!.HasFlag("UI:Special"));
+                Assert.IsFalse(bits.HasFlag("UI:Recommended"));
 
                 // Blocked by default: what is on by default is only what Windows needs to work, each part limited to its
                 // own program or service and to the ports it uses.
@@ -709,11 +662,11 @@ namespace Eclusa.Tests
                 {
                     var app = db.GetApplicationByName(optional);
                     Assert.IsNotNull(app, optional);
-                    Assert.IsFalse(app!.HasFlag("TWUI:Recommended"), optional + " must not be on by default.");
+                    Assert.IsFalse(app!.HasFlag("UI:Recommended"), optional + " must not be on by default.");
                 }
                 foreach (var app in db.KnownApplications)
                 {
-                    if (!app.HasFlag("TWUI:Recommended"))
+                    if (!app.HasFlag("UI:Recommended"))
                         continue;
                     foreach (var component in app.Components)
                     {
@@ -747,7 +700,7 @@ namespace Eclusa.Tests
                 {
                     var app = db.GetApplicationByName(remoteAccess);
                     Assert.IsNotNull(app, remoteAccess);
-                    Assert.IsFalse(app!.HasFlag("TWUI:Recommended"), remoteAccess + " must not be on by default.");
+                    Assert.IsFalse(app!.HasFlag("UI:Recommended"), remoteAccess + " must not be on by default.");
                     foreach (var component in app.Components)
                     {
                         var tcpUdp = (TcpUdpPolicy)component.Policy;
@@ -760,7 +713,7 @@ namespace Eclusa.Tests
                 // An allowed application only connects out: listening on every port is never part of a bundled profile.
                 foreach (var app in db.KnownApplications)
                 {
-                    if (app.HasFlag("TWUI:Special"))
+                    if (app.HasFlag("UI:Special"))
                         continue;
                     foreach (var component in app.Components)
                     {
@@ -776,8 +729,8 @@ namespace Eclusa.Tests
                 {
                     Assert.IsFalse(string.IsNullOrWhiteSpace(app.Name));
                     Assert.IsTrue(
-                        (app.Components.Count > 0) || app.HasFlag("TWSRV:FLAG"),
-                        $"Profile '{app.Name}' has neither components nor TWSRV:FLAG.");
+                        (app.Components.Count > 0) || app.HasFlag("SERVICE:FLAG"),
+                        $"Profile '{app.Name}' has neither components nor SERVICE:FLAG.");
                 }
             }
             finally
@@ -1031,7 +984,7 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void TwMessageReadAutoLearnPrompts_RoundTripsThroughPolymorphicJsonConverter()
+        public void PipeMessageReadAutoLearnPrompts_RoundTripsThroughPolymorphicJsonConverter()
         {
             var candidate = new AutoLearnCandidate
             {
@@ -1047,12 +1000,12 @@ namespace Eclusa.Tests
                 Timestamp = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc)
             };
 
-            TwMessage msg = TwMessageReadAutoLearnPrompts.CreateRequest().CreateResponse(new[] { candidate }, 7);
+            PipeMessage msg = PipeMessageReadAutoLearnPrompts.CreateRequest().CreateResponse(new[] { candidate }, 7);
             byte[] utf8Json = SerializationHelper.Serialize(msg);
-            TwMessage roundTripped = SerializationHelper.Deserialize<TwMessage>(utf8Json, TwMessageComError.Instance);
+            PipeMessage roundTripped = SerializationHelper.Deserialize<PipeMessage>(utf8Json, PipeMessageComError.Instance);
 
             Assert.AreEqual(MessageType.READ_AUTOLEARN_PROMPTS, roundTripped.Type);
-            var typed = roundTripped as TwMessageReadAutoLearnPrompts;
+            var typed = roundTripped as PipeMessageReadAutoLearnPrompts;
             Assert.IsNotNull(typed);
             Assert.AreEqual(1, typed!.Candidates.Length);
             Assert.AreEqual(candidate.AppPath, typed.Candidates[0].AppPath);
@@ -1142,20 +1095,20 @@ namespace Eclusa.Tests
         public void PasswordLock_OnlyChangeRequestsCarryThePasswordAndOnlyRestrictingRequestsPassWhileLocked()
         {
             var config = new ServerConfiguration { ActiveProfileName = "Default" };
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessagePutSettings.CreateRequest(config, "pw")));
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw")));
-            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(TwMessageSetPassword.CreateRequest("new", "pw")));
-            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageSimple.CreateRequest(MessageType.LOCK)));
-            Assert.IsNull(PasswordLock.AuthorizationOf(TwMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(PipeMessagePutSettings.CreateRequest(config, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(PipeMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw")));
+            Assert.AreEqual("pw", PasswordLock.AuthorizationOf(PipeMessageSetPassword.CreateRequest("new", "pw")));
+            Assert.IsNull(PasswordLock.AuthorizationOf(PipeMessageSimple.CreateRequest(MessageType.LOCK)));
+            Assert.IsNull(PasswordLock.AuthorizationOf(PipeMessageModeSwitch.CreateRequest(FirewallMode.Normal)));
 
             // The password survives the pipe's JSON, and responses never echo it.
-            TwMessage request = TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw");
-            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize(request), TwMessageComError.Instance) as TwMessageModeSwitch;
+            PipeMessage request = PipeMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw");
+            var parsed = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize(request), PipeMessageComError.Instance) as PipeMessageModeSwitch;
             Assert.IsNotNull(parsed);
             Assert.AreEqual(FirewallMode.Learning, parsed!.Mode);
             Assert.AreEqual("pw", parsed.Authorization);
             Assert.IsNull(parsed.CreateResponse(FirewallMode.Learning).Authorization);
-            var put = (TwMessagePutSettings)TwMessagePutSettings.CreateRequest(config, "pw");
+            var put = (PipeMessagePutSettings)PipeMessagePutSettings.CreateRequest(config, "pw");
             Assert.IsNull(put.CreateResponse(Guid.NewGuid(), config, null, false).Authorization);
 
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.LOCK, FirewallMode.Normal, null, false));
@@ -1238,8 +1191,8 @@ namespace Eclusa.Tests
             var queue = new AutoLearnSessionQueue();
 
             FirewallExceptionV3 For(string path) => new(new ExecutableSubject(path), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" });
-            TwMessageAutoLearnAllow Allow(bool inbound, params FirewallExceptionV3[] exs) =>
-                TwMessageAutoLearnAllow.CreateRequest(app, inbound, new List<FirewallExceptionV3>(exs), "key");
+            PipeMessageAutoLearnAllow Allow(bool inbound, params FirewallExceptionV3[] exs) =>
+                PipeMessageAutoLearnAllow.CreateRequest(app, inbound, new List<FirewallExceptionV3>(exs), "key");
 
             // Nothing is accepted outside AutoLearn, or for an application that was never queued.
             Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
@@ -1258,16 +1211,16 @@ namespace Eclusa.Tests
             Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(Allow(false, temporary), queue));
             Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(Allow(true, For(app)), queue));
             Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(
-                TwMessageAutoLearnAllow.CreateRequest(app, false, new List<FirewallExceptionV3> { new(GlobalSubject.Instance, new TcpUdpPolicy(true)) }, "key"), queue));
+                PipeMessageAutoLearnAllow.CreateRequest(app, false, new List<FirewallExceptionV3> { new(GlobalSubject.Instance, new TcpUdpPolicy(true)) }, "key"), queue));
 
             // Leaving AutoLearn forgets what was queued.
             queue.SetActive(false);
             Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(Allow(false, For(app)), queue));
 
             // The Allow carries the key through the pipe's JSON, with its exceptions; the answer does not carry the key.
-            TwMessageAutoLearnAllow request = Allow(false, For(app));
+            PipeMessageAutoLearnAllow request = Allow(false, For(app));
             Assert.AreEqual("key", PasswordLock.AuthorizationOf(request));
-            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageAutoLearnAllow;
+            var parsed = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(request), PipeMessageComError.Instance) as PipeMessageAutoLearnAllow;
             Assert.IsNotNull(parsed);
             Assert.AreEqual(app, parsed!.AppPath);
             Assert.AreEqual(1, parsed.Exceptions.Count);
@@ -1276,16 +1229,16 @@ namespace Eclusa.Tests
             Assert.IsNull(parsed.CreateResponse(Guid.Empty, Guid.Empty).Authorization);
 
             // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
-            var modeResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
-                TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").CreateResponse(FirewallMode.Learning, "k1")), TwMessageComError.Instance) as TwMessageModeSwitch;
+            var modeResp = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(
+                PipeMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").CreateResponse(FirewallMode.Learning, "k1")), PipeMessageComError.Instance) as PipeMessageModeSwitch;
             Assert.AreEqual("k1", modeResp!.AutoLearnKey);
             Assert.IsNull(modeResp.Authorization);
-            Assert.IsNull(TwMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").AutoLearnKey);
-            var unlockResp = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(
-                TwMessageUnlock.CreateRequest("pw").CreateResponse("k2")), TwMessageComError.Instance) as TwMessageUnlock;
+            Assert.IsNull(PipeMessageModeSwitch.CreateRequest(FirewallMode.Learning, "pw").AutoLearnKey);
+            var unlockResp = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(
+                PipeMessageUnlock.CreateRequest("pw").CreateResponse("k2")), PipeMessageComError.Instance) as PipeMessageUnlock;
             Assert.AreEqual("k2", unlockResp!.AutoLearnKey);
             Assert.AreEqual(string.Empty, unlockResp.Password);
-            var read = TwMessageReadAutoLearnPrompts.CreateRequest("k3");
+            var read = PipeMessageReadAutoLearnPrompts.CreateRequest("k3");
             Assert.AreEqual("k3", read.Authorization);
             Assert.IsNull(read.CreateResponse(Array.Empty<AutoLearnCandidate>(), 0).Authorization);
 
@@ -1518,7 +1471,7 @@ namespace Eclusa.Tests
             var queue = new AutoLearnSessionQueue();
             queue.SetActive(true);
             Assert.IsTrue(queue.TryEnqueue(new AutoLearnCandidate { AppPath = powershell, Direction = RuleDirection.Out }));
-            Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(TwMessageAutoLearnAllow.CreateRequest(powershell, false,
+            Assert.IsFalse(EclusaServer.IsValidAutoLearnAllow(PipeMessageAutoLearnAllow.CreateRequest(powershell, false,
                 new List<FirewallExceptionV3> { new(new ExecutableSubject(powershell), new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*" }) }, "key"), queue));
 
             // Manage warns only for an exception that lets one of them use the network, once per program.
@@ -1534,7 +1487,7 @@ namespace Eclusa.Tests
 
             // A renamed copy is recognised by the original name in its version resource. Checked on the Windows binaries
             // themselves, so that the ".MUI" form of that name is confirmed on a real system.
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-coderunner-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-coderunner-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
@@ -1618,7 +1571,7 @@ namespace Eclusa.Tests
 
             Assert.IsFalse(ExecutablePins.IsUserWritable(kernel32), "System32 is writable only by TrustedInstaller and administrators.");
 
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
@@ -1655,7 +1608,7 @@ namespace Eclusa.Tests
             if (!File.Exists(signed) || (ExecutablePins.GetValidSigner(signed) is null))
                 Assert.Inconclusive("Needs a validly signed dotnet.exe: " + signed);
 
-            string tempDir = Path.Combine(Path.GetTempPath(), "sw-pin-" + Guid.NewGuid().ToString("N"));
+            string tempDir = Path.Combine(Path.GetTempPath(), "eclusa-pin-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {

@@ -570,7 +570,7 @@ Az Eclusa ezután csak emelt jogú rendszergazdától fogad el módosítást. A 
     <value>A módot nem sikerült menteni (megtelt a lemez?): újraindítás után az Eclusa visszatér az előzőhöz.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Tanuló mód: jelszó minden „Engedélyezés” előtt</value>
+    <value>Jelszó minden „Engedélyezés” előtt</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Ki: a Tanuló mód indításakor megadott jelszóval ez az Eclusa-ablak újabb kérdés nélkül válaszolhat „Engedélyezés”-sel 10 percig, hacsak előbb nem zárolódik a munkamenet vagy nem ér véget a Tanuló mód; utána újra kéri a jelszót. Be: minden „Engedélyezés” jelszót kér. Biztonságosabb, ha más is használhatja ezt a munkamenetet; lassabb, ha sok program kérdez egyszerre.</value>

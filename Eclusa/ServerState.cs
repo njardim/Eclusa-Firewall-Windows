@@ -118,7 +118,7 @@ namespace Eclusa
             Array.Sort(sortedModules, (a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Component, b.Component));
 
             var sb = new StringBuilder(512);
-            sb.Append("TW-UPD-SIG-V1|");
+            sb.Append("ECLUSA-UPD-SIG-V1|");
             AppendCanonicalField(sb, MagicWord, nameof(MagicWord));
             sb.Append(sortedModules.Length.ToString(CultureInfo.InvariantCulture));
             sb.Append('|');

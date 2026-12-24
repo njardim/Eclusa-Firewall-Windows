@@ -26,8 +26,8 @@ namespace Eclusa
             }
             this.listView.MultiSelect = multiSelect;
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
 
             const string TEMP_ICON_KEY = "store";
             IconList.ImageSize = IconSize;

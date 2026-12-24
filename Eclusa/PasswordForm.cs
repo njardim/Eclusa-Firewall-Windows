@@ -27,8 +27,8 @@ namespace Eclusa
                 // form from working due to the possible installer context, so this is more robust.
             }
             this.Icon = Resources.Icons.firewall;
-            this.btnOK.Image = GlobalInstances.ApplyBtnIcon;
-            this.btnCancel.Image = GlobalInstances.CancelBtnIcon;
+            Utils.SetIcon(btnOK, GlobalInstances.ApplyBtnIcon);
+            Utils.SetIcon(btnCancel, GlobalInstances.CancelBtnIcon);
             this.pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             this.pictureBox1.Image = Utils.FitIcon(Resources.Icons._lock, 96);
             AddForgotLink();

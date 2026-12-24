@@ -127,7 +127,7 @@ namespace Eclusa
             string msiArm64Path = Path.Combine(projectDir, @"bin\Release", MSI_FILENAME_ARM64);
             string hostsPath = Path.Combine(projectDir, @"Sources\CommonAppData\Eclusa\hosts.custom");
             string profilesPath = Path.Combine(projectDir, @"Sources\CommonAppData\Eclusa\profiles.json");
-            string twAssemblyPath = Path.Combine(projectDir, @"Sources\ProgramFiles\Eclusa\Eclusa.exe");
+            string assemblyPath = Path.Combine(projectDir, @"Sources\ProgramFiles\Eclusa\Eclusa.exe");
             if (!baseUrl.EndsWith("/")) baseUrl += "/";
 
             UpdateModule PrepareModule(string component_id, string src_filepath, string dst_filename, string version, bool compress)
@@ -150,12 +150,12 @@ namespace Eclusa
                 };
             }
 
-            if (!File.Exists(twAssemblyPath))
-                throw new FileNotFoundException("Eclusa assembly not found.", twAssemblyPath);
+            if (!File.Exists(assemblyPath))
+                throw new FileNotFoundException("Eclusa assembly not found.", assemblyPath);
             if (!Directory.Exists(outputFolder))
                 throw new DirectoryNotFoundException($"Output folder not found: {outputFolder}");
 
-            var version_info = (FileVersionInfo.GetVersionInfo(twAssemblyPath).ProductVersion ?? string.Empty).Trim();
+            var version_info = (FileVersionInfo.GetVersionInfo(assemblyPath).ProductVersion ?? string.Empty).Trim();
             var timestamp = DateTime.UtcNow.ToString("O");
             var update = new UpdateDescriptor
             {
@@ -371,7 +371,7 @@ namespace Eclusa
                 return true;
             }
 
-            var signParams = $"sign /n \"{certName}\" /d \"Eclusa Firewall\" /du \"https://github.com/njardim/StrongWall\" /tr \"{timestampUrl}\" /td sha256 /fd sha256 /v {string.Join(" ", filesToSign)}";
+            var signParams = $"sign /n \"{certName}\" /d \"Eclusa Firewall\" /du \"{AppPaths.ProjectUrl}\" /tr \"{timestampUrl}\" /td sha256 /fd sha256 /v {string.Join(" ", filesToSign)}";
             using var p = Utils.StartProcess(signtoolPath, signParams, false);
             p.WaitForExit();
             return p.ExitCode == 0;

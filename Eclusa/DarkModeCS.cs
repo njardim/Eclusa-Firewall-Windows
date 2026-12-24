@@ -556,6 +556,11 @@ namespace DarkModeForms
                 button.BackColor = OScolors.Control;
                 button.FlatAppearance.BorderColor = (OwnerForm.AcceptButton == button) ?
                   OScolors.Accent : OScolors.Control;
+                SetThemePaintHandler(control, "DisabledButton", (sender, e) =>
+                {
+                    if (!control.Enabled && IsDarkMode)
+                        PaintDisabledButton(e.Graphics, button, OScolors.TextInactive);
+                });
             }
             if (control is ComboBox comboBox)
             {
@@ -1098,6 +1103,41 @@ namespace DarkModeForms
         }
 
         /// <summary>
+        /// Draws a disabled button for a dark background, over what Windows drew: a text darker than the button. For buttons with
+        /// their text in the middle and, if they have an icon, the icon at the side where the reading starts.
+        /// </summary>
+        internal static void PaintDisabledButton(Graphics g, Button button, Color textColor)
+        {
+            Image icon = button.Image;
+            bool beside = button.TextImageRelation == TextImageRelation.ImageBeforeText;
+            if ((button.TextAlign != ContentAlignment.MiddleCenter)
+                || ((icon is not null) && ((button.ImageAlign != ContentAlignment.MiddleLeft) || (!beside && (button.TextImageRelation != TextImageRelation.Overlay)))))
+                return;
+
+            // The same places as in an enabled one, so that nothing moves when it is enabled.
+            const int EDGE = 5;
+            bool rightToLeft = button.RightToLeft == RightToLeft.Yes;
+            var place = new Rectangle(EDGE, 1, Math.Max(1, button.Width - 2 * EDGE), Math.Max(1, button.Height - 2));
+            using (var back = new SolidBrush(button.BackColor))
+                g.FillRectangle(back, Rectangle.Inflate(button.ClientRectangle, -1, -1));
+
+            if (icon is not null)
+            {
+                ControlPaint.DrawImageDisabled(g, icon, rightToLeft ? (place.Right - icon.Width) : place.Left, (button.Height - icon.Height) / 2, button.BackColor);
+                if (beside)
+                    place = new Rectangle(rightToLeft ? place.Left : (place.Left + icon.Width), place.Top, Math.Max(1, place.Width - icon.Width), place.Height);
+            }
+
+            // A text beside its icon follows it at once, except from right to left.
+            TextFormatFlags flags = TextFormatFlags.HidePrefix | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl
+                | (((icon is not null) && beside && !rightToLeft) ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter)
+                | (rightToLeft ? TextFormatFlags.RightToLeft : TextFormatFlags.Default);
+            int height = TextRenderer.MeasureText(g, button.Text, button.Font, place.Size, flags).Height;
+            TextRenderer.DrawText(g, button.Text, button.Font,
+                new Rectangle(place.X, Math.Max(1, (button.Height - height) / 2), place.Width, Math.Min(height, place.Height)), textColor, flags);
+        }
+
+        /// <summary>
         /// Draws a disabled check box or radio button for a dark background, over what Windows drew: Windows only knows
         /// a light box and a text in two shades of gray, one of them invisible here.
         /// </summary>
@@ -1128,7 +1168,7 @@ namespace DarkModeForms
                 flags |= TextFormatFlags.WordBreak;
             Size text = TextRenderer.MeasureText(g, control.Text, control.Font, space, flags);
             TextRenderer.DrawText(g, control.Text, control.Font,
-                new Rectangle(new Point(rightToLeft ? 0 : (glyph.Width + GAP), Math.Max(0, (control.Height - text.Height) / 2)), space), textColor, flags);
+                new Rectangle(new Point(rightToLeft ? -2 : (glyph.Width + GAP), Math.Max(0, (control.Height - text.Height) / 2)), space), textColor, flags);
 
             var box = new RectangleF(rightToLeft ? (control.Width - glyph.Width) : 0, (control.Height - glyph.Height) / 2, glyph.Width - 1, glyph.Height - 1);
             SmoothingMode smoothing = g.SmoothingMode;

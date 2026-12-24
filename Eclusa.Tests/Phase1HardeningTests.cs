@@ -5,8 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
 {
-    // Tests for the first remediation phase of the 2026-12-19 adversarial review
-    // (Docs/plano-remediacao-revisao-adversarial-2026-12-19.md, section 5, phase 1).
+    // Tests for phase 1 of the hardening that followed the adversarial review of 2026-12-19.
     [TestClass]
     public class Phase1HardeningTests
     {

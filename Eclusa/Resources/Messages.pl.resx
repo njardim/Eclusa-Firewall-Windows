@@ -551,7 +551,7 @@ Eclusa będzie przyjmowała zmiany tylko od administratora z podniesionymi upraw
     <value>Nie udało się zapisać trybu (czy dysk jest pełny?): po ponownym uruchomieniu Eclusa wróci do poprzedniego.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Tryb uczenia: pytaj o hasło przy każdym „Zezwól”</value>
+    <value>Pytaj o hasło przy każdym „Zezwól”</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Wyłączone: hasło podane przy uruchomieniu trybu uczenia pozwala temu oknu Eclusa odpowiadać „Zezwól” bez ponownego pytania przez 10 minut, chyba że wcześniej sesja zostanie zablokowana lub tryb uczenia się zakończy; potem hasło jest wymagane ponownie. Włączone: każde „Zezwól” wymaga hasła. Bezpieczniej, jeśli ktoś inny może używać tej sesji; wolniej, gdy wiele programów pyta naraz.</value>

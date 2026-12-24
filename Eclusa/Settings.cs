@@ -523,16 +523,16 @@ namespace Eclusa
         /// The password a change request carries, for the service to check while it is locked; for AutoLearn's Allow,
         /// the AutoLearn key (or the password). Requests that do not change the configuration carry none.
         /// </summary>
-        internal static string? AuthorizationOf(TwMessage msg)
+        internal static string? AuthorizationOf(PipeMessage msg)
         {
             return msg switch
             {
-                TwMessagePutSettings putSettings => putSettings.Authorization,
-                TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
-                TwMessageSetPassword setPassword => setPassword.Authorization,
-                TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
-                TwMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
-                TwMessageAddExceptions addExceptions => addExceptions.Authorization,
+                PipeMessagePutSettings putSettings => putSettings.Authorization,
+                PipeMessageModeSwitch modeSwitch => modeSwitch.Authorization,
+                PipeMessageSetPassword setPassword => setPassword.Authorization,
+                PipeMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
+                PipeMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
+                PipeMessageAddExceptions addExceptions => addExceptions.Authorization,
                 _ => null,
             };
         }
@@ -621,6 +621,27 @@ namespace Eclusa
         public JsonTypeInfo<ConfigContainer> GetJsonTypeInfo()
         {
             return SourceGenerationContext.Default.ConfigContainer;
+        }
+
+        // The settings in a file the user chose. Any JSON object can be read as this class, with what it lacks left empty,
+        // so only one that has all that Manage and the service need counts as exported settings. Throws for anything else.
+        internal static ConfigContainer Import(string filePath)
+        {
+            ConfigContainer imported = SerializationHelper.DeserializeFromFile(filePath, new ConfigContainer());
+
+            static bool IsWhole(ServerProfileConfiguration? profile) =>
+                !string.IsNullOrEmpty(profile?.ProfileName)
+                && (profile!.SpecialExceptions is not null) && !profile.SpecialExceptions.Contains(null!)
+                && (profile.AppExceptions is not null) && profile.AppExceptions.TrueForAll(ex => (ex?.Subject is not null) && (ex.Policy is not null));
+
+            ServerConfiguration? service = imported.Service;
+            if (string.IsNullOrEmpty(service?.ActiveProfileName) || (service!.Blocklists is null) || (service.Profiles is null) || !service.Profiles.TrueForAll(IsWhole))
+                throw new InvalidDataException("Not a file with exported settings.");
+
+            service.Normalize();
+            imported.Controller ??= new ControllerSettings();
+            imported.Controller.NormalizeLanguage();
+            return imported;
         }
     }
 

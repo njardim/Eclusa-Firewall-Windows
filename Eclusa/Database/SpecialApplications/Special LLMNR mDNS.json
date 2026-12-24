@@ -47,6 +47,6 @@
     }
   ],
   "Flags": {
-    "TWUI:SPECIAL": null
+    "UI:SPECIAL": null
   }
 }

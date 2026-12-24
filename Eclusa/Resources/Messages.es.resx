@@ -548,7 +548,7 @@ Eclusa aceptará cambios solo de un administrador con privilegios elevados. Un p
     <value>No se pudo guardar el modo (¿está lleno el disco?): tras un reinicio, Eclusa volverá al anterior.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Auto aprendizaje: pedir la contraseña en cada «Permitir»</value>
+    <value>Pedir la contraseña en cada «Permitir»</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Desactivada: la contraseña que introduce al iniciar Auto aprendizaje permite a esta ventana de Eclusa responder «Permitir» sin volver a preguntar durante 10 minutos, salvo que antes se bloquee la sesión o termine Auto aprendizaje; después vuelve a pedirla. Activada: cada «Permitir» pide la contraseña. Más seguro si otra persona puede usar esta sesión; más lento cuando muchos programas preguntan a la vez.</value>

@@ -696,6 +696,17 @@ namespace Eclusa
             return FitImage(image, px, px);
         }
 
+        // An icon at the left of a button, with the text in the middle of the button. Where the text would then lie over the
+        // icon, it follows the icon instead.
+        internal static void SetIcon(Button button, Image icon)
+        {
+            button.Image = icon;
+            int beside = icon.Width + (int)Math.Round(6 * DpiScalingFactor);
+            if ((button.TextImageRelation == TextImageRelation.Overlay)
+                && (TextRenderer.MeasureText(button.Text, button.Font).Width + 2 * beside > button.Width))
+                button.TextImageRelation = TextImageRelation.ImageBeforeText;
+        }
+
         internal static void FitIcons(ToolStrip menu)
         {
             int px = (int)Math.Round(16 * DpiScalingFactor);
