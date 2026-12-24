@@ -26,6 +26,7 @@ namespace Eclusa
         internal ApplicationExceptionForm(FirewallExceptionV3 fwex, bool preserveSettingsOnSubjectChange = false)
         {
             InitializeComponent();
+            Utils.KeepControlsReachable(this);
             WindowPlacement.Remember(this, "ApplicationExceptionForm");
             Utils.SetRightToLeft(this);
             if (Utils.IsDarkModeActive(ActiveConfig.Controller))

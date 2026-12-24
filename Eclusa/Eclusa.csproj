@@ -27,7 +27,7 @@
     <Company>Eclusa Firewall</Company>
     <Description>Eclusa Firewall is a firewall for Windows that blocks every program you have not allowed.</Description>
     <Copyright>Copyright © 2011-2026 Károly Pados &amp; Eclusa Firewall Contributors</Copyright>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationIcon>Resources\img\Eclusa.ico</ApplicationIcon>

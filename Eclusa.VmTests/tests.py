@@ -10,7 +10,7 @@ NEW = r"C:\vmtest\msi\new.msi"
 OLD = r"C:\vmtest\msi\old.msi"                  # the version before it
 STRONGWALL = r"C:\vmtest\msi\strongwall.msi"    # the application under its former name
 EXPORTED = r"C:\Users\Public\strongwall.sws"
-VERSION, OLD_VERSION = "1.2.0", "1.1.0"
+VERSION, OLD_VERSION = "1.2.1", "1.2.0"
 AUDIT = "{0CCE9226-69AE-11D9-BED3-505054503030}"
 CONFIG = r"C:\ProgramData\Eclusa\config"
 
@@ -655,6 +655,32 @@ def a32(s):
     wait_alert(s, "delta")
 
 
+@test("A34", "o aviso de programas à espera volta 10 minutos depois de ser ignorado", "allowed")
+def a34(s):
+    keep_notifications(s, 5)
+    start_autolearn(s)
+    lock_and_unlock(s)      # takes back the authorization
+    s.check(s.connects("epsilon") != "ok", "epsilon is blocked")
+    first = s.there(30, **PASSWORD_BALLOON)
+    s.check(bool(first), "the notice comes")
+    # From here on the user works and ignores it. The keys go to no window that does something with them.
+    began, gone, again = time.time(), None, None
+    while time.time() - began < 720 and not again:
+        s.keys("{ESC}")
+        seen = s.there(0, **PASSWORD_BALLOON)
+        if not seen:
+            gone = gone or time.time() - began
+        elif gone:
+            again = seen
+        time.sleep(3)
+    s.vm.screenshot("notice-again")
+    s.check(gone is not None and gone < 120, f"it leaves the screen ({gone and round(gone)} s)")
+    s.check(bool(again), f"it comes back ({time.time() - began:.0f} s after the first)")
+    s.note(f"first: {first[0]['name']!r}; again: {again[0]['name']!r}")
+    s.check(time.time() - began > 540, "not before 10 minutes")
+    s.check(again[0]["name"].split()[0] == first[0]["name"].split()[0], "for the same number of programs: no other one brought it back")
+
+
 @test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
 def a15(s):
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
@@ -710,6 +736,23 @@ def b5(s):
     look(s, "150-dark")
 
 
+def tab_to(s, id, window):
+    for _ in range(40):
+        if s.ui("find", id=id, **window)["focused"]:
+            return
+        s.keys("{TAB}")
+    s.check(False, f"the Tab key reaches {id}")
+
+
+def on_screen(s, *ids, **window):
+    """All of these controls lie inside their window, and above the taskbar."""
+    left, top, width, height = s.ui("find", **{k: v for k, v in window.items() if k != "id"}, type="Window")["rect"]
+    bottom = min(top + height, s.ui("find", win="Shell_TrayWnd")["rect"][1])
+    for id in ids:
+        x, y, w, h = s.ui("find", id=id, **window)["rect"]
+        s.check(left <= x and x + w <= min(left + width, 1280) and top <= y and y + h <= bottom, f"{id} is on the screen: {x},{y} {w}x{h}")
+
+
 def look(s, label):
     """Pictures for a person to judge: nothing here says whether an image is right."""
     def shot(name):
@@ -739,8 +782,20 @@ def look(s, label):
     editor = dict(proc="Eclusa", win="ApplicationExceptionForm|Add/Modify Firewall Exception - Eclusa")
     s.ui("find", 10, id="btnCancel", **editor)
     shot("exception")
-    s.keys("{ESC}")     # at 150% its buttons are below the edge of this small screen
+    tab_to(s, "btnCancel", editor)      # at 150% it is below the edge of this small screen
+    shot("exception-end")
+    on_screen(s, "btnOK", "btnCancel", **editor)
+    s.keys("{ESC}")
     s.check(s.ui("gone", 10, **editor), "Escape closes the exception")
+    s.ui("click", id="btnAppAutoDetect", **s.MANAGE)
+    finder = dict(proc="Eclusa", win="AppFinderForm|Application Finder - Eclusa")
+    s.ui("find", 10, id="btnCancel", **finder)
+    shot("finder")
+    tab_to(s, "btnCancel", finder)
+    shot("finder-end")
+    on_screen(s, "btnCancel", **finder)
+    s.keys("{ESC}")
+    s.check(s.ui("gone", 10, **finder), "Escape closes the application finder")
     s.close_manage()        # with its button, which must be on the screen at 150% too
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
     s.connects("alpha")     # so that the list is not empty
@@ -752,8 +807,9 @@ def look(s, label):
     shot("connections")
     s.keys("{ESC}")
     s.check(s.ui("gone", 5, proc="Eclusa", type="MenuItem", name="^Unblock"), "Escape closes the menu of the list")
-    s.keys("%{F4}")     # designed 1016 wide: at 150% this 1280 screen cuts off its buttons, on the right
-    s.check(s.ui("gone", 10, **window), "Alt+F4 closes the connections")
+    on_screen(s, "list", "btnRefresh", "btnClose", **window)    # designed 1016 wide: too wide for this screen at 150%
+    s.ui("click", id="btnClose", mouse=True, **window)
+    s.check(s.ui("gone", 10, **window), "its button closes the connections")
     icon("normal")
     s.tray("Change mode", "Block all")
     time.sleep(10)      # its balloon covers the icons

@@ -44,6 +44,28 @@ namespace Eclusa
         [SuppressUnmanagedCodeSecurity]
         internal static class SafeNativeMethods
         {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            internal struct NOTIFYICONDATA
+            {
+                public int cbSize;
+                public IntPtr hWnd;
+                public int uID;
+                public int uFlags;
+                public int uCallbackMessage;
+                public IntPtr hIcon;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string szTip;
+                public int dwState;
+                public int dwStateMask;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string szInfo;
+                public int uTimeoutOrVersion;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string szInfoTitle;
+                public int dwInfoFlags;
+            }
+
+            [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool Shell_NotifyIcon(int message, ref NOTIFYICONDATA data);
+
             [DllImport("user32.dll", CharSet = CharSet.Unicode)]
             internal static extern uint RegisterWindowMessage([MarshalAs(UnmanagedType.LPWStr)] string lpString);
 
@@ -432,6 +454,24 @@ namespace Eclusa
             return SafeNativeMethods.SystemParametersInfo(SPI_GETMESSAGEDURATION, 0, out uint seconds, 0) && (seconds >= 5) && (seconds <= 300) ? (int)seconds : 5;
         }
 
+        /// <summary>
+        /// Whether Windows has this icon on the taskbar. It gives up on a new one if the taskbar does not answer within a few
+        /// seconds, as it may while Windows starts, and NotifyIcon does not notice.
+        /// </summary>
+        internal static bool IsOnTaskbar(NotifyIcon icon)
+        {
+            const System.Reflection.BindingFlags PRIVATE = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            if ((typeof(NotifyIcon).GetField("window", PRIVATE)?.GetValue(icon) is not NativeWindow window)
+                || (typeof(NotifyIcon).GetField("id", PRIVATE)?.GetValue(icon) is not int id))
+            {
+                return true;    // no way to know: leave the icon alone
+            }
+
+            const int NIM_MODIFY = 1;
+            var data = new SafeNativeMethods.NOTIFYICONDATA { cbSize = Marshal.SizeOf<SafeNativeMethods.NOTIFYICONDATA>(), hWnd = window.Handle, uID = id };
+            return SafeNativeMethods.Shell_NotifyIcon(NIM_MODIFY, ref data);    // changes nothing, and fails without the icon
+        }
+
         /// <summary>Dots per inch of the screen, as this process sees them: 96 at 100%, 144 at 150%.</summary>
         internal static int GetScreenDpi()
         {
@@ -754,6 +794,71 @@ namespace Eclusa
                 parent.Width / 2 - control.Width / 2,
                 parent.Height / 2 - control.Height / 2
                 );
+        }
+
+        /// <summary>
+        /// Call it right after InitializeComponent(): makes everything in a window reachable on a screen that is too small
+        /// for it, such as one of 1280x800 at 150%.
+        /// </summary>
+        internal static void KeepControlsReachable(Form form)
+        {
+            var designed = (Size)new System.ComponentModel.ComponentResourceManager(form.GetType()).GetObject("$this.ClientSize");
+            SizeF unit = form.AutoScaleDimensions;      // of this screen by now; every window is designed for 6 by 13
+            KeepControlsReachable(form, new Size((int)Math.Ceiling(designed.Width * unit.Width / 6), (int)Math.Ceiling(designed.Height * unit.Height / 13)));
+        }
+
+        /// <param name="whole">The client area in which the controls have their designed places.</param>
+        internal static void KeepControlsReachable(Form form, Size whole)
+        {
+            if (WindowPlacement.IsResizable(form))
+            {
+                // Windows Forms has cut the window to the size of the screen, but not its controls. It remembers how far they
+                // reach beyond the edge, and keeps that distance from then on, whatever the size of the window.
+                var beyond = new Size(Math.Max(0, whole.Width - form.ClientSize.Width), Math.Max(0, whole.Height - form.ClientSize.Height));
+                if (beyond.IsEmpty)
+                    return;
+
+                foreach (Control control in form.Controls)
+                {
+                    if (control.Dock != DockStyle.None)
+                        continue;
+                    Rectangle place = control.Bounds;
+                    if (control.Anchor.HasFlag(AnchorStyles.Right))
+                    {
+                        if (control.Anchor.HasFlag(AnchorStyles.Left))
+                            place.Width -= beyond.Width;
+                        else
+                            place.X -= beyond.Width;
+                    }
+                    if (control.Anchor.HasFlag(AnchorStyles.Bottom))
+                    {
+                        if (control.Anchor.HasFlag(AnchorStyles.Top))
+                            place.Height -= beyond.Height;
+                        else
+                            place.Y -= beyond.Height;
+                    }
+                    control.Bounds = place;
+                }
+            }
+            else
+            {
+                form.Load += (_, _) => ScrollIfTaller(form, whole, Screen.FromRectangle(form.Bounds).WorkingArea);
+            }
+        }
+
+        /// <summary>Lets a window that cannot be resized scroll, if it is taller than the screen.</summary>
+        internal static void ScrollIfTaller(Form form, Size whole, Rectangle workArea)
+        {
+            Size frame = form.Size - form.ClientSize;
+            if (whole.Height + frame.Height <= workArea.Height)
+                return;
+
+            // The controls stay where they are designed to be, and the window shows a part of that.
+            foreach (Control control in form.Controls)
+                control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            form.AutoScrollMinSize = whole;
+            form.Size = new Size(whole.Width + frame.Width + SystemInformation.VerticalScrollBarWidth, workArea.Height);
+            FixupFormPosition(form);
         }
 
         /// <summary>

@@ -662,37 +662,15 @@ namespace DarkModeForms
                 picBox.ForeColor = OScolors.TextActive;
                 picBox.BorderStyle = BorderStyle.None;
             }
-            if (control is CheckBox)
+            if (control is CheckBox or RadioButton)
             {
                 control.BackColor = control.Parent.BackColor;
-                control.ForeColor = control.Enabled ? OScolors.TextActive : OScolors.TextInactive;
-                PaintEventHandler checkBoxPaintEventHandler = (sender, eargs) =>
+                control.ForeColor = OScolors.TextActive;
+                SetThemePaintHandler(control, "DisabledCheck", (sender, e) =>
                 {
-                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
-                    if (control.Enabled == false && IsDarkMode)
-                    {
-                        var radio = (sender as CheckBox)!;
-                        using Brush B = new SolidBrush(control.ForeColor);
-                        e.Graphics.DrawString(radio.Text, radio.Font, B, new PointF(16, 0));
-                    }
-                };
-                SetThemePaintHandler(control, "CheckBox", checkBoxPaintEventHandler);
-            }
-            if (control is RadioButton)
-            {
-                control.BackColor = control.Parent.BackColor;
-                control.ForeColor = control.Enabled ? OScolors.TextActive : OScolors.TextInactive;
-                PaintEventHandler radioButtonPaintEventHandler = (sender, eargs) =>
-                {
-                    var e = eargs; // owned by WinForms: disposing it here broke later Paint handlers
-                    if (control.Enabled == false && IsDarkMode)
-                    {
-                        var radio = (sender as RadioButton)!;
-                        using Brush B = new SolidBrush(control.ForeColor);
-                        e.Graphics.DrawString(radio.Text, radio.Font, B, new PointF(16, 0));
-                    }
-                };
-                SetThemePaintHandler(control, "RadioButton", radioButtonPaintEventHandler);
+                    if (!control.Enabled && IsDarkMode)
+                        PaintDisabledCheck(e.Graphics, (ButtonBase)control, OScolors.TextInactive);
+                });
             }
             if (control is MenuStrip mnuStrip)
             {
@@ -1087,6 +1065,73 @@ namespace DarkModeForms
             }
 
             return _ret;
+        }
+
+        /// <summary>
+        /// Draws a disabled check box or radio button for a dark background, over what Windows drew: Windows only knows
+        /// a light box and a text in two shades of gray, one of them invisible here.
+        /// </summary>
+        internal static void PaintDisabledCheck(Graphics g, ButtonBase control, Color textColor)
+        {
+            bool isRadio = control is RadioButton;
+            Size glyph = isRadio
+                ? RadioButtonRenderer.GetGlyphSize(g, System.Windows.Forms.VisualStyles.RadioButtonState.UncheckedDisabled)
+                : CheckBoxRenderer.GetGlyphSize(g, System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedDisabled);
+            CheckState state = control switch
+            {
+                RadioButton radio => radio.Checked ? CheckState.Checked : CheckState.Unchecked,
+                CheckBox check => check.CheckState,
+                _ => CheckState.Unchecked
+            };
+            bool rightToLeft = control.RightToLeft == RightToLeft.Yes;
+            Color back = control.BackColor;
+            Color line = Color.FromArgb((textColor.R + back.R) / 2, (textColor.G + back.G) / 2, (textColor.B + back.B) / 2);
+
+            g.Clear(back);
+
+            // The same places as in an enabled one, so that nothing moves when it is enabled.
+            const int GAP = 3;
+            TextFormatFlags flags = TextFormatFlags.HidePrefix
+                | (rightToLeft ? (TextFormatFlags.Right | TextFormatFlags.RightToLeft) : TextFormatFlags.Left);
+            var space = new Size(Math.Max(1, control.Width - glyph.Width - GAP), control.Height);
+            if (TextRenderer.MeasureText(g, control.Text, control.Font, Size.Empty, flags).Width > control.Width - glyph.Width)
+                flags |= TextFormatFlags.WordBreak;
+            Size text = TextRenderer.MeasureText(g, control.Text, control.Font, space, flags);
+            TextRenderer.DrawText(g, control.Text, control.Font,
+                new Rectangle(new Point(rightToLeft ? 0 : (glyph.Width + GAP), Math.Max(0, (control.Height - text.Height) / 2)), space), textColor, flags);
+
+            var box = new RectangleF(rightToLeft ? (control.Width - glyph.Width) : 0, (control.Height - glyph.Height) / 2, glyph.Width - 1, glyph.Height - 1);
+            SmoothingMode smoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var pen = new Pen(line, Math.Max(1f, glyph.Width / 13f)))
+            using (var mark = new Pen(textColor, Math.Max(1f, glyph.Width / 10f)))
+            using (var fill = new SolidBrush(textColor))
+            {
+                if (isRadio)
+                {
+                    g.DrawEllipse(pen, box);
+                    if (state == CheckState.Checked)
+                        g.FillEllipse(fill, RectangleF.Inflate(box, -box.Width * 0.3f, -box.Height * 0.3f));
+                }
+                else
+                {
+                    float corner = box.Width / 3;
+                    using var outline = new GraphicsPath();
+                    outline.AddArc(box.Left, box.Top, corner, corner, 180, 90);
+                    outline.AddArc(box.Right - corner, box.Top, corner, corner, 270, 90);
+                    outline.AddArc(box.Right - corner, box.Bottom - corner, corner, corner, 0, 90);
+                    outline.AddArc(box.Left, box.Bottom - corner, corner, corner, 90, 90);
+                    outline.CloseFigure();
+                    g.DrawPath(pen, outline);
+
+                    PointF At(float x, float y) => new(box.Left + x * box.Width, box.Top + y * box.Height);
+                    if (state == CheckState.Checked)
+                        g.DrawLines(mark, new[] { At(0.24f, 0.52f), At(0.43f, 0.71f), At(0.78f, 0.31f) });
+                    else if (state == CheckState.Indeterminate)
+                        g.DrawLine(mark, At(0.28f, 0.5f), At(0.72f, 0.5f));
+                }
+            }
+            g.SmoothingMode = smoothing;
         }
 
         /// <summary>Apply Round Corners to the indicated Control or Form.</summary>

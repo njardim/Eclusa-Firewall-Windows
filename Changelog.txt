@@ -2,6 +2,13 @@ Eclusa Firewall Changelog
 -------------------------
 Eclusa Firewall was called StrongWall up to version 1.1.0.
 
+1.2.1 - Windows, notices and the tray icon
+- The Connections window fits on small screens: at 150% on a screen 1280 pixels wide, its buttons and last columns were cut off
+- The windows "Add/Modify Firewall Exception" and "Application Finder" scroll when they are taller than the screen; their OK and Cancel buttons could be out of reach
+- Dark theme: check boxes and radio buttons that cannot be used are dark, and their texts no longer overlap the box
+- AutoLearn: the notice that programs are waiting for the password comes back every 10 minutes while they wait and the computer is in use. Before, once missed, it only came back when another program was blocked
+- The tray icon is added again if the taskbar did not take it, as may happen while Windows starts
+
 1.2.0 - StrongWall is now Eclusa Firewall
 - New name throughout: Eclusa.exe, the Eclusa service, the "Eclusa Firewall Controller" scheduled task, C:\ProgramData\Eclusa, the Windows Firewall rules and the texts in the 18 languages
 - Eclusa Firewall does not replace an installed StrongWall: its installer stops and says so. To keep the exceptions, export the settings in StrongWall's Manage window, uninstall StrongWall, install Eclusa Firewall, set a password and import the file in its Manage window. The password is not in the file

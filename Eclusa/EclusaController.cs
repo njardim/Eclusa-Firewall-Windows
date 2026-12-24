@@ -32,8 +32,9 @@ namespace Eclusa
         private bool _autoLearnClientActive;
         private bool _autoLearnPollInFlight;
         private bool _autoLearnProcessingCurrent;
-        // Highest pending-prompt count already announced while the service was locked (0 = nothing announced).
-        private int _autoLearnLockedPendingNotified;
+        // The notice about prompts that wait because this controller may not read them (no valid key, or not elevated).
+        private readonly PendingNotice _autoLearnPendingNotice = new();
+        private readonly System.Diagnostics.Stopwatch _autoLearnPendingClock = System.Diagnostics.Stopwatch.StartNew();
         // The AutoLearn key the service gave this controller process when it entered AutoLearn with the password (or
         // confirmed the password during it): it lets this process read the prompts and, unless every Allow asks for the
         // password, send its Allow answers, and nothing else (see CallerKeys). The service stays locked during
@@ -49,6 +50,8 @@ namespace Eclusa
 
         private readonly BalloonQueue Balloons;
         private readonly System.Windows.Forms.Timer BalloonTimer;
+        private readonly System.Windows.Forms.Timer TrayIconTimer;
+        private int TrayIconChecks;
         [AllowNull]
         private SynchronizationContext SyncCtx;
 
@@ -104,6 +107,8 @@ namespace Eclusa
             AutoLearnTimer.Tick += AutoLearnTimer_Tick;
             NoticeTimer = new System.Windows.Forms.Timer(components) { Interval = 30000, Enabled = true };
             NoticeTimer.Tick += NoticeTimer_Tick;
+            TrayIconTimer = new System.Windows.Forms.Timer(components) { Interval = 5000 };
+            TrayIconTimer.Tick += TrayIconTimer_Tick;
             Balloons = new BalloonQueue(ShowBalloon, Utils.GetNotificationSeconds);
             BalloonTimer = new System.Windows.Forms.Timer(components) { Interval = 1000 };
             BalloonTimer.Tick += BalloonTimer_Tick;
@@ -1680,7 +1685,7 @@ namespace Eclusa
             // under the lock screen and take the Windows password typed next. AutoLearn's notice comes back after the unlock.
             if (Utils.IsSessionLocked())
             {
-                _autoLearnLockedPendingNotified = 0;
+                _autoLearnPendingNotice.Reset();
                 return;
             }
 
@@ -1903,7 +1908,7 @@ namespace Eclusa
                             return;
                         }
 
-                        _autoLearnLockedPendingNotified = 0;
+                        _autoLearnPendingNotice.Reset();
                         EnqueueFetchedAutoLearnCandidates(fetched);
                         ProcessNextAutoLearnCandidate();
                     }, null);
@@ -1938,17 +1943,16 @@ namespace Eclusa
 
         private void NotifyAutoLearnPendingWhileLocked(int pendingCount)
         {
-            // Announce once per lock episode, and again only if more prompts accumulate. While Windows is locked, nobody
-            // could read or answer it: the first poll after the unlock announces them. While another notice is on screen,
-            // maybe this one with fewer prompts, a later poll does.
-            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked())
+            // While Windows is locked, nobody could read or answer it: the first poll after the unlock announces them.
+            // While another notice is on screen, maybe this one with fewer prompts, a later poll does.
+            if (!_autoLearnPendingNotice.IsDue(pendingCount, _autoLearnPendingClock.Elapsed, Utils.IsUserActive()) || Utils.IsSessionLocked())
                 return;
 
             this.Locked = true;
             if (Balloons.IsBusy)
                 return;
 
-            _autoLearnLockedPendingNotified = pendingCount;
+            _autoLearnPendingNotice.Shown(pendingCount, _autoLearnPendingClock.Elapsed);
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingWhileLocked, pendingCount),
                 ToolTipIcon.Warning,
@@ -1972,7 +1976,7 @@ namespace Eclusa
             if ((resp == MessageType.UNLOCK) && (key is not null))
             {
                 _autoLearnKey = key;
-                _autoLearnLockedPendingNotified = 0;
+                _autoLearnPendingNotice.Reset();
                 return true;
             }
 
@@ -1987,10 +1991,10 @@ namespace Eclusa
         private void NotifyAutoLearnPendingNeedsElevation(int pendingCount)
         {
             // Same rules as above; there is nothing to unlock, the user has to elevate.
-            if ((pendingCount <= _autoLearnLockedPendingNotified) || Utils.IsSessionLocked() || Balloons.IsBusy)
+            if (!_autoLearnPendingNotice.IsDue(pendingCount, _autoLearnPendingClock.Elapsed, Utils.IsUserActive()) || Utils.IsSessionLocked() || Balloons.IsBusy)
                 return;
 
-            _autoLearnLockedPendingNotified = pendingCount;
+            _autoLearnPendingNotice.Shown(pendingCount, _autoLearnPendingClock.Elapsed);
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingNeedsElevation, pendingCount),
                 ToolTipIcon.Warning,
@@ -2297,7 +2301,7 @@ namespace Eclusa
 
             if ((FirewallState.Mode != FirewallMode.Unknown) || (!StartupOpts.Controller.Startup.Value))
             {
-                Tray.Visible = true;
+                ShowTrayIcon();
 
                 // Posted, so that start-up finishes before the dialog is shown.
                 SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
@@ -2311,6 +2315,30 @@ namespace Eclusa
             }
         }
 
+        private void ShowTrayIcon()
+        {
+            Tray.Visible = true;
+            TrayIconChecks = 0;
+            TrayIconTimer.Start();
+        }
+
+        // Without its icon, Eclusa has no menu and no notices, and the user cannot tell that it is running.
+        private void TrayIconTimer_Tick(object sender, EventArgs e)
+        {
+            if (!Tray.Visible || Utils.IsOnTaskbar(Tray))
+            {
+                TrayIconTimer.Stop();
+                return;
+            }
+
+            if (TrayIconChecks++ == 0)
+                Utils.Log("The taskbar did not take Eclusa's icon; adding it again until it does.", Utils.LOG_ID_GUI);
+            Tray.Visible = false;
+            Tray.Visible = true;
+            if (TrayIconChecks >= 60)
+                TrayIconTimer.Stop();
+        }
+
         private void ServiceTimer_Tick(object sender, EventArgs e)
         {
             LoadSettingsFromServer(out bool comError, true);
@@ -2318,7 +2346,7 @@ namespace Eclusa
             if (!comError || maxTimeElapsed)
             {
                 ServiceTimer.Enabled = false;
-                Tray.Visible = true;
+                ShowTrayIcon();
                 SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
             }
         }

@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Drawing;
+using System.Windows.Forms;
 
 namespace Eclusa.Tests
 {
@@ -78,6 +79,83 @@ namespace Eclusa.Tests
         {
             Assert.AreEqual(new Rectangle(480, 100, 800, 500), Utils.FitToScreens(new Rectangle(2000, 100, 800, 500), true, Small, new[] { Small }));
             Assert.AreEqual(new Rectangle(0, 0, 800, 500), Utils.FitToScreens(new Rectangle(-3000, -900, 800, 500), true, Small, new[] { Small }));
+        }
+
+        /// <summary>A window the way the designer writes it: Windows Forms cuts it to the screen when its size is set.</summary>
+        private static Form WindowOf(Size whole, FormBorderStyle border, out Button close, out ListView list)
+        {
+            var form = new Form();
+            form.SuspendLayout();
+            list = new ListView { Bounds = new Rectangle(12, 12, whole.Width - 24, whole.Height - 80), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            close = new Button { Bounds = new Rectangle(whole.Width - 102, whole.Height - 45, 90, 33), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            form.FormBorderStyle = border;
+            form.ClientSize = whole;
+            form.Controls.Add(list);
+            form.Controls.Add(close);
+            form.ResumeLayout(false);
+            form.PerformLayout();
+            return form;
+        }
+
+        [TestMethod]
+        public void AResizableWindowLargerThanTheScreen_KeepsItsControlsInside()
+        {
+            Size whole = SystemInformation.MaxWindowTrackSize + new Size(300, 200);
+            using Form form = WindowOf(whole, FormBorderStyle.Sizable, out Button close, out ListView list);
+            Assert.IsTrue(form.ClientSize.Width < whole.Width, "control: Windows Forms has cut the window");
+
+            Utils.KeepControlsReachable(form, whole);
+            foreach (Size size in new[] { form.Size, new Size(900, 500), new Size(700, 400) })
+            {
+                form.Size = size;
+                Assert.AreEqual(form.ClientSize.Width - 12, close.Right, $"the button, {size}");
+                Assert.AreEqual(form.ClientSize.Height - 12, close.Bottom, $"the button, {size}");
+                Assert.AreEqual(form.ClientSize.Width - 12, list.Right, $"the list, {size}");
+                Assert.AreEqual(12, list.Left);
+            }
+        }
+
+        [TestMethod]
+        public void AResizableWindowThatFits_StaysAsDesigned()
+        {
+            var whole = new Size(600, 400);
+            using Form form = WindowOf(whole, FormBorderStyle.Sizable, out Button close, out _);
+            Utils.KeepControlsReachable(form, whole);
+            Assert.AreEqual(whole, form.ClientSize);
+            Assert.AreEqual(new Point(498, 355), close.Location);
+        }
+
+        [TestMethod]
+        public void AFixedWindowTallerThanTheScreen_ScrollsToItsButtons()
+        {
+            foreach (int more in new[] { -60, 200 })     // taller than the free part of the screen, and than all of it
+            {
+                Size whole = new(600, SystemInformation.MaxWindowTrackSize.Height + more);
+                using Form form = WindowOf(whole, FormBorderStyle.FixedDialog, out Button close, out _);
+                var workArea = new Rectangle(0, 0, 1000, SystemInformation.MaxWindowTrackSize.Height - 90);
+                form.StartPosition = FormStartPosition.Manual;
+                form.Show();
+
+                Utils.ScrollIfTaller(form, whole, workArea);
+
+                Assert.AreEqual(workArea.Height, form.Height);
+                Assert.IsTrue(form.VerticalScroll.Visible, "it scrolls");
+                Assert.IsFalse(form.HorizontalScroll.Visible, "only up and down");
+                Assert.AreEqual(whole.Width, form.ClientSize.Width);
+                Assert.AreEqual(new Point(498, whole.Height - 45), close.Location, "the button stays at its place");
+                form.ScrollControlIntoView(close);
+                Assert.IsTrue(form.ClientRectangle.Contains(close.Bounds), $"the button can be reached: {close.Bounds} in {form.ClientRectangle}");
+            }
+        }
+
+        [TestMethod]
+        public void AFixedWindowThatFits_DoesNotScroll()
+        {
+            var whole = new Size(600, 400);
+            using Form form = WindowOf(whole, FormBorderStyle.FixedDialog, out _, out _);
+            Utils.ScrollIfTaller(form, whole, new Rectangle(0, 0, 1000, 700));
+            Assert.IsFalse(form.AutoScroll);
+            Assert.AreEqual(whole, form.ClientSize);
         }
     }
 }
