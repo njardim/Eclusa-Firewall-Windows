@@ -22,11 +22,19 @@ namespace Eclusa.Windows
             internal static extern uint GetAdaptersAddresses(
             uint Family, uint Flags, IntPtr Reserved,
             IntPtr AdapterAddresses, ref uint SizePointer);
+
+            [DllImport("iphlpapi.dll")]
+            internal static extern uint GetInterfaceInfo(IntPtr pIfTable, ref uint dwOutBufLen);
+
+            [DllImport("iphlpapi.dll", CharSet = CharSet.Unicode)]
+            internal static extern uint IpRenewAddress(ref IP_ADAPTER_INDEX_MAP AdapterInfo);
         }
 
         private const uint AF_UNSPEC = 0;
         private const uint GAA_FLAG_INCLUDE_GATEWAYS = 0x0080;
+        private const uint IP_ADAPTER_DHCP_ENABLED = 0x0004;
         private const uint ERROR_BUFFER_OVERFLOW = 111;
+        private const uint ERROR_INSUFFICIENT_BUFFER = 122;
         private const uint ERROR_NO_DATA = 232;
         private const uint ERROR_ADDRESS_NOT_ASSOCIATED = 1228;
         private const uint ERROR_SUCCESS = 0;
@@ -46,7 +54,7 @@ namespace Eclusa.Windows
         [StructLayout(LayoutKind.Sequential)]
         private struct IP_ADAPTER_ADDRESSES
         {
-            public ulong Alignment;
+            public ulong Alignment;     // Length, then IfIndex in the upper half
             public IntPtr Next;
             public IntPtr AdapterName;
             public IntPtr FirstUnicastAddress;
@@ -71,6 +79,14 @@ namespace Eclusa.Windows
             public ulong ReceiveLinkSpeed;
             public IntPtr FirstWinsServerAddress;
             public IntPtr FirstGatewayAddress;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct IP_ADAPTER_INDEX_MAP
+        {
+            public uint Index;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string Name;
         }
 
         /// <summary>
@@ -108,10 +124,70 @@ namespace Eclusa.Windows
             out HashSet<IpAddrMask> gatewayAddresses,
             out HashSet<IpAddrMask> dnsAddresses)
         {
-            unicastAddresses = new HashSet<IpAddrMask>();
-            gatewayAddresses = new HashSet<IpAddrMask>();
-            dnsAddresses = new HashSet<IpAddrMask>();
+            var unicast = unicastAddresses = new HashSet<IpAddrMask>();
+            var gateway = gatewayAddresses = new HashSet<IpAddrMask>();
+            var dns = dnsAddresses = new HashSet<IpAddrMask>();
 
+            return ForEachActiveAdapter(adapter =>
+            {
+                ReadUnicastAddresses(adapter.FirstUnicastAddress, unicast);
+                ReadHostAddresses(adapter.FirstGatewayAddress, gateway);
+                ReadHostAddresses(adapter.FirstDnsServerAddress, dns);
+            });
+        }
+
+        /// <summary>
+        /// Whether an adapter with these addresses is still without the IPv4 address that DHCP should have given it: Windows
+        /// gives itself one in 169.254.0.0/16 when nobody answers.
+        /// </summary>
+        public static bool LacksAddress(IEnumerable<IpAddrMask> addresses)
+        {
+            foreach (IpAddrMask entry in addresses)
+            {
+                if ((entry.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) && !entry.IsLinkLocal)
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Asks at once for an address for every connected adapter that should get one from DHCP and has none. Windows does so
+        /// by itself, but only from time to time. Returns when each was answered or gave up, which can take a minute.
+        /// </summary>
+        public static void RenewMissingAddresses()
+        {
+            var missing = new HashSet<uint>();
+            ForEachActiveAdapter(adapter =>
+            {
+                var addresses = new HashSet<IpAddrMask>();
+                ReadUnicastAddresses(adapter.FirstUnicastAddress, addresses);
+                if (((adapter.Flags & IP_ADAPTER_DHCP_ENABLED) != 0) && LacksAddress(addresses))
+                    missing.Add((uint)(adapter.Alignment >> 32));
+            });
+            if (missing.Count == 0)
+                return;
+
+            uint size = 0;
+            if (SafeNativeMethods.GetInterfaceInfo(IntPtr.Zero, ref size) != ERROR_INSUFFICIENT_BUFFER)
+                return;     // no adapters
+
+            using var buffer = SafeHGlobalHandle.Alloc(size);
+            IntPtr table = buffer.DangerousGetHandle();
+            if (SafeNativeMethods.GetInterfaceInfo(table, ref size) != ERROR_SUCCESS)
+                return;
+
+            // IP_INTERFACE_INFO: the number of adapters, then one IP_ADAPTER_INDEX_MAP for each.
+            int count = Marshal.ReadInt32(table);
+            for (int i = 0; i < count; ++i)
+            {
+                var adapter = Marshal.PtrToStructure<IP_ADAPTER_INDEX_MAP>(IntPtr.Add(table, sizeof(int) + i * Marshal.SizeOf<IP_ADAPTER_INDEX_MAP>()));
+                if (missing.Contains(adapter.Index))
+                    SafeNativeMethods.IpRenewAddress(ref adapter);     // no answer: Windows goes on asking, as before
+            }
+        }
+
+        private static bool ForEachActiveAdapter(Action<IP_ADAPTER_ADDRESSES> read)
+        {
             uint size = 15 * 1024;    // starting size of 15 KiB recommended by Microsoft to reduce chances of retries
             const int MAX_ALLOCATION_RETRIES = 3;
             using var buffer = SafeHGlobalHandle.Alloc(size);
@@ -128,11 +204,7 @@ namespace Eclusa.Windows
                                 var adapter = Marshal.PtrToStructure<IP_ADAPTER_ADDRESSES>(adapterPtr);
 
                                 if (adapter.OperStatus == IF_OPER_STATUS_UP)
-                                {
-                                    ReadUnicastAddresses(adapter.FirstUnicastAddress, unicastAddresses);
-                                    ReadHostAddresses(adapter.FirstGatewayAddress, gatewayAddresses);
-                                    ReadHostAddresses(adapter.FirstDnsServerAddress, dnsAddresses);
-                                }
+                                    read(adapter);
 
                                 adapterPtr = adapter.Next;
                             }

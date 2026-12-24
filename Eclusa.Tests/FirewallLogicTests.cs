@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Net;
+using Eclusa.Utilities;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
@@ -7,6 +10,21 @@ namespace Eclusa.Tests
     [TestClass]
     public class FirewallLogicTests
     {
+        [TestMethod]
+        public void AnAdapterWithOnlyAnAddressWindowsGaveItselfLacksOne()
+        {
+            static bool Lacks(params string[] addresses) =>
+                Eclusa.Windows.NetworkAdapterEnumerator.LacksAddress(addresses.Select(a => new IpAddrMask(IPAddress.Parse(a))));
+
+            Assert.IsTrue(Lacks());
+            Assert.IsTrue(Lacks("169.254.35.46", "fe80::1"));
+            Assert.IsTrue(Lacks("2001:db8::1"));
+            Assert.IsFalse(Lacks("10.0.2.15"));
+            Assert.IsFalse(Lacks("169.254.35.46", "192.168.1.7"));
+
+            Eclusa.Windows.NetworkAdapterEnumerator.RenewMissingAddresses();   // whatever adapters this computer has, it does not fail
+        }
+
         [TestMethod]
         public void HostsFileManager_CompactHostsStream_StripsCommentsNormalizesWhitespaceAndDeduplicates()
         {

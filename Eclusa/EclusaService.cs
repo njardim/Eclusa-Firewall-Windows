@@ -2797,6 +2797,9 @@ namespace Eclusa
                             }
                         }
 
+                        if ((previousMode == FirewallMode.BlockAll) && (newMode != FirewallMode.BlockAll))
+                            RenewMissingAddresses();
+
                         // Entering AutoLearn (or switching to it again, with the password) issues this controller a new
                         // key, given only in this response; leaving revokes every key.
                         if (!enableLearning)
@@ -3275,6 +3278,23 @@ namespace Eclusa
                         return PipeMessageError.Instance;
                     }
             }
+        }
+
+        // A computer that started in Block all could not ask for a network address, and Windows asks again only from time to
+        // time: without this, the network can take a minute to come back after leaving that mode.
+        private int AddressRenewalRunning;
+        private void RenewMissingAddresses()
+        {
+            if (Interlocked.Exchange(ref AddressRenewalRunning, 1) != 0)
+                return;
+
+            new Thread(() =>
+            {
+                try { NetworkAdapterEnumerator.RenewMissingAddresses(); }
+                catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+                finally { Interlocked.Exchange(ref AddressRenewalRunning, 0); }
+            })
+            { IsBackground = true, Name = "Address renewal" }.Start();
         }
 
         private bool ReenumerateAdresses()
