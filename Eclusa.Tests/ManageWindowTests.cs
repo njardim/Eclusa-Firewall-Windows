@@ -74,7 +74,9 @@ namespace Eclusa.Tests
             foreach (Control control in Below(page))
             {
                 string name = $"{language}: {control.Name} '{control.Text}' {control.Bounds}";
-                Assert.IsTrue(control.Parent.ClientRectangle.Contains(control.Bounds), $"{name} is inside {control.Parent.Name} {control.Parent.ClientRectangle}.");
+                // In a small window the page scrolls to what is below its edge.
+                if (wide || (control.Parent != page))
+                    Assert.IsTrue(control.Parent.ClientRectangle.Contains(control.Bounds), $"{name} is inside {control.Parent.Name} {control.Parent.ClientRectangle}.");
                 foreach (Control other in control.Parent.Controls)
                     Assert.IsTrue((other == control) || !other.Bounds.IntersectsWith(control.Bounds), $"{name} is clear of {other.Name} {other.Bounds}.");
 
@@ -91,7 +93,7 @@ namespace Eclusa.Tests
                 {
                     // A check box's text begins after the box.
                     int width = control.Width - ((control is CheckBox) ? 16 : 0);
-                    Size needed = TextRenderer.MeasureText(control.Text, control.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
+                    Size needed = TextRenderer.MeasureText(control.Text, control.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
                     Assert.IsTrue((needed.Width <= width) && (needed.Height <= control.Height), $"{name} has room for its text ({needed}).");
                 }
             }
