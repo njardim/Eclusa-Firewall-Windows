@@ -1128,7 +1128,9 @@ namespace DarkModeForms
                     place = new Rectangle(rightToLeft ? place.Left : (place.Left + icon.Width), place.Top, Math.Max(1, place.Width - icon.Width), place.Height);
             }
 
-            TextFormatFlags flags = TextFormatFlags.HidePrefix | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl
+            // A text beside its icon follows it at once, except from right to left.
+            TextFormatFlags flags = TextFormatFlags.HidePrefix | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl
+                | (((icon is not null) && beside && !rightToLeft) ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter)
                 | (rightToLeft ? TextFormatFlags.RightToLeft : TextFormatFlags.Default);
             int height = TextRenderer.MeasureText(g, button.Text, button.Font, place.Size, flags).Height;
             TextRenderer.DrawText(g, button.Text, button.Font,

@@ -697,7 +697,7 @@ namespace Eclusa
         }
 
         // An icon at the left of a button, with the text in the middle of the button. Where the text would then lie over the
-        // icon, it takes the middle of what the icon leaves.
+        // icon, it follows the icon instead.
         internal static void SetIcon(Button button, Image icon)
         {
             button.Image = icon;
