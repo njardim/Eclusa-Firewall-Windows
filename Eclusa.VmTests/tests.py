@@ -381,6 +381,35 @@ def a24(s):
     s.expect_network("alpha", "the others are not affected")
 
 
+@test("A35", "arrancar em Bloquear tudo e voltar a Normal: a rede volta logo", "allowed")
+def a35(s):
+    def address():
+        return s.ps(r"""
+            $ip = (Get-NetIPAddress -AddressFamily IPv4 | ? InterfaceAlias -notlike 'Loopback*' | % { "$($_.IPAddress) $($_.AddressState)" }) -join ', '
+            $dns = try { (Resolve-DnsName example.com -Type A -DnsOnly -QuickTimeout -ErrorAction Stop | select -First 1).IPAddress } catch { $_.Exception.Message }
+            "address: $ip; name: $dns" """, check=False)
+    s.tray("Change mode", "Block all")
+    restart(s)
+    s.wait_tray()
+    s.expect_blocked("alpha", "Block all survives the restart")
+    s.note(address())
+    time.sleep(360)     # Windows stops asking for an address after some tries, and asks again only every few minutes
+    s.note(address())
+    s.tray("Change mode", "Normal protection")
+    s.expect_password_prompt("leaving Block all")
+    s.give_password()
+    began, last, result = time.time(), None, None
+    while time.time() - began < 420 and result != "ok":
+        result = s.connects("alpha")
+        now = f"{result}; {address()}"
+        if now != last:
+            s.note(f"after {time.time() - began:.0f} s: {now}")
+            last = now
+        time.sleep(1)
+    took = time.time() - began
+    s.check(result == "ok" and took < 60, f"the network is back in less than a minute: {took:.0f} s")
+
+
 # ---- AutoLearn ----
 
 ALERT = dict(proc="Eclusa", win="Eclusa AutoLearn Alert")

@@ -128,7 +128,7 @@ jobs:
           - part: autolearn
             tests: A13 A14 A28
           - part: prompts
-            tests: A30 A32 A15
+            tests: A30 A32 A15 A35
           - part: password
             tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
           - part: looks
