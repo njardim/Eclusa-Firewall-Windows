@@ -6,11 +6,11 @@ Até à 1.1.0 a aplicação chamava-se StrongWall. Os testes passaram todos com 
 
 ## Estado
 
-**O bloco A está automatizado e passou por inteiro** em 2026-12-23, com o instalador `Eclusa-1.2.0-VS2026-20261223-c4dab20-Packages`: tudo menos o A21 b) na [run 51459944612](https://github.com/njardim/StrongWall/actions/runs/51459944612), e o A21 b) na [run 51465256868](https://github.com/njardim/StrongWall/actions/runs/51465256868), depois de corrigido o próprio teste. Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
+**O bloco A está automatizado e passou por inteiro** em 2026-12-24, com o instalador `Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages`: tudo menos o A14 na [run 51480060249](https://github.com/njardim/StrongWall/actions/runs/51480060249), e o A14 nas runs [51489658151](https://github.com/njardim/StrongWall/actions/runs/51489658151) e [51489668338](https://github.com/njardim/StrongWall/actions/runs/51489668338), depois de corrigido o próprio teste (usava o `curl.exe`, pelo qual a aprendizagem nunca pergunta). O A33, o A34 e o B5 falham com a 1.2.0, como devem ([51479204576](https://github.com/njardim/StrongWall/actions/runs/51479204576) e [51481357893](https://github.com/njardim/StrongWall/actions/runs/51481357893)). Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
 
 - **Onde corre:** no workflow "VM tests (Windows 11)", numa máquina virtual que é deitada fora no fim. Cada teste está em `Eclusa.VmTests/tests.py` com o mesmo número desta lista. Usa a aplicação com rato e teclado, incluindo o UAC e os reinícios, e confirma se os programas têm ou não rede.
 - **O que fica:** o resultado de cada teste e imagens do ecrã, nos artefactos da run.
-- **Repetir com outro instalador:** mudar a linha `new` de `INSTALLERS` em `.github/workflows/vm-tests.yml`. Corre só à mão, em "Run workflow", onde se pode escolher um ramo e só alguns testes. Os instaladores guardados pelo GitHub expiram em março de 2027.
+- **Repetir com outro instalador:** mudar a linha `new` de `INSTALLERS` em `.github/workflows/vm-tests.yml`. Corre só à mão, em "Run workflow", onde se pode escolher um ramo, só alguns testes, e a versão anterior em vez da nova, para confirmar que um teste novo falha sem a correção. Os instaladores guardados pelo GitHub expiram em março de 2027.
 - **Diferença para a lista:** no A20 o serviço é terminado com `Stop-Process` e não pelo Gestor de Tarefas.
 - **O que não cobre:** só Windows 11 x64 24H2 em inglês, com rede virtual. Ficam por testar os instaladores x86 e ARM64, o Windows 10, Wi-Fi, VPN, suspensão e programas do dia a dia.
 - **Primeira run depois de mudar a imagem do Windows:** demora mais uma hora. O Windows 11 acabado de instalar fica em "Não incomodar" na primeira hora e cala os avisos que os testes procuram, por isso a run espera.
@@ -77,8 +77,8 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A26.** Desinstalação cancelada. Desinstalar, responder Sim e carregar logo em Cancelar. A Eclusa continua instalada e, passados uns segundos e **sem abrir nada**, `Get-Service Eclusa` mostra `Running`. É este código que protege a próxima atualização.
 - [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name Eclusa -Force`, e logo a seguir `Set-Content C:\ProgramData\Eclusa\config 'x'`. Quando o serviço voltar, abrir a Eclusa: avisa que usou a cópia, e as duas exceções estão no Gerir.
 - [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/StrongWall/actions/runs/51390242101).)
-- [ ] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
-- [ ] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
+- [x] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
+- [x] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name Eclusa -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
 - [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'Eclusa'` não devolve nada.
 
@@ -103,7 +103,7 @@ $fw.Rules.Remove('SWTest')
 
 - [ ] **B3 (E3).** Com DNS manual e, se possível, uma VPN ativa: os nomes resolvem, e não há avisos sobre a Windows Firewall no tabuleiro nem no registo.
 - [ ] **B4 (E5).** Com o servidor DHCP noutra sub-rede (relay): a VM obtém endereço depois de reiniciar.
-- [ ] **B5.** Ecrã a 150% e 200%: textos e botões inteiros na janela da password, em Gerir e nos pedidos da aprendizagem automática. Automatizado a 100% (tema claro) e a 150% (tema escuro), e passou; falta 200%. Em ecrãs com menos de cerca de 1016 píxeis úteis de largura, as últimas colunas das ligações ficam para lá da margem da janela.
+- [ ] **B5.** Ecrã a 150% e 200%: textos e botões inteiros na janela da password, em Gerir e nos pedidos da aprendizagem automática. Automatizado a 100% (tema claro) e a 150% (tema escuro), e passou; falta 200%.
 - [ ] **B6 (E2).** Só com um programa de teste próprio: um processo sem elevação não consegue ler a memória do tabuleiro elevado nem as teclas escritas nele.
 
 O E4 já está respondido: a suite passa no CI com o `System.Text.Json` 10.
