@@ -89,6 +89,32 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        [DataRow(ContentAlignment.TopLeft, RightToLeft.No)]
+        [DataRow(ContentAlignment.MiddleRight, RightToLeft.No)]
+        [DataRow(ContentAlignment.MiddleCenter, RightToLeft.No)]
+        [DataRow(ContentAlignment.TopLeft, RightToLeft.Yes)]
+        public void ADisabledLabelCanBeReadAndItsTextStaysInPlace(ContentAlignment align, RightToLeft direction)
+        {
+            using var label = new Label
+            {
+                Text = "HHH TCP:", Font = new Font("Microsoft Sans Serif", 8.25f), Size = new Size(140, 24), TextAlign = align, RightToLeft = direction,
+                BackColor = Back, ForeColor = Color.White, UseCompatibleTextRendering = false
+            };
+            label.CreateControl();
+            using Bitmap enabled = Draw(label);
+            label.Paint += (_, e) => DarkModeCS.PaintDisabledLabel(e.Graphics, label, Text);
+            label.Enabled = false;
+            using Bitmap disabled = Draw(label);
+
+            (int First, int Last) before = TextColumns(enabled, true, -1);
+            (int First, int Last) after = TextColumns(disabled, true, -1);
+            Console.WriteLine($"{align} {direction}: enabled {before}, disabled {after}");
+            Assert.IsTrue(before.First >= 0 && after.First >= 0, "both have a text that can be read");
+            Assert.IsTrue(Math.Abs(before.First - after.First) <= 2, $"the text begins at {after.First}, enabled at {before.First}");
+            Assert.IsTrue(Math.Abs(before.Last - after.Last) <= 2, $"the text ends at {after.Last}, enabled at {before.Last}");
+        }
+
+        [TestMethod]
         [DataRow(typeof(CheckBox))]
         [DataRow(typeof(RadioButton))]
         public void ACheckedOneShowsIt(Type type)

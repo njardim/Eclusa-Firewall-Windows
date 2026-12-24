@@ -832,6 +832,10 @@ namespace Eclusa
             if (whole.Height + frame.Height <= workArea.Height)
                 return;
 
+            // A banner that reaches beyond the edge would only bring a second scroll bar.
+            foreach (Control control in form.Controls)
+                control.Width = Math.Min(control.Width, Math.Max(1, whole.Width - control.Left));
+
             form.AutoScrollMinSize = whole;
             form.Size = new Size(whole.Width + frame.Width + SystemInformation.VerticalScrollBarWidth, workArea.Height);
             FixupFormPosition(form);

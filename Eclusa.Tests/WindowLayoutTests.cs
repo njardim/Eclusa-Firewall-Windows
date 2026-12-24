@@ -155,6 +155,8 @@ namespace Eclusa.Tests
         {
             Size whole = new(600, SystemInformation.MaxWindowTrackSize.Height + more);
             using Form form = WindowOf(whole, FormBorderStyle.FixedDialog, out Button close, out _, scale);
+            using var banner = new Panel { Bounds = new Rectangle(0, 0, whole.Width + 16, 10) };    // as wide as the window with its frame
+            form.Controls.Add(banner);
             Utils.KeepControlsReachable(form, whole);
             form.Show();
 

@@ -525,6 +525,14 @@ namespace DarkModeForms
                 if (!isBackColorTransparent) control.BackColor = control.Parent.BackColor;
                 lbl.BorderStyle = BorderStyle.None;
             }
+            if (control is Label anyLabel)
+            {
+                SetThemePaintHandler(control, "DisabledText", (sender, e) =>
+                {
+                    if (!control.Enabled && IsDarkMode && (control.BackColor.A == 255))
+                        PaintDisabledLabel(e.Graphics, anyLabel, OScolors.TextInactive);
+                });
+            }
             if (control is LinkLabel linkLbl)
             {
                 if (!isBackColorTransparent) control.BackColor = control.Parent.BackColor;
@@ -1067,6 +1075,28 @@ namespace DarkModeForms
             return _ret;
         }
 
+        /// <summary>Draws the text of a disabled label over what Windows drew, which is as dark as the background here.</summary>
+        internal static void PaintDisabledLabel(Graphics g, Label label, Color textColor)
+        {
+            const ContentAlignment RIGHT = ContentAlignment.TopRight | ContentAlignment.MiddleRight | ContentAlignment.BottomRight;
+            const ContentAlignment CENTER = ContentAlignment.TopCenter | ContentAlignment.MiddleCenter | ContentAlignment.BottomCenter;
+            const ContentAlignment MIDDLE = ContentAlignment.MiddleLeft | ContentAlignment.MiddleCenter | ContentAlignment.MiddleRight;
+            const ContentAlignment BOTTOM = ContentAlignment.BottomLeft | ContentAlignment.BottomCenter | ContentAlignment.BottomRight;
+
+            bool rightToLeft = label.RightToLeft == RightToLeft.Yes;
+            bool toTheRight = ((label.TextAlign & RIGHT) != 0) != rightToLeft;
+            TextFormatFlags flags = TextFormatFlags.WordBreak | (label.UseMnemonic ? TextFormatFlags.HidePrefix : TextFormatFlags.NoPrefix)
+                | ((label.TextAlign & CENTER) != 0 ? TextFormatFlags.HorizontalCenter : toTheRight ? TextFormatFlags.Right : TextFormatFlags.Left)
+                | ((label.TextAlign & MIDDLE) != 0 ? TextFormatFlags.VerticalCenter : (label.TextAlign & BOTTOM) != 0 ? TextFormatFlags.Bottom : TextFormatFlags.Top);
+            if (rightToLeft)
+                flags |= TextFormatFlags.RightToLeft;
+
+            g.Clear(label.BackColor);
+            Rectangle place = label.ClientRectangle;
+            place = new Rectangle(place.X + label.Padding.Left, place.Y + label.Padding.Top, place.Width - label.Padding.Horizontal, place.Height - label.Padding.Vertical);
+            TextRenderer.DrawText(g, label.Text, label.Font, place, textColor, flags);
+        }
+
         /// <summary>
         /// Draws a disabled check box or radio button for a dark background, over what Windows drew: Windows only knows
         /// a light box and a text in two shades of gray, one of them invisible here.
@@ -1307,6 +1337,8 @@ namespace DarkModeForms
 
             if (DwmSetWindowAttribute(control.Handle, (int)DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, DarkModeOn, 4) != 0)
                 _ = DwmSetWindowAttribute(control.Handle, (int)DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE, DarkModeOn, 4);
+            if (control is Form)
+                SetWindowTheme(control.Handle, Mode, null);     // the window's own scroll bars
 
             foreach (Control child in control.Controls)
             {
