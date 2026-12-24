@@ -11,7 +11,7 @@ from pathlib import Path
 
 import tests
 from build_image import tools_cd
-from swtest import Failed, Eclusa
+from driver import Failed, Eclusa
 from vm import Vm, VmError
 
 
@@ -60,7 +60,7 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
 
 
 EVIDENCE = r"""
-    Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\ProgramData\StrongWall\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
+    Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
     '## the task that starts the tray'
     Get-ScheduledTaskInfo 'Eclusa Firewall Controller' -ErrorAction SilentlyContinue | Format-List LastRunTime, LastTaskResult, NumberOfMissedRuns
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
@@ -120,7 +120,6 @@ def main():
                     try:
                         vm.load(start)
                         s.forget()
-                        s.app = "Eclusa"
                         function(s)
                         if saves:
                             vm.save(saves)

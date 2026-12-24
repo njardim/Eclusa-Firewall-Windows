@@ -210,9 +210,6 @@
   <data name="chkChangePassword.Text" xml:space="preserve">
     <value>更改密码</value>
   </data>
-  <data name="groupBox1.Text" xml:space="preserve">
-    <value>密码保护</value>
-  </data>
   <data name="tabPage1.Text" xml:space="preserve">
     <value>通用</value>
   </data>
@@ -223,28 +220,16 @@
     <value>导出设置</value>
   </data>
   <data name="lblLinkAttributions.Text" xml:space="preserve">
-    <value>属性</value>
-  </data>
-  <data name="btnDonate.AccessibleName" xml:space="preserve">
-    <value>捐助</value>
+    <value>致谢</value>
   </data>
   <data name="lblLinkLicense.Text" xml:space="preserve">
     <value>许可</value>
   </data>
-  <data name="label10.Text" xml:space="preserve">
-    <value>如果您喜欢并且使用了该免费程序，请考虑为我们的虚拟主机、硬件和软件支出作出捐助。</value>
-  </data>
   <data name="label6.Text" xml:space="preserve">
-    <value>版权所有。</value>
-  </data>
-  <data name="groupBox2.Text" xml:space="preserve">
-    <value>关于</value>
+    <value>自由软件，依据 GNU General Public License 第 3 版或更高版本发布，不提供任何担保。</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
-    <value>更新</value>
-  </data>
-  <data name="btnWeb.Text" xml:space="preserve">
-    <value>访问网页</value>
+    <value>检查更新</value>
   </data>
   <data name="tabPage4.Text" xml:space="preserve">
     <value>维护</value>
@@ -265,6 +250,36 @@
     <value>界面主题：</value>
   </data>
   <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
-    <value>自动学习：对入站连接也进行询问</value>
+    <value>对入站连接也进行询问</value>
+  </data>
+  <data name="groupAbout.Text" xml:space="preserve">
+    <value>关于</value>
+  </data>
+  <data name="groupAutoLearn.Text" xml:space="preserve">
+    <value>自动学习</value>
+  </data>
+  <data name="groupInterface.Text" xml:space="preserve">
+    <value>界面</value>
+  </data>
+  <data name="groupSettingsProtection.Text" xml:space="preserve">
+    <value>设置保护</value>
+  </data>
+  <data name="groupNetworkProtection.Text" xml:space="preserve">
+    <value>网络防护</value>
+  </data>
+  <data name="groupBackup.Text" xml:space="preserve">
+    <value>设置备份</value>
+  </data>
+  <data name="groupUpdates.Text" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="groupHelp.Text" xml:space="preserve">
+    <value>帮助</value>
+  </data>
+  <data name="lblBackupNote.Text" xml:space="preserve">
+    <value>将设置和例外保存到文件，或从文件恢复。文件中不包含密码。</value>
+  </data>
+  <data name="btnFaq.Text" xml:space="preserve">
+    <value>常见问题</value>
   </data>
 </root>

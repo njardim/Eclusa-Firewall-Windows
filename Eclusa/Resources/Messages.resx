@@ -607,8 +607,8 @@ Eclusa then accepts changes only from an elevated administrator. A program runni
     <comment>Second line of the balloon that announces a new mode: the mode is on, but saving it failed.</comment>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>AutoLearn: ask for the password on every "Allow"</value>
-    <comment>Checkbox in Manage &gt; General &gt; Password protection. Quote the AutoLearn Allow button (AutoLearnAllowButton) as the UI shows it. Keep short: one line.</comment>
+    <value>Ask for the password on every "Allow"</value>
+    <comment>Checkbox in Manage &gt; General &gt; AutoLearn. Quote the AutoLearn Allow button (AutoLearnAllowButton) as the UI shows it. Keep short: one line.</comment>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Off: the password you give when AutoLearn starts lets this Eclusa window answer "Allow" without asking again for 10 minutes, unless the session locks or AutoLearn ends first; then it asks again. On: every "Allow" asks for the password. Safer if someone else may use this session; slower when many programs ask at once.</value>
@@ -616,6 +616,6 @@ Eclusa then accepts changes only from an elevated administrator. A program runni
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>The password can be changed but not removed. It must have at least {0} characters.</value>
-    <comment>Note in Manage &gt; General &gt; Password protection (small area, about 100 characters). {0} is the minimum length.</comment>
+    <comment>Note in Manage &gt; General &gt; Settings protection (small area, about 100 characters). {0} is the minimum length.</comment>
   </data>
 </root>

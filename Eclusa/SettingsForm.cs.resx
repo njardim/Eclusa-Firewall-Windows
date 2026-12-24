@@ -198,9 +198,6 @@
   <data name="chkChangePassword.Text" xml:space="preserve">
     <value>Změnit heslo</value>
   </data>
-  <data name="groupBox1.Text" xml:space="preserve">
-    <value>Ochrana heslem</value>
-  </data>
   <data name="tabPage1.Text" xml:space="preserve">
     <value>Obecné</value>
   </data>
@@ -210,23 +207,11 @@
   <data name="btnExport.Text" xml:space="preserve">
     <value>Export nastavení</value>
   </data>
-  <data name="btnDonate.AccessibleName" xml:space="preserve">
-    <value>Dar</value>
-  </data>
-  <data name="label10.Text" xml:space="preserve">
-    <value>Pokud používáte a jste spokojeni s touto aplikací, zvažte prosím finanční podporu na pokrytí nákladů hostingu, hardware a software.</value>
-  </data>
   <data name="label6.Text" xml:space="preserve">
-    <value>Všechna práva vyhrazena.</value>
-  </data>
-  <data name="groupBox2.Text" xml:space="preserve">
-    <value>O aplikaci</value>
+    <value>Svobodný software pod licencí GNU General Public License verze 3 nebo novější, bez jakékoli záruky.</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
-    <value>Aktualizovat</value>
-  </data>
-  <data name="btnWeb.Text" xml:space="preserve">
-    <value>Navštívit web</value>
+    <value>Zkontrolovat aktualizace</value>
   </data>
   <data name="tabPage4.Text" xml:space="preserve">
     <value>Údržba</value>
@@ -262,6 +247,36 @@
     <value>Poděkování</value>
   </data>
   <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
-    <value>Autotrénink: ptát se i na příchozí připojení</value>
+    <value>Ptát se i na příchozí připojení</value>
+  </data>
+  <data name="groupAbout.Text" xml:space="preserve">
+    <value>O aplikaci</value>
+  </data>
+  <data name="groupAutoLearn.Text" xml:space="preserve">
+    <value>Autotrénink</value>
+  </data>
+  <data name="groupInterface.Text" xml:space="preserve">
+    <value>Rozhraní</value>
+  </data>
+  <data name="groupSettingsProtection.Text" xml:space="preserve">
+    <value>Ochrana nastavení</value>
+  </data>
+  <data name="groupNetworkProtection.Text" xml:space="preserve">
+    <value>Ochrana sítě</value>
+  </data>
+  <data name="groupBackup.Text" xml:space="preserve">
+    <value>Záloha nastavení</value>
+  </data>
+  <data name="groupUpdates.Text" xml:space="preserve">
+    <value>Aktualizace</value>
+  </data>
+  <data name="groupHelp.Text" xml:space="preserve">
+    <value>Nápověda</value>
+  </data>
+  <data name="lblBackupNote.Text" xml:space="preserve">
+    <value>Uložte kopii nastavení a výjimek do souboru, nebo je z něj obnovte. Heslo v souboru není.</value>
+  </data>
+  <data name="btnFaq.Text" xml:space="preserve">
+    <value>Časté dotazy</value>
   </data>
 </root>

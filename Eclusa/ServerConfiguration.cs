@@ -173,9 +173,6 @@ namespace Eclusa
 
         public void Normalize()
         {
-            SpecialExceptions.RemoveAll(s =>
-                string.Equals(s, "StrongWall", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(s, "TinyWall", StringComparison.OrdinalIgnoreCase));
             DedupExceptions(AppExceptions);
         } // method
 

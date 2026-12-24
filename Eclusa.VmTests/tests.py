@@ -4,13 +4,12 @@ import re
 import socket
 import time
 
-from swtest import ANA, APPS, PASSWORD, RUI, Failed
+from driver import ANA, APPS, PASSWORD, RUI, Failed
 from vm import VmError
 
 NEW = r"C:\vmtest\msi\new.msi"
 OLD = r"C:\vmtest\msi\old.msi"                  # the version before it
-STRONGWALL = r"C:\vmtest\msi\strongwall.msi"    # the application under its former name
-EXPORTED = r"C:\Users\Public\strongwall.sws"
+EXPORTED = r"C:\Users\Public\settings.eclusa"
 # The versions under test, from the installers' names in the workflow.
 VERSION, OLD_VERSION = (re.search(rf"^\s*{name} \d+ \w+-([\d.]+)-", os.environ["INSTALLERS"], re.M)[1] for name in ("new", "old"))
 if os.environ.get("PREVIOUS") == "true":
@@ -874,7 +873,7 @@ def a16(s):
 @test("A17", "mudar a própria password pede a atual e não um administrador", "allowed")
 def a17(s):
     s.start_tray(elevated=False)
-    other = "Outra-Pass-2027"
+    other = "Outra palavra-passe, bastante mais comprida do que 16 letras (2027)"
     s.open_manage()
     s.tab("General")
     s.ui("click", id="chkChangePassword", **s.MANAGE)
@@ -1136,6 +1135,8 @@ def upgraded(s):
     products = s.products()
     s.check(len(products) == 1 and products[0][1].startswith(VERSION), f"one Eclusa Firewall, {VERSION}: {products}")
     s.check(s.wait_service(), "the service runs")
+    known = s.ps(r"""@((Select-String C:\ProgramData\Eclusa\profiles.json -Pattern '"UI:SPECIAL"' -AllMatches).Matches).Count""")
+    s.check(int(known) > 10, f"the new version's database of programs is there: {known} special exceptions")
     s.expect_curl_blocked("after the upgrade")
     for program in ("alpha", "beta"):
         s.expect_network(program, "still allowed")
@@ -1158,49 +1159,24 @@ def a21a(s):
     upgraded(s)
 
 
-@test("A21b-prep", "instalar a StrongWall 1.1.0 e exportar as definições", "clean", "strongwall")
-def a21b_old(s):
-    s.app = "StrongWall"
-    install_old(s, STRONGWALL)
-    s.export_settings(EXPORTED)
-
-
-@test("A21b", "com a StrongWall instalada o instalador recusa; depois de a remover, a Eclusa importa as definições dela", "strongwall")
+@test("A21b", "exportar as definições, desinstalar, voltar a instalar e importá-las", "allowed")
 def a21b(s):
-    s.app = "StrongWall"
-    s.install(NEW, wait=False)
-    s.ui("find", 90, name="StrongWall, the former name of Eclusa Firewall, is installed")
-    s.vm.screenshot("refused")
-    s.ui("click", win="#32770", type="Button", name="^&?OK$")
-    s.wait_msi()
-    s.install(NEW, basic=False)     # the same with the installer's windows: it stops before asking for elevation
-    s.ui("find", 90, name="StrongWall, the former name of Eclusa Firewall, is installed")
-    s.vm.screenshot("refused-windows")
-    s.ui("click", win="MsiDialog.*", type="Button", name="^&?OK$")
-    if s.there(10, type="Button", name="^&?Finish$"):
-        s.ui("click", type="Button", name="^&?Finish$")
-    s.wait_msi()
-    s.check(len(s.products()) == 1, f"StrongWall is still installed: {s.products()}")
-    s.check(s.service() == "Running", "its service still runs")
-    s.expect_curl_blocked("StrongWall still protects")
-    s.expect_network("alpha", "it is still allowed")
+    s.export_settings(EXPORTED)
+    listed = s.exceptions()
     uninstall(s)
     s.ui("click", type="Button", name="^&?Yes")
     s.wait_msi()
-    s.check(not s.products(), "StrongWall is no longer installed")
-    s.app = "Eclusa"
-    s.check(not s.products(), "the refused installation left nothing of Eclusa Firewall")
+    s.check(not s.products(), "Eclusa is no longer installed")
     s.install(NEW)
-    s.check(len(s.products()) == 1, f"Eclusa Firewall is installed: {s.products()}")
     s.expect_curl_blocked("in the new installation")
     s.expect_blocked("alpha", "a new installation allows nothing by itself")
     s.set_first_password()
     s.ui("gone", 15, proc="Eclusa", id="txtConfirm")
     s.start_tray(elevated=True)
     s.import_settings(EXPORTED)
-    for program in ("alpha", "beta"):
-        s.expect_network(program, "allowed by the settings exported from StrongWall")
-    s.check({"alpha.exe", "beta.exe"} <= set(s.exceptions()), "the exceptions are listed in Manage")
+    for program in ("alpha", "beta", "gamma"):
+        s.expect_network(program, "allowed by the imported settings")
+    s.check(s.exceptions() == listed, f"Manage lists the same exceptions as before: {listed}")
     s.expect_curl_blocked("nobody allowed it")
 
 

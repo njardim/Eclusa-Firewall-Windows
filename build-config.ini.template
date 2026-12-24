@@ -6,7 +6,7 @@
 staging-folder = MsiSetup\Sources
 
 # Base URL where the generated update files will be hosted.
-update-url = https://github.com/njardim/StrongWall/releases/download/v1.2.1/
+update-url = https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.3.0/
 
 # Path of the folder where update files will be output.
 # The folder is created if it does not exist.

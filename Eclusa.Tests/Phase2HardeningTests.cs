@@ -6,8 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
 {
-    // Tests for the second remediation phase of the 2026-12-19 adversarial review
-    // (Docs/plano-remediacao-revisao-adversarial-2026-12-19.md, section 5, phase 2).
+    // Tests for phase 2 of the hardening that followed the adversarial review of 2026-12-19.
     [TestClass]
     public class Phase2HardeningTests
     {
@@ -484,15 +483,15 @@ namespace Eclusa.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.APPLY_DATABASE_UPDATE, FirewallMode.Normal, null, true), "Even an administrator gives the password.");
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.APPLY_DATABASE_UPDATE, FirewallMode.Normal, null, true));
 
-            TwMessageApplyDatabaseUpdate request = TwMessageApplyDatabaseUpdate.CreateRequest("password");
+            PipeMessageApplyDatabaseUpdate request = PipeMessageApplyDatabaseUpdate.CreateRequest("password");
             Assert.AreEqual("password", PasswordLock.AuthorizationOf(request));
-            var parsed = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(request), TwMessageComError.Instance) as TwMessageApplyDatabaseUpdate;
+            var parsed = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(request), PipeMessageComError.Instance) as PipeMessageApplyDatabaseUpdate;
             Assert.IsNotNull(parsed, "It crosses the pipe as itself.");
             Assert.AreEqual(MessageType.APPLY_DATABASE_UPDATE, parsed!.Type);
             Assert.AreEqual("password", parsed.Authorization);
             Assert.IsNull(parsed.CreateResponse().Authorization);
 
-            var window = SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(TwMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)), TwMessageComError.Instance);
+            var window = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)), PipeMessageComError.Instance);
             Assert.AreEqual(MessageType.SELF_UPDATE_WINDOW, window.Type);
         }
 

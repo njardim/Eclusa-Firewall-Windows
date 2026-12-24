@@ -17,7 +17,6 @@ class Failed(Exception):
 class Eclusa:
     def __init__(self, vm: Vm):
         self.vm = vm
-        self.app = "Eclusa"     # A21b also drives StrongWall, the application's former name: same windows, another name
         self._desk = None
 
     # ---- reporting ----
@@ -37,8 +36,6 @@ class Eclusa:
         self._desk = None
 
     def ui(self, op, timeout=15, **q):
-        if self.app != "Eclusa":
-            q.update({k: q[k].replace("Eclusa", self.app) for k in ("proc", "win") if k in q})
         for attempt in (1, 2):
             if self._desk is None:
                 self._desk = self.vm.call("system", "desk")
@@ -166,10 +163,10 @@ class Eclusa:
     # ---- the tray ----
 
     def tray_processes(self):
-        return [p for p in self.vm.call("system", "processes", proc=self.app) if p["session"] != 0]
+        return [p for p in self.vm.call("system", "processes", proc="Eclusa") if p["session"] != 0]
 
     def service_pid(self):
-        pids = [p["pid"] for p in self.vm.call("system", "processes", proc=self.app) if p["session"] == 0]
+        pids = [p["pid"] for p in self.vm.call("system", "processes", proc="Eclusa") if p["session"] == 0]
         return pids[0] if pids else None
 
     def wait_tray(self, elevated=None, timeout=60):
@@ -180,15 +177,15 @@ class Eclusa:
                 time.sleep(2)
                 return trays[0]
             time.sleep(0.5)
-        raise Failed(f"{self.app}'s tray is not running{'' if elevated is None else ' elevated' if elevated else ' without elevation'}")
+        raise Failed(f"Eclusa's tray is not running{'' if elevated is None else ' elevated' if elevated else ' without elevation'}")
 
     def quit_tray(self):
-        self.ps(f"Get-Process {self.app} | ? SessionId -ne 0 | Stop-Process -Force; exit 0")
+        self.ps("Get-Process Eclusa | ? SessionId -ne 0 | Stop-Process -Force; exit 0")
 
     def start_tray(self, elevated, user="ana"):
         """Restarts the tray as the user would from the Start menu, or 'as administrator'."""
         self.quit_tray()
-        self.vm.call(f"{user}-high" if elevated else user, "start", file=rf"C:\Program Files\{self.app}\{self.app}.exe", shell=True)
+        self.vm.call(f"{user}-high" if elevated else user, "start", file=r"C:\Program Files\Eclusa\Eclusa.exe", shell=True)
         return self.wait_tray(elevated)
 
     def tray(self, *path):
@@ -292,8 +289,8 @@ class Eclusa:
         return names
 
     def checkbox(self, box, value=None):
-        """Reads an option of the General tab, or sets it."""
-        self.tab("General")
+        """Reads an option of Manage, or sets it."""
+        self.tab("Maintenance" if box == "chkAutoUpdateCheck" else "General")
         state = self.ui("find", id=box, **self.MANAGE)["checked"]
         if value is not None and state != value:
             self.ui("click", id=box, **self.MANAGE)
@@ -372,13 +369,13 @@ class Eclusa:
 
     def products(self):
         """The installed products of that name as [name, version, product code]."""
-        out = self.ps(rf"$app = '{self.app}'" + r"""
+        out = self.ps(r"""
             Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-                ? DisplayName -match $app | % { "$($_.DisplayName)|$($_.DisplayVersion)|$($_.PSChildName)" }""")
+                ? DisplayName -match 'Eclusa' | % { "$($_.DisplayName)|$($_.DisplayVersion)|$($_.PSChildName)" }""")
         return [line.split("|") for line in out.splitlines()]
 
     def service(self):
-        return self.ps(f"(Get-Service {self.app} -ErrorAction SilentlyContinue).Status; exit 0")
+        return self.ps("(Get-Service Eclusa -ErrorAction SilentlyContinue).Status; exit 0")
 
     def wait_service(self, status="Running", timeout=60):
         end = time.time() + timeout

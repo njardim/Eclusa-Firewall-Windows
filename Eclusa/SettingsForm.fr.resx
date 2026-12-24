@@ -204,9 +204,6 @@
   <data name="chkChangePassword.Text" xml:space="preserve">
     <value>Changer mot de passe</value>
   </data>
-  <data name="groupBox1.Text" xml:space="preserve">
-    <value>Protection par mot de passe</value>
-  </data>
   <data name="tabPage1.Text" xml:space="preserve">
     <value>Général</value>
   </data>
@@ -219,23 +216,11 @@
   <data name="lblLinkAttributions.Text" xml:space="preserve">
     <value>Crédits</value>
   </data>
-  <data name="btnDonate.AccessibleName" xml:space="preserve">
-    <value>Don</value>
-  </data>
-  <data name="label10.Text" xml:space="preserve">
-    <value>Si vous aimez ce programme, faites un don pour couvrir les frais de développement.</value>
-  </data>
   <data name="label6.Text" xml:space="preserve">
-    <value>Tous droits réservés.</value>
-  </data>
-  <data name="groupBox2.Text" xml:space="preserve">
-    <value>À propos</value>
+    <value>Logiciel libre sous licence GNU General Public License, version 3 ou ultérieure, sans aucune garantie.</value>
   </data>
   <data name="btnUpdate.Text" xml:space="preserve">
-    <value>Mise à jour</value>
-  </data>
-  <data name="btnWeb.Text" xml:space="preserve">
-    <value>Visiter page web</value>
+    <value>Rechercher des mises à jour</value>
   </data>
   <data name="tabPage4.Text" xml:space="preserve">
     <value>Entretien</value>
@@ -256,6 +241,33 @@
     <value>Thème :</value>
   </data>
   <data name="chkAutoLearnAskInbound.Text" xml:space="preserve">
-    <value>Auto-apprentissage : demander aussi pour les connexions entrantes</value>
+    <value>Demander aussi pour les connexions entrantes</value>
+  </data>
+  <data name="groupAbout.Text" xml:space="preserve">
+    <value>À propos</value>
+  </data>
+  <data name="groupAutoLearn.Text" xml:space="preserve">
+    <value>Auto-apprentissage</value>
+  </data>
+  <data name="groupSettingsProtection.Text" xml:space="preserve">
+    <value>Protection des paramètres</value>
+  </data>
+  <data name="groupNetworkProtection.Text" xml:space="preserve">
+    <value>Protection réseau</value>
+  </data>
+  <data name="groupBackup.Text" xml:space="preserve">
+    <value>Sauvegarde des paramètres</value>
+  </data>
+  <data name="groupUpdates.Text" xml:space="preserve">
+    <value>Mises à jour</value>
+  </data>
+  <data name="groupHelp.Text" xml:space="preserve">
+    <value>Aide</value>
+  </data>
+  <data name="lblBackupNote.Text" xml:space="preserve">
+    <value>Conservez une copie des paramètres et des exceptions dans un fichier, ou restaurez-les à partir de celui-ci. Le mot de passe n'est pas dans le fichier.</value>
+  </data>
+  <data name="btnFaq.Text" xml:space="preserve">
+    <value>Questions fréquentes</value>
   </data>
 </root>

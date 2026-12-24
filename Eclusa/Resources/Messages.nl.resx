@@ -553,7 +553,7 @@ Eclusa aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rechten.
     <value>De modus kon niet worden opgeslagen (is de schijf vol?): na een herstart gaat Eclusa terug naar de vorige.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Auto leren: bij elke 'Toestaan' om het wachtwoord vragen</value>
+    <value>Bij elke 'Toestaan' om het wachtwoord vragen</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Uit: met het wachtwoord dat u geeft bij het starten van Auto leren kan dit Eclusa-venster 'Toestaan' antwoorden zonder opnieuw te vragen, gedurende 10 minuten, tenzij de sessie eerder vergrendelt of Auto leren eerder stopt; daarna wordt het opnieuw gevraagd. Aan: elke 'Toestaan' vraagt om het wachtwoord. Veiliger als iemand anders deze sessie kan gebruiken; trager als veel programma's tegelijk vragen.</value>

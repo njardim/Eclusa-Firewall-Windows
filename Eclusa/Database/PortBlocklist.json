@@ -20,7 +20,7 @@
     }
   ],
   "Flags": {
-    "TWUI:SPECIAL": null,
-    "TWUI:HIDDEN": null
+    "UI:SPECIAL": null,
+    "UI:HIDDEN": null
   }
 }

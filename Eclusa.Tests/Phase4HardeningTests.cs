@@ -119,8 +119,8 @@ namespace Eclusa.Tests
             Assert.AreEqual(first, Utils.DeepClone(ActiveConfig.Service).Revision);
             Assert.AreEqual(first, ActiveConfig.Service.WithoutExceptions().Revision);
             Assert.AreEqual(first, EclusaServer.LoadServerConfig(out _).Revision);
-            var request = (TwMessagePutSettings)SerializationHelper.Deserialize<TwMessage>(
-                SerializationHelper.Serialize<TwMessage>(TwMessagePutSettings.CreateRequest(ActiveConfig.Service, "pw")), TwMessageComError.Instance);
+            var request = (PipeMessagePutSettings)SerializationHelper.Deserialize<PipeMessage>(
+                SerializationHelper.Serialize<PipeMessage>(PipeMessagePutSettings.CreateRequest(ActiveConfig.Service, "pw")), PipeMessageComError.Instance);
             Assert.AreEqual(first, request.Config.Revision);
 
             EclusaServer.SaveServerConfig();
@@ -150,11 +150,11 @@ namespace Eclusa.Tests
         public void AutoLearnAllow_TellsTheControllerWhatChangedAndReturnsThePins()
         {
             FirewallExceptionV3 exception = Allow(@"C:\Users\x\tool.exe");
-            var request = TwMessageAutoLearnAllow.CreateRequest(@"C:\Users\x\tool.exe", false, new List<FirewallExceptionV3> { exception }, "key");
+            var request = PipeMessageAutoLearnAllow.CreateRequest(@"C:\Users\x\tool.exe", false, new List<FirewallExceptionV3> { exception }, "key");
             exception.Pin = new ExecutablePin { Path = @"C:\Users\x\tool.exe", Sha256 = "AB" };
             Guid before = Guid.NewGuid(), after = Guid.NewGuid();
-            var response = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize<TwMessage>(
-                SerializationHelper.Serialize<TwMessage>(request.CreateResponse(before, after)), TwMessageComError.Instance);
+            var response = (PipeMessageAutoLearnAllow)SerializationHelper.Deserialize<PipeMessage>(
+                SerializationHelper.Serialize<PipeMessage>(request.CreateResponse(before, after)), PipeMessageComError.Instance);
             Assert.AreEqual(before, response.RevisionBefore);
             Assert.AreEqual(after, response.RevisionAfter);
             Assert.AreEqual("AB", response.Exceptions[0].Pin!.Sha256);
@@ -237,11 +237,11 @@ namespace Eclusa.Tests
         [TestMethod]
         public void ModeSwitch_TheResponseSaysWhetherTheModeWasSaved()
         {
-            var request = TwMessageModeSwitch.CreateRequest(FirewallMode.BlockAll);
+            var request = PipeMessageModeSwitch.CreateRequest(FirewallMode.BlockAll);
             foreach (bool saved in new[] { true, false })
             {
-                var response = (TwMessageModeSwitch)SerializationHelper.Deserialize<TwMessage>(
-                    SerializationHelper.Serialize<TwMessage>(request.CreateResponse(FirewallMode.BlockAll, null, saved)), TwMessageComError.Instance);
+                var response = (PipeMessageModeSwitch)SerializationHelper.Deserialize<PipeMessage>(
+                    SerializationHelper.Serialize<PipeMessage>(request.CreateResponse(FirewallMode.BlockAll, null, saved)), PipeMessageComError.Instance);
                 Assert.AreEqual(saved, response.Saved);
             }
         }

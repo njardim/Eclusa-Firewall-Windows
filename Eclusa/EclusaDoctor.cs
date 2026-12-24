@@ -170,12 +170,12 @@ namespace Eclusa
             {
                 if (EclusaDoctor.IsServiceRunning(Utils.LOG_ID_INSTALLER, false))
                 {
-                    var twController = new Controller("EclusaController");
+                    var controller = new Controller("EclusaController");
 
                     // Stop server. No password is asked: uninstalling needs an administrator, and the service accepts
                     // a stop from an administrator even while locked, so that a forgotten password is recovered by
                     // uninstalling and installing again (a fresh install wipes the old configuration and password).
-                    twController.RequestServerStop();
+                    controller.RequestServerStop();
                     DateTime startTs = DateTime.Now;
                     while (!IsServiceStopped() && ((DateTime.Now - startTs) < TimeSpan.FromSeconds(15)))
                         System.Threading.Thread.Sleep(200);

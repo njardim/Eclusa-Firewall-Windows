@@ -47,7 +47,6 @@ namespace Eclusa
         private readonly bool m_OriginalRequireAdminForChanges;
         // The password OK confirmed, for the controller to send the changes with; taken (and forgotten here) once.
         private string? m_ApplyPassword;
-        private CheckBox? chkAutoLearnPasswordEveryAllow;
         private ToolTip? AutoLearnPasswordEveryAllowToolTip;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private UwpPackageList AppPackageList = new();
@@ -91,9 +90,8 @@ namespace Eclusa
             this.btnImport.Image = GlobalInstances.ImportBtnIcon;
             this.btnExport.Image = GlobalInstances.ExportBtnIcon;
             this.btnUpdate.Image = GlobalInstances.UpdateBtnIcon;
-            this.btnWeb.Image = GlobalInstances.WebBtnIcon;
+            this.btnFaq.Image = GlobalInstances.WebBtnIcon;
             this.btnGithub.Image = Utils.FitIcon(Resources.Icons.github_mark);
-            this.btnDonate.BackgroundImage = Resources.Icons.donate;
 
             const string TEMP_EXE_ICON_KEY = "generic-executable";
             const string TEMP_STORE_ICON_KEY = "store";
@@ -201,8 +199,7 @@ namespace Eclusa
                 chkEnableHotkeys.Checked = TmpConfig.Controller.EnableGlobalHotkeys;
                 chkRequireAdminForChanges.Checked = TmpConfig.Service.RequireAdminForChanges;
                 chkAutoLearnAskInbound.Checked = TmpConfig.Service.AutoLearnAskInbound;
-                if (chkAutoLearnPasswordEveryAllow is not null)
-                    chkAutoLearnPasswordEveryAllow.Checked = TmpConfig.Service.AutoLearnPasswordEveryAllow;
+                chkAutoLearnPasswordEveryAllow.Checked = TmpConfig.Service.AutoLearnPasswordEveryAllow;
                 comboLanguages.SelectedIndex = 0;
                 for (int i = 0; i < comboLanguages.Items.Count; ++i)
                 {
@@ -240,7 +237,7 @@ namespace Eclusa
                 listOptionalGlobalProfiles.Items.Clear();
                 foreach (DatabaseClasses.Application app in GlobalInstances.AppDatabase.KnownApplications)
                 {
-                    if (app.HasFlag("TWUI:Special") && !app.HasFlag("TWUI:Hidden"))
+                    if (app.HasFlag("UI:Special") && !app.HasFlag("UI:Hidden"))
                     {
                         // Get localized name
                         var item = new IdWithName(app.Name, app.LocalizedName);
@@ -249,7 +246,7 @@ namespace Eclusa
                         if (string.IsNullOrEmpty(item.Name))
                             item.Name = item.Id.Replace('_', ' ');
 
-                        CheckedListBox listBox = app.HasFlag("TWUI:Recommended") ? listRecommendedGlobalProfiles : listOptionalGlobalProfiles;
+                        CheckedListBox listBox = app.HasFlag("UI:Recommended") ? listRecommendedGlobalProfiles : listOptionalGlobalProfiles;
                         int itemIdx = listBox.Items.Add(item);
                         listBox.SetItemChecked(itemIdx, TmpConfig.Service.ActiveProfile.SpecialExceptions.Contains(item.Id));
                     }
@@ -415,8 +412,7 @@ namespace Eclusa
             TmpConfig.Service.EnableBootTimeFiltering = chkBootTimeBlock.Checked;
             TmpConfig.Service.RequireAdminForChanges = chkRequireAdminForChanges.Checked;
             TmpConfig.Service.AutoLearnAskInbound = chkAutoLearnAskInbound.Checked;
-            if (chkAutoLearnPasswordEveryAllow is not null)
-                TmpConfig.Service.AutoLearnPasswordEveryAllow = chkAutoLearnPasswordEveryAllow.Checked;
+            TmpConfig.Service.AutoLearnPasswordEveryAllow = chkAutoLearnPasswordEveryAllow.Checked;
             TmpConfig.Service.Blocklists.EnablePortBlocklist = chkBlockMalwarePorts.Checked;
             TmpConfig.Service.Blocklists.EnableHostsBlocklist = chkHostsBlocklist.Checked;
             TmpConfig.Service.Blocklists.EnableBlocklists = chkEnableBlocklists.Checked;
@@ -613,14 +609,26 @@ namespace Eclusa
         {
             try
             {
-                Utils.StartProcessAndForget(@"https://github.com/njardim/StrongWall", string.Empty, false);
+                Utils.StartProcessAndForget(AppPaths.ProjectUrl, string.Empty, false);
             }
             catch { }
         }
 
-        private void btnWeb_Click(object sender, EventArgs e)
+        // The questions and answers installed with Eclusa; the project's page if they are not there (a copy without its files).
+        private void btnFaq_Click(object sender, EventArgs e)
         {
-            OpenProjectHomepage();
+            string faq = Path.Combine(AppPaths.ExecutableFolder, "doc", "faq.html");
+            if (!File.Exists(faq))
+            {
+                OpenProjectHomepage();
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(faq) { UseShellExecute = true })?.Dispose();
+            }
+            catch { }
         }
 
         private void listApplications_DoubleClick(object sender, EventArgs e)
@@ -675,29 +683,14 @@ namespace Eclusa
             catch { }
         }
 
-        private void btnDonate_Click(object sender, EventArgs e)
-        {
-            OpenProjectHomepage();
-        }
-
-        private void btnDonate_MouseEnter(object sender, EventArgs e)
-        {
-            btnDonate.BorderStyle = BorderStyle.FixedSingle;
-        }
-
-        private void btnDonate_MouseLeave(object sender, EventArgs e)
-        {
-            btnDonate.BorderStyle = BorderStyle.None;
-        }
-
         private void btnImport_Click(object sender, EventArgs e)
         {
-            ofd.Filter = string.Format(CultureInfo.CurrentCulture, "{0} (*.eclusa;*.sws;*.tws)|*.eclusa;*.sws;*.tws|{1} (*)|*", Resources.Messages.EclusaSettingsFileFilter, Resources.Messages.AllFilesFileFilter);
+            ofd.Filter = string.Format(CultureInfo.CurrentCulture, "{0} (*.eclusa)|*.eclusa|{1} (*)|*", Resources.Messages.EclusaSettingsFileFilter, Resources.Messages.AllFilesFileFilter);
             if (ofd.ShowDialog(this) == DialogResult.OK)
             {
                 try
                 {
-                    TmpConfig = SerializationHelper.DeserializeFromFile(ofd.FileName, new ConfigContainer(), true);
+                    TmpConfig = SerializationHelper.DeserializeFromFile(ofd.FileName, new ConfigContainer());
                     TmpConfig.Service ??= new ServerConfiguration();
                     TmpConfig.Controller ??= new ControllerSettings();
                     TmpConfig.Service.Normalize();
@@ -757,31 +750,6 @@ namespace Eclusa
             }
         }
 
-        // In "Password protection": the note says what the password policy is now (it can be changed, not removed), and
-        // the AutoLearn option sits below the password fields. Added here, once the form is laid out and scaled, at
-        // positions taken from the controls already there; the dark theme styles controls as they are added.
-        private void AddPasswordProtectionOptions()
-        {
-            label9.Text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordPolicyNote, PasswordLock.MIN_PASSWORD_LENGTH);
-
-            int gap = (int)Math.Round(4 * Utils.DpiScalingFactor);
-            int left = chkChangePassword.Left;
-            chkAutoLearnPasswordEveryAllow = new CheckBox
-            {
-                Name = "chkAutoLearnPasswordEveryAllow",
-                AutoSize = true,
-                UseVisualStyleBackColor = true,
-                Text = Resources.Messages.AutoLearnPasswordEveryAllow,
-                Location = new Point(left, txtPasswordAgain.Bottom + gap),
-                MaximumSize = new Size(Math.Max(0, groupBox1.ClientSize.Width - left - gap), 0),
-                TabIndex = txtPasswordAgain.TabIndex + 1,
-                Checked = TmpConfig.Service.AutoLearnPasswordEveryAllow,
-            };
-            groupBox1.Controls.Add(chkAutoLearnPasswordEveryAllow);
-            AutoLearnPasswordEveryAllowToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
-            AutoLearnPasswordEveryAllowToolTip.SetToolTip(chkAutoLearnPasswordEveryAllow, Resources.Messages.AutoLearnPasswordEveryAllowToolTip);
-        }
-
         private void SettingsForm_Load(object sender, EventArgs e)
         {
             ShowSecondBarrierStatus();
@@ -789,7 +757,8 @@ namespace Eclusa
             // The automatic update check is the one network access Eclusa gives itself: say what it opens.
             AutoUpdateCheckToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
             AutoUpdateCheckToolTip.SetToolTip(chkAutoUpdateCheck, Resources.Messages.AutoUpdateCheckToolTip);
-            AddPasswordProtectionOptions();
+            AutoLearnPasswordEveryAllowToolTip = new ToolTip(components) { AutoPopDelay = 30000 };
+            AutoLearnPasswordEveryAllowToolTip.SetToolTip(chkAutoLearnPasswordEveryAllow, Resources.Messages.AutoLearnPasswordEveryAllowToolTip);
             // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
             if (TmpConfig.Controller.SettingsFormWindowSize.Width != 0)
             {
@@ -832,7 +801,10 @@ namespace Eclusa
             comboUiTheme.Items.Add(new IdWithName("light", Resources.Messages.UiThemeLight));
             comboUiTheme.Items.Add(new IdWithName("dark", Resources.Messages.UiThemeDark));
 
+            chkAutoLearnPasswordEveryAllow.Text = Resources.Messages.AutoLearnPasswordEveryAllow;
+            label9.Text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordPolicyNote, PasswordLock.MIN_PASSWORD_LENGTH);
             lblVersion.Text = string.Format(CultureInfo.CurrentCulture, "{0} {1}", lblVersion.Text, Application.ProductVersion);
+            lblAboutHomepageLink.Text = AppPaths.ProjectUrl;
 
             InitSettingsUI();
         }

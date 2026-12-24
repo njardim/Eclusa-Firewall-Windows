@@ -551,7 +551,7 @@ Eclusa n'accepte alors les modifications que d'un administrateur aux droits éle
     <value>Le mode n'a pas pu être enregistré (le disque est-il plein ?) : après un redémarrage, Eclusa reviendra au précédent.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Auto-apprentissage : mot de passe à chaque « Autoriser »</value>
+    <value>Mot de passe à chaque « Autoriser »</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Désactivée : le mot de passe saisi au démarrage de l'auto-apprentissage permet à cette fenêtre d'Eclusa de répondre « Autoriser » sans redemander pendant 10 minutes, sauf si la session se verrouille ou si l'auto-apprentissage se termine avant. Ensuite, le mot de passe est redemandé. Activée : chaque « Autoriser » demande le mot de passe. Plus sûr si quelqu'un d'autre peut utiliser cette session ; plus lent quand de nombreux programmes demandent en même temps.</value>

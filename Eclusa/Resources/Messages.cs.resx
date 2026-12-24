@@ -548,7 +548,7 @@ Eclusa pak přijímá změny jen od správce se zvýšenými oprávněními. Pro
     <value>Režim se nepodařilo uložit (není plný disk?): po restartu se Eclusa vrátí k předchozímu.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>Autotrénink: heslo při každém „Povolit“</value>
+    <value>Heslo při každém „Povolit“</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Vypnuto: heslo zadané při spuštění režimu Autotrénink umožní tomuto oknu Eclusy odpovídat „Povolit“ bez dalšího dotazu po dobu 10 minut, pokud se dříve nezamkne relace nebo neskončí Autotrénink; potom si heslo vyžádá znovu. Zapnuto: každé „Povolit“ vyžádá heslo. Bezpečnější, pokud tuto relaci může použít někdo jiný; pomalejší, když se ptá mnoho programů najednou.</value>

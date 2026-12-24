@@ -2,11 +2,9 @@ using System;
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
-using System.Runtime.Serialization;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
-using System.Xml;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -29,29 +27,29 @@ namespace Eclusa
         PropertyNamingPolicy = JsonKnownNamingPolicy.Unspecified,
         WriteIndented = true
         )]
-    [JsonSerializable(typeof(TwMessage))]
-    [JsonSerializable(typeof(TwMessageGetSettings))]
-    [JsonSerializable(typeof(TwMessagePutSettings))]
-    [JsonSerializable(typeof(TwMessageComError))]
-    [JsonSerializable(typeof(TwMessageError))]
-    [JsonSerializable(typeof(TwMessageLocked))]
-    [JsonSerializable(typeof(TwMessageGetProcessPath))]
-    [JsonSerializable(typeof(TwMessageReadFwLog))]
-    [JsonSerializable(typeof(TwMessageReadAutoLearnPrompts))]
+    [JsonSerializable(typeof(PipeMessage))]
+    [JsonSerializable(typeof(PipeMessageGetSettings))]
+    [JsonSerializable(typeof(PipeMessagePutSettings))]
+    [JsonSerializable(typeof(PipeMessageComError))]
+    [JsonSerializable(typeof(PipeMessageError))]
+    [JsonSerializable(typeof(PipeMessageLocked))]
+    [JsonSerializable(typeof(PipeMessageGetProcessPath))]
+    [JsonSerializable(typeof(PipeMessageReadFwLog))]
+    [JsonSerializable(typeof(PipeMessageReadAutoLearnPrompts))]
     [JsonSerializable(typeof(AutoLearnCandidate))]
     [JsonSerializable(typeof(AutoLearnCandidate[]))]
-    [JsonSerializable(typeof(TwMessageIsLocked))]
-    [JsonSerializable(typeof(TwMessageUnlock))]
-    [JsonSerializable(typeof(TwMessageModeSwitch))]
-    [JsonSerializable(typeof(TwMessageSetPassword))]
-    [JsonSerializable(typeof(TwMessageResetPassword))]
-    [JsonSerializable(typeof(TwMessageReleaseKey))]
-    [JsonSerializable(typeof(TwMessageAddExceptions))]
-    [JsonSerializable(typeof(TwMessageAutoLearnAllow))]
-    [JsonSerializable(typeof(TwMessageSimple))]
-    [JsonSerializable(typeof(TwMessageApplyDatabaseUpdate))]
-    [JsonSerializable(typeof(TwMessageQueueWildcardScan))]
-    [JsonSerializable(typeof(TwMessageDisplayPowerEvent))]
+    [JsonSerializable(typeof(PipeMessageIsLocked))]
+    [JsonSerializable(typeof(PipeMessageUnlock))]
+    [JsonSerializable(typeof(PipeMessageModeSwitch))]
+    [JsonSerializable(typeof(PipeMessageSetPassword))]
+    [JsonSerializable(typeof(PipeMessageResetPassword))]
+    [JsonSerializable(typeof(PipeMessageReleaseKey))]
+    [JsonSerializable(typeof(PipeMessageAddExceptions))]
+    [JsonSerializable(typeof(PipeMessageAutoLearnAllow))]
+    [JsonSerializable(typeof(PipeMessageSimple))]
+    [JsonSerializable(typeof(PipeMessageApplyDatabaseUpdate))]
+    [JsonSerializable(typeof(PipeMessageQueueWildcardScan))]
+    [JsonSerializable(typeof(PipeMessageDisplayPowerEvent))]
     [JsonSerializable(typeof(GlobalSubject))]
     [JsonSerializable(typeof(AppContainerSubject))]
     [JsonSerializable(typeof(ExecutableSubject))]
@@ -201,21 +199,10 @@ namespace Eclusa
             }
         }
 
-        public static T DeserializeFromFile<T>(string filepath, T defInstance, bool readOnlySource = false) where T : ISerializable<T>
+        public static T DeserializeFromFile<T>(string filepath, T defInstance) where T : ISerializable<T>
         {
-            try
-            {
-                using var stream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
-                return Deserialize(stream, defInstance);
-            }
-            catch
-            {
-                // Try loading from old serialization format, and save in new format if allowed
-                var xmlPath = filepath.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Path.ChangeExtension(filepath, ".xml") : filepath;
-                var ret = LoadFromXMLFile<T>(xmlPath);
-                if (!readOnlySource) SerializeToFile(ret, filepath);
-                return ret;
-            }
+            using var stream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
+            return Deserialize(stream, defInstance);
         }
 
         public static void SerializeToFile<T>(T obj, string filepath) where T : ISerializable<T>
@@ -292,216 +279,6 @@ namespace Eclusa
             using var fs = new FileStream(filepath, FileMode.Open, FileAccess.Read);
             using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateDecryptor(), CryptoStreamMode.Read);
             return Deserialize<T>(cryptoStream, defInst);
-        }
-
-        [Obsolete("XML serializer kept around for importing pre-3.0 configs.")]
-        private static readonly Type[] KnownDataContractTypes =
-        {
-            typeof(BlockListSettings),
-            typeof(ServerProfileConfiguration),
-            typeof(ServerConfiguration),
-
-            typeof(ExceptionSubject),
-            typeof(GlobalSubject),
-            typeof(ExecutableSubject),
-            typeof(ServiceSubject),
-            typeof(AppContainerSubject),
-
-            typeof(ExceptionPolicy),
-            typeof(HardBlockPolicy),
-            typeof(UnrestrictedPolicy),
-            typeof(TcpUdpPolicy),
-            typeof(RuleListPolicy),
-
-            typeof(RuleDef),
-            typeof(List<RuleDef>),
-            typeof(FirewallExceptionV3),
-
-            typeof(UpdateModule),
-            typeof(UpdateDescriptor),
-        };
-
-#nullable disable
-        // Maps the XML DataContract namespaces of this application's former names ("StrongWall" and, before 3.0, "TinyWall")
-        // to "Eclusa", so that settings exported as XML by those versions can still be imported.
-        private sealed class LegacyNamespaceXmlReader : XmlReader
-        {
-            private static readonly string[] LegacyNamespaces =
-            {
-                "StrongWall",
-                "http://schemas.datacontract.org/2004/07/StrongWall",
-                "TinyWall",
-                "http://schemas.datacontract.org/2004/07/TinyWall",
-            };
-            private readonly XmlReader _inner;
-            private readonly string _eclusaNs;
-
-            internal LegacyNamespaceXmlReader(XmlReader inner)
-            {
-                _inner = inner;
-                _eclusaNs = inner.NameTable.Add("Eclusa");
-            }
-
-            private string MapNs(string ns)
-            {
-                return (Array.IndexOf(LegacyNamespaces, ns) >= 0) ? _eclusaNs : ns;
-            }
-
-            private bool _inXmlnsAttribute;
-
-            private bool IsXmlnsAttribute()
-            {
-                return _inner.NodeType == XmlNodeType.Attribute &&
-                    (string.Equals(_inner.Prefix, "xmlns", StringComparison.Ordinal) ||
-                     string.Equals(_inner.Name, "xmlns", StringComparison.Ordinal));
-            }
-
-            public override int AttributeCount => _inner.AttributeCount;
-            public override string BaseURI => _inner.BaseURI;
-            public override int Depth => _inner.Depth;
-            public override bool EOF => _inner.EOF;
-            public override bool HasValue => _inner.HasValue;
-            public override bool IsEmptyElement => _inner.IsEmptyElement;
-            public override string LocalName => _inner.LocalName;
-            public override XmlNameTable NameTable => _inner.NameTable;
-            public override string NamespaceURI => MapNs(_inner.NamespaceURI);
-            public override XmlNodeType NodeType => _inner.NodeType;
-            public override string Prefix => _inner.Prefix;
-            public override ReadState ReadState => _inner.ReadState;
-            public override string Value => (_inXmlnsAttribute || IsXmlnsAttribute()) ? MapNs(_inner.Value) : _inner.Value;
-
-            public override void Close() => _inner.Close();
-
-            public override string GetAttribute(int i)
-            {
-                string val = _inner.GetAttribute(i);
-                if (val is null)
-                    return null;
-
-                // Like the other overloads, only namespace declarations are remapped; ordinary attribute values are
-                // user data. The (position-changing) name check runs only when the value is a legacy namespace.
-                string mapped = MapNs(val);
-                if (ReferenceEquals(mapped, val) || !IsXmlnsAttributeAt(i))
-                    return val;
-                return mapped;
-            }
-
-            // XmlReader exposes an attribute's name only by moving onto it: move, inspect, then restore the position.
-            private bool IsXmlnsAttributeAt(int i)
-            {
-                XmlNodeType startType = _inner.NodeType;
-                if ((startType != XmlNodeType.Element) && (startType != XmlNodeType.Attribute))
-                    return false;
-
-                string startName = (startType == XmlNodeType.Attribute) ? _inner.LocalName : null;
-                string startNs = (startType == XmlNodeType.Attribute) ? _inner.NamespaceURI : null;
-
-                _inner.MoveToAttribute(i);
-                bool isXmlns = IsXmlnsAttribute();
-
-                if (startType == XmlNodeType.Attribute)
-                    _inner.MoveToAttribute(startName, startNs);
-                else
-                    _inner.MoveToElement();
-
-                return isXmlns;
-            }
-
-            public override string GetAttribute(string name)
-            {
-                string val = _inner.GetAttribute(name);
-                if (val is not null && (string.Equals(name, "xmlns", StringComparison.Ordinal) || name.StartsWith("xmlns:", StringComparison.Ordinal)))
-                    return MapNs(val);
-                return val;
-            }
-
-            public override string GetAttribute(string name, string namespaceURI)
-            {
-                string val = _inner.GetAttribute(name, namespaceURI);
-                if (val is not null && string.Equals(namespaceURI, "http://www.w3.org/2000/xmlns/", StringComparison.Ordinal))
-                    return MapNs(val);
-                return val;
-            }
-
-            public override string LookupNamespace(string prefix) => MapNs(_inner.LookupNamespace(prefix));
-
-            public override bool MoveToAttribute(string name)
-            {
-                bool ok = _inner.MoveToAttribute(name);
-                _inXmlnsAttribute = ok && IsXmlnsAttribute();
-                return ok;
-            }
-
-            public override bool MoveToAttribute(string name, string ns)
-            {
-                bool ok = _inner.MoveToAttribute(name, ns);
-                _inXmlnsAttribute = ok && IsXmlnsAttribute();
-                return ok;
-            }
-
-            public override void MoveToAttribute(int i)
-            {
-                _inner.MoveToAttribute(i);
-                _inXmlnsAttribute = IsXmlnsAttribute();
-            }
-
-            public override bool MoveToElement()
-            {
-                _inXmlnsAttribute = false;
-                return _inner.MoveToElement();
-            }
-
-            public override bool MoveToFirstAttribute()
-            {
-                bool ok = _inner.MoveToFirstAttribute();
-                _inXmlnsAttribute = ok && IsXmlnsAttribute();
-                return ok;
-            }
-
-            public override bool MoveToNextAttribute()
-            {
-                bool ok = _inner.MoveToNextAttribute();
-                _inXmlnsAttribute = ok && IsXmlnsAttribute();
-                return ok;
-            }
-
-            public override bool Read()
-            {
-                _inXmlnsAttribute = false;
-                return _inner.Read();
-            }
-
-            public override bool ReadAttributeValue() => _inner.ReadAttributeValue();
-            public override void ResolveEntity() => _inner.ResolveEntity();
-
-            protected override void Dispose(bool disposing)
-            {
-                if (disposing)
-                    _inner.Dispose();
-                base.Dispose(disposing);
-            }
-        }
-#nullable restore
-
-        [Obsolete("XML serializer kept around for importing pre-3.0 configs.")]
-        public static T DeserializeDC<T>(Stream stream)
-        {
-            var settings = new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null
-            };
-            using var xmlReader = XmlReader.Create(stream, settings);
-            using var legacyReader = new LegacyNamespaceXmlReader(xmlReader);
-            var serializer = new DataContractSerializer(typeof(T), KnownDataContractTypes);
-            return ((T?)serializer.ReadObject(legacyReader)) ?? throw new NullResultExceptions("DataContractSerializer.ReadObject()");
-        }
-
-        [Obsolete("XML serializer kept around for importing pre-3.0 configs.")]
-        public static T LoadFromXMLFile<T>(string filepath)
-        {
-            using var stream = new FileStream(filepath, FileMode.Open, FileAccess.Read);
-            return DeserializeDC<T>(stream);
         }
     }
 }

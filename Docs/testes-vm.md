@@ -2,11 +2,9 @@
 
 O bloco A decide se um instalador serve: qualquer falha é para corrigir antes de integrar ou publicar. O bloco B recolhe factos e não bloqueia.
 
-Até à 1.1.0 a aplicação chamava-se StrongWall. Os testes passaram todos com esse nome em 2026-12-23 ([run 51421539891](https://github.com/njardim/StrongWall/actions/runs/51421539891)) e voltaram a passar com o nome Eclusa Firewall.
-
 ## Estado
 
-**O bloco A está automatizado e passou por inteiro** em 2026-12-24, com o instalador `Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages`: tudo menos o A14 na [run 51480060249](https://github.com/njardim/StrongWall/actions/runs/51480060249), e o A14 nas runs [51489658151](https://github.com/njardim/StrongWall/actions/runs/51489658151) e [51489668338](https://github.com/njardim/StrongWall/actions/runs/51489668338), depois de corrigido o próprio teste (usava o `curl.exe`, pelo qual a aprendizagem nunca pergunta). O A33, o A34 e o B5 falham com a 1.2.0, como devem ([51479204576](https://github.com/njardim/StrongWall/actions/runs/51479204576) e [51481357893](https://github.com/njardim/StrongWall/actions/runs/51481357893)). Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
+**O bloco A está automatizado e passou por inteiro** em 2026-12-24, com o instalador `Eclusa-1.2.1-VS2026-20261224-7a1eb33-Packages`: tudo menos o A14 na [run 51480060249](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51480060249), e o A14 nas runs [51489658151](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51489658151) e [51489668338](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51489668338), depois de corrigido o próprio teste (usava o `curl.exe`, pelo qual a aprendizagem nunca pergunta). O A33, o A34 e o B5 falham com a 1.2.0, como devem ([51479204576](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51479204576) e [51481357893](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51481357893)). Do bloco B só o B5 está automatizado, a 100% e a 150%, e passou; o resto ninguém o correu ainda.
 
 - **Onde corre:** no workflow "VM tests (Windows 11)", numa máquina virtual que é deitada fora no fim. Cada teste está em `Eclusa.VmTests/tests.py` com o mesmo número desta lista. Usa a aplicação com rato e teclado, incluindo o UAC e os reinícios, e confirma se os programas têm ou não rede.
 - **O que fica:** o resultado de cada teste e imagens do ecrã, nos artefactos da run.
@@ -55,7 +53,7 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A24.** Permitir um programa sem assinatura em `C:\ProgramData\Teste\` (por exemplo uma cópia de um programa seu). Apagar a pasta e, na conta normal, criá-la de novo com outro programa com o mesmo nome: esse programa **não tem rede** e o tabuleiro avisa que o ficheiro mudou.
 - [x] **A13.** Aprendizagem automática: pede a password ao ligar. Um programa novo gera um pedido, e Permitir dá rede só a esse. Um programa já permitido que passe a aceitar ligações gera um pedido de entrada, e Permitir funciona a partir do outro computador.
 - [x] **A14.** Ao fim de 10 minutos, e também depois de bloquear a sessão (Win+L), o pedido seguinte volta a exigir a password. Desligar e voltar a ligar a aprendizagem também.
-- [x] **A28.** Em Gerir, ligar 'AutoLearn: pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
+- [x] **A28.** Em Gerir, no grupo AutoLearn, ligar 'Pedir a palavra-passe em cada "Permitir"'. Com a aprendizagem ligada, abrir dois programas sem permissão de seguida e carregar em Permitir no primeiro alerta. Deixar o pedido da password aberto 10 segundos: **nenhum alerta aparece por cima**. O segundo alerta só vem depois de responder.
 - [x] **A30.** Com um alerta da aprendizagem aberto e a password a ser precisa outra vez, clicar no aviso do tabuleiro: o pedido da password abre à frente do alerta e **recebe logo o que se escreve**. O mesmo ao carregar em Permitir com uma notificação do Windows no ecrã.
 - [x] **A32.** Com o aviso da aprendizagem no ecrã, abrir outro programa sem permissão e só depois clicar no aviso: o pedido da password abre.
 - [x] **A15.** Mostrar ligações pede a password, mostra o tráfego bloqueado, e desbloquear a partir dali volta a pedi-la. Atualizar ao fim de 10 minutos pede-a outra vez; cancelar fecha a janela.
@@ -63,20 +61,20 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 **Password e administrador**
 
 - [x] **A16.** "Esqueceu a palavra-passe?" abre o UAC. Recusar não muda nada. Aceitar permite definir outra: a antiga deixa de servir e as exceções mantêm-se.
-- [x] **A17.** Mudar a password em Gerir pede a atual e não pede administrador.
+- [x] **A17.** Mudar a password em Gerir, para uma bem comprida, pede a atual e não pede administrador. A nova abre o Gerir.
 - [x] **A18.** Na conta normal, com "Exigir administrador para alterações" ligada: desbloquear é recusado com uma explicação, "Bloquear tudo" funciona, e "Elevar privilégios" permite alterar.
 - [x] **A19.** Ligar a opção de administrador basta com a password; desligá-la sem elevação é recusado.
 
 **Falha, atualização e remoção**
 
 - [x] **A20.** Terminar o processo do serviço no Gestor de Tarefas: a rede continua bloqueada, o serviço volta sozinho e os programas permitidos funcionam. Em PowerShell, `Get-NetFirewallProfile | Select Name, Enabled, DefaultInboundAction, DefaultOutboundAction` mostra `True`, `Block` e `Block` nos três perfis.
-- [x] **A21.** Atualizar e mudar da StrongWall, cada um a partir do snapshot limpo, com a password definida e duas exceções criadas antes.
-  - **a)** Da Eclusa anterior para a nova: a rede **não abre** durante a instalação, a password e as exceções mantêm-se, e "Aplicações instaladas" mostra uma só Eclusa Firewall, com a versão nova.
-  - **b)** Com a StrongWall 1.1.0 instalada, o instalador da Eclusa **recusa** e explica porquê, e a StrongWall continua a proteger. Exportar as definições no Gerir da StrongWall, desinstalá-la, instalar a Eclusa, definir a password e importar o ficheiro no Gerir: as duas exceções funcionam e nada mais tem rede. Entre desinstalar uma e instalar a outra, o computador fica sem firewall de saída.
+- [x] **A21.** Atualizar e reinstalar, cada um a partir do snapshot limpo, com a password definida e exceções criadas antes.
+  - **a)** Da versão anterior para a nova: a rede **não abre** durante a instalação, a password e as exceções mantêm-se, e "Aplicações instaladas" mostra uma só Eclusa Firewall, com a versão nova.
+  - **b)** Exportar as definições em Gerir, desinstalar, instalar outra vez, definir a password e importar o ficheiro: as exceções funcionam, são as mesmas de antes, e nada mais tem rede. Entre desinstalar e instalar, o computador fica sem firewall de saída.
 - [x] **A25.** Atualização cancelada. Partir da versão anterior, com password e duas exceções, abrir o instalador novo e carregar em Cancelar enquanto a barra avança (se acabar antes, repor o snapshot e repetir). "Aplicações instaladas" continua a mostrar a versão anterior, a rede continua bloqueada e o serviço volta sozinho a correr; a password e as exceções mantêm-se. Repetir a atualização até ao fim: também se mantêm.
 - [x] **A26.** Desinstalação cancelada. Desinstalar, responder Sim e carregar logo em Cancelar. A Eclusa continua instalada e, passados uns segundos e **sem abrir nada**, `Get-Service Eclusa` mostra `Running`. É este código que protege a próxima atualização.
 - [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name Eclusa -Force`, e logo a seguir `Set-Content C:\ProgramData\Eclusa\config 'x'`. Quando o serviço voltar, abrir a Eclusa: avisa que usou a cópia, e as duas exceções estão no Gerir.
-- [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/StrongWall/actions/runs/51390242101).)
+- [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51390242101).)
 - [x] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
 - [x] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name Eclusa -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.

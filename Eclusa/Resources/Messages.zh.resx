@@ -550,7 +550,7 @@ Eclusa 将只接受权限已提升的管理员所做的更改。以您的账户�
     <value>无法保存该模式（磁盘已满？）：重新启动后，Eclusa 将恢复到之前的模式。</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>自动学习：每次“允许”都询问密码</value>
+    <value>每次“允许”都询问密码</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>关闭：启动自动学习时输入的密码让此 Eclusa 窗口无需再次询问即可回答“允许”，有效期为输入密码后的 10 分钟，若会话提前锁定或自动学习提前结束则至此为止；之后会再次询问密码。开启：每次“允许”都询问密码。如果其他人可能使用此会话，会更安全；许多程序同时询问时会更慢。</value>

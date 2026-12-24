@@ -39,7 +39,7 @@
     }
   ],
   "Flags": {
-    "TWUI:SPECIAL": null,
-    "TWUI:RECOMMENDED": null
+    "UI:SPECIAL": null,
+    "UI:RECOMMENDED": null
   }
 }

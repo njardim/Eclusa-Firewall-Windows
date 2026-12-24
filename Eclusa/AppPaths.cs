@@ -5,6 +5,10 @@ namespace Eclusa
 {
     public static class AppPaths
     {
+        // Where the project lives: its page, its releases and the updates come from here. The installer has its own copy
+        // (ProductURL in MsiSetup/Product.wxs).
+        public const string ProjectUrl = "https://github.com/njardim/Eclusa-Firewall-Windows";
+
         // Resolve the path of the assembly that contains this class (Eclusa.exe) rather than the process entry
         // assembly: GetEntryAssembly() returns null under unmanaged or test hosts (e.g. vstest's testhost), which made
         // this type initializer throw, and it would point at the wrong file if Eclusa.exe were ever hosted by

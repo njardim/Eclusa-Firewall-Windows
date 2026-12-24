@@ -489,7 +489,7 @@ A Eclusa passa a aceitar alterações apenas de um administrador com privilégio
     <value>Não foi possível guardar o modo (o disco está cheio?): depois de reiniciar, a Eclusa volta ao anterior.</value>
   </data>
   <data name="AutoLearnPasswordEveryAllow" xml:space="preserve">
-    <value>AutoLearn: pedir a palavra-passe em cada "Permitir"</value>
+    <value>Pedir a palavra-passe em cada "Permitir"</value>
   </data>
   <data name="AutoLearnPasswordEveryAllowToolTip" xml:space="preserve">
     <value>Desligada: a palavra-passe que dá ao iniciar o AutoLearn permite a esta janela da Eclusa responder "Permitir" sem voltar a perguntar durante 10 minutos, a menos que antes a sessão seja bloqueada ou o AutoLearn termine; depois volta a pedi-la. Ligada: cada "Permitir" pede a palavra-passe. Mais seguro se outra pessoa puder usar esta sessão; mais lento quando muitos programas perguntam ao mesmo tempo.</value>

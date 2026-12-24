@@ -92,15 +92,15 @@ namespace Eclusa.Tests
                 "{\"Name\":\"CustomApp\",\"Flags\":{\"twui:special\":null,\"twui:recommended\":null}}");
             var app = SerializationHelper.Deserialize(mixedCaseFlagsJson, new DatabaseClasses.Application());
             Assert.IsNotNull(app.Components);
-            Assert.IsTrue(app.HasFlag("TWUI:Special"));
-            Assert.IsTrue(app.HasFlag("TWUI:Recommended"));
+            Assert.IsTrue(app.HasFlag("UI:Special"));
+            Assert.IsTrue(app.HasFlag("UI:Recommended"));
 
             byte[] nullCollectionsJson = System.Text.Encoding.UTF8.GetBytes(
                 "{\"Name\":\"EmptyCollectionsApp\",\"Components\":null,\"Flags\":null}");
             var emptyApp = SerializationHelper.Deserialize(nullCollectionsJson, new DatabaseClasses.Application());
             Assert.IsNotNull(emptyApp.Components);
             Assert.IsNotNull(emptyApp.Flags);
-            Assert.IsFalse(emptyApp.HasFlag("TWUI:Special"));
+            Assert.IsFalse(emptyApp.HasFlag("UI:Special"));
         }
 
         [TestMethod]

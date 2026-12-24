@@ -102,7 +102,7 @@ namespace Eclusa
             // ------------------------------------
             foreach (DatabaseClasses.Application app in GlobalInstances.AppDatabase.KnownApplications)
             {
-                if (app.HasFlag("TWUI:Special"))
+                if (app.HasFlag("UI:Special"))
                     continue;
 
                 foreach (DatabaseClasses.SubjectIdentity id in app.Components)

@@ -6,8 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
 {
-    // Tests for the third remediation phase of the 2026-12-19 adversarial review
-    // (Docs/plano-remediacao-revisao-adversarial-2026-12-19.md, section 5, phase 3).
+    // Tests for phase 3 of the hardening that followed the adversarial review of 2026-12-19.
     [TestClass]
     public class Phase3HardeningTests
     {
@@ -56,10 +55,10 @@ namespace Eclusa.Tests
         public void Elevation_NewInstallationsRequireItAndKeepTheRecommendedSpecialExceptions()
         {
             var recommended = new DatabaseClasses.Application { Name = "Recommended_Special" };
-            recommended.Flags!["TWUI:SPECIAL"] = null;
-            recommended.Flags!["TWUI:RECOMMENDED"] = null;
+            recommended.Flags!["UI:SPECIAL"] = null;
+            recommended.Flags!["UI:RECOMMENDED"] = null;
             var optional = new DatabaseClasses.Application { Name = "Optional_Special" };
-            optional.Flags!["TWUI:SPECIAL"] = null;
+            optional.Flags!["UI:SPECIAL"] = null;
 
             ServerConfiguration config = EclusaServer.CreateDefaultConfig(new DatabaseClasses.AppDatabase(new List<DatabaseClasses.Application> { recommended, optional }));
 
@@ -105,7 +104,7 @@ namespace Eclusa.Tests
             Assert.IsTrue(EclusaServer.RequiresAdministrator(MessageType.RESET_PASSPHRASE));
             Assert.IsTrue(PasswordLock.IsAllowedWhileLocked(MessageType.RESET_PASSPHRASE, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.RESET_PASSPHRASE, FirewallMode.Normal, null, false));
-            var reset = (TwMessageResetPassword)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(TwMessageResetPassword.CreateRequest("new password 123")), TwMessageComError.Instance);
+            var reset = (PipeMessageResetPassword)SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageResetPassword.CreateRequest("new password 123")), PipeMessageComError.Instance);
             Assert.AreEqual("new password 123", reset.Password);
         }
 
@@ -193,7 +192,7 @@ namespace Eclusa.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
 
-            var sent = (TwMessageAddExceptions)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(TwMessageAddExceptions.CreateRequest(new List<FirewallExceptionV3> { app }, "k")), TwMessageComError.Instance);
+            var sent = (PipeMessageAddExceptions)SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageAddExceptions.CreateRequest(new List<FirewallExceptionV3> { app }, "k")), PipeMessageComError.Instance);
             Assert.AreEqual("k", sent.Authorization);
             Assert.AreEqual(app.Subject, sent.Exceptions[0].Subject);
         }
@@ -361,8 +360,8 @@ namespace Eclusa.Tests
         {
             var keys = new CallerKeys();
             string key = keys.Issue(100, 1, T0);
-            var allow = TwMessageAutoLearnAllow.CreateRequest(@"C:\Apps\tool.exe", false, new List<FirewallExceptionV3>(), key);
-            var back = (TwMessageAutoLearnAllow)SerializationHelper.Deserialize<TwMessage>(SerializationHelper.Serialize<TwMessage>(allow), TwMessageComError.Instance);
+            var allow = PipeMessageAutoLearnAllow.CreateRequest(@"C:\Apps\tool.exe", false, new List<FirewallExceptionV3>(), key);
+            var back = (PipeMessageAutoLearnAllow)SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(allow), PipeMessageComError.Instance);
             Assert.AreEqual(key, back.Authorization, "The control character in the prefix survives the pipe's JSON.");
             Assert.IsTrue(keys.Validate(back.Authorization, 100, 1, T0));
         }

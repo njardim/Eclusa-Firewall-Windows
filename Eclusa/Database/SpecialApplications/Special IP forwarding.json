@@ -2,7 +2,7 @@
   "Name": "IP_forwarding",
   "Components": [],
   "Flags": {
-    "TWUI:SPECIAL": null,
-    "TWSRV:FLAG": null
+    "UI:SPECIAL": null,
+    "SERVICE:FLAG": null
   }
 }

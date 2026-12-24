@@ -523,16 +523,16 @@ namespace Eclusa
         /// The password a change request carries, for the service to check while it is locked; for AutoLearn's Allow,
         /// the AutoLearn key (or the password). Requests that do not change the configuration carry none.
         /// </summary>
-        internal static string? AuthorizationOf(TwMessage msg)
+        internal static string? AuthorizationOf(PipeMessage msg)
         {
             return msg switch
             {
-                TwMessagePutSettings putSettings => putSettings.Authorization,
-                TwMessageModeSwitch modeSwitch => modeSwitch.Authorization,
-                TwMessageSetPassword setPassword => setPassword.Authorization,
-                TwMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
-                TwMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
-                TwMessageAddExceptions addExceptions => addExceptions.Authorization,
+                PipeMessagePutSettings putSettings => putSettings.Authorization,
+                PipeMessageModeSwitch modeSwitch => modeSwitch.Authorization,
+                PipeMessageSetPassword setPassword => setPassword.Authorization,
+                PipeMessageAutoLearnAllow autoLearnAllow => autoLearnAllow.Authorization,
+                PipeMessageApplyDatabaseUpdate applyDatabase => applyDatabase.Authorization,
+                PipeMessageAddExceptions addExceptions => addExceptions.Authorization,
                 _ => null,
             };
         }

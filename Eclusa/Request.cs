@@ -3,12 +3,12 @@ using System.Threading;
 
 namespace Eclusa
 {
-    public class TwRequest
+    public class PipeRequest
     {
-        private TwMessage? _Response;
+        private PipeMessage? _Response;
         private object ResponseSyncRoot { get { return this; } }
 
-        public TwMessage Request { get; init; }
+        public PipeMessage Request { get; init; }
         public bool CallerIsAdmin { get; init; }
 
         // Session of the IPC client as reported by the kernel for the pipe connection; null when unknown
@@ -22,7 +22,7 @@ namespace Eclusa
         // True for requests that came in through the pipe from a controller, as opposed to ones the service makes itself.
         // Only these are checked against the password lock.
         public bool FromPipe { get; init; }
-        public TwMessage Response
+        public PipeMessage Response
         {
             get
             {
@@ -52,7 +52,7 @@ namespace Eclusa
             var _ = Response;
         }
 
-        public TwRequest(TwMessage reqMsg, bool callerIsAdmin = false)
+        public PipeRequest(PipeMessage reqMsg, bool callerIsAdmin = false)
         {
             Request = reqMsg;
             CallerIsAdmin = callerIsAdmin;

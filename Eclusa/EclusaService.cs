@@ -30,7 +30,6 @@ namespace Eclusa
             DefaultBlock = 3000000,
         }
 
-        // The key StrongWall, this application's former name, used too: filters it may have left behind are removed with ours.
         private static readonly Guid ECLUSA_PROVIDER_KEY = new("{9C4F72E1-5B8A-4D3E-8F19-3A7C6E2D9B45}");
         private static readonly Guid DEFAULT_MODE_RULE_ID = new("{4F7D8C11-9D31-42B7-8F5D-0E2A3B4C5D6E}");
         private static readonly Guid MALWARE_PORTS_RULE_ID = new("{8C19A6D4-2B8F-49E3-B1C0-7A5E9D3F1C2B}");
@@ -59,7 +58,7 @@ namespace Eclusa
         private Dictionary<string, int>? PendingFingerprintOccurrences = null;
         private List<KeyValuePair<string, InstalledWfpFilter>>? PendingDynamicFilters = null;
 
-        private readonly BlockingCollection<TwRequest> Q = new(50);
+        private readonly BlockingCollection<PipeRequest> Q = new(50);
         private readonly PipeServerEndpoint ServerPipe;
         private readonly Timer MinuteTimer;
 
@@ -211,9 +210,6 @@ namespace Eclusa
                 }
 
                 // Collect all special exceptions
-                ActiveConfig.Service.ActiveProfile.SpecialExceptions.RemoveAll(s =>
-                    string.Equals(s, "StrongWall", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(s, "TinyWall", StringComparison.OrdinalIgnoreCase));
                 foreach (string appName in ActiveConfig.Service.ActiveProfile.SpecialExceptions)
                     userExceptions.AddRange(CollectExceptionsForAppByName(appName));
 
@@ -615,7 +611,7 @@ namespace Eclusa
                 return;
             try
             {
-                if (!Q.TryAdd(new TwRequest(TwMessageSimple.CreateRequest(MessageType.RELOAD_WFP_FILTERS))))
+                if (!Q.TryAdd(new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.RELOAD_WFP_FILTERS))))
                     Interlocked.Exchange(ref PinReloadPending, 0);
             }
             catch (InvalidOperationException)
@@ -1043,18 +1039,18 @@ namespace Eclusa
         // Whether a request from a controller needs the password: with a password set the service is always locked,
         // AutoLearn included, so every change needs it, other than the few PasswordLock.IsAllowedWhileLocked lets through.
         // No password set: the change cannot be authorized at all (see PasswordLock.IsAllowedWithoutPassword).
-        private static bool IsRefusedWithoutPassword(TwMessage msg, FirewallMode currentMode, bool callerIsAdmin)
+        private static bool IsRefusedWithoutPassword(PipeMessage msg, FirewallMode currentMode, bool callerIsAdmin)
         {
             return ((int)msg.Type > 2047)
                 && !PasswordLock.HasPassword
-                && !PasswordLock.IsAllowedWithoutPassword(msg.Type, currentMode, (msg as TwMessageModeSwitch)?.Mode, callerIsAdmin);
+                && !PasswordLock.IsAllowedWithoutPassword(msg.Type, currentMode, (msg as PipeMessageModeSwitch)?.Mode, callerIsAdmin);
         }
 
-        private static bool NeedsPassword(TwMessage msg, FirewallMode currentMode, bool callerIsAdmin)
+        private static bool NeedsPassword(PipeMessage msg, FirewallMode currentMode, bool callerIsAdmin)
         {
             return ((int)msg.Type > 2047)
                 && PasswordLock.IsLocked
-                && !PasswordLock.IsAllowedWhileLocked(msg.Type, currentMode, (msg as TwMessageModeSwitch)?.Mode, callerIsAdmin);
+                && !PasswordLock.IsAllowedWhileLocked(msg.Type, currentMode, (msg as PipeMessageModeSwitch)?.Mode, callerIsAdmin);
         }
 
         // With RequireAdminForChanges (on by default since this version), whether a change needs an elevated caller. What
@@ -1104,9 +1100,9 @@ namespace Eclusa
         // unlocked by this, so there is no window in which another program could send a change of its own. AutoLearn's
         // Allow may carry the AutoLearn key instead of the password; nothing else accepts the key. Wrong passwords count
         // towards the cooldown.
-        private bool IsAuthorized(TwRequest request)
+        private bool IsAuthorized(PipeRequest request)
         {
-            TwMessage msg = request.Request;
+            PipeMessage msg = request.Request;
             if (IsRefusedWithoutPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
                 return false;
             if (!NeedsPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
@@ -1143,7 +1139,7 @@ namespace Eclusa
         // An AutoLearn Allow may only open the application its prompt was about: a prompt for it (of the same kind,
         // outbound or inbound) must have been queued in this AutoLearn session, every exception must be a permanent
         // one for that executable alone, with a policy, and the program must not be one that runs other programs' code.
-        internal static bool IsValidAutoLearnAllow(TwMessageAutoLearnAllow msg, AutoLearnSessionQueue queue)
+        internal static bool IsValidAutoLearnAllow(PipeMessageAutoLearnAllow msg, AutoLearnSessionQueue queue)
         {
             if (Utils.IsNullOrEmpty(msg.AppPath) || (msg.Exceptions.Count == 0))
                 return false;
@@ -1181,7 +1177,7 @@ namespace Eclusa
 
         // After the password was verified. Null when the caller may not have the key: its process is unknown, no password
         // is set, or it would be refused the change anyway.
-        private string? IssueKey(KeyPurpose purpose, TwRequest request)
+        private string? IssueKey(KeyPurpose purpose, PipeRequest request)
         {
             if ((request.CallerProcessId is not uint pid) || !PasswordLock.HasPassword)
                 return null;
@@ -1225,7 +1221,7 @@ namespace Eclusa
 
         // Null when the caller cannot use a key: its process is unknown, or changes need elevation and it has none, so
         // that its answers would be refused anyway.
-        private string? IssueAutoLearnKey(TwRequest request)
+        private string? IssueAutoLearnKey(PipeRequest request)
         {
             if (request.CallerProcessId is null)
                 return null;
@@ -1234,7 +1230,7 @@ namespace Eclusa
             return AutoLearnGrants.Issue(request.CallerProcessId.Value, request.CallerSessionId, DateTime.UtcNow);
         }
 
-        private bool IsValidAutoLearnKey(string? key, TwRequest request)
+        private bool IsValidAutoLearnKey(string? key, PipeRequest request)
         {
             return (VisibleState.Mode == FirewallMode.Learning)
                 && AutoLearnGrants.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
@@ -2181,7 +2177,7 @@ namespace Eclusa
             // Allow recommended exceptions
             foreach (DatabaseClasses.Application app in db.KnownApplications)
             {
-                if (app.HasFlag("TWUI:Special") && app.HasFlag("TWUI:Recommended"))
+                if (app.HasFlag("UI:Special") && app.HasFlag("UI:Recommended"))
                 {
                     ret.ActiveProfile.SpecialExceptions.Add(app.Name);
                 }
@@ -2399,7 +2395,7 @@ namespace Eclusa
                 try
                 {
                     if (!cancel.IsCancellationRequested)
-                        Q.Add(new TwRequest(new TwMessageUpdateDownloaded(update, hosts, database)), cancel);
+                        Q.Add(new PipeRequest(new PipeMessageUpdateDownloaded(update, hosts, database)), cancel);
                 }
                 catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
                 {
@@ -2415,7 +2411,7 @@ namespace Eclusa
         }
 
         // Service thread: installs what an automatic update check downloaded.
-        private void InstallDownloadedUpdate(TwMessageUpdateDownloaded update)
+        private void InstallDownloadedUpdate(PipeMessageUpdateDownloaded update)
         {
             VisibleState.Update = update.Descriptor;
             GlobalInstances.ServerChangeset = Guid.NewGuid();
@@ -2624,7 +2620,7 @@ namespace Eclusa
 
         internal void TimerCallback(Object state)
         {
-            Q.TryAdd(new TwRequest(TwMessageSimple.CreateRequest(MessageType.MINUTE_TIMER)));
+            Q.TryAdd(new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.MINUTE_TIMER)));
         }
 
         private static bool HasSystemRebooted()
@@ -2667,23 +2663,23 @@ namespace Eclusa
             return config_changed;
         }
 
-        private TwMessage ProcessCmd(TwRequest request)
+        private PipeMessage ProcessCmd(PipeRequest request)
         {
-            TwMessage req = request.Request;
+            PipeMessage req = request.Request;
             // Elevation first, against the current mode: the quick check on the pipe thread saw the mode of a moment ago.
-            if (request.FromPipe && NeedsElevation(req.Type, VisibleState.Mode, (req as TwMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, request.CallerIsAdmin))
-                return TwMessageError.Instance;
+            if (request.FromPipe && NeedsElevation(req.Type, VisibleState.Mode, (req as PipeMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, request.CallerIsAdmin))
+                return PipeMessageError.Instance;
             if (request.FromPipe && !IsAuthorized(request))
-                return TwMessageLocked.Instance;
+                return PipeMessageLocked.Instance;
 
             switch (req.Type)
             {
                 case MessageType.READ_FW_LOG:
                     {
-                        var args = (TwMessageReadFwLog)req;
+                        var args = (PipeMessageReadFwLog)req;
                         // What is blocked tells what runs on this computer: only for a window the password opened.
                         if (!ViewKeys.Validate(args.Authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow))
-                            return TwMessageLocked.Instance;
+                            return PipeMessageLocked.Instance;
                         FirewallLogEntry[] entries;
                         lock (FirewallLogEntries)
                         {
@@ -2693,7 +2689,7 @@ namespace Eclusa
                     }
                 case MessageType.READ_AUTOLEARN_PROMPTS:
                     {
-                        var args = (TwMessageReadAutoLearnPrompts)req;
+                        var args = (PipeMessageReadAutoLearnPrompts)req;
                         if (VisibleState.Mode != FirewallMode.Learning)
                             return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), 0);
 
@@ -2714,12 +2710,12 @@ namespace Eclusa
                     }
                 case MessageType.IS_LOCKED:
                     {
-                        var args = (TwMessageIsLocked)req;
+                        var args = (PipeMessageIsLocked)req;
                         return args.CreateResponse(PasswordLock.IsLocked);
                     }
                 case MessageType.MODE_SWITCH:
                     {
-                        var args = (TwMessageModeSwitch)req;
+                        var args = (PipeMessageModeSwitch)req;
                         FirewallMode newMode = args.Mode;
                         bool enableLearning = (FirewallMode.Learning == newMode);
 
@@ -2729,7 +2725,7 @@ namespace Eclusa
                         if (!FirewallModes.IsSelectable(newMode))
                         {
                             Utils.Log($"Refused to switch to the {newMode} mode, which Eclusa does not offer.", Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         // AutoLearn starts only from Normal, whose rules it keeps; from Block all it would open the
@@ -2738,7 +2734,7 @@ namespace Eclusa
                         if (!CanEnterLearning(VisibleState.Mode, newMode))
                         {
                             Utils.Log($"Refused to start AutoLearn from {VisibleState.Mode} mode.", Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         if (!enableLearning)
@@ -2756,7 +2752,7 @@ namespace Eclusa
                             AutoLearnQueue.SetActive(false);
                             Utils.Log("Cannot enter auto-learn mode. Is the 'eventlog' service running? For details see next log entry.", Utils.LOG_ID_SERVICE);
                             Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         if (enableLearning && (VisibleState.Mode != FirewallMode.Learning))
@@ -2779,7 +2775,7 @@ namespace Eclusa
                             VisibleState.Mode = previousMode;
                             AutoLearnQueue.SetActive(previousMode == FirewallMode.Learning);
                             SyncLogWatcherWithMode();
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         bool saved = true;
@@ -2812,7 +2808,7 @@ namespace Eclusa
                     }
                 case MessageType.PUT_SETTINGS:
                     {
-                        var args = (TwMessagePutSettings)req;
+                        var args = (PipeMessagePutSettings)req;
 
                         bool warning = (args.Config.Revision != ActiveConfig.Service.Revision);
                         if (!warning)
@@ -2822,7 +2818,7 @@ namespace Eclusa
                             // stale one is answered with a warning and the current configuration, as for any other client,
                             // not with an error blaming missing rights.
                             if (!MayChangeRequireAdmin(ActiveConfig.Service.RequireAdminForChanges, args.Config.RequireAdminForChanges, request.CallerIsAdmin))
-                                return TwMessageError.Instance;
+                                return PipeMessageError.Instance;
 
                             try
                             {
@@ -2858,7 +2854,7 @@ namespace Eclusa
                             catch (Exception e)
                             {
                                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                                return TwMessageError.Instance;
+                                return PipeMessageError.Instance;
                             }
 
                             // The special exceptions in use may have changed what a waiting database would change.
@@ -2874,11 +2870,11 @@ namespace Eclusa
                     {
                         // The user chose a window, a process or an executable. The one-use key was checked and used up
                         // (IsAuthorized); only these exceptions are added, to the configuration as it is now.
-                        var args = (TwMessageAddExceptions)req;
+                        var args = (PipeMessageAddExceptions)req;
                         if (!IsValidTrayAddition(args.Exceptions))
                         {
                             Utils.Log("Refused exceptions from the tray that are not for particular programs.", Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         try
@@ -2897,9 +2893,9 @@ namespace Eclusa
                         catch (Exception e)
                         {
                             Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
-                        return TwMessageAddExceptions.CreateResponse();
+                        return PipeMessageAddExceptions.CreateResponse();
                     }
                 case MessageType.AUTOLEARN_ALLOW:
                     {
@@ -2908,20 +2904,20 @@ namespace Eclusa
                         // kind of prompt) in this AutoLearn session, and that every exception is for that executable.
                         // Anything else is refused, whatever the key or password: AutoLearn never opens more than the
                         // single process the user consented to.
-                        var args = (TwMessageAutoLearnAllow)req;
+                        var args = (PipeMessageAutoLearnAllow)req;
                         if (VisibleState.Mode != FirewallMode.Learning)
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         if (!IsValidAutoLearnAllow(args, AutoLearnQueue))
                         {
                             Utils.Log($"Refused an AutoLearn Allow that does not match a queued prompt: {args.AppPath}", Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
                         // Checked again on the file itself, uncached: a renamed copy of a program that runs other
                         // programs' code is refused even if the file was swapped after its prompt was queued.
                         if (CodeRunnerPrograms.Is(args.AppPath))
                         {
                             Utils.Log($"Refused an AutoLearn Allow for a program that runs other programs' code: {args.AppPath}", Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         Guid revisionBefore = ActiveConfig.Service.Revision;
@@ -2938,14 +2934,14 @@ namespace Eclusa
                         catch (Exception e)
                         {
                             Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
 
                         return args.CreateResponse(revisionBefore, ActiveConfig.Service.Revision);
                     }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
-                        var args = (TwMessageQueueWildcardScan)req;
+                        var args = (PipeMessageQueueWildcardScan)req;
                         var appPath = args.AppPath;
 
                         if (FirewallModeBlockAll || UserSubjectExes.Contains(appPath))
@@ -2971,7 +2967,7 @@ namespace Eclusa
                     }
                 case MessageType.GET_SETTINGS:
                     {
-                        var args = (TwMessageGetSettings)req;
+                        var args = (PipeMessageGetSettings)req;
 
                         // Manage opening: the whole configuration, for editing. Without the state, whose notifications are
                         // for the tray's own reads.
@@ -3009,20 +3005,20 @@ namespace Eclusa
                     }
                 case MessageType.REINIT:
                     {
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         InitFirewall();
                         return args.CreateResponse();
                     }
                 case MessageType.RELOAD_WFP_FILTERS:
                     {
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         Interlocked.Exchange(ref PinReloadPending, 0);
                         InstallFirewallRules();
                         return args.CreateResponse();
                     }
                 case MessageType.UNLOCK:
                     {
-                        var args = (TwMessageUnlock)req;
+                        var args = (PipeMessageUnlock)req;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         // This only checks the password (Manage asks for it when it opens); the service stays locked and
                         // each change carries the password itself. During AutoLearn the answer also carries the AutoLearn
@@ -3039,19 +3035,19 @@ namespace Eclusa
                         }
                         else
                         {
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
                     }
                 case MessageType.RELEASE_KEY:
                     {
-                        var args = (TwMessageReleaseKey)req;
+                        var args = (PipeMessageReleaseKey)req;
                         TrayActionKeys.Release(args.Key, request.CallerProcessId);
                         ViewKeys.Release(args.Key, request.CallerProcessId);
-                        return new TwMessageReleaseKey(null);
+                        return new PipeMessageReleaseKey(null);
                     }
                 case MessageType.LOCK:
                     {
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         // The service is locked anyway; LOCK revokes the AutoLearn keys of the caller's session (all of
                         // them when its session is unknown), so that answering prompts there needs the password again. A
                         // program in another session cannot revoke this user's key.
@@ -3070,10 +3066,10 @@ namespace Eclusa
                     }
                 case MessageType.GET_PROCESS_PATH:
                     {
-                        var args = (TwMessageGetProcessPath)req;
+                        var args = (PipeMessageGetProcessPath)req;
                         string path = Utils.GetPathOfProcess(args.Pid);
                         if (string.IsNullOrEmpty(path))
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         else
                             return args.CreateResponse(path);
                     }
@@ -3082,13 +3078,13 @@ namespace Eclusa
                         // The first password needs no administrator (RequiresAdministrator); a change was authorized above with
                         // the current one.
                         if (!request.CallerIsAdmin && RequiresAdministrator(req.Type))
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
 
-                        var args = (TwMessageSetPassword)req;
+                        var args = (PipeMessageSetPassword)req;
                         // The password is mandatory: it can be changed, not removed (an empty one would leave no way to
                         // authorize any change). The service enforces the minimum length itself, whatever the client checked.
                         if (!PasswordLock.IsAcceptablePassword(args.Password))
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
@@ -3101,7 +3097,7 @@ namespace Eclusa
                         }
                         catch
                         {
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
                     }
                 case MessageType.RESET_PASSPHRASE:
@@ -3109,11 +3105,11 @@ namespace Eclusa
                         // An administrator's way back in after a forgotten password, keeping the settings. Needs no current
                         // password; the service checks the new one as for any password.
                         if (!request.CallerIsAdmin)
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
 
-                        var args = (TwMessageResetPassword)req;
+                        var args = (PipeMessageResetPassword)req;
                         if (!PasswordLock.IsAcceptablePassword(args.Password))
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
@@ -3127,40 +3123,40 @@ namespace Eclusa
                         }
                         catch
                         {
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
                     }
                 case MessageType.STOP_SERVICE:
                     {
                         if (!request.CallerIsAdmin)
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
 
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         RunService = false;
                         return args.CreateResponse();
                     }
                 case MessageType.APPLY_DATABASE_UPDATE:
                     {
                         // Authorized above: the password, when one is set.
-                        var args = (TwMessageApplyDatabaseUpdate)req;
+                        var args = (PipeMessageApplyDatabaseUpdate)req;
                         try
                         {
                             if (!ReviewPendingDatabase(apply: true))
-                                return TwMessageError.Instance;
+                                return PipeMessageError.Instance;
                         }
                         catch (Exception e)
                         {
                             Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
                         }
                         return args.CreateResponse();
                     }
                 case MessageType.SELF_UPDATE_WINDOW:
                     {
                         if (!request.CallerIsAdmin)
-                            return TwMessageError.Instance;
+                            return PipeMessageError.Instance;
 
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         bool wasWanted = SelfUpdateRuleInstalled;
                         SelfUpdateWindowUntil = DateTime.UtcNow + SelfUpdateWindow;
                         if (!wasWanted)
@@ -3172,7 +3168,7 @@ namespace Eclusa
                     }
                 case MessageType.MINUTE_TIMER:
                     {
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         bool save_needed = false;
                         bool rule_reload_needed = false;
 
@@ -3254,19 +3250,19 @@ namespace Eclusa
                     }
                 case MessageType.UPDATE_DOWNLOADED:
                     {
-                        InstallDownloadedUpdate((TwMessageUpdateDownloaded)req);
+                        InstallDownloadedUpdate((PipeMessageUpdateDownloaded)req);
                         return req;
                     }
                 case MessageType.REENUMERATE_ADDRESSES:
                     {
-                        var args = (TwMessageSimple)req;
+                        var args = (PipeMessageSimple)req;
                         if (ReenumerateAdresses())  // returns true if anything changed
                             InstallFirewallRules();
                         return args.CreateResponse();
                     }
                 case MessageType.DISPLAY_POWER_EVENT:
                     {
-                        var args = (TwMessageDisplayPowerEvent)req;
+                        var args = (PipeMessageDisplayPowerEvent)req;
                         if (args.PowerOn != DisplayCurrentlyOn)
                         {
                             DisplayCurrentlyOn = args.PowerOn;
@@ -3276,7 +3272,7 @@ namespace Eclusa
                     }
                 default:
                     {
-                        return TwMessageError.Instance;
+                        return PipeMessageError.Instance;
                     }
             }
         }
@@ -3368,7 +3364,7 @@ namespace Eclusa
         public EclusaServer()
         {
             // Make sure the very-first command is a REINIT
-            Q.Add(new TwRequest(TwMessageSimple.CreateRequest(MessageType.REINIT)));
+            Q.Add(new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.REINIT)));
 
             // Fire up file protections as soon as possible
 #if !DEBUG
@@ -3414,11 +3410,11 @@ namespace Eclusa
 
             NetworkInterfaceWatcher.InterfaceChanged += (sender, args) =>
             {
-                Q.Add(new TwRequest(TwMessageSimple.CreateRequest(MessageType.REENUMERATE_ADDRESSES)));
+                Q.Add(new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.REENUMERATE_ADDRESSES)));
             };
             RuleReloadEventMerger.Event += (sender, args) =>
             {
-                Q.Add(new TwRequest(TwMessageSimple.CreateRequest(MessageType.RELOAD_WFP_FILTERS)));
+                Q.Add(new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.RELOAD_WFP_FILTERS)));
             };
             MountPointsWatcher.RegistryChanged += (sender, args) =>
             {
@@ -3447,7 +3443,7 @@ namespace Eclusa
                 catch (Exception e)
                 {
                     Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                    req.Response = TwMessageError.Instance;
+                    req.Response = PipeMessageError.Instance;
                 }
             }
 
@@ -3727,7 +3723,7 @@ namespace Eclusa
                 }
                 if (doDropScan)
                 {
-                    Q.TryAdd(new TwRequest(TwMessageQueueWildcardScan.CreateRequest(appPath)), 0);
+                    Q.TryAdd(new PipeRequest(PipeMessageQueueWildcardScan.CreateRequest(appPath)), 0);
                 }
             }
         }
@@ -3818,7 +3814,7 @@ namespace Eclusa
         }
 
         // Entry point for thread that listens to commands from the controller application.
-        private TwMessage PipeServerDataReceived(TwMessage reqMsg, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId)
+        private PipeMessage PipeServerDataReceived(PipeMessage reqMsg, bool callerIsAdmin, uint? callerSessionId, uint? callerProcessId)
         {
             if (((int)reqMsg.Type > 4095)
                 || (reqMsg.Type == MessageType.REINIT)
@@ -3827,21 +3823,21 @@ namespace Eclusa
                 || (reqMsg.Type == MessageType.DATABASE_UPDATED))
             {
                 // Internal-only messages cannot be accepted from external IPC clients
-                return TwMessageError.Instance;
+                return PipeMessageError.Instance;
             }
             if (!callerIsAdmin && RequiresAdministrator(reqMsg.Type))
             {
                 // Stopping the service, the manual update window and a password reset need an administrator; see
                 // RequiresAdministrator. Changing a password that is set
                 // needs the current one, checked with the change.
-                return TwMessageError.Instance;
+                return PipeMessageError.Instance;
             }
-            if (NeedsElevation(reqMsg.Type, VisibleState.Mode, (reqMsg as TwMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, callerIsAdmin))
+            if (NeedsElevation(reqMsg.Type, VisibleState.Mode, (reqMsg as PipeMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, callerIsAdmin))
             {
                 // Settings > General, on by default: changes are accepted only from an elevated administrator. Checked
                 // before the passphrase lock, since unlocking would not help this caller. What can only restrict access
                 // (Lock, Block all, leaving AutoLearn) stays open to everyone; see NeedsElevation.
-                return TwMessageError.Instance;
+                return PipeMessageError.Instance;
             }
             // Quick refusal of a change that needs the password and carries none, or that no password can authorize because
             // none is set. The password itself is checked on the service thread (IsAuthorized), against the state at the
@@ -3849,12 +3845,12 @@ namespace Eclusa
             if (IsRefusedWithoutPassword(reqMsg, VisibleState.Mode, callerIsAdmin)
                 || (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null)))
             {
-                return TwMessageLocked.Instance;
+                return PipeMessageLocked.Instance;
             }
             else
             {
                 // Process and wait for response
-                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId, CallerProcessId = callerProcessId, FromPipe = true };
+                var req = new PipeRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId, CallerProcessId = callerProcessId, FromPipe = true };
                 Q.Add(req);
 
                 // Send response back to pipe
@@ -3864,14 +3860,14 @@ namespace Eclusa
 
         public void RequestStop()
         {
-            var req = new TwRequest(TwMessageSimple.CreateRequest(MessageType.STOP_SERVICE), true);
+            var req = new PipeRequest(PipeMessageSimple.CreateRequest(MessageType.STOP_SERVICE), true);
             Q.Add(req);
             req.WaitResponse();
         }
 
         public void DisplayPowerEvent(bool turnOn)
         {
-            Q.TryAdd(new TwRequest(TwMessageDisplayPowerEvent.CreateRequest(turnOn)), 250);
+            Q.TryAdd(new PipeRequest(PipeMessageDisplayPowerEvent.CreateRequest(turnOn)), 250);
         }
 
         public void MountedVolumesChangedEvent()
