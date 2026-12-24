@@ -670,14 +670,18 @@ def a34(s):
     s.check(s.connects("epsilon") != "ok", "epsilon is blocked")
     first = s.there(30, **PASSWORD_BALLOON)
     s.check(bool(first), "the notice comes")
-    # From here on the user works and ignores it; the keys go to no window that does something with them. Windows' own programs
-    # may join those that wait, which brings the notice back at once, so the time counts from the last notice with a new number.
+    # From here on the user works in another window and ignores it: Windows leaves a notice that has the keyboard on screen.
+    # Its own programs may join those that wait, which brings the notice back at once, so the time counts from the last notice
+    # with a new number.
     def number(notice):
         return int(notice[0]["name"].split()[0])
+    s.open_window("beta")
     began = time.time()
     since, waiting, visible, again = 0, number(first), True, None
     while again is None and time.time() - began < 2400:
-        s.keys("{ESC}")
+        if not s.ui("foreground")["name"].startswith("beta"):
+            s.ui("click", win="beta window")
+        s.keys("{DOWN}")
         seen, now = s.there(0, **PASSWORD_BALLOON), time.time() - began
         if not seen:
             visible = False
