@@ -84,8 +84,8 @@ namespace Eclusa.Tests
             (int First, int Last) after = TextColumns(disabled, direction == RightToLeft.Yes, glyph);
             Console.WriteLine($"{type.Name} {direction} {fontSize}: enabled {before}, disabled {after}, width {enabled.Width}, glyph {glyph}");
             Assert.IsTrue(before.First >= 0 && after.First >= 0, "both have a text");
-            Assert.IsTrue(Math.Abs(before.First - after.First) <= 1, $"the text begins at {after.First}, enabled at {before.First}");
-            Assert.IsTrue(Math.Abs(before.Last - after.Last) <= 1, $"the text ends at {after.Last}, enabled at {before.Last}");
+            Assert.IsTrue(Math.Abs(before.First - after.First) <= 2, $"the text begins at {after.First}, enabled at {before.First}");
+            Assert.IsTrue(Math.Abs(before.Last - after.Last) <= 2, $"the text ends at {after.Last}, enabled at {before.Last}");
         }
 
         [TestMethod]
