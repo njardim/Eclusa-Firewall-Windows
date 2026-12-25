@@ -123,20 +123,8 @@ namespace Eclusa
             listView.ListViewItemSorter = new ListViewItemComparer(0);
 
             this.Icon = Resources.Icons.firewall;
-            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
-            if (ActiveConfig.Controller.ServicesFormWindowSize.Width != 0)
-            {
-                this.Size = ActiveConfig.Controller.ServicesFormWindowSize;
-                this.Location = ActiveConfig.Controller.ServicesFormWindowLoc;
-            }
-            Utils.FixupFormPosition(this);
-            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ServicesFormWindowState);
-
-            foreach (ColumnHeader col in listView.Columns)
-            {
-                if (ActiveConfig.Controller.ServicesFormColumnWidths.TryGetValue((string)col.Tag, out int width))
-                    col.Width = width;
-            }
+            ControllerSettings settings = ActiveConfig.Controller;
+            WindowPlacement.RestoreList(this, listView, settings.ServicesFormWindowState, settings.ServicesFormWindowSize, settings.ServicesFormWindowLoc, settings.ServicesFormColumnWidths);
 
             var itemColl = new List<ListViewItem>();
 
@@ -171,31 +159,13 @@ namespace Eclusa
 
         private void listView_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)listView.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            listView.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(listView, e.Column);
         }
 
         private void ServicesForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            ActiveConfig.Controller.ServicesFormWindowState = this.WindowState;
-            if (this.WindowState == FormWindowState.Normal)
-            {
-                ActiveConfig.Controller.ServicesFormWindowSize = this.Size;
-                ActiveConfig.Controller.ServicesFormWindowLoc = this.Location;
-            }
-            else
-            {
-                ActiveConfig.Controller.ServicesFormWindowSize = this.RestoreBounds.Size;
-                ActiveConfig.Controller.ServicesFormWindowLoc = this.RestoreBounds.Location;
-            }
-
-            ActiveConfig.Controller.ServicesFormColumnWidths.Clear();
-            foreach (ColumnHeader col in listView.Columns)
-                ActiveConfig.Controller.ServicesFormColumnWidths.Add((string)col.Tag, col.Width);
+            ControllerSettings settings = ActiveConfig.Controller;
+            (settings.ServicesFormWindowState, settings.ServicesFormWindowSize, settings.ServicesFormWindowLoc) = WindowPlacement.OfList(this, listView, settings.ServicesFormColumnWidths);
 
             ActiveConfig.Controller.Save();
         }

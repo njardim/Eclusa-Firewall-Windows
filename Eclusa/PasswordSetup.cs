@@ -39,20 +39,7 @@ namespace Eclusa
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-
-            try { ActiveConfig.Controller = ControllerSettings.Load(); }
-            catch { ActiveConfig.Controller = new ControllerSettings(); }
-
-            if (!Utils.IsNullOrEmpty(language))
-            {
-                try
-                {
-                    var culture = new CultureInfo(language);
-                    Thread.CurrentThread.CurrentUICulture = culture;
-                    Application.CurrentCulture = culture;
-                }
-                catch (CultureNotFoundException) { }
-            }
+            ApplyLanguage(language);
 
             var service = new Controller();
             Guid changeset = Guid.Empty;

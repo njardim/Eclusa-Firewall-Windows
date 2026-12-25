@@ -624,14 +624,7 @@ namespace Eclusa
             if (_retiredSpecialExceptionsNotified || (retired.Count == 0))
                 return;
             _retiredSpecialExceptionsNotified = true;
-
-            var names = new List<string>();
-            foreach (string id in retired)
-            {
-                string? name = GlobalInstances.AppDatabase.GetApplicationByName(id)?.LocalizedName;
-                names.Add(string.IsNullOrEmpty(name) || string.Equals(name, id, StringComparison.Ordinal) ? id.Replace('_', ' ') : name!);
-            }
-            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, string.Join(", ", names)), ToolTipIcon.Info, 10000);
+            ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.RetiredSpecialExceptionsNotice, DescribeDatabaseEntries(retired)), ToolTipIcon.Info, 10000);
         }
 
         // Programs whose child processes stopped getting the network through their exception (retired feature): told once

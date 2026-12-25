@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Eclusa
 {
@@ -32,269 +33,135 @@ namespace Eclusa
         }
     }
 
-    public class CliArg<TValue>
+    public abstract class CliArg
     {
         public required string Name { get; init; }
-        public bool IsRequired { get; init; }
-        public TValue? Value { get; set; }
-        public void ThrowIfRequiredAndUnassigned()
-        {
-            if (!IsRequired)
-                return;
 
-            if (typeof(TValue) == typeof(string))
-            {
-                var str = Value as string;
-                if (Utils.IsNullOrEmpty(str))
-                    throw new MissingCommandlineOptionException(Name);
-            }
-            else
-            {
-                if (Value is null)
-                    throw new MissingCommandlineOptionException(Name);
-            }
+        /// <summary>The option is at <paramref name="i"/>, which moves to the last argument that belongs to it.</summary>
+        internal abstract void Read(string[] args, ref int i);
+        internal virtual void ThrowIfRequiredAndUnassigned() { }
+    }
+
+    public sealed class CliFlag : CliArg
+    {
+        public bool Value { get; private set; }
+
+        internal override void Read(string[] args, ref int i)
+        {
+            Value = true;
+        }
+    }
+
+    public sealed class CliValue : CliArg
+    {
+        public bool IsRequired { get; init; }
+        public string? Value { get; private set; }
+
+        internal override void Read(string[] args, ref int i)
+        {
+            Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(Name);
+        }
+
+        internal override void ThrowIfRequiredAndUnassigned()
+        {
+            if (IsRequired && Utils.IsNullOrEmpty(Value))
+                throw new MissingCommandlineOptionException(Name);
         }
     }
 
     public abstract class CliArgsBase
     {
-        private static string[] KeepSelectedElements(string[] input, bool[] mask)
-        {
-            if (input.Length != mask.Length)
-                throw new ArgumentException("Input and mask arrays must have same length.");
+        protected abstract CliArg[] Options { get; }
 
-            // Determine result length
-            int len = 0;
-            for (int i = 0; i < mask.Length; i++)
-            {
-                if (mask[i]) len++;
-            }
-
-            // Copy only selected elements to output
-            var output = new string[len];
-            for (int si = 0, di = 0; si < mask.Length; si++)
-            {
-                if (mask[si]) output[di++] = input[si];
-            }
-
-            return output;
-        }
-
-        protected abstract void OnParse(string[] args, bool[] keep);
-
+        /// <summary>Takes the options it knows out of <paramref name="args"/>, in upper or lower case.</summary>
         public void Parse(ref string[] args)
         {
-            var keep = new bool[args.Length];
-            OnParse(args, keep);
-            args = KeepSelectedElements(args, keep);
-        }
+            CliArg[] options = Options;
+            var unknown = new List<string>();
+            for (int i = 0; i < args.Length; ++i)
+            {
+                string arg = args[i].ToLowerInvariant();
+                CliArg? option = Array.Find(options, o => o.Name == arg);
+                if (option is null)
+                    unknown.Add(args[i]);
+                else
+                    option.Read(args, ref i);
+            }
 
+            foreach (CliArg option in options)
+                option.ThrowIfRequiredAndUnassigned();
+            args = unknown.ToArray();
+        }
     }
 
     public class ControllerCliArgs : CliArgsBase
     {
-        // /autowhitelist used to add an exception for every known application found on the disk, with nobody choosing
-        // them. It is still accepted, so that an old shortcut or script does not fail, and does nothing.
-        private const string RETIRED_AUTOWHITELIST = "/autowhitelist";
-        public CliArg<bool> Startup { get; init; } = new() { Name = "/startup" };
+        // It used to add an exception for every known application found on the disk, with nobody choosing them. It is still
+        // accepted, so that an old shortcut or script does not fail, and does nothing.
+        private readonly CliFlag _retiredAutoWhitelist = new() { Name = "/autowhitelist" };
+        public CliFlag Startup { get; init; } = new() { Name = "/startup" };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (RETIRED_AUTOWHITELIST == arg)
-                    continue;
-                else if (Startup.Name == arg)
-                    Startup.Value = true;
-                else
-                    keep[i] = true;
-            }
-
-            Startup.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { Startup, _retiredAutoWhitelist };
     }
 
     public class SetPasswordCliArgs : CliArgsBase
     {
-        public CliArg<string> Language { get; init; } = new() { Name = "/language" };
+        public CliValue Language { get; init; } = new() { Name = "/language" };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (Language.Name == arg)
-                    Language.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-
-            Language.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { Language };
     }
 
     public class ProfileCreatorCliArgs : CliArgsBase
     {
-        public CliArg<string> ExecutablePath { get; init; } = new() { Name = "/executable-path", IsRequired = true };
-        public CliArg<string> OutputFile { get; init; } = new() { Name = "/output-file", IsRequired = true };
+        public CliValue ExecutablePath { get; init; } = new() { Name = "/executable-path", IsRequired = true };
+        public CliValue OutputFile { get; init; } = new() { Name = "/output-file", IsRequired = true };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (ExecutablePath.Name == arg)
-                    ExecutablePath.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (OutputFile.Name == arg)
-                    OutputFile.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-
-            ExecutablePath.ThrowIfRequiredAndUnassigned();
-            OutputFile.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { ExecutablePath, OutputFile };
     }
 
     public class DatabaseCreatorCliArgs : CliArgsBase
     {
-        public CliArg<string> SourceFolder { get; init; } = new() { Name = "/source-folder", IsRequired = true };
-        public CliArg<string> OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
+        public CliValue SourceFolder { get; init; } = new() { Name = "/source-folder", IsRequired = true };
+        public CliValue OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (SourceFolder.Name == arg)
-                    SourceFolder.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (OutputFolder.Name == arg)
-                    OutputFolder.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-
-            SourceFolder.ThrowIfRequiredAndUnassigned();
-            OutputFolder.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { SourceFolder, OutputFolder };
     }
 
     public class UpdateCreatorCliArgs : CliArgsBase
     {
-        public CliArg<string> BaseUrl { get; init; } = new() { Name = "/base-url", IsRequired = true };
-        public CliArg<string> ProjectDir { get; init; } = new() { Name = "/project-dir", IsRequired = true };
-        public CliArg<string> OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
-        public CliArg<string> SignKeyFile { get; init; } = new() { Name = "/sign-key-file", IsRequired = false };
+        public CliValue BaseUrl { get; init; } = new() { Name = "/base-url", IsRequired = true };
+        public CliValue ProjectDir { get; init; } = new() { Name = "/project-dir", IsRequired = true };
+        public CliValue OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
+        public CliValue SignKeyFile { get; init; } = new() { Name = "/sign-key-file" };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (BaseUrl.Name == arg)
-                    BaseUrl.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (ProjectDir.Name == arg)
-                    ProjectDir.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (OutputFolder.Name == arg)
-                    OutputFolder.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (SignKeyFile.Name == arg)
-                    SignKeyFile.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-
-            BaseUrl.ThrowIfRequiredAndUnassigned();
-            ProjectDir.ThrowIfRequiredAndUnassigned();
-            OutputFolder.ThrowIfRequiredAndUnassigned();
-            SignKeyFile.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { BaseUrl, ProjectDir, OutputFolder, SignKeyFile };
     }
 
     public class UpdateKeyGenCliArgs : CliArgsBase
     {
-        public CliArg<string> OutputPublicFile { get; init; } = new() { Name = "/public-out", IsRequired = false };
-        public CliArg<string> OutputPrivateFile { get; init; } = new() { Name = "/private-out", IsRequired = false };
+        public CliValue OutputPublicFile { get; init; } = new() { Name = "/public-out" };
+        public CliValue OutputPrivateFile { get; init; } = new() { Name = "/private-out" };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (OutputPublicFile.Name == arg)
-                    OutputPublicFile.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (OutputPrivateFile.Name == arg)
-                    OutputPrivateFile.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-        }
+        protected override CliArg[] Options => new CliArg[] { OutputPublicFile, OutputPrivateFile };
     }
 
     public class ResXOptimizerCliArgs : CliArgsBase
     {
-        public CliArg<string> ResourceDir { get; init; } = new() { Name = "/resource-dir", IsRequired = true };
-        public CliArg<string> OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
-        public CliArg<bool> Compare { get; init; } = new() { Name = "/compare" };
+        public CliValue ResourceDir { get; init; } = new() { Name = "/resource-dir", IsRequired = true };
+        public CliValue OutputFolder { get; init; } = new() { Name = "/output-folder", IsRequired = true };
+        public CliFlag Compare { get; init; } = new() { Name = "/compare" };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (ResourceDir.Name == arg)
-                    ResourceDir.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (OutputFolder.Name == arg)
-                    OutputFolder.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (Compare.Name == arg)
-                    Compare.Value = true;
-                else
-                    keep[i] = true;
-            }
-
-            ResourceDir.ThrowIfRequiredAndUnassigned();
-            OutputFolder.ThrowIfRequiredAndUnassigned();
-            Compare.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { ResourceDir, OutputFolder, Compare };
     }
 
     public class BatchSignerCliArgs : CliArgsBase
     {
-        public CliArg<string> CertificateName { get; init; } = new() { Name = "/certificate-name", IsRequired = true };
-        public CliArg<string> SignDir { get; init; } = new() { Name = "/sign-dir", IsRequired = true };
-        public CliArg<string> SigntoolPath { get; init; } = new() { Name = "/signtool-path", IsRequired = true };
-        public CliArg<string> TimestampUrl { get; init; } = new() { Name = "/timestamp-url", IsRequired = true };
+        public CliValue CertificateName { get; init; } = new() { Name = "/certificate-name", IsRequired = true };
+        public CliValue SignDir { get; init; } = new() { Name = "/sign-dir", IsRequired = true };
+        public CliValue SigntoolPath { get; init; } = new() { Name = "/signtool-path", IsRequired = true };
+        public CliValue TimestampUrl { get; init; } = new() { Name = "/timestamp-url", IsRequired = true };
 
-        protected override void OnParse(string[] args, bool[] keep)
-        {
-            for (int i = 0; i < args.Length; ++i)
-            {
-                string arg = args[i].ToLowerInvariant();
-
-                if (CertificateName.Name == arg)
-                    CertificateName.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (SignDir.Name == arg)
-                    SignDir.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (SigntoolPath.Name == arg)
-                    SigntoolPath.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else if (TimestampUrl.Name == arg)
-                    TimestampUrl.Value = (++i < args.Length) ? args[i] : throw new MissingCommandlineValueException(arg);
-                else
-                    keep[i] = true;
-            }
-
-            CertificateName.ThrowIfRequiredAndUnassigned();
-            SignDir.ThrowIfRequiredAndUnassigned();
-            SigntoolPath.ThrowIfRequiredAndUnassigned();
-            TimestampUrl.ThrowIfRequiredAndUnassigned();
-        }
+        protected override CliArg[] Options => new CliArg[] { CertificateName, SignDir, SigntoolPath, TimestampUrl };
     }
 
     public enum StartupCommand

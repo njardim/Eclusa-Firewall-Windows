@@ -157,9 +157,6 @@ namespace Eclusa.Windows.WFP
 
     public sealed class IpFilterCondition : FilterCondition
     {
-        private static readonly byte[] MaskByteBitsLookup = new byte[]
-        { 0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
-
         private SafeHGlobalHandle? nativeMem;
 
         public IpFilterCondition(IPAddress addr, byte subnetLen, RemoteOrLocal peer)
@@ -185,15 +182,7 @@ namespace Eclusa.Windows.WFP
                     }
                     else
                     {
-                        // Convert CIDR subnet length to byte array
-                        uint maskBits = 0;
-                        int prefix = subnetLen;
-                        for (int i = 0; i < 4; ++i)
-                        {
-                            int s = (prefix < 8) ? prefix : 8;
-                            maskBits = (maskBits << 8) | MaskByteBitsLookup[s];
-                            prefix -= s;
-                        }
+                        uint maskBits = (subnetLen == 0) ? 0u : (uint.MaxValue << (32 - subnetLen));    // shifting by 32 shifts by 0
                         Array.Reverse(addressBytes);
 
                         var addrAndMask4 = new Interop.FWP_V4_ADDR_AND_MASK { addr = BitConverter.ToUInt32(addressBytes, 0), mask = maskBits };

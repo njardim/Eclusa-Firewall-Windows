@@ -861,12 +861,7 @@ namespace Eclusa
 
         private void listApplications_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)listApplications.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column, IconList);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            listApplications.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(listApplications, e.Column, IconList);
             RebuildExceptionsList();
         }
 

@@ -17,6 +17,13 @@ namespace Eclusa
             ImageList = imageList;
         }
 
+        /// <summary>For a click on a column's header: sorts by that column, the other way round if it already does.</summary>
+        internal static void SortBy(ListView list, int column, ImageList? imageList = null)
+        {
+            bool ascending = !((list.ListViewItemSorter is ListViewItemComparer old) && (old.Column == column) && old.Ascending);
+            list.ListViewItemSorter = new ListViewItemComparer(column, imageList, ascending);
+        }
+
         public int Compare(ListViewItem x, ListViewItem y)
         {
             int order = Ascending ? +1 : -1;
