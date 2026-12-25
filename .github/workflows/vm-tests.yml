@@ -130,7 +130,7 @@ jobs:
           - part: prompts
             tests: A30 A32 A15 A35
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33 A36
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33 A36 A38
           - part: looks
             tests: B5 A34
           - part: installer

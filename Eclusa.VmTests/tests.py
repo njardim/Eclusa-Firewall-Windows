@@ -1071,20 +1071,42 @@ def a36(s):
     no_task(s)
 
 
-def has_icon(s):
-    """Whether Eclusa's icon is on the taskbar or behind its arrow, as a person would look for it."""
+def icons(s):
+    """The texts of Eclusa's icon, on the taskbar or behind its arrow, as a person would look for it."""
     s.ui("click", win="Shell_TrayWnd", type="Button", name="(?i)^show hidden icons")
     time.sleep(2)
     names = [e["name"] for e in s.there(proc="explorer", type="Button") if e.get("name")]
     s.keys("{ESC}")
-    icons = [n for n in names if "Eclusa" in n and "running window" not in n]
-    s.note(f"Eclusa's icon: {icons}; all buttons: {names}")
-    return bool(icons)
+    found = [n for n in names if "Eclusa" in n and "running window" not in n]
+    s.note(f"Eclusa's icon: {found}; all buttons: {names}")
+    return found
+
+
+def wait_icon(s, text, timeout):
+    end = time.time() + timeout
+    while True:
+        if any(text in n for n in icons(s)):
+            return True
+        if time.time() > end:
+            return False
+        time.sleep(5)
+
+
+@test("A38", "sem o serviço, o ícone não continua a mostrar o último modo", "allowed")
+def a38(s):
+    s.check(wait_icon(s, "Normal", 0), "the icon says Normal")
+    s.ps("sc.exe config Eclusa start= disabled | Out-Null")     # or Windows starts it again at once
+    s.ps(f"Stop-Process -Id {s.service_pid()} -Force")
+    s.check(wait_icon(s, "Unknown", 100), "without the service it says Unknown, without opening the menu")
+    s.vm.screenshot("unknown")
+    s.expect_curl_blocked("the filters stay")
+    s.ps("sc.exe config Eclusa start= auto | Out-Null; Start-Service Eclusa")
+    s.check(wait_icon(s, "Normal", 60), "and Normal again once the service is back")
 
 
 @test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")
 def a33(s):
-    s.check(has_icon(s), "the icon is there")
+    s.check(bool(icons(s)), "the icon is there")
 
     # As after the one restart of all these tests that left no tray: it goes as soon as Windows has started it.
     def no_tray():
@@ -1104,7 +1126,7 @@ def a33(s):
     tray = s.wait_tray(timeout=90)
     s.check(tray["elevated"], f"it is started, as at a logon ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
     time.sleep(5)
-    s.check(has_icon(s), "with its icon")
+    s.check(bool(icons(s)), "with its icon")
     log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12")
     s.note(log)
     s.check("The tray was not running" in log, "the service's log says so")

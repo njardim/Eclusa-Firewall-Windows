@@ -496,8 +496,8 @@ namespace Eclusa
                 // overwrite the user's file). Only the server-side view is reset to a placeholder, and the client
                 // changeset is invalidated so that the next successful poll downloads the real configuration again
                 // instead of being answered "unchanged" while the placeholder is still displayed.
-                GlobalInstances.ClientChangeset = Guid.Empty;
-                ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default, ExceptionsOmitted = true };
+                ShowServiceUnavailable();
+                return updated;
             }
 
             HandleClientNotifs(FirewallState);
@@ -508,6 +508,15 @@ namespace Eclusa
                 UpdateDisplay();
 
             return updated;
+        }
+
+        // The last known mode is not shown as if it still held: nobody can say so now.
+        private void ShowServiceUnavailable()
+        {
+            GlobalInstances.ClientChangeset = Guid.Empty;
+            ActiveConfig.Service = new ServerConfiguration { ActiveProfileName = Resources.Messages.Default, ExceptionsOmitted = true };
+            FirewallState = new ServerState();
+            UpdateDisplay();
         }
 
         // See if there is a new notification for the client
@@ -528,6 +537,7 @@ namespace Eclusa
         // The service never calls its controllers. Without this, what it has to tell (a program blocked because its file
         // changed, Windows Firewall turned off, a mode another user chose) would wait until the user opens the menu.
         private bool _noticePollInFlight;
+        private int _unansweredPolls;
 
         private bool CanApplyInBackground => Tray.Visible && !TrayMenuShowing && (System.Windows.Forms.Application.OpenForms.Count == 0);
 
@@ -542,7 +552,6 @@ namespace Eclusa
 
             ThreadPool.QueueUserWorkItem(delegate
             {
-                // A service that does not answer now is not news: opening the menu tells.
                 Guid outChangeset = inChangeset;
                 ServerConfiguration? config = null;
                 ServerState? state = null;
@@ -558,8 +567,14 @@ namespace Eclusa
                 SyncCtx?.Post(delegate
                 {
                     _noticePollInFlight = false;
+                    _unansweredPolls = (ret == MessageType.GET_SETTINGS) ? 0 : _unansweredPolls + 1;
                     if ((ret != MessageType.GET_SETTINGS) || (state is null))
+                    {
+                        // Once may be a service that is starting again; twice, half a minute apart, is shown in the icon.
+                        if ((_unansweredPolls >= 2) && (FirewallState.Mode != FirewallMode.Unknown) && CanApplyInBackground)
+                            ShowServiceUnavailable();
                         return;
+                    }
 
                     if ((inChangeset == GlobalInstances.ClientChangeset) && CanApplyInBackground)
                         ApplySettingsFromServer(ret, config, state, inChangeset, outChangeset, sentKey);
@@ -798,19 +813,25 @@ namespace Eclusa
 
         private void TrayMenu_Opening(object sender, CancelEventArgs e)
         {
-            e.Cancel = false;
-            if (FirewallState.Mode == FirewallMode.Unknown)
+            bool running = EclusaDoctor.IsServiceRunning(Utils.LOG_ID_GUI, false);
+            bool? locked = running ? GlobalInstances.Controller.IsServerLocked : null;
+
+            // The menu shows what the service says now, also when it went away or came back since the last time it was asked.
+            if (locked is null)
+                ShowServiceUnavailable();
+            else if (FirewallState.Mode == FirewallMode.Unknown)
+                LoadSettingsFromServer(out _, force: true);
+
+            if (!running)
             {
-                if (!EclusaDoctor.IsServiceRunning(Utils.LOG_ID_GUI, false))
-                {
-                    ShowBalloonTip(Resources.Messages.TheEclusaServiceIsUnavailable, ToolTipIcon.Error, 10000);
-                    e.Cancel = true;
-                }
+                ShowBalloonTip(Resources.Messages.TheEclusaServiceIsUnavailable, ToolTipIcon.Error, 10000);
+                e.Cancel = true;
+                return;
             }
 
             TrayMenuShowing = true;
 
-            this.Locked = GlobalInstances.Controller.IsServerLocked ?? this.Locked;
+            this.Locked = locked ?? this.Locked;
             UpdateDisplay();
         }
 
