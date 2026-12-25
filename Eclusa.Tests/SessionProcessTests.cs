@@ -39,6 +39,8 @@ namespace Eclusa.Tests
         [DataRow("COR_ENABLE_PROFILING=0")]
         [DataRow("COMPlus_JitName=clrjit.dll")]
         [DataRow("COMPlus_AltJitName=clrjit.dll")]
+        [DataRow("COMPlus_GCName=|")]
+        [DataRow("COMPlus_config=|")]
         public void BuildEnvironment_WhatTheClrWouldReadFromTheUsersRegistry_IsAlwaysSet(string variable)
         {
             string name = variable.Substring(0, variable.IndexOf('=') + 1);

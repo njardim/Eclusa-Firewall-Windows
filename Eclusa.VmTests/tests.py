@@ -1075,35 +1075,39 @@ def a36(s):
     no_task(s)
 
 
-# With each of these in HKCU\Software\Microsoft\.NETFramework the CLR loads another DLL, in an elevated program too.
+PLANTED = r"C:\vmtest\out\planted.dll"
+CLIMBING = "..\\" * 12 + PLANTED[3:]     # the same file, for a setting that is put after the name of a folder
+# With each of these in HKCU\Software\Microsoft\.NETFramework the CLR loads other code, in an elevated program too.
 CLR_SETTINGS = {
     "profiler": {"COR_ENABLE_PROFILING": 1, "COR_PROFILER": PROFILERS["registry"], "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"},
-    "JIT": {"JitName": "nosuch.dll"},
-    "alternative JIT": {"AltJit": "*", "AltJitName": "nosuch.dll"},
+    "JIT": {"JitName": CLIMBING},
+    "alternative JIT": {"AltJit": "*", "AltJitName": CLIMBING},
+    "garbage collector": {"GCName": CLIMBING},
+    "configuration file": {"config": r"C:\vmtest\out\planted.config"},
 }
 
 
-@test("A39", "o que o .NET lê do registo da pessoa não carrega outra DLL com as variáveis do tabuleiro elevado", "clean")
+@test("A39", "o que o .NET lê do registo da pessoa não carrega outro código com as variáveis do tabuleiro elevado", "clean")
 def a39(s):
     source = (Path(__file__).parent.parent / "Eclusa.Windows" / "SessionProcess.cs").read_text(encoding="utf-8-sig")
     ours = re.findall(r'"([^"=]+)=([^"]*)"', re.search(r"ClrVariables =\s*\{(.*?)\};", source, re.S)[1])
     s.note(f"the variables of the elevated tray: {ours}")
 
-    # Opening either copy of this DLL is written to Windows' security log.
+    # Opening the planted DLL is written to Windows' security log. No assembly has the name in the planted configuration file.
     clr = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
     s.ps(rf"""
         auditpol.exe /set /subcategory:'{{0CCE921D-69AE-11D9-BED3-505054503030}}' /success:enable | Out-Null
-        foreach ($folder in 'C:\vmtest\out', '{clr}') {{
-            Copy-Item C:\Windows\System32\version.dll "$folder\planted.dll"
-            $acl = Get-Acl "$folder\planted.dll" -Audit
-            $acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule([Security.Principal.SecurityIdentifier]'S-1-1-0', 'ReadData, ExecuteFile', 'Success')))
-            Set-Acl "$folder\planted.dll" $acl
-        }}""")
+        Copy-Item C:\Windows\System32\version.dll '{PLANTED}'
+        $acl = Get-Acl '{PLANTED}' -Audit
+        $acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule([Security.Principal.SecurityIdentifier]'S-1-1-0', 'ReadData, ExecuteFile', 'Success')))
+        Set-Acl '{PLANTED}' $acl
+        Set-Content C:\vmtest\out\planted.config -Encoding ascii ('<configuration><runtime><appDomainManagerType value="NoSuch"/>' +
+            '<appDomainManagerAssembly value="nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0123456789abcdef"/></runtime></configuration>')""")
 
     def run(fill, variables=()):
         said = s.ps(r"""
-            $path = 'Software\Microsoft\.NETFramework'
-            [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($path, $false)
+            $path = 'Software\Microsoft\.NETFramework'; $fusion = 'Software\Microsoft\Fusion'
+            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
             $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($path)
             $start = New-Object Diagnostics.ProcessStartInfo '""" + clr + r"""\RegAsm.exe', '/?'
             $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
@@ -1112,24 +1116,26 @@ def a39(s):
             $p = [Diagnostics.Process]::Start($start)
             $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
             if (-not $p.WaitForExit(20000)) { $p.Kill(); $p.WaitForExit() }
-            $key.Close(); [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($path, $false)
+            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
             Start-Sleep 2
             $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
                 ? { $_.ProviderName -match '\.NET Runtime|Application Error' -and $_.Message -match "\b$($p.Id)\b|RegAsm" } | % { "$($_.ProviderName) $($_.Id): $($_.Message)" }
             $opened = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663; StartTime = $began } -ErrorAction SilentlyContinue |
                 ? { $_.Message -match 'planted\.dll' -and $_.Message -match 'RegAsm\.exe' }
             $text = ("$($out.Result) $($err.Result)" -replace '\s+', ' ').Trim()
-            "exit $('{0:X8}' -f $p.ExitCode), says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', planted DLL opened: $([bool]$opened), events '$(("$events" -replace '\s+', ' ').Trim())'"
+            "exit $('{0:X8}' -f $p.ExitCode), planted DLL opened: $([bool]$opened), says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', events '$(("$events" -replace '\s+', ' ').Trim())'"
             exit 0""", to="ana-high", timeout=120)
-        s.note(said[:400])
+        s.note(said[:300])
         return said
 
     usual = run("")
     s.check("events ''" in usual and "opened: False" in usual, "control: the program runs")
+    unset = []
     for name, values in CLR_SETTINGS.items():
-        fill = "\n".join(f"$key.SetValue('{k}', {v if isinstance(v, int) else repr(v)})" for k, v in values.items()).replace("\\\\", "\\")
+        fill = "\n".join(f"$key.SetValue('{k}', {v if isinstance(v, int) else chr(39) + v + chr(39)})" for k, v in values.items())
         s.check(run(fill) != usual, f"control: the CLR reads it from the user's registry: {name}")
-        s.check(run(fill, ours) == usual, f"the tray's variables win over it: {name}")
+        if run(fill, ours) != usual:
+            unset.append(name)
 
     # Every name in the CLR's own files, those above included, as a setting that names the planted DLL.
     count = int(s.ps(rf"""
@@ -1146,52 +1152,47 @@ def a39(s):
         [IO.File]::WriteAllLines('C:\vmtest\out\names.txt', $names); $names.Count""", timeout=120))
     s.check(count > 500, f"{count} names in the files of the CLR")
 
-    def fill(dll, first, end, without=()):
+    def fill_all(dll, switches, first=0, end=count, without=()):
         return rf"""
-            $names = [IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{end - 1}] | ? {{ $_ -notin {", ".join(repr(name) for name in ("", *without))} }}
-            foreach ($name in $names) {{ $key.SetValue($name, '{dll}') }}
+            $names = [IO.File]::ReadAllLines('C:\vmtest\out\names.txt')
+            foreach ($place in $path, "$path\v4.0.30319", "$path\Policy", $fusion) {{
+                $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($place)
+                foreach ($name in $names[{first}..{end - 1}]) {{
+                    if ($name -in {", ".join(repr(name) for name in ("", *without))}) {{ continue }}
+                    if ({"$true" if switches else "$false"} -and $name -match '(?i)enable|^use|allow|force|attach|on$') {{ $k.SetValue($name, 1) }} else {{ $k.SetValue($name, '{dll}') }}
+                }}
+            }}
             $key.SetValue('COR_ENABLE_PROFILING', 1)"""
 
-    def opened(dll, first, end, without):
-        return "opened: True" in run(fill(dll, first, end, without), ours)
+    def opened(*what):
+        return "opened: True" in run(fill_all(*what), ours)
 
-    def culprit(dll, without):
+    def culprit(dll, switches, without):
         """The name that leads to the DLL, or the names between which it takes two."""
         first, end = 0, count
         while end - first > 1:
             middle = (first + end) // 2
-            if opened(dll, first, middle, without):
+            if opened(dll, switches, first, middle, without):
                 end = middle
-            elif opened(dll, middle, end, without):
+            elif opened(dll, switches, middle, end, without):
                 first = middle
             else:
                 break
         return s.ps(rf"[IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{min(end, first + 40) - 1}] -join ' '")
 
-    # MEASUREMENT, to be removed: what a configuration file named in the registry can do, and which value of the variable undoes it.
-    manager = '<configuration><runtime><appDomainManagerAssembly value="nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0123456789abcdef"/><appDomainManagerType value="NoSuch"/></runtime></configuration>'
-    s.ps(rf"""Set-Content C:\vmtest\out\manager.config '{manager}' -Encoding ascii; Set-Content C:\vmtest\out\broken.config '<configuration><runtime>' -Encoding ascii""")
-    for file in ("manager.config", "broken.config"):
-        s.note(f"config = {file}, no variables")
-        run(rf"$key.SetValue('config', 'C:\vmtest\out\{file}')")
-    for value in ("|", "nosuch.config", r"C:\nosuch\nosuch.config", "NUL", rf"{clr}\Config\machine.config", rf"{clr}\RegAsm.exe.config"):
-        s.note(f"COMPlus_config = {value}: config = the planted DLL, then nothing in the registry")
-        run(r"$key.SetValue('config', 'C:\vmtest\out\planted.dll')", [*ours, ("COMPlus_config", value)])
-        run("", [*ours, ("COMPlus_config", value)])
-    ours.append(("COMPlus_config", "|"))
+    found = []
+    for dll in (PLANTED, CLIMBING):
+        for switches in (False, True):
+            s.check("opened: True" in run(fill_all(dll, switches)), f"control: with every name set to {dll}, it is opened")
+            while len(found) < 6 and opened(dll, switches, 0, count, found):
+                found.append(culprit(dll, switches, found))
+                s.note(f"it is opened because of: {found[-1]}")
 
-    everything = []
-    for dll in (r"C:\vmtest\out\planted.dll", "planted.dll"):
-        run(fill(dll, 0, count))
-        found = []
-        while len(found) < 8 and opened(dll, 0, count, found):
-            found.append(culprit(dll, found))
-            s.note(f"it is opened because of: {found[-1]}")
-        everything += found
-        s.note(f"{dll}: {'; '.join(found) or 'none'}")
-        s.note("with what looks like a switch turned on")
-        run(fill(dll, 0, count) + "\n" + r"foreach ($name in $names) { if ($name -match '(?i)enable|^use|allow|force|attach|on$') { $key.SetValue($name, 1) } }", ours)
-    s.check(not everything, f"with the tray's variables no name leads to the planted DLL ({'; '.join(everything) or 'none'})")
+    for value in ("|", "nosuch.dll", "clr.dll", "clrjit.dll"):      # MEASUREMENT, to be removed
+        s.note(f"COMPlus_GCName = {value}")
+        run(f"$key.SetValue('GCName', '{CLIMBING}')", [("COMPlus_GCName", value)])
+    s.check(not unset, f"the tray's variables win over the registry ({', '.join(unset) or 'all'})")
+    s.check(not found, f"with the tray's variables no name leads to the planted DLL ({'; '.join(found) or 'none'})")
 
 
 def icons(s):

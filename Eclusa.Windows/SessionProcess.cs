@@ -22,7 +22,8 @@ namespace Eclusa.Windows
     ///
     /// What the CLR does not find in the environment it looks for in the user's registry, in
     /// HKCU\Software\Microsoft\.NETFramework, elevated or not. So the settings with which it loads a DLL are in the
-    /// environment too, with the values they have when nobody sets them. A39 in Eclusa.VmTests looks for others.
+    /// environment too, with a value that does what it does when nobody sets them. An empty one counts as not set, and |
+    /// cannot be in the name of a file. A39 in Eclusa.VmTests looks for other settings.
     /// </remarks>
     public static class SessionProcess
     {
@@ -34,7 +35,8 @@ namespace Eclusa.Windows
 
         private static readonly string[] ClrVariables =
         {
-            "COR_ENABLE_PROFILING=0", "COMPlus_JitName=clrjit.dll", "COMPlus_AltJitName=clrjit.dll",
+            "COR_ENABLE_PROFILING=0", "COMPlus_JitName=clrjit.dll", "COMPlus_AltJitName=clrjit.dll", "COMPlus_GCName=|",
+            "COMPlus_config=|",     // a configuration file, which can name an application domain manager
         };
 
         [SuppressUnmanagedCodeSecurity]
