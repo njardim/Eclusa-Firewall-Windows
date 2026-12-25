@@ -24,7 +24,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25).
   INSTALLERS: |-
-    new 51630378394 Eclusa-1.3.0-VS2026-20261224-b2fb9ef-Packages
+    new 51793283924 Eclusa-1.3.0-VS2026-20261225-bccf5be-Packages
     old 51582498762 Eclusa-1.2.1-VS2026-20261224-3dfa25e-Packages
   PREVIOUS: ${{ inputs.previous }}
 
@@ -130,11 +130,11 @@ jobs:
           - part: prompts
             tests: A30 A32 A15 A35
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33 A36 A38
           - part: looks
             tests: B5 A34
           - part: installer
-            tests: A26 A22 A21a A21b A25
+            tests: A39 A26 A22 A37 A21a A21b A25
     name: vm (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 80

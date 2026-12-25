@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
@@ -18,50 +17,47 @@ namespace Eclusa
         Invalid
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public class FirewallExceptionV3 : ISerializable<FirewallExceptionV3>
     {
         public static FirewallExceptionV3 Default { get; } = new FirewallExceptionV3(InvalidSubject.Instance, TcpUdpPolicy.OutboundOnly());
 
-        [DataMember(EmitDefaultValue = false)]
         public Guid Id { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
-        public DateTime CreationDate { get; set; }
+        public DateTime CreationDate
+        {
+            get => _creationDate;
+            // Always UTC: comparing dates ignores their kind, and local time repeats an hour when summer time ends, which gave
+            // a temporary exception one hour more, or less. Earlier versions saved local time, with its offset.
+            set => _creationDate = value.ToUniversalTime();
+        }
+        private DateTime _creationDate;
 
-        [DataMember(EmitDefaultValue = false)]
         public AppExceptionTimer Timer { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public ExceptionSubject Subject { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public ExceptionPolicy Policy { get; set; }
 
         // Retired: child processes no longer get the network through their parent's exception, because the rule a child
         // got was for its path, so every copy of that program (powershell.exe, cmd.exe, ...) had the network while it
         // lasted. Kept only so that older configurations still load and the upgrade can tell the user (see
         // ServerConfiguration.UpgradeToCurrentVersion); the service never reads it and always clears it.
-        [DataMember(EmitDefaultValue = false)]
         public bool ChildProcessesInherit { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? WildcardPattern { get; set; }
 
         // The user's choice: pin this exception to the exact file (its hash) even if it is signed, so that an update needs
         // to be allowed again. Applies only where a pin does (see Pin).
-        [DataMember(EmitDefaultValue = false)]
         public bool PinExactFile { get; set; }
 
         // Set by the service, for an allowing exception whose executable others may replace:
         // the file the exception was granted to (see ExecutablePin). Null otherwise.
-        [DataMember(EmitDefaultValue = false)]
         public ExecutablePin? Pin { get; set; }
 
         public FirewallExceptionV3(ExceptionSubject subject, ExceptionPolicy policy)
         {
             Timer = AppExceptionTimer.Permanent;
-            CreationDate = DateTime.Now;
+            CreationDate = DateTime.UtcNow;
             RegenerateId();
 
             Subject = subject;

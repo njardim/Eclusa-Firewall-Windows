@@ -1,6 +1,5 @@
 using System;
 using System.Security.Cryptography.X509Certificates;
-using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Eclusa.Windows;
@@ -55,7 +54,6 @@ namespace Eclusa
     // -----------------------------------------------------------------------
 
     [JsonConverter(typeof(ExceptionSubjectConverter))]
-    [DataContract(Namespace = "Eclusa")]
     public abstract class ExceptionSubject : IEquatable<ExceptionSubject>
     {
         [JsonPropertyOrder(-1)]
@@ -105,7 +103,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class InvalidSubject : ExceptionSubject
     {
         public static InvalidSubject Instance { get; } = new InvalidSubject();
@@ -139,7 +136,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class GlobalSubject : ExceptionSubject
     {
         public static GlobalSubject Instance { get; } = new GlobalSubject();
@@ -173,7 +169,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class ExecutableSubject : ExceptionSubject
     {
         public override SubjectType SubjectType
@@ -184,7 +179,6 @@ namespace Eclusa
             }
         }
 
-        [DataMember(EmitDefaultValue = false)]
         public string ExecutablePath { get; private set; }
 
         [JsonIgnore]
@@ -317,7 +311,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class ServiceSubject : ExecutableSubject
     {
         public override SubjectType SubjectType
@@ -328,7 +321,6 @@ namespace Eclusa
             }
         }
 
-        [DataMember(EmitDefaultValue = false)]
         public string ServiceName { get; private set; }
 
         [JsonConstructor]
@@ -386,7 +378,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class AppContainerSubject : ExceptionSubject
     {
         public override SubjectType SubjectType
@@ -397,16 +388,12 @@ namespace Eclusa
             }
         }
 
-        [DataMember(EmitDefaultValue = false)]
         public string Sid { get; private set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string DisplayName { get; private set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string Publisher { get; private set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string PublisherId { get; private set; }
 
         [JsonConstructor]

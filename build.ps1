@@ -342,8 +342,10 @@ Copy-Item -LiteralPath $SrcHosts -Destination (Join-Path $StagingCommonAppData '
 # 4.2  profiles.json -> CommonAppData\Eclusa\
 Copy-Item -LiteralPath $ProfilesJson -Destination (Join-Path $StagingCommonAppData 'profiles.json') -Force
 
-# 4.3  Eclusa\doc -> ProgramFiles\Eclusa\doc
-Copy-Item -LiteralPath $SrcDocDir -Destination (Join-Path $StagingProgramFiles 'doc') -Recurse -Force
+# 4.3  Eclusa\doc -> ProgramFiles\Eclusa\doc (Copy-Item would put it inside the one from a previous run: doc\doc)
+$DstDocDir = Join-Path $StagingProgramFiles 'doc'
+if (Test-Path -LiteralPath $DstDocDir) { Remove-Item -LiteralPath $DstDocDir -Recurse -Force }
+Copy-Item -LiteralPath $SrcDocDir -Destination $DstDocDir -Recurse -Force
 
 # 4.4  License.rtf & Eclusa.ico -> ProgramFiles\Eclusa\
 Copy-Item -LiteralPath $SrcLicenseRtf -Destination $StagingProgramFiles -Force

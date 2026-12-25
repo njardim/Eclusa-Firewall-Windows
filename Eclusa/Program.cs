@@ -127,13 +127,15 @@ namespace Eclusa
 
         private static ExitCode StartService(EclusaService tw)
         {
+#if DEBUG
+            // A Debug build runs the service as an ordinary process. A Release build runs it only under the service control
+            // manager, which starts it once; a mutex, which any program can create first, would only let others stop it.
             using var SingleInstanceMutex = new Mutex(true, @"Global\EclusaService", out bool mutexok);
             if (!mutexok)
             {
                 return ExitCode.AlreadyRunning;
             }
 
-#if DEBUG
             if (!Utils.RunningAsAdmin())
             {
                 Console.Error.WriteLine($"Error: {new InsufficientPrivilegesException().Message}");

@@ -4,6 +4,7 @@ import os
 import re
 import socket
 import time
+from pathlib import Path
 
 from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
@@ -37,8 +38,9 @@ def a1(s):
     s.install(NEW, basic=False)
     setup = dict(proc="msiexec", win="MsiDialogCloseClass")
     s.ui("find", 60, **setup)
-    # Welcome, warning about remote access, licence (accept, then next), folder, install.
-    for step, key in enumerate(("%n", "%n", "%a", "%n", "%n", "%i"), 1):
+    # Welcome, warning about remote access, licence (accept, then next), install. Up to 1.2.1 there was a folder in between.
+    folder = ("%n",) if VERSION == "1.2.1" else ()
+    for step, key in enumerate(("%n", "%n", "%a", "%n", *folder, "%i"), 1):
         time.sleep(1.5)
         s.ui("focus", **setup)
         s.vm.screenshot(f"wizard-{step}")
@@ -1023,46 +1025,212 @@ def a20(s):
     s.check(len(profiles) == 3 and all(p.endswith("True Block Block") for p in profiles), f"Windows Firewall: {profiles}")
 
 
-TASK = "Eclusa Firewall Controller"
-
-
-def task_events(s):
-    """What Windows did with the task that starts the tray since it started (needs the Task Scheduler log, off by default),
-    and when the user logged on."""
-    return s.ps(rf"""
-        $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
-        $task = Get-WinEvent -FilterHashtable @{{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $boot }} -ErrorAction SilentlyContinue | ? {{ $_.Message -match '{TASK}' }}
-        $logon = Get-WinEvent -FilterHashtable @{{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Winlogon'; Id = 7001; StartTime = $boot }} -ErrorAction SilentlyContinue
-        @($task) + @($logon) | ? {{ $_ }} | sort TimeCreated | % {{ $_.TimeCreated.ToString('HH:mm:ss.fff') + ' ' + $(if ($_.Id -eq 7001) {{ 'logon' }} else {{ $_.Id }}) }}; exit 0""").splitlines()
+def no_task(s):
+    """Any program in the session could run a task that starts the tray elevated, with its own environment variables."""
+    left = s.ps("Get-ScheduledTask | ? { $_.Actions.Execute -match 'Eclusa' } | % TaskName; exit 0")
+    s.check(not left, f"no scheduled task starts Eclusa ({left or 'none'})")
 
 
 @test("A31", "o ícone do tabuleiro arranca sempre com o Windows", "allowed")
 def a31(s):
-    written = 0
     for _ in range(5):
         restart(s)
-        time.sleep(10)
-        events = task_events(s)
-        written += any(e.endswith((" 106", " 140")) for e in events)
-        s.note(f"tray running: {bool(s.tray_processes())}; " + ", ".join(events))
         s.check(s.wait_tray()["elevated"], "the tray starts when the user logs on")
-    s.check(not written, f"Eclusa does not write its task again while Windows starts ({written} of 5)")
+        s.check(len(s.tray_processes()) == 1, "only one")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12 -ErrorAction SilentlyContinue; exit 0")
+    s.check("The tray was not running" not in log, "each time at the first try")
+    no_task(s)
 
 
-def has_icon(s):
-    """Whether Eclusa's icon is on the taskbar or behind its arrow, as a person would look for it."""
+# Nothing is registered under them. The CLR looks for each value in the environment first and then in the registry.
+PROFILERS = {"environment": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A36}", "registry": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A37}"}
+
+
+@test("A36", "o que um programa da pessoa põe nas variáveis de ambiente e no registo não entra no tabuleiro elevado", "allowed")
+def a36(s):
+    # The CLR loads the profiler these values name into every .NET program of the user, and reports one it cannot load.
+    s.ps(rf"""
+        New-Item 'HKCU:\Software\Microsoft\.NETFramework' -Force | Out-Null
+        Set-ItemProperty 'HKCU:\Environment' COR_ENABLE_PROFILING '1'
+        Set-ItemProperty 'HKCU:\Environment' COR_PROFILER '{PROFILERS["environment"]}'
+        Set-ItemProperty 'HKCU:\Software\Microsoft\.NETFramework' COR_ENABLE_PROFILING 1
+        Set-ItemProperty 'HKCU:\Software\Microsoft\.NETFramework' COR_PROFILER '{PROFILERS["registry"]}'""", to="ana")
+    restart(s)
+
+    def told_to_load(pid):
+        time.sleep(5)
+        said = s.ps(rf"""
+            $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+            Get-WinEvent -FilterHashtable @{{ LogName = 'Application'; ProviderName = '.NET Runtime'; StartTime = $boot }} -ErrorAction SilentlyContinue |
+                ? {{ $_.Message -match '\(decimal\): {pid}\b' }} | % Message; exit 0""")
+        return [where for where, profiler in PROFILERS.items() if profiler in said]
+
+    tray = s.wait_tray()
+    s.check(tray["elevated"], "the tray started elevated with Windows")
+    found = told_to_load(tray["pid"])
+    s.check(not found, f"nothing told it to load a profiler ({', '.join(found) or 'nothing'})")
+    tray = s.start_tray(elevated=False)
+    found = told_to_load(tray["pid"])
+    s.check(found == ["environment"], f"control: a tray the user starts, without elevation, was told to by the environment ({', '.join(found) or 'nothing'})")
+    no_task(s)
+
+
+PLANTED = r"C:\vmtest\out\planted.dll"
+CLIMBING = "..\\" * 12 + PLANTED[3:]     # the same file, for a setting that is put after the name of a folder
+# With each of these in HKCU\Software\Microsoft\.NETFramework the CLR loads other code, in an elevated program too.
+CLR_SETTINGS = {
+    "profiler": {"COR_ENABLE_PROFILING": 1, "COR_PROFILER": PROFILERS["registry"], "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"},
+    "JIT": {"JitName": CLIMBING},
+    "alternative JIT": {"AltJit": "*", "AltJitName": CLIMBING},
+    "garbage collector": {"GCName": CLIMBING},
+    "configuration file": {"config": r"C:\vmtest\out\planted.config"},
+}
+
+
+@test("A39", "o que o .NET lê do registo da pessoa não carrega outro código com as variáveis do tabuleiro elevado", "clean")
+def a39(s):
+    source = (Path(__file__).parent.parent / "Eclusa.Windows" / "SessionProcess.cs").read_text(encoding="utf-8-sig")
+    ours = re.findall(r'"([^"=]+)=([^"]*)"', re.search(r"ClrVariables =\s*\{(.*?)\};", source, re.S)[1])
+    s.note(f"the variables of the elevated tray: {ours}")
+
+    # Opening the planted DLL is written to Windows' security log. No assembly has the name in the planted configuration file.
+    clr = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+    s.ps(rf"""
+        auditpol.exe /set /subcategory:'{{0CCE921D-69AE-11D9-BED3-505054503030}}' /success:enable | Out-Null
+        Copy-Item C:\Windows\System32\version.dll '{PLANTED}'
+        $acl = Get-Acl '{PLANTED}' -Audit
+        $acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule([Security.Principal.SecurityIdentifier]'S-1-1-0', 'ReadData, ExecuteFile', 'Success')))
+        Set-Acl '{PLANTED}' $acl
+        Set-Content C:\vmtest\out\planted.config -Encoding ascii ('<configuration><runtime><appDomainManagerType value="NoSuch"/>' +
+            '<appDomainManagerAssembly value="nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0123456789abcdef"/></runtime></configuration>')""")
+
+    def run(fill, variables=()):
+        said = s.ps(r"""
+            $path = 'Software\Microsoft\.NETFramework'; $fusion = 'Software\Microsoft\Fusion'
+            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
+            $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($path)
+            $start = New-Object Diagnostics.ProcessStartInfo '""" + clr + r"""\RegAsm.exe', '/?'
+            $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+            """ + "\n".join(f"$start.EnvironmentVariables['{name}'] = '{value}'" for name, value in variables) + "\n" + fill + r"""
+            $began = Get-Date
+            $p = [Diagnostics.Process]::Start($start)
+            $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
+            if (-not $p.WaitForExit(20000)) { $p.Kill(); $p.WaitForExit() }
+            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
+            Start-Sleep 2
+            $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
+                ? { $_.ProviderName -match '\.NET Runtime|Application Error' -and $_.Message -match "\b$($p.Id)\b|RegAsm" } | % { "$($_.ProviderName) $($_.Id): $($_.Message)" }
+            $opened = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663; StartTime = $began } -ErrorAction SilentlyContinue |
+                ? { $_.Message -match 'planted\.dll' -and $_.Message -match 'RegAsm\.exe' }
+            $text = ("$($out.Result) $($err.Result)" -replace '\s+', ' ').Trim()
+            "exit $('{0:X8}' -f $p.ExitCode), planted DLL opened: $([bool]$opened), says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', events '$(("$events" -replace '\s+', ' ').Trim())'"
+            exit 0""", to="ana-high", timeout=120)
+        s.note(said[:300])
+        return said
+
+    usual = run("")
+    s.check("events ''" in usual and "opened: False" in usual, "control: the program runs")
+    unset = []
+    for name, values in CLR_SETTINGS.items():
+        fill = "\n".join(f"$key.SetValue('{k}', {v if isinstance(v, int) else chr(39) + v + chr(39)})" for k, v in values.items())
+        s.check(run(fill) != usual, f"control: the CLR reads it from the user's registry: {name}")
+        if run(fill, ours) != usual:
+            unset.append(name)
+
+    # Every name in the CLR's own files, those above included, as a setting that names the planted DLL.
+    count = int(s.ps(rf"""
+        $names = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        foreach ($file in '{clr}\clr.dll', '{clr}\clrjit.dll', '{clr}\mscoreei.dll', 'C:\Windows\System32\mscoree.dll') {{
+            $bytes = [IO.File]::ReadAllBytes($file)
+            foreach ($offset in 0, 1) {{
+                $text = [Text.Encoding]::Unicode.GetString($bytes, $offset, ($bytes.Length - $offset) -band -2)
+                foreach ($m in [regex]::Matches($text, '[A-Za-z_][A-Za-z0-9_]{{2,63}}(?=\0)')) {{ [void]$names.Add($m.Value) }}
+            }}
+        }}
+        [void]$names.Remove('COR_ENABLE_PROFILING')     # a number, set apart
+        if (-not $names.Contains('JitName')) {{ throw 'JitName is not there' }}
+        [IO.File]::WriteAllLines('C:\vmtest\out\names.txt', $names); $names.Count""", timeout=120))
+    s.check(count > 500, f"{count} names in the files of the CLR")
+
+    def fill_all(dll, switches, first=0, end=count, without=()):
+        return rf"""
+            $names = [IO.File]::ReadAllLines('C:\vmtest\out\names.txt')
+            foreach ($place in $path, "$path\v4.0.30319", "$path\Policy", $fusion) {{
+                $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($place)
+                foreach ($name in $names[{first}..{end - 1}]) {{
+                    if ($name -in {", ".join(repr(name) for name in ("", *without))}) {{ continue }}
+                    if ({"$true" if switches else "$false"} -and $name -match '(?i)enable|^use|allow|force|attach|on$') {{ $k.SetValue($name, 1) }} else {{ $k.SetValue($name, '{dll}') }}
+                }}
+            }}
+            $key.SetValue('COR_ENABLE_PROFILING', 1)"""
+
+    def opened(*what):
+        return "opened: True" in run(fill_all(*what), ours)
+
+    def culprit(dll, switches, without):
+        """The name that leads to the DLL, or the names between which it takes two."""
+        first, end = 0, count
+        while end - first > 1:
+            middle = (first + end) // 2
+            if opened(dll, switches, first, middle, without):
+                end = middle
+            elif opened(dll, switches, middle, end, without):
+                first = middle
+            else:
+                break
+        return s.ps(rf"[IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{min(end, first + 40) - 1}] -join ' '")
+
+    found = []
+    for dll in (PLANTED, CLIMBING):
+        for switches in (False, True):
+            s.check("opened: True" in run(fill_all(dll, switches)), f"control: with every name set to {dll}, it is opened")
+            while len(found) < 6 and opened(dll, switches, 0, count, found):
+                found.append(culprit(dll, switches, found))
+                s.note(f"it is opened because of: {found[-1]}")
+
+    for value in ("|", "nosuch.dll", "clr.dll", "clrjit.dll"):      # MEASUREMENT, to be removed
+        s.note(f"COMPlus_GCName = {value}")
+        run(f"$key.SetValue('GCName', '{CLIMBING}')", [("COMPlus_GCName", value)])
+    s.check(not unset, f"the tray's variables win over the registry ({', '.join(unset) or 'all'})")
+    s.check(not found, f"with the tray's variables no name leads to the planted DLL ({'; '.join(found) or 'none'})")
+
+
+def icons(s):
+    """The texts of Eclusa's icon, on the taskbar or behind its arrow, as a person would look for it."""
     s.ui("click", win="Shell_TrayWnd", type="Button", name="(?i)^show hidden icons")
     time.sleep(2)
     names = [e["name"] for e in s.there(proc="explorer", type="Button") if e.get("name")]
     s.keys("{ESC}")
-    icons = [n for n in names if "Eclusa" in n and "running window" not in n]
-    s.note(f"Eclusa's icon: {icons}; all buttons: {names}")
-    return bool(icons)
+    found = [n for n in names if "Eclusa" in n and "running window" not in n]
+    s.note(f"Eclusa's icon: {found}; all buttons: {names}")
+    return found
+
+
+def wait_icon(s, text, timeout):
+    end = time.time() + timeout
+    while True:
+        if any(text in n for n in icons(s)):
+            return True
+        if time.time() > end:
+            return False
+        time.sleep(5)
+
+
+@test("A38", "sem o serviço, o ícone não continua a mostrar o último modo", "allowed")
+def a38(s):
+    s.check(wait_icon(s, "Normal", 0), "the icon says Normal")
+    s.ps("sc.exe config Eclusa start= disabled | Out-Null")     # or Windows starts it again at once
+    s.ps(f"Stop-Process -Id {s.service_pid()} -Force")
+    s.check(wait_icon(s, "Unknown", 100), "without the service it says Unknown, without opening the menu")
+    s.vm.screenshot("unknown")
+    s.expect_curl_blocked("the filters stay")
+    s.ps("sc.exe config Eclusa start= auto | Out-Null; Start-Service Eclusa")
+    s.check(wait_icon(s, "Normal", 60), "and Normal again once the service is back")
 
 
 @test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")
 def a33(s):
-    s.check(has_icon(s), "the icon is there")
+    s.check(bool(icons(s)), "the icon is there")
 
     # As after the one restart of all these tests that left no tray: it goes as soon as Windows has started it.
     def no_tray():
@@ -1077,14 +1245,12 @@ def a33(s):
         s.check(bool(stopped), "Windows starts the tray")
 
     restart(s, early=no_tray)
-    logon = [e for e in task_events(s) if e.endswith("logon")]
-    s.note(f"logon: {logon}")
     s.check(not s.tray_processes(), "control: without help the tray is not there")
     began = time.time()
     tray = s.wait_tray(timeout=90)
     s.check(tray["elevated"], f"it is started, as at a logon ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
     time.sleep(5)
-    s.check(has_icon(s), "with its icon")
+    s.check(bool(icons(s)), "with its icon")
     log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12")
     s.note(log)
     s.check("The tray was not running" in log, "the service's log says so")
@@ -1200,6 +1366,7 @@ def upgraded(s):
     products = s.products()
     s.check(len(products) == 1 and products[0][1].startswith(VERSION), f"one Eclusa Firewall, {VERSION}: {products}")
     s.check(s.wait_service(), "the service runs")
+    no_task(s)
     known = s.ps(r"""@((Select-String C:\ProgramData\Eclusa\profiles.json -Pattern '"UI:SPECIAL"' -AllMatches).Matches).Count""")
     s.check(int(known) > 10, f"the new version's database of programs is there: {known} special exceptions")
     s.expect_curl_blocked("after the upgrade")
@@ -1207,6 +1374,20 @@ def upgraded(s):
         s.expect_network(program, "still allowed")
     s.start_tray(elevated=True)
     s.check({"alpha.exe", "beta.exe"} <= set(s.exceptions()), "the password and the exceptions are kept")
+
+
+@test("A37", "instalar fora de Program Files é recusado", "clean")
+def a37(s):
+    # A folder created in C:\ lets every user change what is in it, and the service runs as LocalSystem.
+    s.ps(r"New-Item C:\Eclusa -ItemType Directory | Out-Null")
+    s.check(s.ps(r"Set-Content C:\Eclusa\planted.txt x; Test-Path C:\Eclusa\planted.txt", to="ana") == "True", "control: any user can write to that folder")
+    code = s.ps(rf"(Start-Process msiexec.exe -ArgumentList '/i {NEW} /qn INSTALLDIR=C:\Eclusa /l*v C:\vmtest\out\folder.log' -Wait -PassThru).ExitCode", timeout=240)
+    s.check(code == "1603", f"the installer refuses that folder ({code})")
+    s.check(not s.products() and not s.service(), "nothing is installed")
+    s.check(s.ps(r"Test-Path C:\Eclusa\Eclusa.exe") == "False", "and nothing was put there")
+    s.install(NEW)
+    path = s.ps("(Get-CimInstance Win32_Service -Filter \"Name='Eclusa'\").PathName")
+    s.check(r"C:\Program Files\Eclusa\Eclusa.exe" in path, f"without a folder, the service runs from Program Files ({path})")
 
 
 @test("A21a-prep", "instalar a versão anterior", "clean", "old")

@@ -94,22 +94,10 @@ namespace Eclusa
             // Retrieve IP tables while waiting for log entries
 
             DateTime now = DateTime.Now;
-            TcpTable tcpTable = NetStat.GetExtendedTcp4Table(false);
-            foreach (TcpRow tcpRow in tcpTable)
+            foreach (TcpRow tcpRow in NetStat.GetTcpRows())
             {
                 if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
                   || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
-                {
-                    var path = GetPathFromPidCached(procCache, tcpRow.ProcessId);
-                    var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "TCP", tcpRow.LocalEndPoint, tcpRow.RemoteEndPoint, tcpRow.State.ToString(), now, RuleDirection.Invalid, packageList);
-                }
-            }
-            tcpTable = NetStat.GetExtendedTcp6Table(false);
-            foreach (TcpRow tcpRow in tcpTable)
-            {
-                if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
-                 || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
                 {
                     var path = GetPathFromPidCached(procCache, tcpRow.ProcessId);
                     var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
@@ -120,15 +108,7 @@ namespace Eclusa
             if (chkShowListen.Checked)
             {
                 var dummyEP = new IPEndPoint(0, 0);
-                var udpTable = NetStat.GetExtendedUdp4Table(false);
-                foreach (UdpRow udpRow in udpTable)
-                {
-                    var path = GetPathFromPidCached(procCache, udpRow.ProcessId);
-                    var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "UDP", udpRow.LocalEndPoint, dummyEP, "Listen", now, RuleDirection.Invalid, packageList);
-                }
-                udpTable = NetStat.GetExtendedUdp6Table(false);
-                foreach (UdpRow udpRow in udpTable)
+                foreach (UdpRow udpRow in NetStat.GetUdpRows())
                 {
                     var path = GetPathFromPidCached(procCache, udpRow.ProcessId);
                     var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
@@ -326,12 +306,7 @@ namespace Eclusa
 
         private void list_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)list.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            list.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(list, e.Column);
         }
 
         private void btnRefresh_Click(object sender, EventArgs e)
@@ -357,25 +332,11 @@ namespace Eclusa
         private void ConnectionsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             View.Dispose();
-            ActiveConfig.Controller.ConnFormWindowState = this.WindowState;
-            if (this.WindowState == FormWindowState.Normal)
-            {
-                ActiveConfig.Controller.ConnFormWindowSize = this.Size;
-                ActiveConfig.Controller.ConnFormWindowLoc = this.Location;
-            }
-            else
-            {
-                ActiveConfig.Controller.ConnFormWindowSize = this.RestoreBounds.Size;
-                ActiveConfig.Controller.ConnFormWindowLoc = this.RestoreBounds.Location;
-            }
-
-            ActiveConfig.Controller.ConnFormShowConnections = this.chkShowActive.Checked;
-            ActiveConfig.Controller.ConnFormShowOpenPorts = this.chkShowListen.Checked;
-            ActiveConfig.Controller.ConnFormShowBlocked = this.chkShowBlocked.Checked;
-
-            ActiveConfig.Controller.ConnFormColumnWidths.Clear();
-            foreach (ColumnHeader col in list.Columns)
-                ActiveConfig.Controller.ConnFormColumnWidths.Add((string)col.Tag, col.Width);
+            ControllerSettings settings = ActiveConfig.Controller;
+            (settings.ConnFormWindowState, settings.ConnFormWindowSize, settings.ConnFormWindowLoc) = WindowPlacement.OfList(this, list, settings.ConnFormColumnWidths);
+            settings.ConnFormShowConnections = this.chkShowActive.Checked;
+            settings.ConnFormShowOpenPorts = this.chkShowListen.Checked;
+            settings.ConnFormShowBlocked = this.chkShowBlocked.Checked;
 
             ActiveConfig.Controller.Save();
             IconScanner.Dispose();
@@ -386,23 +347,11 @@ namespace Eclusa
             Utils.SetDoubleBuffering(list, true);
             list.ListViewItemSorter = new ListViewItemComparer(9, null, false);
 
-            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
-            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
-            {
-                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
-                this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
-            }
-            Utils.FixupFormPosition(this);
-            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
-            this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
-            this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;
-            this.chkShowBlocked.Checked = ActiveConfig.Controller.ConnFormShowBlocked;
-
-            foreach (ColumnHeader col in list.Columns)
-            {
-                if (ActiveConfig.Controller.ConnFormColumnWidths.TryGetValue((string)col.Tag, out int width))
-                    col.Width = width;
-            }
+            ControllerSettings settings = ActiveConfig.Controller;
+            WindowPlacement.RestoreList(this, list, settings.ConnFormWindowState, settings.ConnFormWindowSize, settings.ConnFormWindowLoc, settings.ConnFormColumnWidths);
+            this.chkShowActive.Checked = settings.ConnFormShowConnections;
+            this.chkShowListen.Checked = settings.ConnFormShowOpenPorts;
+            this.chkShowBlocked.Checked = settings.ConnFormShowBlocked;
 
             EnableListUpdate = true;
             UpdateList();

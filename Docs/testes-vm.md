@@ -26,7 +26,7 @@ As instruções que se seguem servem para fazer os testes à mão.
 
 ## A. Bloqueiam
 
-Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, A30 a A32 com os defeitos que a VM mostrou, A33 e A34 com as correções da 1.2.1, e A35 com as da 1.3.0; os outros mantêm o número.
+Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, A30 a A32 com os defeitos que a VM mostrou, A33 e A34 com as correções da 1.2.1, A35 com as da 1.3.0, e A36 a A39 com as da terceira revisão; os outros mantêm o número.
 
 **Primeiro arranque e bloqueio por omissão**
 
@@ -77,9 +77,13 @@ Numa instalação nova, "Exigir administrador para alterações" vem ligada, por
 - [x] **A27.** Definições ilegíveis. Com duas exceções criadas, em PowerShell como administrador: `Stop-Process -Name Eclusa -Force`, e logo a seguir `Set-Content C:\ProgramData\Eclusa\config 'x'`. Quando o serviço voltar, abrir a Eclusa: avisa que usou a cópia, e as duas exceções estão no Gerir.
 - [x] **A31.** Reiniciar várias vezes: o ícone do tabuleiro aparece sempre. (À parte, 330 reinícios em seis máquinas sem falhar: [run 51390242101](https://github.com/njardim/Eclusa-Firewall-Windows/actions/runs/51390242101).)
 - [x] **A33.** Reiniciar e, mal o ícone do tabuleiro apareça, terminar o `Eclusa.exe` da sua sessão no Gestor de Tarefas: cerca de um minuto depois do início de sessão, o ícone volta sozinho. Depois, fechá-lo no menu ("Quit"): fica fechado.
+- [ ] **A36.** Como a conta de administrador, sem elevação: em `HKCU\Environment`, criar `COR_ENABLE_PROFILING` com `1` e `COR_PROFILER` com um GUID inventado, que o .NET tenta carregar em cada programa da pessoa. Criar os mesmos dois valores, com outro GUID, em `HKCU\Software\Microsoft\.NETFramework`, onde o .NET procura o que não encontra nas variáveis. Reiniciar: o registo de aplicações do Windows **não tem** um erro ".NET Runtime" com o número do processo do tabuleiro. Fechá-lo e abri-lo no menu Iniciar, sem elevação: agora tem. No Agendador de Tarefas não há nenhuma tarefa da Eclusa.
 - [x] **A34.** Com a aprendizagem ligada, bloquear e desbloquear o Windows e abrir um programa sem permissão: aparece o aviso de que a password é precisa outra vez. Ignorá-lo e continuar a usar o computador: o aviso volta ao fim de 10 minutos, sem ser preciso outro programa.
 - [x] **A35.** Escolher "Bloquear tudo", reiniciar, esperar três minutos e voltar a "Normal": um programa permitido volta a ter rede em menos de 45 segundos. (O Windows desiste de pedir um endereço de rede ao fim de cerca de dois minutos bloqueado, e depois só volta a tentar passados alguns minutos; a Eclusa pede-o logo.)
 - [x] **A29.** Auditoria do Windows depois de uma falha. Em PowerShell como administrador, ver o valor de `auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}"`. Ligar a aprendizagem: o valor passa a incluir falhas. `Stop-Process -Name Eclusa -Force`, esperar que o serviço volte e repetir o comando: o valor é o inicial.
+- [ ] **A38.** Como administrador, `sc.exe config Eclusa start= disabled` e terminar o processo do serviço: em menos de minuto e meio, e sem abrir o menu, o ícone fica cinzento e diz "Desconhecido". A rede continua bloqueada. Repor `start= auto` e iniciar o serviço: o ícone volta a "Normal" em menos de um minuto.
+- [ ] **A39.** Só automatizado. Que valores de `HKCU\Software\Microsoft\.NETFramework` levam o .NET a carregar outra DLL num programa elevado, e se as variáveis com que o serviço abre o tabuleiro os anulam: primeiro os três conhecidos (profiler, JIT e JIT alternativo), depois todos os nomes que existem nas DLL do .NET, cada um a apontar para uma DLL plantada. Nenhum programa a pode abrir.
+- [ ] **A37.** `msiexec /i <instalador> INSTALLDIR=C:\Eclusa` é recusado e não instala nada; o assistente não pergunta a pasta.
 - [x] **A22.** Desinstalar pede administrador. Depois, a rede volta ao normal e `Get-NetFirewallRule | Where-Object Group -eq 'Eclusa'` não devolve nada.
 
 Para ver se a rede abre no A21, deixe isto a correr em PowerShell durante a instalação. Cada linha deve mostrar um código diferente de 0; um 0 quer dizer que o `curl.exe`, que não tem permissão, chegou à Internet:

@@ -11,21 +11,6 @@ namespace Eclusa.Tests
     [TestClass]
     public class SecurityAndConfigTests
     {
-        // Writes a configuration file in the pre-3.7.0 AES-CBC format, so the migration path can be tested.
-        // Production code only needs to READ this legacy format (to migrate it to DPAPI); the writer lives
-        // here so the shipped binary carries no way to produce new files under the hard-coded legacy key.
-        private static void WriteLegacyAesConfigFixture<T>(T obj, string filePath, string key, string iv) where T : ISerializable<T>
-        {
-            using var symmetricKey = new AesCryptoServiceProvider();
-            symmetricKey.Mode = CipherMode.CBC;
-            symmetricKey.Key = Encoding.ASCII.GetBytes(key);
-            symmetricKey.IV = Encoding.ASCII.GetBytes(iv);
-
-            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
-            using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateEncryptor(), CryptoStreamMode.Write);
-            SerializationHelper.Serialize(cryptoStream, obj);
-        }
-
         [TestMethod]
         public void ControllerSettings_LegacyPtBrLanguage_AutomaticallyMigratesToPtPt()
         {
@@ -101,7 +86,7 @@ namespace Eclusa.Tests
 
                 byte[] salt = Encoding.UTF8.GetBytes("16ByteTestSalt!!");
                 var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, "S3cureP@ssphrase!");
-                File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
+                File.WriteAllText(tempPwdFile, pbkdf2.ToStorageString(), Encoding.UTF8);
 
                 // With a password the service is locked, and a correct password never unlocks it.
                 Assert.IsTrue(PasswordLock.IsLocked);
@@ -131,17 +116,15 @@ namespace Eclusa.Tests
                 Assert.IsTrue(PasswordLock.IsLocked);
 
                 // If running elevated (always true in GitHub Actions Windows CI), also verify SetPass ACL creation
-                // and transparent migration from legacy pre-hashed Tw352 format to Tw370
+                // and that a hash with other parameters is stored again with the current ones.
                 if (Utils.RunningAsAdmin())
                 {
-                    string legacyClientSha256 = Hasher.HashString("LegacyPass123!");
-                    var legacyHasher = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 200_000, salt, legacyClientSha256);
-                    File.WriteAllText(tempPwdFile, legacyHasher.ToString(Pbkdf2.StorageFormat.Tw352), Encoding.UTF8);
-
+                    var weaker = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 100_000, salt, "LegacyPass123!");
+                    File.WriteAllText(tempPwdFile, weaker.ToStorageString(), Encoding.UTF8);
                     Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
 
-                    string upgradedOnDisk = File.ReadAllText(tempPwdFile, Encoding.UTF8).Trim();
-                    Assert.IsTrue(upgradedOnDisk.StartsWith("Rfc2898-TWv370;SHA-256;", StringComparison.Ordinal));
+                    Pbkdf2 upgraded = Pbkdf2.Parse(File.ReadAllText(tempPwdFile, Encoding.UTF8).Trim());
+                    Assert.AreEqual(PasswordLock.PBKDF2_ITERATIONS, upgraded.Iterations);
                     Assert.IsTrue(PasswordLock.Verify("LegacyPass123!"));
                 }
             }
@@ -154,12 +137,11 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void ServerConfiguration_DpapiStorageAndLegacyMigration_ProtectsAndFailsClosedOnTamper()
+        public void ServerConfiguration_DpapiStorage_ProtectsAndFailsClosedOnTamper()
         {
             string tempDir = Path.Combine(Path.GetTempPath(), "EclusaTests_Cfg_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             string dpapiFile = Path.Combine(tempDir, "config_dpapi");
-            string legacyFile = Path.Combine(tempDir, "config_legacy");
 
             try
             {
@@ -190,20 +172,9 @@ namespace Eclusa.Tests
                 File.WriteAllBytes(dpapiFile, rawBytes);
                 Assert.ThrowsExactly<CryptographicException>(() => ServerConfiguration.Load(dpapiFile));
 
-                // Verify transparent migration from pre-3.7.0 AES-obfuscated configuration
-                string legacyKey = Hasher.HashString(@";n~3+i=wV;eg6Q@f").Substring(0, 16);
-                const string legacyIv = @"0!.&3x=GGu%>$G&5";
-                WriteLegacyAesConfigFixture(cfg, legacyFile, legacyKey, legacyIv);
-
-                byte[] beforeMigration = File.ReadAllBytes(legacyFile);
-                Assert.AreNotEqual("SWDP01", Encoding.ASCII.GetString(beforeMigration, 0, Math.Min(6, beforeMigration.Length)));
-
-                var migrated = ServerConfiguration.Load(legacyFile);
-                Assert.IsTrue(migrated.EnableBootTimeFiltering);
-                Assert.AreEqual(FirewallMode.BlockAll, migrated.StartupMode);
-
-                byte[] afterMigration = File.ReadAllBytes(legacyFile);
-                Assert.AreEqual("SWDP01", Encoding.ASCII.GetString(afterMigration, 0, 6));
+                // Only a file that this computer protected is read.
+                File.WriteAllBytes(dpapiFile, SerializationHelper.Serialize(cfg));
+                Assert.ThrowsExactly<InvalidDataException>(() => ServerConfiguration.Load(dpapiFile));
             }
             finally
             {
@@ -729,8 +700,8 @@ namespace Eclusa.Tests
                 {
                     Assert.IsFalse(string.IsNullOrWhiteSpace(app.Name));
                     Assert.IsTrue(
-                        (app.Components.Count > 0) || app.HasFlag("SERVICE:FLAG"),
-                        $"Profile '{app.Name}' has neither components nor SERVICE:FLAG.");
+                        (app.Components.Count > 0) || (app.Name is EclusaServer.IP_FORWARDING_EXCEPTION or EclusaServer.WSL_EXCEPTION or "Edge_traversal"),
+                        $"Profile '{app.Name}' has no components, and the service does nothing for it by itself.");
                 }
             }
             finally
@@ -1071,7 +1042,7 @@ namespace Eclusa.Tests
                 // Stored with the current parameters, so that checking does not rewrite the file.
                 byte[] salt = Encoding.UTF8.GetBytes("16ByteTestSalt!!");
                 var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, PasswordLock.PBKDF2_ITERATIONS, salt, "Corr3ct horse!");
-                File.WriteAllText(tempPwdFile, pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370), Encoding.UTF8);
+                File.WriteAllText(tempPwdFile, pbkdf2.ToStorageString(), Encoding.UTF8);
 
                 // Checking a change's password does not unlock the service: there is no open window, in any mode.
                 Assert.IsTrue(PasswordLock.IsLocked);

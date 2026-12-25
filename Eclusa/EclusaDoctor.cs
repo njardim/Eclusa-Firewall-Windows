@@ -4,9 +4,7 @@ using System.Configuration.Install;
 using System.Diagnostics;
 using System.Linq;
 using System.ServiceProcess;
-using System.Xml;
-using System.Xml.Linq;
-using TaskScheduler;
+using System.Threading.Tasks;
 using Eclusa.Windows;
 using Eclusa.Windows.Services;
 using Eclusa.Windows.WFP;
@@ -17,8 +15,6 @@ namespace Eclusa
 {
     internal static class EclusaDoctor
     {
-        private static readonly string CONTROLLER_START_TASKSCH_NAME = "Eclusa Firewall Controller";
-
         internal static bool IsServiceRunning(string logContext, bool installing)
         {
 #if !DEBUG
@@ -61,6 +57,14 @@ namespace Eclusa
 
             if (Utils.RunningAsAdmin())
             {
+                // Windows runs the service as LocalSystem from where this program is. Elsewhere, by default, every user can
+                // put another program or a DLL there: a folder created in C:\ lets them, for example.
+                if (!WildcardPathMatcher.IsInProgramOrWindowsFolder(AppPaths.ExecutablePath))
+                {
+                    Utils.Log($"The service was not installed: {AppPaths.ExecutablePath} is outside Program Files, where only administrators can write.", logContext);
+                    return false;
+                }
+
                 // Run installers
                 try
                 {
@@ -121,8 +125,8 @@ namespace Eclusa
         /// Removes Eclusa. With <paramref name="forUpgrade"/> (the installer removing the old version while a new one is
         /// installed), only the service and its processes stop and the service is unregistered: the persistent WFP filters
         /// stay, so the computer stays filtered by the last configuration until the new version's service replaces them in
-        /// one transaction, and so do the hosts file, the controller's logon task and the Hyper-V firewall defaults, which
-        /// the new version keeps. A real removal also takes those away.
+        /// one transaction, and so do the hosts file and the Hyper-V firewall defaults, which the new version keeps. A real
+        /// removal also takes those away.
         /// </summary>
         internal static bool Uninstall(bool forUpgrade)
         {
@@ -170,7 +174,7 @@ namespace Eclusa
             {
                 if (EclusaDoctor.IsServiceRunning(Utils.LOG_ID_INSTALLER, false))
                 {
-                    var controller = new Controller("EclusaController");
+                    var controller = new Controller();
 
                     // Stop server. No password is asked: uninstalling needs an administrator, and the service accepts
                     // a stop from an administrator even while locked, so that a forgotten password is recovered by
@@ -256,15 +260,6 @@ namespace Eclusa
 
             try
             {
-                // Disable automatic start of controller
-                var taskService = new TaskScheduler.TaskScheduler();
-                taskService.Connect();
-                taskService.GetFolder(@"\").DeleteTask(CONTROLLER_START_TASKSCH_NAME, 0);
-            }
-            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_INSTALLER); }
-
-            try
-            {
                 // Put back the user's original hosts file
                 using HostsFileManager hosts = new();
                 hosts.DisableCustomHostsFile();
@@ -280,33 +275,6 @@ namespace Eclusa
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_INSTALLER); }
 
             return true;
-        }
-
-        private static string? GetTaskXml(ITaskFolder folder, string name)
-        {
-            try { return folder.GetTask(name).Definition.XmlText; }
-            catch { return null; }      // it does not exist, or cannot be read: it is written again
-        }
-
-        /// <summary>
-        /// Whether two scheduled tasks start the same thing in the same way. Their registration info does not count:
-        /// Windows adds the task's own path to it.
-        /// </summary>
-        internal static bool IsSameTask(string? registeredXml, string wantedXml)
-        {
-            if (string.IsNullOrEmpty(registeredXml))
-                return false;
-
-            // The order of the settings does not matter, so every value is compared with its place in the document.
-            static IEnumerable<string> Values(string xml) => XDocument.Parse(xml).Root.Elements()
-                .Where(section => section.Name.LocalName != "RegistrationInfo")
-                .SelectMany(section => section.DescendantsAndSelf())
-                .Where(element => !element.HasElements)
-                .Select(element => string.Join("/", element.AncestorsAndSelf().Select(e => e.Name.LocalName)) + "=" + element.Value.Trim())
-                .OrderBy(value => value, StringComparer.Ordinal);
-
-            try { return Values(registeredXml!).SequenceEqual(Values(wantedXml)); }
-            catch (XmlException) { return false; }
         }
 
         internal static void EnsureHealth(string logContext)
@@ -344,41 +312,60 @@ namespace Eclusa
                 Utils.LogException(e, logContext);
             }
 
-            // Ensure that controller will be started for users
+            RemoveFormerControllerTask(logContext);
+        }
+
+        /// <summary>
+        /// Earlier versions started the tray with a scheduled task with the highest run level. Any program in the session could
+        /// run it, with environment variables of its choice, and so get code into an elevated process: see
+        /// <see cref="SessionProcess"/>.
+        /// </summary>
+        private static void RemoveFormerControllerTask(string logContext)
+        {
             try
             {
-                const string INTERACTIVE_GROUP_SID = "S-1-5-4";
-                const int TASK_CREATE_OR_UPDATE = 6;
                 var taskService = new TaskScheduler.TaskScheduler();
                 taskService.Connect();
-                var td = taskService.NewTask(0);
-                td.RegistrationInfo.Author = "Eclusa Firewall";
-                td.RegistrationInfo.Description = "This task starts the Eclusa tray icon when a user is logged in.";
-                td.Settings.Enabled = true;
-                td.Principal.GroupId = INTERACTIVE_GROUP_SID;
-                td.Principal.LogonType = _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN;
-                td.Principal.RunLevel = _TASK_RUNLEVEL.TASK_RUNLEVEL_HIGHEST;
-                td.Settings.Compatibility = _TASK_COMPATIBILITY.TASK_COMPATIBILITY_V2;
-                td.Settings.Enabled = true;
-                td.Settings.StopIfGoingOnBatteries = false;
-                td.Settings.Hidden = false;
-                td.Settings.DisallowStartIfOnBatteries = false;
-                td.Settings.ExecutionTimeLimit = "PT0S";
-                td.Settings.MultipleInstances = _TASK_INSTANCES_POLICY.TASK_INSTANCES_PARALLEL;
-                td.Triggers.Create(_TASK_TRIGGER_TYPE2.TASK_TRIGGER_LOGON);
-                var act = (IExecAction)td.Actions.Create(_TASK_ACTION_TYPE.TASK_ACTION_EXEC);
-                act.Path = AppPaths.ExecutablePath;
-
-                // Only if it is missing or was changed. The service gets here at every start of Windows, while the user logs
-                // on and this task starts the tray: there is no reason to write it again then.
-                ITaskFolder rootFolder = taskService.GetFolder(@"\");
-                if (!IsSameTask(GetTaskXml(rootFolder, CONTROLLER_START_TASKSCH_NAME), td.XmlText))
-                    rootFolder.RegisterTaskDefinition(CONTROLLER_START_TASKSCH_NAME, td, TASK_CREATE_OR_UPDATE, null, null, _TASK_LOGON_TYPE.TASK_LOGON_INTERACTIVE_TOKEN);
+                taskService.GetFolder(@"\").DeleteTask("Eclusa Firewall Controller", 0);
             }
-            catch (System.Runtime.InteropServices.COMException e)
+            catch (FileNotFoundException) { }       // no earlier version was installed, or it is gone already
+            catch (Exception e)
             {
                 if (!Utils.IsSystemShuttingDown())
                     Utils.LogException(e, logContext);
+            }
+        }
+
+        /// <summary>
+        /// Starts the tray of a user who logged on, and checks a minute later that it runs: the first try may come before
+        /// Windows is ready for it. Without the tray the user has no menu and gets no notices. Only once per logon: a user
+        /// who closes the tray later on wants it closed.
+        /// </summary>
+        internal static void StartControllerAfterLogon(uint sessionId, string logContext)
+        {
+            Task.Run(async () =>
+            {
+                EnsureControllerRunning(sessionId, null, logContext);
+                await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
+                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after a user logged on to session {sessionId}; starting it.", logContext);
+            });
+        }
+
+        private static readonly TimeSpan ControllerStartAllowance = TimeSpan.FromMinutes(1);
+
+        /// <summary>The same for users who logged on while Windows started, before the service was there to be told.</summary>
+        internal static void StartControllersAfterBoot(string logContext)
+        {
+            if (Utils.SafeNativeMethods.GetTickCount64() > TimeSpan.FromMinutes(5).TotalMilliseconds)
+                return;
+
+            try
+            {
+                foreach (uint sessionId in SessionProcess.GetSessionIds())
+                {
+                    if (Utils.IsUserLoggedOn(sessionId))
+                        StartControllerAfterLogon(sessionId, logContext);
+                }
             }
             catch (Exception e)
             {
@@ -386,44 +373,21 @@ namespace Eclusa
             }
         }
 
-        // Windows starts the tray within a second of the logon.
-        private static readonly TimeSpan ControllerStartAllowance = TimeSpan.FromMinutes(1);
+        private static readonly object ControllerStartLock = new();
 
-        /// <summary>
-        /// Checks, a minute after a logon, that the tray runs. Once in several hundred restarts of the tests it did not, and
-        /// nothing showed why. Without the tray the user has no menu and gets no notices. Only once per logon: a user who
-        /// closes the tray later on wants it closed.
-        /// </summary>
-        internal static void CheckControllerAfterLogon(uint sessionId, string logContext)
-        {
-            System.Threading.Tasks.Task.Delay(ControllerStartAllowance).ContinueWith(_ => EnsureControllerRunning(sessionId, logContext));
-        }
-
-        /// <summary>The same for a user who logged on while Windows started, before the service was there to be told.</summary>
-        internal static void CheckControllerAfterBoot(string logContext)
-        {
-            if (Utils.SafeNativeMethods.GetTickCount64() > TimeSpan.FromMinutes(5).TotalMilliseconds)
-                return;
-
-            uint sessionId = Utils.SafeNativeMethods.WTSGetActiveConsoleSessionId();
-            if ((sessionId != uint.MaxValue) && Utils.IsUserLoggedOn(sessionId))
-                CheckControllerAfterLogon(sessionId, logContext);
-        }
-
-        private static void EnsureControllerRunning(uint sessionId, string logContext)
+        private static void EnsureControllerRunning(uint sessionId, string? note, string logContext)
         {
             try
             {
-                if (IsControllerRunning(sessionId) || !Utils.IsUserLoggedOn(sessionId))
-                    return;
-
-                const int TASK_RUN_USE_SESSION_ID = 4;
-                var taskService = new TaskScheduler.TaskScheduler();
-                taskService.Connect();
-                IRegisteredTask task = taskService.GetFolder(@"\").GetTask(CONTROLLER_START_TASKSCH_NAME);
-                Utils.Log($"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after a user logged on to session {sessionId}; starting it. "
-                    + $"Its task last ran at {task.LastRunTime:yyyy-MM-dd HH:mm:ss}, with the result 0x{task.LastTaskResult:X8}.", logContext);
-                task.RunEx(null, TASK_RUN_USE_SESSION_ID, (int)sessionId, null);
+                // A logon while the service starts gets here twice.
+                lock (ControllerStartLock)
+                {
+                    if (IsControllerRunning(sessionId) || !Utils.IsUserLoggedOn(sessionId))
+                        return;
+                    if (note is not null)
+                        Utils.Log(note, logContext);
+                    SessionProcess.Start(sessionId, AppPaths.ExecutablePath);
+                }
             }
             catch (Exception e)
             {

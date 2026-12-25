@@ -12,112 +12,55 @@ namespace Eclusa.Windows.NetStat
             return BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(val) : val;
         }
 
-        public static TcpTable GetExtendedTcp4Table(bool sorted)
+        public static List<TcpRow> GetTcpRows()
         {
-            var tcpRows = new List<TcpRow>();
-            int tcpTableLength = 0;
-
-            if (NativeMethods.GetExtendedTcpTable(IntPtr.Zero, ref tcpTableLength, sorted, NativeMethods.AfInet, NativeMethods.TcpTableType.OwnerPidAll, 0) != 0)
-            {
-                tcpTableLength *= 2;    // account for possible new entries between calls to get the table
-                using var tcpTable = new AllocHLocalSafeHandle(tcpTableLength);
-                var tableMemPtr = tcpTable.DangerousGetHandle();
-                if (NativeMethods.GetExtendedTcpTable(tableMemPtr, ref tcpTableLength, sorted, NativeMethods.AfInet, NativeMethods.TcpTableType.OwnerPidAll, 0) == 0)
-                {
-                    var table = Marshal.PtrToStructure<NativeMethods.Tcp4Table>(tableMemPtr);
-                    var rowPtr = tableMemPtr + Marshal.SizeOf(table.length);
-                    var rowSize = Marshal.SizeOf<NativeMethods.Tcp4Row>();
-                    tcpRows.Capacity = (int)table.length;
-                    for (int i = 0; i < table.length; ++i)
-                    {
-                        tcpRows.Add(new TcpRow(Marshal.PtrToStructure<NativeMethods.Tcp4Row>(rowPtr)));
-                        rowPtr += rowSize;
-                    }
-                }
-            }
-
-            return new TcpTable(tcpRows);
+            var rows = new List<TcpRow>();
+            AddRows<NativeMethods.Tcp4Row, TcpRow>(rows, GetTcpTable, NativeMethods.AfInet, row => new TcpRow(row));
+            AddRows<NativeMethods.Tcp6Row, TcpRow>(rows, GetTcpTable, NativeMethods.AfInet6, row => new TcpRow(row));
+            return rows;
         }
 
-        public static TcpTable GetExtendedTcp6Table(bool sorted)
+        public static List<UdpRow> GetUdpRows()
         {
-            var tcpRows = new List<TcpRow>();
-            int tcpTableLength = 0;
-
-            if (NativeMethods.GetExtendedTcpTable(IntPtr.Zero, ref tcpTableLength, sorted, NativeMethods.AfInet6, NativeMethods.TcpTableType.OwnerPidAll, 0) != 0)
-            {
-                tcpTableLength *= 2;    // account for possible new entries between calls to get the table
-                using var tcpTable = new AllocHLocalSafeHandle(tcpTableLength);
-                var tableMemPtr = tcpTable.DangerousGetHandle();
-                if (NativeMethods.GetExtendedTcpTable(tableMemPtr, ref tcpTableLength, sorted, NativeMethods.AfInet6, NativeMethods.TcpTableType.OwnerPidAll, 0) == 0)
-                {
-                    var table = Marshal.PtrToStructure<NativeMethods.Tcp6Table>(tableMemPtr);
-                    var rowPtr = tableMemPtr + Marshal.SizeOf(table.length);
-                    var rowSize = Marshal.SizeOf<NativeMethods.Tcp6Row>();
-                    tcpRows.Capacity = (int)table.length;
-                    for (int i = 0; i < table.length; ++i)
-                    {
-                        tcpRows.Add(new TcpRow(Marshal.PtrToStructure<NativeMethods.Tcp6Row>(rowPtr)));
-                        rowPtr += rowSize;
-                    }
-                }
-            }
-
-            return new TcpTable(tcpRows);
+            var rows = new List<UdpRow>();
+            AddRows<NativeMethods.Udp4Row, UdpRow>(rows, GetUdpTable, NativeMethods.AfInet, row => new UdpRow(row));
+            AddRows<NativeMethods.Udp6Row, UdpRow>(rows, GetUdpTable, NativeMethods.AfInet6, row => new UdpRow(row));
+            return rows;
         }
 
-        public static UdpTable GetExtendedUdp4Table(bool sorted)
+        private delegate uint GetTable(IntPtr table, ref int length, int ipVersion);
+
+        private static uint GetTcpTable(IntPtr table, ref int length, int ipVersion)
         {
-            var udpRows = new List<UdpRow>();
-            int udpTableLength = 0;
-
-            if (NativeMethods.GetExtendedUdpTable(IntPtr.Zero, ref udpTableLength, sorted, NativeMethods.AfInet, NativeMethods.UdpTableType.OwnerPid, 0) != 0)
-            {
-                udpTableLength *= 2;    // account for possible new entries between calls to get the table
-                using var udpTable = new AllocHLocalSafeHandle(udpTableLength);
-                var tableMemPtr = udpTable.DangerousGetHandle();
-                if (NativeMethods.GetExtendedUdpTable(tableMemPtr, ref udpTableLength, sorted, NativeMethods.AfInet, NativeMethods.UdpTableType.OwnerPid, 0) == 0)
-                {
-                    var table = Marshal.PtrToStructure<NativeMethods.Udp4Table>(tableMemPtr);
-                    var rowPtr = tableMemPtr + Marshal.SizeOf(table.length);
-                    var rowSize = Marshal.SizeOf<NativeMethods.Udp4Row>();
-                    udpRows.Capacity = (int)table.length;
-                    for (int i = 0; i < table.length; ++i)
-                    {
-                        udpRows.Add(new UdpRow(Marshal.PtrToStructure<NativeMethods.Udp4Row>(rowPtr)));
-                        rowPtr += rowSize;
-                    }
-                }
-            }
-
-            return new UdpTable(udpRows);
+            return NativeMethods.GetExtendedTcpTable(table, ref length, false, ipVersion, NativeMethods.TcpTableType.OwnerPidAll, 0);
         }
 
-        public static UdpTable GetExtendedUdp6Table(bool sorted)
+        private static uint GetUdpTable(IntPtr table, ref int length, int ipVersion)
         {
-            var udpRows = new List<UdpRow>();
-            int udpTableLength = 0;
+            return NativeMethods.GetExtendedUdpTable(table, ref length, false, ipVersion, NativeMethods.UdpTableType.OwnerPid, 0);
+        }
 
-            if (NativeMethods.GetExtendedUdpTable(IntPtr.Zero, ref udpTableLength, sorted, NativeMethods.AfInet6, NativeMethods.UdpTableType.OwnerPid, 0) != 0)
+        // A table is the number of rows, as 32 bits, and then the rows.
+        private static void AddRows<TNative, TRow>(List<TRow> rows, GetTable getTable, int ipVersion, Func<TNative, TRow> convert) where TNative : struct
+        {
+            int length = 0;
+            if (getTable(IntPtr.Zero, ref length, ipVersion) == 0)
+                return;
+
+            length *= 2;    // account for possible new entries between calls to get the table
+            using var table = new AllocHLocalSafeHandle(length);
+            IntPtr tablePtr = table.DangerousGetHandle();
+            if (getTable(tablePtr, ref length, ipVersion) != 0)
+                return;
+
+            int count = Marshal.ReadInt32(tablePtr);
+            IntPtr rowPtr = tablePtr + sizeof(uint);
+            int rowSize = Marshal.SizeOf<TNative>();
+            for (int i = 0; i < count; ++i)
             {
-                udpTableLength *= 2;    // account for possible new entries between calls to get the table
-                using var udpTable = new AllocHLocalSafeHandle(udpTableLength);
-                var tableMemPtr = udpTable.DangerousGetHandle();
-                if (NativeMethods.GetExtendedUdpTable(tableMemPtr, ref udpTableLength, sorted, NativeMethods.AfInet6, NativeMethods.UdpTableType.OwnerPid, 0) == 0)
-                {
-                    var table = Marshal.PtrToStructure<NativeMethods.Udp6Table>(tableMemPtr);
-                    var rowPtr = tableMemPtr + Marshal.SizeOf(table.length);
-                    var rowSize = Marshal.SizeOf<NativeMethods.Udp6Row>();
-                    udpRows.Capacity = (int)table.length;
-                    for (int i = 0; i < table.length; ++i)
-                    {
-                        udpRows.Add(new UdpRow(Marshal.PtrToStructure<NativeMethods.Udp6Row>(rowPtr)));
-                        rowPtr += rowSize;
-                    }
-                }
+                rows.Add(convert(Marshal.PtrToStructure<TNative>(rowPtr)));
+                rowPtr += rowSize;
             }
-
-            return new UdpTable(udpRows);
         }
     }
 }

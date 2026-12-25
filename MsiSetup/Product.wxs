@@ -71,7 +71,7 @@
     </Condition>
 
     <!-- Feature description -->
-    <Feature Id="ProductFeature" Title="Complete" Description="The complete package." ConfigurableDirectory="INSTALLDIR" Level="1">
+    <Feature Id="ProductFeature" Title="Complete" Description="The complete package." Level="1">
       <ComponentRef Id='MainExecutable' />
       <ComponentRef Id='MainExecutableConfig' />
       <ComponentRef Id='ProgramMenuDir' />
@@ -106,6 +106,7 @@
     <!-- Custom actions -->
     <CustomAction Id='FoundIncompatibleVersion' Error='An older version of $(var.ProductName) is installed that cannot be automatically updated. Please uninstall the existing version first, then try again.' />
     <CustomAction Id='FoundNewerVersion' Error='A newer version of $(var.ProductName) is already installed. Installation cannot continue.' />
+    <CustomAction Id='FoundOtherFolder' Error='$(var.ProductName) can only be installed in Program Files: its service runs as LocalSystem, and in other folders every user may be able to replace it.' />
     <CustomAction Id='InstallCustom' FileKey='EclusaEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
     <!-- A failed installation puts back what was there before, which may be an older version's filters: they stay (see
          EclusaDoctor.Uninstall). This installation has not installed any yet: /install runs only at its end. -->
@@ -123,6 +124,8 @@
       <!-- FindRelatedProducts -->
       <Custom Action='FoundNewerVersion' After='FindRelatedProducts'>NEWER_FOUND</Custom>
       <Custom Action='FoundIncompatibleVersion' After='FindRelatedProducts'>OLDER_INCOMPATIBLE_FOUND</Custom>
+      <!-- CostFinalize: only a command line can set another folder. -->
+      <Custom Action='FoundOtherFolder' After='CostFinalize'>NOT Installed AND NOT (INSTALLDIR ~&lt;&lt; $(var.PlatformProgramFilesFolder))</Custom>
       <!-- InstallValidate -->
       <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate"></Custom>
       <!-- InstallInitialize -->
@@ -155,7 +158,6 @@
     <UIRef Id="WixUI_InstallDir_Custom" />
     <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="background.bmp" />
-    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value='The default configuration of Eclusa Firewall is to block most programs. If an application is unable to access the network, remember to use one of the "Whitelist by..." options from the tray menu.' />
     <WixVariable Id="WixUILicenseRtf" Value="Sources\ProgramFiles\Eclusa\License.rtf" />
 

@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.Serialization;
+using System.Linq;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
@@ -31,37 +32,42 @@ namespace Eclusa
         }
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public sealed class BlockListSettings
     {
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableBlocklists = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool EnablePortBlocklist = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableHostsBlocklist = false;
     }
 
-    [DataContract(Namespace = "Eclusa")]
+    /// <summary>What happens to the exceptions a program already has when another one is added for it.</summary>
+    internal enum ExceptionAddMode
+    {
+        /// <summary>They stay, a block included, and the program gets what the new one adds. For what is added without the
+        /// user seeing or choosing the program's exception as a whole: AutoLearn, detected programs, a wildcard's copies.</summary>
+        Extend,
+
+        /// <summary>The user picked the program to allow it: as Extend, but a block they set before gives way.</summary>
+        Allow,
+
+        /// <summary>The user set the exception in its form: it takes the place of the others, so that the program gets what
+        /// the form says and nothing else.</summary>
+        Replace
+    }
+
     public sealed class ServerProfileConfiguration
     {
-        [DataMember(EmitDefaultValue = false)]
         public string ProfileName { get; set; } = string.Empty;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<string> SpecialExceptions { get; set; } = new List<string>();
 
         // Retired (see FirewallModes): read from older configurations only to be turned off by ClearRetiredModes.
         [Obsolete("Retired: it allowed the local network for every program. See FirewallModes.")]
-        [DataMember(EmitDefaultValue = false)]
         public bool AllowLocalSubnet { get; set; } = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<FirewallExceptionV3> AppExceptions { get; set; } = new List<FirewallExceptionV3>();
 
-        [DataMember(EmitDefaultValue = false)]
         public bool DisplayOffBlock { get; set; } = false;
 
         public ServerProfileConfiguration()
@@ -83,139 +89,148 @@ namespace Eclusa
             return false;
         }
 
-        private static void TryUnify(FirewallExceptionV3 olderEx, FirewallExceptionV3 newerEx, out bool removeOlder)
-        {
-            removeOlder = false;
-
-            if (olderEx.Id == newerEx.Id)
-            {
-                // Two exceptions can have the same IDs if the user just edited
-                // an exception, in which case the newer (edited) version
-                // is added using the same ID as the unedited one.
-                // The newer one then completely supersedes the older version.
-                removeOlder = true;
-            }
-            else if (olderEx.Subject.Equals(newerEx.Subject)
-                && (olderEx.Timer == AppExceptionTimer.Permanent)
-                && (newerEx.Timer == AppExceptionTimer.Permanent)
-            )
-            {
-                // Merge the older exception's rules into the newer one,
-                // then keep only the newer.
-                ExceptionPolicy targetPolicy = newerEx.Policy;
-                if (olderEx.Policy.MergeRulesTo(ref targetPolicy))
-                {
-                    newerEx.Policy = targetPolicy;
-                    newerEx.RegenerateId();
-                    removeOlder = true;
-                }
-            }
-        }
-
         public void AddExceptions(IList<FirewallExceptionV3> newList)
         {
-            var dstList = AppExceptions;
-            var srcList = new List<FirewallExceptionV3>(newList);
+            AddExceptions(newList, ExceptionAddMode.Extend);
+        }
 
-            // Dedup the list of new exceptions within itself,
-            // before merging into the target list.
-            DedupExceptions(srcList);
+        internal void AddExceptions(IList<FirewallExceptionV3> newList, ExceptionAddMode mode)
+        {
+            // Dedup the list of new exceptions within itself, before adding them.
+            var added = new List<FirewallExceptionV3>(newList);
+            DedupExceptions(added);
 
-            var dstRemoved = new HashSet<int>();
-            var srcRemoved = new HashSet<int>();
-
-            for (int i = 0; i < dstList.Count; ++i)
+            foreach (FirewallExceptionV3 newer in added)
             {
-                if (dstRemoved.Contains(i))
-                    continue;
-
-                FirewallExceptionV3 app1 = dstList[i];
-
-                for (int j = 0; j < srcList.Count; ++j)
+                // The user allows the program as it is now. An exception that still stands beside the new one (see Union)
+                // goes on for that file too, rather than for the one it was given to, as when both become one.
+                if ((newer.Pin is null) && (newer.Policy is not HardBlockPolicy))
                 {
-                    // app1 may have been removed by an earlier iteration of this
-                    // inner loop. It must not take part in any further comparisons.
-                    if (dstRemoved.Contains(i))
-                        break;
-
-                    if (srcRemoved.Contains(j))
-                        continue;
-
-                    FirewallExceptionV3 app2 = srcList[j];
-                    var older = app1.CreationDate > app2.CreationDate ? app2 : app1;
-                    bool olderIsApp1 = ReferenceEquals(older, app1);
-                    var newer = olderIsApp1 ? app2 : app1;
-
-                    TryUnify(older, newer, out bool doRemoveOlder);
-                    if (doRemoveOlder)
+                    foreach (FirewallExceptionV3 older in AppExceptions)
                     {
-                        if (olderIsApp1)
-                            dstRemoved.Add(i);
-                        else
-                            srcRemoved.Add(j);
+                        if (IsPermanentPairForSameSubject(older, newer))
+                            older.Pin = null;
                     }
-                } // for j
-            } // for i
+                }
 
-            // Remove entries that were marked for deletion
-            for (int i = dstList.Count - 1; i >= 0; --i)
-            {
-                if (dstRemoved.Contains(i))
-                    dstList.RemoveAt(i);
+                AddException(AppExceptions, newer, mode);
             }
-            for (int j = srcList.Count - 1; j >= 0; --j)
-            {
-                if (srcRemoved.Contains(j))
-                    srcList.RemoveAt(j);
-            }
-            dstList.AddRange(srcList);
-        } // method
+        }
 
         public void Normalize()
         {
             DedupExceptions(AppExceptions);
-        } // method
+        }
 
         private static void DedupExceptions(List<FirewallExceptionV3> exceptions)
         {
-            // Set of indices we have removed thus we must not compare against
-            var removed = new HashSet<int>();
+            // From the oldest to the newest, so that the newer of two versions of an exception stays.
+            var oldestFirst = exceptions.OrderBy(ex => ex.CreationDate).ToList();
+            exceptions.Clear();
+            foreach (FirewallExceptionV3 ex in oldestFirst)
+                AddException(exceptions, ex, ExceptionAddMode.Extend);
+        }
 
-            for (int i = 0; i < exceptions.Count; ++i)
-            {
-                if (removed.Contains(i))
-                    continue;
-
-                FirewallExceptionV3 app1 = exceptions[i];
-
-                for (int j = i + 1; j < exceptions.Count; ++j)
-                {
-                    if (removed.Contains(i))
-                        break;
-
-                    if (removed.Contains(j))
-                        continue;
-
-                    FirewallExceptionV3 app2 = exceptions[j];
-                    var older = app1.CreationDate > app2.CreationDate ? app2 : app1;
-                    bool olderIsApp1 = ReferenceEquals(older, app1);
-                    var newer = olderIsApp1 ? app2 : app1;
-
-                    TryUnify(older, newer, out bool doRemoveOlder);
-                    if (doRemoveOlder)
-                    {
-                        removed.Add(olderIsApp1 ? i : j);
-                    }
-                } // for j
-            } // for i
-
-            // Remove entries that were marked for deletion
+        private static void AddException(List<FirewallExceptionV3> exceptions, FirewallExceptionV3 newer, ExceptionAddMode mode)
+        {
             for (int i = exceptions.Count - 1; i >= 0; --i)
             {
-                if (removed.Contains(i))
+                if (TakesPlaceOf(newer, exceptions[i], mode))
                     exceptions.RemoveAt(i);
             }
-        } // method
+            exceptions.Add(newer);
+        }
+
+        private static bool IsPermanentPairForSameSubject(FirewallExceptionV3 a, FirewallExceptionV3 b)
+        {
+            return (a.Timer == AppExceptionTimer.Permanent) && (b.Timer == AppExceptionTimer.Permanent) && a.Subject.Equals(b.Subject);
+        }
+
+        // Whether the older exception goes now that the newer one is there. The newer one gets what it must keep of it.
+        private static bool TakesPlaceOf(FirewallExceptionV3 newer, FirewallExceptionV3 older, ExceptionAddMode mode)
+        {
+            // Two exceptions can have the same IDs if the user just edited an exception, in which case the newer (edited)
+            // version is added using the same ID as the unedited one, and completely supersedes it.
+            if (older.Id == newer.Id)
+                return true;
+            if (!older.Subject.Equals(newer.Subject))
+                return false;
+
+            bool olderBlocks = older.Policy is HardBlockPolicy;
+            bool newerBlocks = newer.Policy is HardBlockPolicy;
+
+            // A temporary exception never ends a permanent one, which is in force again after it. While it lasts, it
+            // counts more than a permanent block (see WithoutSuspendedBlocks).
+            bool endsOlder = (newer.Timer == AppExceptionTimer.Permanent) || (older.Timer != AppExceptionTimer.Permanent);
+
+            if (mode == ExceptionAddMode.Replace)
+            {
+                if (!endsOlder)
+                    return false;
+
+                // The form shows neither of these from the exception it replaces, so the user did not choose to lose them.
+                if (!olderBlocks && !newerBlocks)
+                {
+                    newer.WildcardPattern ??= older.WildcardPattern;
+                    newer.PinExactFile |= older.PinExactFile;
+                }
+                return true;
+            }
+
+            if ((mode == ExceptionAddMode.Allow) && olderBlocks && !newerBlocks)
+                return endsOlder;
+
+            return IsPermanentPairForSameSubject(older, newer) && TryUnify(older, newer);
+        }
+
+        // Makes the newer exception stand for both, if one can without allowing anything that they do not.
+        private static bool TryUnify(FirewallExceptionV3 older, FirewallExceptionV3 newer)
+        {
+            // Given to different files: one of them may no longer hold (see ExecutablePins.Enforce).
+            if ((older.Pin is not null) && (newer.Pin is not null) && !older.Pin.IsSameAs(newer.Pin))
+                return false;
+
+            // A wildcard gives the exception's policy to other files too, so only a policy that adds nothing to it can join.
+            string? pattern = older.WildcardPattern;
+            if (!string.Equals(older.WildcardPattern, newer.WildcardPattern, StringComparison.OrdinalIgnoreCase))
+            {
+                if ((older.WildcardPattern is not null) && (newer.WildcardPattern is not null))
+                    return false;
+
+                FirewallExceptionV3 template = (older.WildcardPattern is not null) ? older : newer;
+                FirewallExceptionV3 plain = (older.WildcardPattern is not null) ? newer : older;
+                if (!template.Policy.Absorbs(plain.Policy))
+                    return false;
+                pattern = template.WildcardPattern;
+            }
+
+            ExceptionPolicy? union = ExceptionPolicy.Union(older.Policy, newer.Policy);
+            if (union is null)
+                return false;
+
+            newer.Policy = union;
+            newer.WildcardPattern = pattern;
+            newer.PinExactFile = (union is not HardBlockPolicy) && (older.PinExactFile || newer.PinExactFile);
+            newer.RegenerateId();
+            return true;
+        }
+
+        /// <summary>
+        /// The exceptions without the blocks of programs that the user allowed for a while afterwards. The filters of a block
+        /// weigh more than those of what is allowed, so the program would stay blocked. The block stays in the configuration,
+        /// and is in force again when the temporary exception ends.
+        /// </summary>
+        internal static List<FirewallExceptionV3> WithoutSuspendedBlocks(IEnumerable<FirewallExceptionV3> exceptions)
+        {
+            var result = new List<FirewallExceptionV3>(exceptions);
+            List<FirewallExceptionV3> temporary = result.FindAll(ex => (ex.Timer != AppExceptionTimer.Permanent) && (ex.Policy is not HardBlockPolicy));
+            if (temporary.Count > 0)
+            {
+                result.RemoveAll(block => (block.Policy is HardBlockPolicy)
+                    && temporary.Exists(allowed => (allowed.CreationDate > block.CreationDate) && allowed.Subject.Equals(block.Subject)));
+            }
+            return result;
+        }
     }
 
     // What ServerConfiguration.UpgradeToCurrentVersion changed, so that the user can be told once.
@@ -230,7 +245,6 @@ namespace Eclusa
         public bool IsEmpty => (RetiredSpecialExceptions.Count == 0) && (InheritanceRemoved.Count == 0);
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public sealed class ServerConfiguration : ISerializable<ServerConfiguration>
     {
         // 2: the special exceptions that are not needed for Windows to work stopped being on by default.
@@ -246,13 +260,11 @@ namespace Eclusa
 
         // Identifies the content. The service gives it a new value with every change it saves, and refuses a changed copy
         // (PUT_SETTINGS) that was not made from the content it has now, which would undo what changed since.
-        [DataMember(EmitDefaultValue = false)]
         public Guid Revision { get; set; }
 
         // True in the copy the service gives to a caller that has not shown the password (WithoutExceptions): the
         // exception lists were left out, which is not the same as being empty. Never true in the service's own
         // configuration or on disk.
-        [DataMember(EmitDefaultValue = false)]
         public bool ExceptionsOmitted { get; set; } = false;
 
         /// <summary>A copy that does not tell which programs and special exceptions are allowed.</summary>
@@ -296,21 +308,16 @@ namespace Eclusa
         }
 
         // Machine settings
-        [DataMember(EmitDefaultValue = false)]
         public BlockListSettings Blocklists { get; set; } = new BlockListSettings();
 
-        [DataMember(EmitDefaultValue = false)]
         public bool LockHostsFile { get; set; } = true;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoUpdateCheck { get; set; } = true;
 
         // Blocks non-loopback traffic from boot until the filtering engine (BFE) starts and Eclusa's own filters
         // apply. On by default for new configurations; a saved configuration keeps its value (booleans are always written).
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableBootTimeFiltering { get; set; } = true;
 
-        [DataMember(EmitDefaultValue = false)]
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;
 
         // When true, the service accepts configuration changes (mode switches, settings, exceptions) only from
@@ -319,27 +326,22 @@ namespace Eclusa
         // (EclusaServer.CreateDefaultConfig); the property's own default stays false so that a configuration read
         // from disk or imported keeps what it says, and the controller offers to turn it on where it is off. Turning it
         // on or off itself requires an administrator.
-        [DataMember(EmitDefaultValue = false)]
         public bool RequireAdminForChanges { get; set; } = false;
 
         // AutoLearn: every Allow asks for the password, instead of the AutoLearn key letting the controller that gave it
         // answer prompts for a while (CallerKeys). Off by default: with many prompts the password would be asked for
         // each one. The key then only lets that controller read its prompts.
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoLearnPasswordEveryAllow { get; set; } = false;
 
         // AutoLearn: also ask when an application that already has an exception tries to accept incoming connections
         // (listen) on a port its exception does not open. Off by default: those attempts stay blocked without a prompt.
         // Either way nothing is opened until the user allows it.
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoLearnAskInbound { get; set; } = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<ServerProfileConfiguration> Profiles { get; set; } = new List<ServerProfileConfiguration>();
 
         private string _ActiveProfileName = string.Empty;
 
-        [DataMember(EmitDefaultValue = false)]
         public string ActiveProfileName
         {
             get => _ActiveProfileName;
@@ -355,6 +357,7 @@ namespace Eclusa
 
 
         private ServerProfileConfiguration? _ActiveProfile;
+        [JsonIgnore]    // one of Profiles, which would be written twice
         public ServerProfileConfiguration ActiveProfile
         {
             get
@@ -384,9 +387,6 @@ namespace Eclusa
             }
         }
 
-        // Legacy AES constants retained solely to migrate pre-3.7.0 config files transparently to Windows DPAPI.
-        private const string LEGACY_ENC_SALT = @";n~3+i=wV;eg6Q@f";
-        private const string LEGACY_ENC_IV = @"0!.&3x=GGu%>$G&5";   // must be 16/24/32 bytes
         private static readonly byte[] DPAPI_ENTROPY = System.Text.Encoding.UTF8.GetBytes("Eclusa.ServerConfiguration.DPAPI.v1");
 
         public void Save(string filePath)
@@ -396,8 +396,7 @@ namespace Eclusa
 
         public static ServerConfiguration Load(string filePath)
         {
-            string legacyKey = Hasher.HashString(LEGACY_ENC_SALT).Substring(0, 16);
-            return SerializationHelper.DeserializeFromDpapiFile(filePath, DPAPI_ENTROPY, legacyKey, LEGACY_ENC_IV, new ServerConfiguration());
+            return SerializationHelper.DeserializeFromDpapiFile(filePath, DPAPI_ENTROPY, new ServerConfiguration());
         }
 
         public void Normalize()

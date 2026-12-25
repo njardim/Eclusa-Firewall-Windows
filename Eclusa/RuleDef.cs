@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 
 namespace Eclusa
@@ -16,39 +15,25 @@ namespace Eclusa
         NumCategories
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public class RuleDef
     {
         public static readonly string LOCALSUBNET_ID = "LocalSubnet";
 
-        [DataMember]
         public string? Name;
-        [DataMember(EmitDefaultValue = false)]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public Guid ExceptionId;
-        [DataMember]
         public RuleAction Action;
 
-        [DataMember(EmitDefaultValue = false)]
         public string? AppContainerSid;
-        [DataMember(EmitDefaultValue = false)]
         public string? Application;
-        [DataMember(EmitDefaultValue = false)]
         public string? ServiceName;
-        [DataMember(EmitDefaultValue = false)]
         public string? LocalPorts;
-        [DataMember(EmitDefaultValue = false)]
         public string? RemotePorts;
-        [DataMember(EmitDefaultValue = false)]
         public string? LocalAddresses;
-        [DataMember(EmitDefaultValue = false)]
         public string? RemoteAddresses;
-        [DataMember(EmitDefaultValue = false)]
         public string? IcmpTypesAndCodes;
 
-        [DataMember]
         public Protocol Protocol;
-        [DataMember]
         public RuleDirection Direction;
         [JsonIgnore]
         public ulong Weight;

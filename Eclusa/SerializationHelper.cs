@@ -245,40 +245,16 @@ namespace Eclusa
             fileUpdater.Commit();
         }
 
-        public static T DeserializeFromDpapiFile<T>(string filePath, byte[] entropy, string legacyKey, string legacyIv, T defInst) where T : ISerializable<T>
+        public static T DeserializeFromDpapiFile<T>(string filePath, byte[] entropy, T defInst) where T : ISerializable<T>
         {
             byte[] fileBytes = File.ReadAllBytes(filePath);
-            if (HasDpapiHeader(fileBytes))
-            {
-                byte[] protectedBytes = new byte[fileBytes.Length - DPAPI_MAGIC.Length];
-                Buffer.BlockCopy(fileBytes, DPAPI_MAGIC.Length, protectedBytes, 0, protectedBytes.Length);
-                byte[] plainBytes = ProtectedData.Unprotect(protectedBytes, entropy, DataProtectionScope.LocalMachine);
-                return Deserialize(plainBytes, defInst);
-            }
+            if (!HasDpapiHeader(fileBytes))
+                throw new InvalidDataException("Not a settings file.");
 
-            // Automatically migrate legacy AES-obfuscated JSON server configuration to machine-bound DPAPI
-            T migrated = DeserializeFromEncryptedFile(filePath, legacyKey, legacyIv, defInst);
-            try
-            {
-                SerializeToDpapiFile(migrated, filePath, entropy);
-            }
-            catch
-            {
-                // Ignore if source is on a read-only path; caller still receives deserialized config
-            }
-            return migrated;
-        }
-
-        public static T DeserializeFromEncryptedFile<T>(string filepath, string key, string iv, T defInst) where T : ISerializable<T>
-        {
-            using var symmetricKey = new AesCryptoServiceProvider();
-            symmetricKey.Mode = CipherMode.CBC;
-            symmetricKey.Key = Encoding.ASCII.GetBytes(key);
-            symmetricKey.IV = Encoding.ASCII.GetBytes(iv);
-
-            using var fs = new FileStream(filepath, FileMode.Open, FileAccess.Read);
-            using var cryptoStream = new CryptoStream(fs, symmetricKey.CreateDecryptor(), CryptoStreamMode.Read);
-            return Deserialize<T>(cryptoStream, defInst);
+            byte[] protectedBytes = new byte[fileBytes.Length - DPAPI_MAGIC.Length];
+            Buffer.BlockCopy(fileBytes, DPAPI_MAGIC.Length, protectedBytes, 0, protectedBytes.Length);
+            byte[] plainBytes = ProtectedData.Unprotect(protectedBytes, entropy, DataProtectionScope.LocalMachine);
+            return Deserialize(plainBytes, defInst);
         }
     }
 }

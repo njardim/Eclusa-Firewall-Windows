@@ -39,22 +39,9 @@ namespace Eclusa
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            ApplyLanguage(language);
 
-            try { ActiveConfig.Controller = ControllerSettings.Load(); }
-            catch { ActiveConfig.Controller = new ControllerSettings(); }
-
-            if (!Utils.IsNullOrEmpty(language))
-            {
-                try
-                {
-                    var culture = new CultureInfo(language);
-                    Thread.CurrentThread.CurrentUICulture = culture;
-                    Application.CurrentCulture = culture;
-                }
-                catch (CultureNotFoundException) { }
-            }
-
-            var service = new Controller("EclusaController");
+            var service = new Controller();
             Guid changeset = Guid.Empty;
             MessageType stateResp = service.GetServerConfig(out _, out ServerState? state, ref changeset);
             if ((stateResp != MessageType.GET_SETTINGS) || (state is null))
@@ -94,7 +81,7 @@ namespace Eclusa
             if (!Utils.RunningAsAdmin())
                 return Program.ExitCode.InsufficientPrivileges;
 
-            var service = new Controller("EclusaController");
+            var service = new Controller();
             Guid changeset = Guid.Empty;
             MessageType stateResp = service.GetServerConfig(out _, out ServerState? state, ref changeset);
             if ((stateResp != MessageType.GET_SETTINGS) || (state is null))

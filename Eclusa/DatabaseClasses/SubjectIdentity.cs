@@ -1,14 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Eclusa.Windows;
 using Eclusa.Parser;
 
 namespace Eclusa.DatabaseClasses
 {
-    [DataContract(Namespace = "Eclusa")]
     public sealed class SubjectIdentity : ISerializable<SubjectIdentity>
     {
         public SubjectIdentity(ExceptionSubject subject)
@@ -16,24 +14,19 @@ namespace Eclusa.DatabaseClasses
             Subject = subject;
         }
 
-        [DataMember(EmitDefaultValue = false)]
         public ExceptionSubject Subject { get; set; } = GlobalSubject.Instance;
-        [DataMember(EmitDefaultValue = false)]
         public ExceptionPolicy Policy { get; set; } = TcpUdpPolicy.OutboundOnly();
 
         // List of locations that specify where to search for this file.
         // Any string that can be resolved by RecursiveParser is valid.
-        [DataMember(EmitDefaultValue = false)]
         public List<string>? SearchPaths { get; set; }
 
         // List of possible public keys.
         // If the array has more than one items, only one needs to apply.
-        [DataMember(EmitDefaultValue = false)]
         public List<string>? CertificateSubjects { get; set; }
 
         // List of possible hash strings.
         // If the array has more than one items, only one needs to apply.
-        [DataMember(EmitDefaultValue = false)]
         public List<string>? AllowedSha1 { get; set; }
 
         public FirewallExceptionV3 InstantiateException(ExceptionSubject withSubject)

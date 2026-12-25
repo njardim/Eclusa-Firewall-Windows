@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.Serialization;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -22,41 +21,32 @@ namespace Eclusa
     /// user asked for this exact file, byte for byte the same. A file that runs other programs' code (CodeRunnerPrograms)
     /// never takes the place of one that does not.
     /// </summary>
-    [DataContract(Namespace = "Eclusa")]
     public sealed class ExecutablePin
     {
         // The path the pin was taken for; a pin whose path differs from its exception's subject is taken again.
-        [DataMember(EmitDefaultValue = false)]
         public string Path { get; set; } = string.Empty;
 
         // Subject of the certificate of a valid Authenticode signature, for a signed file.
-        [DataMember(EmitDefaultValue = false)]
         public string? Signer { get; set; }
 
         // Issuer of that certificate (the CA that issued it). Null only in a pin taken before issuers were pinned.
-        [DataMember(EmitDefaultValue = false)]
         public string? Issuer { get; set; }
 
         // OriginalFilename and InternalName from the signed file's version resource, empty when it has none. A publisher
         // signs many programs: these tell its other programs (msbuild.exe for code.exe, say) from this one. Null only in a
         // pin taken before names were pinned.
-        [DataMember(EmitDefaultValue = false)]
         public string? OriginalName { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? InternalName { get; set; }
 
         // SHA-256 of the file, for an unsigned file or an exact pin.
-        [DataMember(EmitDefaultValue = false)]
         public string? Sha256 { get; set; }
 
         // The user asked for this exact file (FirewallExceptionV3.PinExactFile): pinned by its hash even if signed, so that
         // every update has to be allowed again.
-        [DataMember(EmitDefaultValue = false)]
         public bool Exact { get; set; }
 
         // The pinned file runs other programs' code (CodeRunnerPrograms): only then may a file that does match the pin.
-        [DataMember(EmitDefaultValue = false)]
         public bool CodeRunner { get; set; }
 
         // Neither Signer nor Sha256: the file did not exist when the exception was pinned, so no file matches.

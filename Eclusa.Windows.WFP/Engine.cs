@@ -39,14 +39,6 @@ namespace Eclusa.Windows.WFP
                 [Out] out IntPtr enumHandle);
 
             [DllImport("FWPUClnt.dll")]
-            internal static extern uint FwpmNetEventEnum1(
-                [In] FwpmEngineSafeHandle engineHandle,
-                [In] IntPtr enumHandle,
-                [In] int numEntriesRequested,
-                [Out] out FwpmMemorySafeHandle entries,
-                [Out] out int numEntriesReturned);
-
-            [DllImport("FWPUClnt.dll")]
             internal static extern uint FwpmNetEventEnum2(
                 [In] FwpmEngineSafeHandle engineHandle,
                 [In] IntPtr enumHandle,
@@ -92,18 +84,6 @@ namespace Eclusa.Windows.WFP
             internal static extern uint FwpmFilterDeleteByKey0(
                 [In] FwpmEngineSafeHandle engineHandle,
                 [In] ref Guid key);
-
-            [DllImport("FWPUClnt.dll", EntryPoint = "FwpmFilterGetByKey0")]
-            internal static extern uint FwpmFilterGetByKey0(
-                [In] FwpmEngineSafeHandle engineHandle,
-                [In] ref Guid key,
-                [Out] out FwpmMemorySafeHandle filter);
-
-            [DllImport("FWPUClnt.dll", EntryPoint = "FwpmFilterGetById0")]
-            internal static extern uint FwpmFilterGetById0(
-                [In] FwpmEngineSafeHandle engineHandle,
-                [In] ulong id,
-                [Out] out FwpmMemorySafeHandle filter);
         }
 
         private readonly FwpmEngineSafeHandle _nativeEngineHandle;
@@ -185,45 +165,9 @@ namespace Eclusa.Windows.WFP
             }
         }
 
-        public int TxnWatchdogTimeoutMsec
-        {
-            get
-            {
-                return (int)EngineOptionGetValue(Interop.FWPM_ENGINE_OPTION.FWPM_ENGINE_TXN_WATCHDOG_TIMEOUT_IN_MSEC);
-            }
-            set
-            {
-                EngineOptionSetValue(Interop.FWPM_ENGINE_OPTION.FWPM_ENGINE_TXN_WATCHDOG_TIMEOUT_IN_MSEC, (uint)value);
-            }
-        }
-
         public Guid SessionKey
         {
             get; private set;
-        }
-
-        public FilterEnumerator EnumerateFilters(bool getFilterConditions)
-        {
-            return new FilterEnumerator(this, null, getFilterConditions);
-        }
-
-        public FilterEnumerator EnumerateFilters(bool getFilterConditions, Guid provider, Guid layer)
-        {
-            var template = new Interop.FWPM_FILTER_ENUM_TEMPLATE0
-            {
-                providerKey = IntPtr.Zero,  // will be filled-in by FilterKeyEnumerator
-                layerKey = layer,
-                flags = Interop.FilterEnumTemplateFlags.FWP_FILTER_ENUM_FLAG_INCLUDE_BOOTTIME | Interop.FilterEnumTemplateFlags.FWP_FILTER_ENUM_FLAG_INCLUDE_DISABLED,
-                numFilterConditions = 0,
-                actionMask = 0xFFFFFFFFu,
-            };
-
-            return new FilterEnumerator(this, template, getFilterConditions, provider);
-        }
-
-        public FilterKeyEnumerator EnumerateFilterKeys()
-        {
-            return new FilterKeyEnumerator(this, null);
         }
 
         public FilterKeyEnumerator EnumerateFilterKeys(Guid provider, Guid layer)
@@ -305,16 +249,6 @@ namespace Eclusa.Windows.WFP
             return new Transaction(this, readOnly);
         }
 
-        public FilterSubscription SubscribeFilterChange(FilterChangeCallback callback, object context)
-        {
-            return new FilterSubscription(this, callback, context);
-        }
-
-        public FilterSubscription SubscribeFilterChange(FilterChangeCallback callback, object context, Guid providerKey, Guid layerKey)
-        {
-            return new FilterSubscription(this, callback, context, providerKey, layerKey);
-        }
-
         /// <summary>
         /// The events Windows holds now, oldest first as far as it keeps them so. Subscribers get theirs in batches of
         /// several dozen, which on a quiet computer can take minutes; this includes the ones not delivered yet.
@@ -333,10 +267,7 @@ namespace Eclusa.Windows.WFP
                 int returned;
                 do
                 {
-                    FwpmMemorySafeHandle entries;
-                    err = VersionInfo.Win8OrNewer
-                        ? NativeMethods.FwpmNetEventEnum2(_nativeEngineHandle, enumHandle, BatchSize, out entries, out returned)
-                        : NativeMethods.FwpmNetEventEnum1(_nativeEngineHandle, enumHandle, BatchSize, out entries, out returned);
+                    err = NativeMethods.FwpmNetEventEnum2(_nativeEngineHandle, enumHandle, BatchSize, out FwpmMemorySafeHandle entries, out returned);
                     using (entries)
                     {
                         if (err != 0)
@@ -345,9 +276,7 @@ namespace Eclusa.Windows.WFP
                         for (int i = 0; i < returned; ++i)
                         {
                             IntPtr item = Marshal.ReadIntPtr(entries.DangerousGetHandle(), i * IntPtr.Size);
-                            events.Add(VersionInfo.Win8OrNewer
-                                ? new NetEventData(PInvokeHelper.PtrToStructure<Interop.FWPM_NET_EVENT2>(item))
-                                : new NetEventData(PInvokeHelper.PtrToStructure<Interop.FWPM_NET_EVENT1>(item)));
+                            events.Add(new NetEventData(PInvokeHelper.PtrToStructure<Interop.FWPM_NET_EVENT2>(item)));
                         }
                     }
                 } while (returned == BatchSize);
@@ -362,44 +291,7 @@ namespace Eclusa.Windows.WFP
 
         public NetEventSubscription SubscribeNetEvent(NetEventCallback callback)
         {
-            if (VersionInfo.Win8OrNewer)
-                return new NetEventSubscription1(this, callback);
-            else
-                return new NetEventSubscription0(this, callback);
-        }
-
-        public Filter GetFilter(Guid guid, bool getConditions)
-        {
-            uint err = NativeMethods.FwpmFilterGetByKey0(this._nativeEngineHandle, ref guid, out FwpmMemorySafeHandle nativeMem);
-            if (err != 0)
-                throw new WfpException(err, "FwpmFilterGetByKey0");
-
-            try
-            {
-                var nativeFilter = PInvokeHelper.PtrToStructure<Interop.FWPM_FILTER0_NoStrings>(nativeMem.DangerousGetHandle());
-                return new Filter(in nativeFilter, getConditions);
-            }
-            finally
-            {
-                nativeMem.Dispose();
-            }
-        }
-
-        public Filter GetFilter(ulong id, bool getConditions)
-        {
-            uint err = NativeMethods.FwpmFilterGetById0(this._nativeEngineHandle, id, out FwpmMemorySafeHandle nativeMem);
-            if (err != 0)
-                throw new WfpException(err, "FwpmFilterGetById0");
-
-            try
-            {
-                var nativeFilter = PInvokeHelper.PtrToStructure<Interop.FWPM_FILTER0_NoStrings>(nativeMem.DangerousGetHandle());
-                return new Filter(in nativeFilter, getConditions);
-            }
-            finally
-            {
-                nativeMem.Dispose();
-            }
+            return new NetEventSubscription(this, callback);
         }
 
         public void Dispose()

@@ -71,20 +71,8 @@ namespace Eclusa
             listView.ListViewItemSorter = new ListViewItemComparer(0);
 
             this.Icon = Resources.Icons.firewall;
-            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
-            if (ActiveConfig.Controller.UwpPackagesFormWindowSize.Width != 0)
-            {
-                this.Size = ActiveConfig.Controller.UwpPackagesFormWindowSize;
-                this.Location = ActiveConfig.Controller.UwpPackagesFormWindowLoc;
-            }
-            Utils.FixupFormPosition(this);
-            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.UwpPackagesFormWindowState);
-
-            foreach (ColumnHeader col in listView.Columns)
-            {
-                if (ActiveConfig.Controller.UwpPackagesFormColumnWidths.TryGetValue((string)col.Tag, out int width))
-                    col.Width = width;
-            }
+            ControllerSettings settings = ActiveConfig.Controller;
+            WindowPlacement.RestoreList(this, listView, settings.UwpPackagesFormWindowState, settings.UwpPackagesFormWindowSize, settings.UwpPackagesFormWindowLoc, settings.UwpPackagesFormColumnWidths);
 
             var itemColl = new List<ListViewItem>();
 
@@ -115,32 +103,14 @@ namespace Eclusa
 
         private void listView_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)listView.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            listView.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(listView, e.Column);
         }
 
         private void UwpPackages_FormClosing(object sender, FormClosingEventArgs e)
         {
             IconScanner.Dispose();
-            ActiveConfig.Controller.UwpPackagesFormWindowState = this.WindowState;
-            if (this.WindowState == FormWindowState.Normal)
-            {
-                ActiveConfig.Controller.UwpPackagesFormWindowSize = this.Size;
-                ActiveConfig.Controller.UwpPackagesFormWindowLoc = this.Location;
-            }
-            else
-            {
-                ActiveConfig.Controller.UwpPackagesFormWindowSize = this.RestoreBounds.Size;
-                ActiveConfig.Controller.UwpPackagesFormWindowLoc = this.RestoreBounds.Location;
-            }
-
-            ActiveConfig.Controller.UwpPackagesFormColumnWidths.Clear();
-            foreach (ColumnHeader col in listView.Columns)
-                ActiveConfig.Controller.UwpPackagesFormColumnWidths.Add((string)col.Tag, col.Width);
+            ControllerSettings settings = ActiveConfig.Controller;
+            (settings.UwpPackagesFormWindowState, settings.UwpPackagesFormWindowSize, settings.UwpPackagesFormWindowLoc) = WindowPlacement.OfList(this, listView, settings.UwpPackagesFormColumnWidths);
 
             ActiveConfig.Controller.Save();
         }

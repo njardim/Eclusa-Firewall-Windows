@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -67,7 +68,7 @@ namespace Eclusa
         private readonly FileLocker FileLocker = new();
         private readonly HostsFileManager HostsFileManager = new();
         private readonly TransactionalDictionary<ulong, FilterGroup> FilterGrouping = new();
-        private DateTime LastRuleReloadTime = DateTime.Now;
+        private DateTime LastRuleReloadTime = DateTime.UtcNow;
 
         // Context needed for learning mode
         private readonly FirewallLogWatcher LogWatcher = new();
@@ -187,9 +188,10 @@ namespace Eclusa
 
                 // Eclusa's own update connection (update descriptor, database, hosts list, installer). It only
                 // matches Eclusa.exe processes whose token holds the Administrators group enabled: the service
-                // (LocalSystem) and an elevated "Eclusa.exe update". The controller runs as the user without it, so
-                // code injected into an Eclusa.exe that a standard user or a non-elevated program starts (for example
-                // through the CLR's APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
+                // (LocalSystem), an elevated "Eclusa.exe update" and an administrator's elevated controller, which the
+                // service starts without the user's environment variables (see SessionProcess). Code injected into an
+                // Eclusa.exe that a standard user or a non-elevated program starts (for example through the CLR's
+                // APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
                 // It exists only while automatic update checks are on, or for a few minutes after an administrator's
                 // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off Eclusa makes no connection
                 // of its own.
@@ -673,7 +675,7 @@ namespace Eclusa
         private void InstallFirewallRules()
         {
             using var timer = new HierarchicalStopwatch("InstallFirewallRules()");
-            LastRuleReloadTime = DateTime.Now;
+            LastRuleReloadTime = DateTime.UtcNow;
             PathMapper.Instance.RebuildCache();
 
             // Pin allowing exceptions for executables a user may replace (ExecutablePins.NeedsPin) to the file there now
@@ -2163,7 +2165,7 @@ namespace Eclusa
         // only from an elevated administrator: a program running as the user, without elevation, cannot send changes
         // even if it learns the password or the AutoLearn key, because the service checks the caller's token, which
         // such a program cannot raise without the UAC prompt. Administrators run the controller elevated already (the
-        // logon task starts it with the highest available rights); standard accounts give an administrator's
+        // service starts it with the highest available rights); standard accounts give an administrator's
         // credentials once, with "Elevate". Switching to Block all, leaving AutoLearn and Lock stay open to everyone
         // (NeedsElevation). Existing installations keep their setting; the controller offers to turn it on.
         internal static ServerConfiguration CreateDefaultConfig(DatabaseClasses.AppDatabase db)
@@ -2297,6 +2299,7 @@ namespace Eclusa
 
         private DateTime? LastUpdateCheck_ = null;
         private const string LastUpdateCheck_FILENAME = "updatecheck";
+        /// <summary>When a check last got everything it asked for (UTC).</summary>
         private DateTime LastUpdateCheck
         {
             get
@@ -2310,7 +2313,7 @@ namespace Eclusa
                         {
                             using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                             using var sr = new StreamReader(fs, Encoding.UTF8);
-                            LastUpdateCheck_ = DateTime.Parse(sr.ReadLine());
+                            LastUpdateCheck_ = DateTime.Parse(sr.ReadLine(), CultureInfo.InvariantCulture).ToUniversalTime();
                         }
                     }
                     catch { }
@@ -2318,7 +2321,7 @@ namespace Eclusa
 
                 if (!LastUpdateCheck_.HasValue)
                     LastUpdateCheck_ = DateTime.MinValue;
-                if (LastUpdateCheck_.Value > DateTime.Now)
+                if (LastUpdateCheck_.Value > DateTime.UtcNow)
                     LastUpdateCheck_ = DateTime.MinValue;
 
                 return LastUpdateCheck_.Value;
@@ -2343,6 +2346,17 @@ namespace Eclusa
             }
         }
 
+        private Stopwatch? SinceUpdateTry;
+
+        /// <summary>
+        /// Every 2 days. A check that failed, because there was no network yet or the server was down, is tried again after an
+        /// hour: it must not cost the next 2 days without updates.
+        /// </summary>
+        internal static bool IsUpdateCheckDue(DateTime utcNow, DateTime lastCheck, TimeSpan? sinceLastTry)
+        {
+            return (utcNow - lastCheck >= TimeSpan.FromDays(2)) && ((sinceLastTry is null) || (sinceLastTry >= TimeSpan.FromHours(1)));
+        }
+
         // The automatic update check that is running, if any, and what stops it when the service stops.
         private Task UpdateDownload = Task.CompletedTask;
         private readonly CancellationTokenSource UpdateDownloadCancel = new();
@@ -2358,7 +2372,9 @@ namespace Eclusa
             CancellationToken cancel = UpdateDownloadCancel.Token;
             UpdateDownload = Task.Run(() =>
             {
-                // If the check fails (for whatever reason, no internet, server down etc.), do it silently.
+                // If the check fails (for whatever reason, no internet, server down etc.), do it silently: it is tried again
+                // (IsUpdateCheckDue).
+                bool complete = true;
                 UpdateDescriptor? update = null;
                 try { update = UpdateChecker.GetDescriptor(cancel); }
                 catch { return; }
@@ -2375,7 +2391,7 @@ namespace Eclusa
                         hosts = DownloadCompressedUpdate(hostsUpdate, cancel);
                     }
                 }
-                catch (Exception e) { LogUpdateFailure(e, cancel); }
+                catch (Exception e) { complete = false; LogUpdateFailure(e, cancel); }
 
                 byte[]? database = null;
                 try
@@ -2390,12 +2406,12 @@ namespace Eclusa
                             database = DownloadCompressedUpdate(databaseUpdate, cancel);
                     }
                 }
-                catch (Exception e) { LogUpdateFailure(e, cancel); }
+                catch (Exception e) { complete = false; LogUpdateFailure(e, cancel); }
 
                 try
                 {
                     if (!cancel.IsCancellationRequested)
-                        Q.Add(new PipeRequest(new PipeMessageUpdateDownloaded(update, hosts, database)), cancel);
+                        Q.Add(new PipeRequest(new PipeMessageUpdateDownloaded(update, hosts, database, complete)), cancel);
                 }
                 catch (Exception e) when (e is OperationCanceledException or InvalidOperationException)
                 {
@@ -2413,6 +2429,8 @@ namespace Eclusa
         // Service thread: installs what an automatic update check downloaded.
         private void InstallDownloadedUpdate(PipeMessageUpdateDownloaded update)
         {
+            if (update.Complete)
+                LastUpdateCheck = DateTime.UtcNow;
             VisibleState.Update = update.Descriptor;
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
@@ -2653,7 +2671,7 @@ namespace Eclusa
                     exs.RemoveAt(i);
                     config_changed = true;
                 }
-                else if (((int)exs[i].Timer > 0) && (exs[i].CreationDate.AddMinutes((double)exs[i].Timer) <= DateTime.Now))
+                else if (((int)exs[i].Timer > 0) && (exs[i].CreationDate.AddMinutes((double)exs[i].Timer) <= DateTime.UtcNow))
                 {
                     exs.RemoveAt(i);
                     config_changed = true;
@@ -2888,7 +2906,7 @@ namespace Eclusa
                             ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
 
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
-                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions, args.SetInForm ? ExceptionAddMode.Replace : ExceptionAddMode.Allow);
                             changed.ClearRetiredExceptionFlags();
                             CommitServerConfig(changed);
                             InstallFirewallRules();
@@ -3196,7 +3214,7 @@ namespace Eclusa
                         }
 
                         // Periodically reload all rules, which also maps paths again and re-reads folder permissions.
-                        if (DateTime.Now - LastRuleReloadTime > TimeSpan.FromMinutes(30))
+                        if (DateTime.UtcNow - LastRuleReloadTime > TimeSpan.FromMinutes(30))
                         {
                             rule_reload_needed = true;
                         }
@@ -3242,10 +3260,9 @@ namespace Eclusa
                                 WildcardScanCache.Remove(k);
                         }
 
-                        // Check for updates once every 2 days
-                        if (ActiveConfig.Service.AutoUpdateCheck && (DateTime.Now - LastUpdateCheck >= TimeSpan.FromDays(2)))
+                        if (ActiveConfig.Service.AutoUpdateCheck && IsUpdateCheckDue(DateTime.UtcNow, LastUpdateCheck, SinceUpdateTry?.Elapsed))
                         {
-                            LastUpdateCheck = DateTime.Now;
+                            SinceUpdateTry = Stopwatch.StartNew();
                             StartUpdateDownload();
                         }
 
@@ -3409,7 +3426,7 @@ namespace Eclusa
             ReenumerateAdresses();
 
             // Fire up pipe
-            ServerPipe = new PipeServerEndpoint(new PipeDataReceived(PipeServerDataReceived), "EclusaController");
+            ServerPipe = new PipeServerEndpoint(new PipeDataReceived(PipeServerDataReceived), Controller.ServicePipeName);
         }
 
         // Entry point for thread that actually issues commands to Windows Firewall.
@@ -3446,7 +3463,7 @@ namespace Eclusa
 #if !DEBUG
             // Basic software health checks
             EclusaDoctor.EnsureHealth(Utils.LOG_ID_SERVICE);
-            EclusaDoctor.CheckControllerAfterBoot(Utils.LOG_ID_SERVICE);
+            EclusaDoctor.StartControllersAfterBoot(Utils.LOG_ID_SERVICE);
 #endif
 
             MinuteTimer.Change(60000, 60000);
@@ -3557,7 +3574,7 @@ namespace Eclusa
             // Clone exception with selected wildcard and point it to the new executable, pinned to the file just checked.
             FirewallExceptionV3 concreteException = Utils.DeepClone(bestMatch);
             concreteException.Subject = new ExecutableSubject(executablePath);
-            concreteException.CreationDate = DateTime.Now;
+            concreteException.CreationDate = DateTime.UtcNow;
             concreteException.RegenerateId();
             concreteException.Pin = needsPin ? ExecutablePins.Compute(executablePath) : null;
             createdExceptions = new List<FirewallExceptionV3> { concreteException };
@@ -3589,7 +3606,7 @@ namespace Eclusa
             // these rules, gets no other permission either). PinnedFilesChanged compares with what was found here.
             var enforced = new List<FirewallExceptionV3>();
             var counted = new List<FirewallExceptionV3>();
-            ExecutablePins.Enforce(inExceptions, (pin, path) =>
+            ExecutablePins.Enforce(ServerProfileConfiguration.WithoutSuspendedBlocks(inExceptions), (pin, path) =>
             {
                 PinnedFile file = ExecutablePins.Check(pin, path, PinMatches);
                 lock (PinLock)
@@ -4067,7 +4084,7 @@ namespace Eclusa
         {
 #if !DEBUG
             if (data.Reason == SessionChangeReason.SessionLogon)
-                EclusaDoctor.CheckControllerAfterLogon(data.SessionId, Utils.LOG_ID_SERVICE);
+                EclusaDoctor.StartControllerAfterLogon(data.SessionId, Utils.LOG_ID_SERVICE);
 #endif
 
             string? why = data.Reason switch

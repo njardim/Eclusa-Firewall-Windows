@@ -31,13 +31,6 @@ namespace Eclusa.Windows.NetStat
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct Tcp4Table
-        {
-            public uint length;
-            //public Tcp4Row[ANY_SIZE] row;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
         public struct Tcp4Row
         {
             public TcpState state;
@@ -47,14 +40,6 @@ namespace Eclusa.Windows.NetStat
             public int remotePort;
             public uint owningPid;
         }
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct Tcp6Table
-        {
-            public uint length;
-            //public Tcp6Row[ANY_SIZE] row;
-        }
-
 
         [StructLayout(LayoutKind.Sequential)]
         public struct Tcp6Row
@@ -81,25 +66,11 @@ namespace Eclusa.Windows.NetStat
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct Udp4Table
-        {
-            public uint length;
-            //public Udp4Row[ANY_SIZE] row;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
         public struct Udp4Row
         {
             public uint localAddr;
             public int localPort;
             public uint owningPid;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct Udp6Table
-        {
-            public uint length;
-            //public Udp6Row[ANY_SIZE] row;
         }
 
         [StructLayout(LayoutKind.Sequential)]

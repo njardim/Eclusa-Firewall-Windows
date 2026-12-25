@@ -41,9 +41,6 @@ namespace Eclusa.Windows
             [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
             internal static unsafe extern bool QueryFullProcessImageName(SafeObjectHandle hProcess, QueryFullProcessImageNameFlags dwFlags, [Out] char* lpExeName, ref int size);
 
-            [DllImport("ntdll")]
-            internal static extern int NtQueryInformationProcess(SafeObjectHandle hProcess, int processInformationClass, [Out] out PROCESS_BASIC_INFORMATION processInformation, int processInformationLength, out int returnLength);
-
             [DllImport("kernel32", SetLastError = true)]
             internal static extern SafeObjectHandle CreateToolhelp32Snapshot(SnapshotFlags flags, int id);
             [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -166,18 +163,6 @@ namespace Eclusa.Windows
             MaximumAllowed = 0x02000000
         }
 
-        [StructLayout(LayoutKind.Sequential)]
-        protected struct PROCESS_BASIC_INFORMATION
-        {
-            // Fore more info, see docs for NtQueryInformationProcess()
-            public IntPtr Reserved1;
-            public IntPtr PebBaseAddress;
-            public IntPtr Reserved2_0;
-            public IntPtr Reserved2_1;
-            public IntPtr UniqueProcessId;
-            public IntPtr InheritedFromUniqueProcessId;
-        }
-
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         internal unsafe struct PROCESSENTRY32
         {
@@ -284,50 +269,6 @@ namespace Eclusa.Windows
                     : PathMapper.Instance.ConvertPathIgnoreErrors(buffer.ToString(), PathFormat.Win32);
 
             return string.Empty;
-        }
-
-        public static bool GetParentProcess(uint processId, ref uint parentPid)
-        {
-            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);
-            if (hProcess.IsInvalid)
-                return false;
-
-            if (VersionInfo.IsWow64Process)
-            {
-                bool foundInSnapshot = false;
-                foreach (var entry in CreateToolhelp32Snapshot())
-                {
-                    if (entry.th32ProcessID == processId)
-                    {
-                        parentPid = entry.th32ParentProcessID;
-                        foundInSnapshot = true;
-                        break;
-                    }
-                }
-
-                if (!foundInSnapshot)
-                    return false;
-            }
-            else
-            {
-                var pbi = new PROCESS_BASIC_INFORMATION();
-                var status = NativeMethods.NtQueryInformationProcess(hProcess, 0, out pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out int _);
-                if (status < 0)
-                    return false;
-
-                parentPid = unchecked((uint)pbi.InheritedFromUniqueProcessId.ToInt64());
-            }
-
-            // parentPid might have been reused and thus might not be the actual parent.
-            // Check process creation times to figure it out.
-            using var hParentProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, parentPid);
-            if (hParentProcess.IsInvalid)
-                return false;
-
-            if (GetProcessCreationTime(hParentProcess, out long parentCreation) && GetProcessCreationTime(hProcess, out long childCreation))
-                return parentCreation <= childCreation;
-
-            return false;
         }
 
         private static bool GetProcessCreationTime(SafeObjectHandle hProcess, out long creationTime)
