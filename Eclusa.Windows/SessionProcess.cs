@@ -19,6 +19,10 @@ namespace Eclusa.Windows
     /// (COR_PROFILER) or an application domain manager (APPDOMAIN_MANAGER_ASM) into the process, and Windows looks for DLLs
     /// (PATH). Here the program gets the computer's variables, which only an administrator can change, and of the user's
     /// only those that say who and where the user is.
+    ///
+    /// What the CLR does not find in the environment it looks for in the user's registry, in
+    /// HKCU\Software\Microsoft\.NETFramework, elevated or not. So the settings with which it loads a DLL are in the
+    /// environment too, with the values they have when nobody sets them. A39 in Eclusa.VmTests looks for others.
     /// </remarks>
     public static class SessionProcess
     {
@@ -26,6 +30,11 @@ namespace Eclusa.Windows
         {
             "APPDATA", "CLIENTNAME", "HOMEDRIVE", "HOMEPATH", "HOMESHARE", "LOCALAPPDATA", "LOGONSERVER", "SESSIONNAME",
             "TEMP", "TMP", "USERDNSDOMAIN", "USERDOMAIN", "USERDOMAIN_ROAMINGPROFILE", "USERNAME", "USERPROFILE",
+        };
+
+        private static readonly string[] ClrVariables =
+        {
+            "COR_ENABLE_PROFILING=0", "COMPlus_JitName=clrjit.dll", "COMPlus_AltJitName=clrjit.dll",
         };
 
         [SuppressUnmanagedCodeSecurity]
@@ -166,8 +175,8 @@ namespace Eclusa.Windows
         }
 
         /// <summary>
-        /// The environment block of the new process, from "name=value" lists: every variable of the computer, and the user's own
-        /// only when they are in <see cref="UserVariables"/>.
+        /// The environment block of the new process, from "name=value" lists: every variable of the computer, the user's own only
+        /// when they are in <see cref="UserVariables"/>, and <see cref="ClrVariables"/> whatever the computer has.
         /// </summary>
         internal static string BuildEnvironment(IEnumerable<string> computer, IEnumerable<string> user)
         {
@@ -180,6 +189,8 @@ namespace Eclusa.Windows
                 if (Array.Exists(UserVariables, name => variable.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)))
                     Set(variable);
             }
+            foreach (string variable in ClrVariables)
+                Set(variable);
 
             var block = new StringBuilder();
             foreach (KeyValuePair<string, string> variable in variables)

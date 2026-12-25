@@ -4,6 +4,7 @@ import os
 import re
 import socket
 import time
+from pathlib import Path
 
 from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
@@ -1074,59 +1075,80 @@ def a36(s):
     no_task(s)
 
 
-# What can make the CLR load other code, or another CLR, when it is read from HKCU\Software\Microsoft\.NETFramework: the
-# values, and the environment variables that should win over them.
+# With each of these in HKCU\Software\Microsoft\.NETFramework the CLR loads another DLL, in an elevated program too.
 CLR_SETTINGS = {
-    "profiler": ({"COR_ENABLE_PROFILING": 1, "COR_PROFILER": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A37}", "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"}, {"COR_ENABLE_PROFILING": "0"}),
-    "JIT": ({"JitName": "nosuch.dll"}, {"COMPlus_JitName": "clrjit.dll"}),
-    "alternative JIT": ({"AltJit": "*", "AltJitName": "nosuch.dll", "AltJitNgen": "*"}, {}),
-    "old JIT": ({"useLegacyJit": 1}, {"COMPlus_useLegacyJit": "0"}),
-    "application domain manager": ({"APPDOMAIN_MANAGER_ASM": "nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null", "APPDOMAIN_MANAGER_TYPE": "NoSuch"}, {}),
-    "CLR folder": ({"InstallRoot": "C:\\nosuch\\"}, {}),
-    "CLR version": ({"Version": "v4.0.11111"}, {}),
-    "loading log": ({"CLRLoadLogDir": r"C:\vmtest\out\clr"}, {}),
+    "profiler": {"COR_ENABLE_PROFILING": 1, "COR_PROFILER": PROFILERS["registry"], "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"},
+    "JIT": {"JitName": "nosuch.dll"},
+    "alternative JIT": {"AltJit": "*", "AltJitName": "nosuch.dll"},
 }
 
 
-@test("B7", "o que o .NET lê do registo da pessoa num programa elevado", "clean")
-def b7(s):
-    def run(values, variables):
-        lines = [f"$start.EnvironmentVariables['{k}'] = '{v}'" for k, v in variables.items()]
-        puts = [f"Set-ItemProperty $key '{k}' {v if isinstance(v, int) else f"'{v}'"}" for k, v in values.items()]
-        return s.ps(r"""
-            $key = 'HKCU:\Software\Microsoft\.NETFramework'
-            Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\clr -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item $key -Force | Out-Null; New-Item C:\vmtest\out\clr -ItemType Directory -Force | Out-Null
-            $start = New-Object Diagnostics.ProcessStartInfo 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe', '/?'
+@test("A39", "o que o .NET lê do registo da pessoa não carrega outra DLL com as variáveis do tabuleiro elevado", "clean")
+def a39(s):
+    source = (Path(__file__).parent.parent / "Eclusa.Windows" / "SessionProcess.cs").read_text(encoding="utf-8-sig")
+    ours = re.findall(r'"([^"=]+)=([^"]*)"', re.search(r"ClrVariables =\s*\{(.*?)\};", source, re.S)[1])
+    s.note(f"the variables of the elevated tray: {ours}")
+
+    # Opening either copy of this DLL is written to Windows' security log.
+    clr = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+    s.ps(rf"""
+        auditpol.exe /set /subcategory:'{{0CCE921D-69AE-11D9-BED3-505054503030}}' /success:enable | Out-Null
+        foreach ($folder in 'C:\vmtest\out', '{clr}') {{
+            Copy-Item C:\Windows\System32\version.dll "$folder\planted.dll"
+            $acl = Get-Acl "$folder\planted.dll" -Audit
+            $acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule([Security.Principal.SecurityIdentifier]'S-1-1-0', 'ReadData, ExecuteFile', 'Success')))
+            Set-Acl "$folder\planted.dll" $acl
+        }}""")
+
+    def run(fill, variables=()):
+        said = s.ps(r"""
+            $path = 'Software\Microsoft\.NETFramework'
+            [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($path, $false)
+            $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($path)
+            $start = New-Object Diagnostics.ProcessStartInfo '""" + clr + r"""\RegAsm.exe', '/?'
             $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+            """ + "\n".join(f"$start.EnvironmentVariables['{name}'] = '{value}'" for name, value in variables) + "\n" + fill + r"""
             $began = Get-Date
-            """ + "\n".join(lines + puts) + r"""
             $p = [Diagnostics.Process]::Start($start)
             $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
             if (-not $p.WaitForExit(20000)) { $p.Kill(); $p.WaitForExit() }
-            Remove-Item $key -Recurse -Force
+            $key.Close(); [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($path, $false)
             Start-Sleep 2
             $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
                 ? { $_.ProviderName -match '\.NET Runtime|Application Error' -and $_.Message -match "\b$($p.Id)\b|RegAsm" } | % { "$($_.ProviderName) $($_.Id): $($_.Message)" }
-            $logs = @(Get-ChildItem C:\vmtest\out\clr).Count
+            $opened = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663; StartTime = $began } -ErrorAction SilentlyContinue |
+                ? { $_.Message -match 'planted\.dll' -and $_.Message -match 'RegAsm\.exe' }
             $text = ("$($out.Result) $($err.Result)" -replace '\s+', ' ').Trim()
-            "exit $('{0:X8}' -f $p.ExitCode), logs $logs, says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', events '$(("$events" -replace '\s+', ' ').Trim())'"
-            exit 0""", to="ana-high", timeout=60)
+            "exit $('{0:X8}' -f $p.ExitCode), says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', planted DLL opened: $([bool]$opened), events '$(("$events" -replace '\s+', ' ').Trim())'"
+            exit 0""", to="ana-high", timeout=120)
+        s.note(said[:400])
+        return said
 
-    usual = run({}, {})
-    s.note(f"without anything: {usual}")
-    s.check("events ''" in usual, "control: the program runs")
-    read = []
-    for name, (values, variables) in CLR_SETTINGS.items():
-        found = run(values, {})
-        s.note(f"{name}: {found[:600]}")
-        if found != usual:
-            read.append(name)
-            if variables:
-                shadowed = run(values, variables)
-                s.note(f"{name}, with {variables}: {shadowed[:400]}")
-                s.check(shadowed == usual, f"the variables win over the registry: {name}")
-    s.note(f"read from the user's registry: {', '.join(read) or 'nothing'}")
+    usual = run("")
+    s.check("events ''" in usual and "opened: False" in usual, "control: the program runs")
+    for name, values in CLR_SETTINGS.items():
+        fill = "\n".join(f"$key.SetValue('{k}', {v if isinstance(v, int) else repr(v)})" for k, v in values.items()).replace("\\\\", "\\")
+        s.check(run(fill) != usual, f"control: the CLR reads it from the user's registry: {name}")
+        s.check(run(fill, ours) == usual, f"the tray's variables win over it: {name}")
+
+    # Every name in the CLR's own files, those above included, as a setting that names the planted DLL.
+    for dll in (r"C:\vmtest\out\planted.dll", "planted.dll"):
+        fill = rf"""
+            $names = New-Object 'Collections.Generic.HashSet[string]'
+            foreach ($file in '{clr}\clr.dll', '{clr}\clrjit.dll', '{clr}\mscoreei.dll', 'C:\Windows\System32\mscoree.dll') {{
+                $bytes = [IO.File]::ReadAllBytes($file)
+                foreach ($offset in 0, 1) {{
+                    $text = [Text.Encoding]::Unicode.GetString($bytes, $offset, ($bytes.Length - $offset) -band -2)
+                    foreach ($m in [regex]::Matches($text, '[A-Za-z_][A-Za-z0-9_]{{2,63}}(?=\0)')) {{ [void]$names.Add($m.Value) }}
+                }}
+            }}
+            foreach ($name in $names) {{ $key.SetValue($name, '{dll}') }}
+            $key.SetValue('COR_ENABLE_PROFILING', 1)
+            if ($names.Count -lt 500 -or -not $names.Contains('JitName')) {{ throw "only $($names.Count) names" }}"""
+        s.check("opened: True" in run(fill), f"control: with every name set to {dll}, it is opened")
+        found = run(fill, ours)
+        s.check("opened: False" in found, f"with the tray's variables no name leads to {dll}")
+        s.check(found == usual, "and the program runs as always")
 
 
 def icons(s):

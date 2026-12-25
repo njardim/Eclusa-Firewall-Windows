@@ -34,6 +34,18 @@ namespace Eclusa.Tests
             Assert.AreEqual(SessionProcess.BuildEnvironment(Computer, Array.Empty<string>()), SessionProcess.BuildEnvironment(Computer, new[] { variable }));
         }
 
+        // The CLR reads from the user's registry what it does not find in the environment.
+        [TestMethod]
+        [DataRow("COR_ENABLE_PROFILING=0")]
+        [DataRow("COMPlus_JitName=clrjit.dll")]
+        [DataRow("COMPlus_AltJitName=clrjit.dll")]
+        public void BuildEnvironment_WhatTheClrWouldReadFromTheUsersRegistry_IsAlwaysSet(string variable)
+        {
+            string name = variable.Substring(0, variable.IndexOf('=') + 1);
+            string[] variables = SessionProcess.BuildEnvironment(Computer.Append(name + "x"), new[] { name + "y" }).Split('\0');
+            CollectionAssert.AreEqual(new[] { variable }, variables.Where(v => v.StartsWith(name, StringComparison.OrdinalIgnoreCase)).ToArray());
+        }
+
         [TestMethod]
         public void BuildEnvironment_WhatTheUserChanges_IsTheComputersOwn()
         {
