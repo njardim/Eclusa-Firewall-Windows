@@ -80,9 +80,6 @@ namespace Eclusa
             internal static extern void WTSFreeMemory(IntPtr pMemory);
 
             [DllImport("kernel32.dll")]
-            internal static extern uint WTSGetActiveConsoleSessionId();
-
-            [DllImport("kernel32.dll")]
             internal static extern ulong GetTickCount64();
 
             [DllImport("User32.dll", SetLastError = true)]

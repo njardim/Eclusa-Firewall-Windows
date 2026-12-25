@@ -37,8 +37,8 @@ def a1(s):
     s.install(NEW, basic=False)
     setup = dict(proc="msiexec", win="MsiDialogCloseClass")
     s.ui("find", 60, **setup)
-    # Welcome, warning about remote access, licence (accept, then next), folder, install.
-    for step, key in enumerate(("%n", "%n", "%a", "%n", "%n", "%i"), 1):
+    # Welcome, warning about remote access, licence (accept, then next), install.
+    for step, key in enumerate(("%n", "%n", "%a", "%n", "%i"), 1):
         time.sleep(1.5)
         s.ui("focus", **setup)
         s.vm.screenshot(f"wizard-{step}")
@@ -1023,30 +1023,51 @@ def a20(s):
     s.check(len(profiles) == 3 and all(p.endswith("True Block Block") for p in profiles), f"Windows Firewall: {profiles}")
 
 
-TASK = "Eclusa Firewall Controller"
-
-
-def task_events(s):
-    """What Windows did with the task that starts the tray since it started (needs the Task Scheduler log, off by default),
-    and when the user logged on."""
-    return s.ps(rf"""
-        $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
-        $task = Get-WinEvent -FilterHashtable @{{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $boot }} -ErrorAction SilentlyContinue | ? {{ $_.Message -match '{TASK}' }}
-        $logon = Get-WinEvent -FilterHashtable @{{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Winlogon'; Id = 7001; StartTime = $boot }} -ErrorAction SilentlyContinue
-        @($task) + @($logon) | ? {{ $_ }} | sort TimeCreated | % {{ $_.TimeCreated.ToString('HH:mm:ss.fff') + ' ' + $(if ($_.Id -eq 7001) {{ 'logon' }} else {{ $_.Id }}) }}; exit 0""").splitlines()
+def no_task(s):
+    """Any program in the session could run a task that starts the tray elevated, with its own environment variables."""
+    left = s.ps("Get-ScheduledTask | ? { $_.Actions.Execute -match 'Eclusa' } | % TaskName; exit 0")
+    s.check(not left, f"no scheduled task starts Eclusa ({left or 'none'})")
 
 
 @test("A31", "o ícone do tabuleiro arranca sempre com o Windows", "allowed")
 def a31(s):
-    written = 0
     for _ in range(5):
         restart(s)
-        time.sleep(10)
-        events = task_events(s)
-        written += any(e.endswith((" 106", " 140")) for e in events)
-        s.note(f"tray running: {bool(s.tray_processes())}; " + ", ".join(events))
         s.check(s.wait_tray()["elevated"], "the tray starts when the user logs on")
-    s.check(not written, f"Eclusa does not write its task again while Windows starts ({written} of 5)")
+        s.check(len(s.tray_processes()) == 1, "only one")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12 -ErrorAction SilentlyContinue; exit 0")
+    s.check("The tray was not running" not in log, "each time at the first try")
+    no_task(s)
+
+
+PROFILER = "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A36}"     # nothing is registered under it
+
+
+@test("A36", "o que um programa da pessoa põe nas variáveis de ambiente não entra no tabuleiro elevado", "allowed")
+def a36(s):
+    # The CLR loads the profiler these variables name into every .NET program of the user, and reports one it cannot load.
+    s.ps(rf"""
+        New-Item 'HKCU:\Software\Microsoft\.NETFramework' -Force | Out-Null
+        foreach ($key in 'HKCU:\Environment', 'HKCU:\Software\Microsoft\.NETFramework') {{
+            Set-ItemProperty $key COR_ENABLE_PROFILING 1
+            Set-ItemProperty $key COR_PROFILER '{PROFILER}'
+        }}""", to="ana")
+    restart(s)
+
+    def told_to_load(pid):
+        time.sleep(5)
+        return s.ps(rf"""
+            $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+            Get-WinEvent -FilterHashtable @{{ LogName = 'Application'; ProviderName = '.NET Runtime'; StartTime = $boot }} -ErrorAction SilentlyContinue |
+                ? {{ $_.Message -match '{PROFILER}' -and $_.Message -match '\(decimal\): {pid}\b' }} | select -First 1 | % Message; exit 0""")
+
+    tray = s.wait_tray()
+    s.check(tray["elevated"], "the tray started elevated with Windows")
+    s.check(not told_to_load(tray["pid"]), "nothing told it to load the profiler")
+    tray = s.start_tray(elevated=False)
+    found = told_to_load(tray["pid"])
+    s.check(bool(found), f"control: a tray the user starts, without elevation, was told to: {found[:200]}")
+    no_task(s)
 
 
 def has_icon(s):
@@ -1077,8 +1098,6 @@ def a33(s):
         s.check(bool(stopped), "Windows starts the tray")
 
     restart(s, early=no_tray)
-    logon = [e for e in task_events(s) if e.endswith("logon")]
-    s.note(f"logon: {logon}")
     s.check(not s.tray_processes(), "control: without help the tray is not there")
     began = time.time()
     tray = s.wait_tray(timeout=90)
@@ -1200,6 +1219,7 @@ def upgraded(s):
     products = s.products()
     s.check(len(products) == 1 and products[0][1].startswith(VERSION), f"one Eclusa Firewall, {VERSION}: {products}")
     s.check(s.wait_service(), "the service runs")
+    no_task(s)
     known = s.ps(r"""@((Select-String C:\ProgramData\Eclusa\profiles.json -Pattern '"UI:SPECIAL"' -AllMatches).Matches).Count""")
     s.check(int(known) > 10, f"the new version's database of programs is there: {known} special exceptions")
     s.expect_curl_blocked("after the upgrade")
@@ -1207,6 +1227,20 @@ def upgraded(s):
         s.expect_network(program, "still allowed")
     s.start_tray(elevated=True)
     s.check({"alpha.exe", "beta.exe"} <= set(s.exceptions()), "the password and the exceptions are kept")
+
+
+@test("A37", "instalar fora de Program Files é recusado", "clean")
+def a37(s):
+    # A folder created in C:\ lets every user change what is in it, and the service runs as LocalSystem.
+    s.ps(r"New-Item C:\Eclusa -ItemType Directory | Out-Null")
+    s.check(s.ps(r"Set-Content C:\Eclusa\planted.txt x; Test-Path C:\Eclusa\planted.txt", to="ana") == "True", "control: any user can write to that folder")
+    code = s.ps(rf"(Start-Process msiexec.exe -ArgumentList '/i {NEW} /qn INSTALLDIR=C:\Eclusa /l*v C:\vmtest\out\folder.log' -Wait -PassThru).ExitCode", timeout=240)
+    s.check(code == "1603", f"the installer refuses that folder ({code})")
+    s.check(not s.products() and not s.service(), "nothing is installed")
+    s.check(s.ps(r"Test-Path C:\Eclusa\Eclusa.exe") == "False", "and nothing was put there")
+    s.install(NEW)
+    path = s.ps("(Get-CimInstance Win32_Service -Filter \"Name='Eclusa'\").PathName")
+    s.check(r"C:\Program Files\Eclusa\Eclusa.exe" in path, f"without a folder, the service runs from Program Files ({path})")
 
 
 @test("A21a-prep", "instalar a versão anterior", "clean", "old")

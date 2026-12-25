@@ -55,16 +55,12 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
         icacls C:\vmtest\out /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
         Copy-Item "$cd\programs\*" 'C:\Program Files\VmTest'
         Copy-Item "$cd\msi\*" C:\vmtest\msi
-        wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true     # says why a tray did not start
         Get-ChildItem C:\vmtest\msi, 'C:\Program Files\VmTest' -Filter *.* | ? Extension -match 'msi|exe' | % { "$($_.Name) $($_.Length)" }"""), flush=True)
 
 
 EVIDENCE = r"""
     Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
-    '## the task that starts the tray'
-    Get-ScheduledTaskInfo 'Eclusa Firewall Controller' -ErrorAction SilentlyContinue | Format-List LastRunTime, LastTaskResult, NumberOfMissedRuns
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
-    Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $boot } -ErrorAction SilentlyContinue | ? Message -match 'Eclusa Controller' | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.Id) $($_.Message)" }
     '## errors in the logs of Windows'
     Get-WinEvent -FilterHashtable @{ LogName = 'Application', 'System'; Level = 1, 2; StartTime = $boot } -MaxEvents 15 -ErrorAction SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.ProviderName) $($_.Id) $($_.Message)" }
     exit 0"""

@@ -187,9 +187,10 @@ namespace Eclusa
 
                 // Eclusa's own update connection (update descriptor, database, hosts list, installer). It only
                 // matches Eclusa.exe processes whose token holds the Administrators group enabled: the service
-                // (LocalSystem) and an elevated "Eclusa.exe update". The controller runs as the user without it, so
-                // code injected into an Eclusa.exe that a standard user or a non-elevated program starts (for example
-                // through the CLR's APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
+                // (LocalSystem), an elevated "Eclusa.exe update" and an administrator's elevated controller, which the
+                // service starts without the user's environment variables (see SessionProcess). Code injected into an
+                // Eclusa.exe that a standard user or a non-elevated program starts (for example through the CLR's
+                // APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
                 // It exists only while automatic update checks are on, or for a few minutes after an administrator's
                 // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off Eclusa makes no connection
                 // of its own.
@@ -3446,7 +3447,7 @@ namespace Eclusa
 #if !DEBUG
             // Basic software health checks
             EclusaDoctor.EnsureHealth(Utils.LOG_ID_SERVICE);
-            EclusaDoctor.CheckControllerAfterBoot(Utils.LOG_ID_SERVICE);
+            EclusaDoctor.StartControllersAfterBoot(Utils.LOG_ID_SERVICE);
 #endif
 
             MinuteTimer.Change(60000, 60000);
@@ -4067,7 +4068,7 @@ namespace Eclusa
         {
 #if !DEBUG
             if (data.Reason == SessionChangeReason.SessionLogon)
-                EclusaDoctor.CheckControllerAfterLogon(data.SessionId, Utils.LOG_ID_SERVICE);
+                EclusaDoctor.StartControllerAfterLogon(data.SessionId, Utils.LOG_ID_SERVICE);
 #endif
 
             string? why = data.Reason switch
