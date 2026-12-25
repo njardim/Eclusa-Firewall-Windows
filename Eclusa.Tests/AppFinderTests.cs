@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
@@ -46,13 +48,19 @@ namespace Eclusa.Tests
                 try
                 {
                     ActiveConfig.Controller = new ControllerSettings { UiTheme = "light" };
+                    // Programs looked for in many folders, and one now and then that is there: more than the test has time for.
+                    string here = typeof(AppFinderTests).Assembly.Location;
+                    var found = new DatabaseClasses.SubjectIdentity(new ExecutableSubject(here));
+                    var missing = new DatabaseClasses.SubjectIdentity(new ExecutableSubject("missing.exe")) { SearchPaths = Enumerable.Repeat(Path.GetDirectoryName(here)!, 200).ToList() };
                     GlobalInstances.AppDatabase = new DatabaseClasses.AppDatabase();
+                    GlobalInstances.AppDatabase.KnownApplications.Add(new DatabaseClasses.Application { Name = "Test", Components = Enumerable.Range(0, 200_000).Select(i => (i % 2 == 0) ? missing : found).ToList() });
                     using var form = new AppFinderForm { ShowInTaskbar = false };
                     form.Show();
                     FieldInfo searcher = typeof(AppFinderForm).GetField("SearcherThread", BindingFlags.Instance | BindingFlags.NonPublic)!;
                     Thread? search;
                     while ((search = (Thread?)searcher.GetValue(form)) is null)     // it starts once the window is shown
                         Application.DoEvents();
+                    Assert.IsTrue(search.IsAlive);
                     look(form, search);
                 }
                 catch (Exception e)

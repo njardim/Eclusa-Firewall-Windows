@@ -24,6 +24,7 @@ namespace Eclusa
         internal AppFinderForm()
         {
             InitializeComponent();
+            Disposed += (_, _) => RunSearch = false;
             Utils.KeepControlsReachable(this);
             WindowPlacement.Remember(this, "AppFinderForm");
             Utils.SetRightToLeft(this);
@@ -172,8 +173,8 @@ namespace Eclusa
             });
         }
 
-        // For the search thread. Without a window any more (OnFormClosing waits for the thread, but not every way to end the
-        // process closes the window) there is nobody to show anything to, and an exception here would end the process.
+        // For the search thread. OnFormClosing waits for it, but a window can also go without closing: there is then nobody to
+        // show anything to, and an exception here would end the process.
         private void Post(MethodInvoker action)
         {
             try { BeginInvoke(action); }
