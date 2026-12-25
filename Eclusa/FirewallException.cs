@@ -27,7 +27,14 @@ namespace Eclusa
         public Guid Id { get; set; }
 
         [DataMember(EmitDefaultValue = false)]
-        public DateTime CreationDate { get; set; }
+        public DateTime CreationDate
+        {
+            get => _creationDate;
+            // Always UTC: comparing dates ignores their kind, and local time repeats an hour when summer time ends, which gave
+            // a temporary exception one hour more, or less. Earlier versions saved local time, with its offset.
+            set => _creationDate = value.ToUniversalTime();
+        }
+        private DateTime _creationDate;
 
         [DataMember(EmitDefaultValue = false)]
         public AppExceptionTimer Timer { get; set; }
@@ -61,7 +68,7 @@ namespace Eclusa
         public FirewallExceptionV3(ExceptionSubject subject, ExceptionPolicy policy)
         {
             Timer = AppExceptionTimer.Permanent;
-            CreationDate = DateTime.Now;
+            CreationDate = DateTime.UtcNow;
             RegenerateId();
 
             Subject = subject;

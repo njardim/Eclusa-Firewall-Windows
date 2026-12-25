@@ -114,7 +114,7 @@ namespace Eclusa.Tests
         [TestMethod]
         public void UpdateFiles_CannotComeThroughThePipe()
         {
-            PipeMessage message = new PipeMessageUpdateDownloaded(new UpdateDescriptor(), new byte[] { 1 }, null);
+            PipeMessage message = new PipeMessageUpdateDownloaded(new UpdateDescriptor(), new byte[] { 1 }, null, true);
             Assert.IsTrue((int)message.Type > 4095, "The pipe refuses internal messages by number.");
             Assert.ThrowsExactly<JsonException>(() => SerializationHelper.Serialize(message));
         }

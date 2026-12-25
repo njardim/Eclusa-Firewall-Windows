@@ -636,13 +636,15 @@ namespace Eclusa
         public UpdateDescriptor Descriptor { get; }
         public byte[]? HostsFile { get; }       // null: up to date, or not downloaded
         public byte[]? DatabaseFile { get; }    // null: up to date, or not downloaded
+        public bool Complete { get; }           // false: something could not be downloaded
 
-        public PipeMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile) :
+        public PipeMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile, bool complete) :
             base(MessageType.UPDATE_DOWNLOADED)
         {
             Descriptor = descriptor;
             HostsFile = hostsFile;
             DatabaseFile = databaseFile;
+            Complete = complete;
         }
     }
 

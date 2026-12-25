@@ -362,7 +362,7 @@ namespace Eclusa
             if (!Utils.ConfirmCodeRunnerExceptions(this.TmpExceptionSettings, this))
                 return;
 
-            this.TmpExceptionSettings[0].CreationDate = DateTime.Now;
+            this.TmpExceptionSettings[0].CreationDate = DateTime.UtcNow;
 
             this.DialogResult = System.Windows.Forms.DialogResult.OK;
         }

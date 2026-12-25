@@ -384,7 +384,7 @@ namespace Eclusa
                 default:
                     throw new NotImplementedException();
             }
-            li.SubItems.Add(ex.CreationDate.ToString("yyyy/MM/dd HH:mm"));
+            li.SubItems.Add(ex.CreationDate.ToLocalTime().ToString("yyyy/MM/dd HH:mm"));
 
             if (ex.Policy.PolicyType == PolicyType.HardBlock)
             {

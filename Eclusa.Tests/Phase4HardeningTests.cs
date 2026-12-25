@@ -138,7 +138,7 @@ namespace Eclusa.Tests
             ServerConfiguration open = Utils.DeepClone(ActiveConfig.Service);
             Assert.IsFalse(EclusaServer.PruneExpiredRules(ActiveConfig.Service, false));
 
-            temporary.CreationDate = open.ActiveProfile.AppExceptions[1].CreationDate = DateTime.Now.AddMinutes(-6);
+            temporary.CreationDate = open.ActiveProfile.AppExceptions[1].CreationDate = DateTime.UtcNow.AddMinutes(-6);
             Assert.IsTrue(EclusaServer.PruneExpiredRules(ActiveConfig.Service, false));
             EclusaServer.SaveServerConfig(sameRevision: true);
             Assert.AreEqual(open.Revision, ActiveConfig.Service.Revision);
