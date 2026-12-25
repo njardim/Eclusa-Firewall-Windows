@@ -55,47 +55,6 @@ namespace Eclusa.Windows.WFP
         }
     }
 
-    public sealed class FwpmFilterSubscriptionSafeHandle : SafeHandleZeroOrMinusOneIsInvalid
-    {
-        [SuppressUnmanagedCodeSecurity]
-        private static class NativeMethods
-        {
-            [DllImport("FWPUClnt.dll", EntryPoint = "FwpmFilterUnsubscribeChanges0")]
-            [ReliabilityContract(Consistency.WillNotCorruptState, Cer.MayFail)]
-            internal static extern uint FwpmFilterUnsubscribeChanges0(
-                [In] FwpmEngineSafeHandle engineHandle,
-                [In] IntPtr changeHandle);
-        }
-
-        private readonly FwpmEngineSafeHandle _safeEngineHandle;
-
-        public FwpmFilterSubscriptionSafeHandle(IntPtr wrappedHndl, FwpmEngineSafeHandle engineHndl) : base(true)
-        {
-            bool success = false;
-            engineHndl.DangerousAddRef(ref success);
-            if (!success)
-            {
-                _ = NativeMethods.FwpmFilterUnsubscribeChanges0(engineHndl, wrappedHndl);
-                throw new Exception("Failed to add reference.");
-            }
-
-            _safeEngineHandle = engineHndl;
-            SetHandle(wrappedHndl);
-        }
-
-        [ReliabilityContract(Consistency.WillNotCorruptState, Cer.MayFail)]
-        [PrePrepareMethod]
-        protected override bool ReleaseHandle()
-        {
-            if (0 == NativeMethods.FwpmFilterUnsubscribeChanges0(_safeEngineHandle, handle))
-            {
-                _safeEngineHandle.DangerousRelease();
-                return true;
-            }
-            return false;
-        }
-    }
-
     public sealed class FwpmNetEventSubscriptionSafeHandle : SafeHandleZeroOrMinusOneIsInvalid
     {
         [SuppressUnmanagedCodeSecurity]

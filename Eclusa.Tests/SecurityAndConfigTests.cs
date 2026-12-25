@@ -729,8 +729,8 @@ namespace Eclusa.Tests
                 {
                     Assert.IsFalse(string.IsNullOrWhiteSpace(app.Name));
                     Assert.IsTrue(
-                        (app.Components.Count > 0) || app.HasFlag("SERVICE:FLAG"),
-                        $"Profile '{app.Name}' has neither components nor SERVICE:FLAG.");
+                        (app.Components.Count > 0) || (app.Name is EclusaServer.IP_FORWARDING_EXCEPTION or EclusaServer.WSL_EXCEPTION or "Edge_traversal"),
+                        $"Profile '{app.Name}' has no components, and the service does nothing for it by itself.");
                 }
             }
             finally

@@ -420,36 +420,6 @@ namespace Eclusa.Windows.WFP.Interop
         public IntPtr calloutKey;
     }
 
-    [Flags]
-    public enum FilterSubscriptionFlags : uint
-    {
-        FWPM_SUBSCRIPTION_FLAG_NOTIFY_ON_ADD = 0x00000001,
-        FWPM_SUBSCRIPTION_FLAG_NOTIFY_ON_DELETE = 0x00000002
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct FWPM_FILTER_SUBSCRIPTION0
-    {
-        public FWPM_FILTER_ENUM_TEMPLATE0? enumTemplate;
-        public FilterSubscriptionFlags flags;
-        public Guid sessionKey;
-    }
-
-    public enum FWPM_CHANGE_TYPE
-    {
-        FWPM_CHANGE_ADD = 1,
-        FWPM_CHANGE_DELETE = 2,
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct FWPM_FILTER_CHANGE0
-    {
-        public FWPM_CHANGE_TYPE changeType;
-        public Guid filterKey;
-        public ulong filterId;
-    }
-
-
     [StructLayout(LayoutKind.Sequential)]
     public struct FWPM_NET_EVENT_SUBSCRIPTION0
     {
@@ -561,63 +531,6 @@ namespace Eclusa.Windows.WFP.Interop
         FWP_IP_VERSION_NONE = (FWP_IP_VERSION_V6 + 1),
         FWP_IP_VERSION_MAX = (FWP_IP_VERSION_NONE + 1)
     }
-
-    public struct FWPM_NET_EVENT_HEADER1
-    {
-        public FILETIME timeStamp;
-        public NetEventHeaderValidField flag;
-        public FWP_IP_VERSION ipVersion;
-        public byte ipProtocol;
-        public InternetworkAddr localAddr;
-        public InternetworkAddr remoteAddr;
-        public ushort localPort;
-        public ushort remotePort;
-        public uint scopeId;
-        public FWP_BYTE_BLOB appId;
-        public IntPtr userId;
-        public AnonymousUnion1 reserved;
-
-        [StructLayout(LayoutKind.Explicit)]
-        public struct AnonymousUnion1
-        {
-            [FieldOffset(0)]
-            public AnonymousStruct1 reserved;
-        }
-
-        public struct AnonymousStruct1
-        {
-            public FWP_AF reserved1;
-            public AnonymousUnion2 reserved;
-
-            [StructLayout(LayoutKind.Explicit)]
-            public struct AnonymousUnion2
-            {
-                [FieldOffset(0)]
-                public AnonymousStruct2 reserved;
-
-                public unsafe struct AnonymousStruct2
-                {
-                    public fixed byte reserved2[6];
-                    public fixed byte reserved3[6];
-                    public int reserved4;
-                    public int reserved5;
-                    public short reserved6;
-                    public int reserved7;
-                    public int reserved8;
-                    public short reserved9;
-                    public long reserved10;
-                }
-            }
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct FWPM_NET_EVENT1
-    {
-        public FWPM_NET_EVENT_HEADER1 header;
-        public FWPM_NET_EVENT_TYPE type;
-        public IntPtr EventInfo;
-    };
 
     public enum FWP_AF
     {

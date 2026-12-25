@@ -52,15 +52,10 @@ namespace Eclusa.Windows
                     int largeValueOffset = IntPtr.Size * 2;
                     for (int i = 0; i < count; ++i)
                     {
-#if false
-                        PDH_FMT_COUNTERVALUE_ITEM item = (PDH_FMT_COUNTERVALUE_ITEM)Marshal.PtrToStructure((IntPtr)(bufferPtr + i * stride), typeof(PDH_FMT_COUNTERVALUE_ITEM));
-                        ret += item.FmtValue.largeValue;
-#else
                         byte* itemPtr = bufferPtr + i * stride;
                         int CStatus = *(int*)(itemPtr + statusOffset);
                         if ((CStatus == PDH_CSTATUS_NEW_DATA) || (CStatus == PDH_CSTATUS_VALID_DATA))
                             ret += *(long*)(itemPtr + largeValueOffset);
-#endif
                     }
 
                 }
@@ -85,35 +80,6 @@ namespace Eclusa.Windows
 
         public long BytesSentPerSec { get; private set; }
         public long BytesReceivedPerSec { get; private set; }
-
-#if false   // Not used due to inability to compile without platform-dependence
-        [StructLayout(LayoutKind.Explicit)]
-        private struct PDH_FMT_COUNTERVALUE
-        {
-            const int PTRSIZE = IntPtr.Size;    // the problematic line
-
-            [FieldOffset(0)]
-            public int CStatus;
-            [FieldOffset(PTRSIZE)]
-            public int longValue;
-            [FieldOffset(PTRSIZE)]
-            public double doubleValue;
-            [FieldOffset(PTRSIZE)]
-            public long largeValue;
-            [FieldOffset(PTRSIZE)]
-            public IntPtr AnsiStringValue;
-            [FieldOffset(PTRSIZE)]
-            public IntPtr WideStringValue;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PDH_FMT_COUNTERVALUE_ITEM
-        {
-            [MarshalAs(UnmanagedType.LPWStr)]
-            public string szName;
-            public PDH_FMT_COUNTERVALUE FmtValue;
-        }
-#endif
 
         [Flags]
         private enum PDH_FMT

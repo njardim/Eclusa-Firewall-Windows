@@ -124,11 +124,6 @@ namespace Eclusa.Windows.WFP
             _nativeStruct = new Interop.FWPM_FILTER_CONDITION0();
         }
 
-        internal FilterCondition(Interop.FWPM_FILTER_CONDITION0 cond0)
-        {
-            _nativeStruct = cond0;
-        }
-
         public FilterCondition(Guid fieldKey, FieldMatchType matchType, Interop.FWP_CONDITION_VALUE0 conditionValue)
         {
             _nativeStruct.fieldKey = fieldKey;
@@ -522,17 +517,6 @@ namespace Eclusa.Windows.WFP
 
         private static string GetServiceSidFromName(string serviceName)
         {
-#if false
-            /*
-             * This piece of code is the "standard" solution, but it only
-             * allows retrieval of service SIDs for already installed services.
-             * Also, it is about 8x slower.
-             */
-            NTAccount f = new NTAccount(@"NT SERVICE\" + serviceName);
-            SecurityIdentifier sid = (SecurityIdentifier)f.Translate(typeof(SecurityIdentifier));
-            return sid.ToString();
-#endif
-
             // For the steps of converting a service name to a service SID, see:
             // https://pcsxcetrasupport3.wordpress.com/2013/09/08/how-do-you-get-a-service-sid-from-a-service-name/
 
@@ -596,14 +580,6 @@ namespace Eclusa.Windows.WFP
         }
 
         private SafeHandle sidNativeMem;
-
-        public PackageIdFilterCondition(IntPtr sid)
-        {
-            if (!VersionInfo.Win8OrNewer)
-                throw new NotSupportedException("FWPM_CONDITION_ALE_PACKAGE_ID requires Windows 8 or newer.");
-
-            Init(PInvokeHelper.CopyNativeSid(sid));
-        }
 
         public PackageIdFilterCondition(string sid)
         {
