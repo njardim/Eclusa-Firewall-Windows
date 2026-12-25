@@ -125,7 +125,8 @@ namespace Eclusa
         /// Removes Eclusa. With <paramref name="forUpgrade"/> (the installer removing the old version while a new one is
         /// installed), only the service and its processes stop and the service is unregistered: the persistent WFP filters
         /// stay, so the computer stays filtered by the last configuration until the new version's service replaces them in
-        /// one transaction, and so do the hosts file and the Hyper-V firewall defaults, which the new version keeps. A real removal also takes those away.
+        /// one transaction, and so do the hosts file and the Hyper-V firewall defaults, which the new version keeps. A real
+        /// removal also takes those away.
         /// </summary>
         internal static bool Uninstall(bool forUpgrade)
         {
