@@ -178,7 +178,7 @@ namespace Eclusa
             if (!Utils.ConfirmCodeRunnerExceptions(list, this))
                 return;
 
-            TmpConfig.Service.ActiveProfile.AddExceptions(list);
+            TmpConfig.Service.ActiveProfile.AddExceptions(list, ExceptionAddMode.Allow);
             RebuildExceptionsList();
         }
 
@@ -605,8 +605,9 @@ namespace Eclusa
                 {
                     // Remove old rule
                     TmpConfig.Service.ActiveProfile.AppExceptions.Remove(oldEx);
-                    // Add new rule
-                    TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
+                    // Add new rule. Others that this program has are in the list too, each with what it allows: they stay.
+                    // Those of a program chosen now instead of the old one were not shown in the form.
+                    AddExceptionsFromForm(f.ExceptionSettings, oldEx.Subject);
                     RebuildExceptionsList();
                 }
             }
@@ -619,9 +620,18 @@ namespace Eclusa
             using var f = new ApplicationExceptionForm(FirewallExceptionV3.Default);
             if (Utils.ShowModalOver(f, this) == DialogResult.OK)
             {
-                TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
+                AddExceptionsFromForm(f.ExceptionSettings, null);
                 RebuildExceptionsList();
             }
+        }
+
+        // modifiedSubject: whose exception the form showed, null for a new one.
+        private void AddExceptionsFromForm(List<FirewallExceptionV3> exceptions, ExceptionSubject? modifiedSubject)
+        {
+            ExceptionAddMode mode = ExceptionAddMode.Allow;     // several, from the database: the form did not show them
+            if (exceptions.Count == 1)
+                mode = (modifiedSubject is not null) && exceptions[0].Subject.Equals(modifiedSubject) ? ExceptionAddMode.Extend : ExceptionAddMode.Replace;
+            TmpConfig.Service.ActiveProfile.AddExceptions(exceptions, mode);
         }
 
         private void chkEnablePassword_CheckedChanged(object sender, EventArgs e)

@@ -1254,14 +1254,16 @@ namespace Eclusa
             if (!confirmedInForm && !Utils.ConfirmCodeRunnerExceptions(list))
                 return;
 
-            PipeMessage resp = GlobalInstances.Controller.AddExceptions(list, action.Value);
+            // The form shows one exception only; the others of an application that has several come from the database.
+            bool setInForm = confirmedInForm && single;
+            PipeMessage resp = GlobalInstances.Controller.AddExceptions(list, action.Value, setInForm);
             if (resp.Type == MessageType.RESPONSE_LOCKED)
             {
                 // The key expired while the user was choosing, or a Lock revoked it: ask again rather than lose the choice.
                 using ServiceKey? renewed = BeginTrayAction();
                 if (renewed is null)
                     return;
-                resp = GlobalInstances.Controller.AddExceptions(list, renewed.Value);
+                resp = GlobalInstances.Controller.AddExceptions(list, renewed.Value, setInForm);
                 if (resp.Type == MessageType.ADD_EXCEPTIONS)
                     renewed.MarkUsed();
             }

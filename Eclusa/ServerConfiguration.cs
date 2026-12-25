@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
@@ -44,6 +45,21 @@ namespace Eclusa
         public bool EnableHostsBlocklist = false;
     }
 
+    /// <summary>What happens to the exceptions a program already has when another one is added for it.</summary>
+    internal enum ExceptionAddMode
+    {
+        /// <summary>They stay, a block included, and the program gets what the new one adds. For what is added without the
+        /// user seeing or choosing the program's exception as a whole: AutoLearn, detected programs, a wildcard's copies.</summary>
+        Extend,
+
+        /// <summary>The user picked the program to allow it: as Extend, but a block they set before gives way.</summary>
+        Allow,
+
+        /// <summary>The user set the exception in its form: it takes the place of the others, so that the program gets what
+        /// the form says and nothing else.</summary>
+        Replace
+    }
+
     [DataContract(Namespace = "Eclusa")]
     public sealed class ServerProfileConfiguration
     {
@@ -83,139 +99,148 @@ namespace Eclusa
             return false;
         }
 
-        private static void TryUnify(FirewallExceptionV3 olderEx, FirewallExceptionV3 newerEx, out bool removeOlder)
-        {
-            removeOlder = false;
-
-            if (olderEx.Id == newerEx.Id)
-            {
-                // Two exceptions can have the same IDs if the user just edited
-                // an exception, in which case the newer (edited) version
-                // is added using the same ID as the unedited one.
-                // The newer one then completely supersedes the older version.
-                removeOlder = true;
-            }
-            else if (olderEx.Subject.Equals(newerEx.Subject)
-                && (olderEx.Timer == AppExceptionTimer.Permanent)
-                && (newerEx.Timer == AppExceptionTimer.Permanent)
-            )
-            {
-                // Merge the older exception's rules into the newer one,
-                // then keep only the newer.
-                ExceptionPolicy targetPolicy = newerEx.Policy;
-                if (olderEx.Policy.MergeRulesTo(ref targetPolicy))
-                {
-                    newerEx.Policy = targetPolicy;
-                    newerEx.RegenerateId();
-                    removeOlder = true;
-                }
-            }
-        }
-
         public void AddExceptions(IList<FirewallExceptionV3> newList)
         {
-            var dstList = AppExceptions;
-            var srcList = new List<FirewallExceptionV3>(newList);
+            AddExceptions(newList, ExceptionAddMode.Extend);
+        }
 
-            // Dedup the list of new exceptions within itself,
-            // before merging into the target list.
-            DedupExceptions(srcList);
+        internal void AddExceptions(IList<FirewallExceptionV3> newList, ExceptionAddMode mode)
+        {
+            // Dedup the list of new exceptions within itself, before adding them.
+            var added = new List<FirewallExceptionV3>(newList);
+            DedupExceptions(added);
 
-            var dstRemoved = new HashSet<int>();
-            var srcRemoved = new HashSet<int>();
-
-            for (int i = 0; i < dstList.Count; ++i)
+            foreach (FirewallExceptionV3 newer in added)
             {
-                if (dstRemoved.Contains(i))
-                    continue;
-
-                FirewallExceptionV3 app1 = dstList[i];
-
-                for (int j = 0; j < srcList.Count; ++j)
+                // The user allows the program as it is now. An exception that still stands beside the new one (see Union)
+                // goes on for that file too, rather than for the one it was given to, as when both become one.
+                if ((newer.Pin is null) && (newer.Policy is not HardBlockPolicy))
                 {
-                    // app1 may have been removed by an earlier iteration of this
-                    // inner loop. It must not take part in any further comparisons.
-                    if (dstRemoved.Contains(i))
-                        break;
-
-                    if (srcRemoved.Contains(j))
-                        continue;
-
-                    FirewallExceptionV3 app2 = srcList[j];
-                    var older = app1.CreationDate > app2.CreationDate ? app2 : app1;
-                    bool olderIsApp1 = ReferenceEquals(older, app1);
-                    var newer = olderIsApp1 ? app2 : app1;
-
-                    TryUnify(older, newer, out bool doRemoveOlder);
-                    if (doRemoveOlder)
+                    foreach (FirewallExceptionV3 older in AppExceptions)
                     {
-                        if (olderIsApp1)
-                            dstRemoved.Add(i);
-                        else
-                            srcRemoved.Add(j);
+                        if (IsPermanentPairForSameSubject(older, newer))
+                            older.Pin = null;
                     }
-                } // for j
-            } // for i
+                }
 
-            // Remove entries that were marked for deletion
-            for (int i = dstList.Count - 1; i >= 0; --i)
-            {
-                if (dstRemoved.Contains(i))
-                    dstList.RemoveAt(i);
+                AddException(AppExceptions, newer, mode);
             }
-            for (int j = srcList.Count - 1; j >= 0; --j)
-            {
-                if (srcRemoved.Contains(j))
-                    srcList.RemoveAt(j);
-            }
-            dstList.AddRange(srcList);
-        } // method
+        }
 
         public void Normalize()
         {
             DedupExceptions(AppExceptions);
-        } // method
+        }
 
         private static void DedupExceptions(List<FirewallExceptionV3> exceptions)
         {
-            // Set of indices we have removed thus we must not compare against
-            var removed = new HashSet<int>();
+            // From the oldest to the newest, so that the newer of two versions of an exception stays.
+            var oldestFirst = exceptions.OrderBy(ex => ex.CreationDate).ToList();
+            exceptions.Clear();
+            foreach (FirewallExceptionV3 ex in oldestFirst)
+                AddException(exceptions, ex, ExceptionAddMode.Extend);
+        }
 
-            for (int i = 0; i < exceptions.Count; ++i)
-            {
-                if (removed.Contains(i))
-                    continue;
-
-                FirewallExceptionV3 app1 = exceptions[i];
-
-                for (int j = i + 1; j < exceptions.Count; ++j)
-                {
-                    if (removed.Contains(i))
-                        break;
-
-                    if (removed.Contains(j))
-                        continue;
-
-                    FirewallExceptionV3 app2 = exceptions[j];
-                    var older = app1.CreationDate > app2.CreationDate ? app2 : app1;
-                    bool olderIsApp1 = ReferenceEquals(older, app1);
-                    var newer = olderIsApp1 ? app2 : app1;
-
-                    TryUnify(older, newer, out bool doRemoveOlder);
-                    if (doRemoveOlder)
-                    {
-                        removed.Add(olderIsApp1 ? i : j);
-                    }
-                } // for j
-            } // for i
-
-            // Remove entries that were marked for deletion
+        private static void AddException(List<FirewallExceptionV3> exceptions, FirewallExceptionV3 newer, ExceptionAddMode mode)
+        {
             for (int i = exceptions.Count - 1; i >= 0; --i)
             {
-                if (removed.Contains(i))
+                if (TakesPlaceOf(newer, exceptions[i], mode))
                     exceptions.RemoveAt(i);
             }
-        } // method
+            exceptions.Add(newer);
+        }
+
+        private static bool IsPermanentPairForSameSubject(FirewallExceptionV3 a, FirewallExceptionV3 b)
+        {
+            return (a.Timer == AppExceptionTimer.Permanent) && (b.Timer == AppExceptionTimer.Permanent) && a.Subject.Equals(b.Subject);
+        }
+
+        // Whether the older exception goes now that the newer one is there. The newer one gets what it must keep of it.
+        private static bool TakesPlaceOf(FirewallExceptionV3 newer, FirewallExceptionV3 older, ExceptionAddMode mode)
+        {
+            // Two exceptions can have the same IDs if the user just edited an exception, in which case the newer (edited)
+            // version is added using the same ID as the unedited one, and completely supersedes it.
+            if (older.Id == newer.Id)
+                return true;
+            if (!older.Subject.Equals(newer.Subject))
+                return false;
+
+            bool olderBlocks = older.Policy is HardBlockPolicy;
+            bool newerBlocks = newer.Policy is HardBlockPolicy;
+
+            // A temporary exception never ends a permanent one, which is in force again after it. While it lasts, it
+            // counts more than a permanent block (see WithoutSuspendedBlocks).
+            bool endsOlder = (newer.Timer == AppExceptionTimer.Permanent) || (older.Timer != AppExceptionTimer.Permanent);
+
+            if (mode == ExceptionAddMode.Replace)
+            {
+                if (!endsOlder)
+                    return false;
+
+                // The form shows neither of these from the exception it replaces, so the user did not choose to lose them.
+                if (!olderBlocks && !newerBlocks)
+                {
+                    newer.WildcardPattern ??= older.WildcardPattern;
+                    newer.PinExactFile |= older.PinExactFile;
+                }
+                return true;
+            }
+
+            if ((mode == ExceptionAddMode.Allow) && olderBlocks && !newerBlocks)
+                return endsOlder;
+
+            return IsPermanentPairForSameSubject(older, newer) && TryUnify(older, newer);
+        }
+
+        // Makes the newer exception stand for both, if one can without allowing anything that they do not.
+        private static bool TryUnify(FirewallExceptionV3 older, FirewallExceptionV3 newer)
+        {
+            // Given to different files: one of them may no longer hold (see ExecutablePins.Enforce).
+            if ((older.Pin is not null) && (newer.Pin is not null) && !older.Pin.IsSameAs(newer.Pin))
+                return false;
+
+            // A wildcard gives the exception's policy to other files too, so only a policy that adds nothing to it can join.
+            string? pattern = older.WildcardPattern;
+            if (!string.Equals(older.WildcardPattern, newer.WildcardPattern, StringComparison.OrdinalIgnoreCase))
+            {
+                if ((older.WildcardPattern is not null) && (newer.WildcardPattern is not null))
+                    return false;
+
+                FirewallExceptionV3 template = (older.WildcardPattern is not null) ? older : newer;
+                FirewallExceptionV3 plain = (older.WildcardPattern is not null) ? newer : older;
+                if (!template.Policy.Absorbs(plain.Policy))
+                    return false;
+                pattern = template.WildcardPattern;
+            }
+
+            ExceptionPolicy? union = ExceptionPolicy.Union(older.Policy, newer.Policy);
+            if (union is null)
+                return false;
+
+            newer.Policy = union;
+            newer.WildcardPattern = pattern;
+            newer.PinExactFile = (union is not HardBlockPolicy) && (older.PinExactFile || newer.PinExactFile);
+            newer.RegenerateId();
+            return true;
+        }
+
+        /// <summary>
+        /// The exceptions without the blocks of programs that the user allowed for a while afterwards. The filters of a block
+        /// weigh more than those of what is allowed, so the program would stay blocked. The block stays in the configuration,
+        /// and is in force again when the temporary exception ends.
+        /// </summary>
+        internal static List<FirewallExceptionV3> WithoutSuspendedBlocks(IEnumerable<FirewallExceptionV3> exceptions)
+        {
+            var result = new List<FirewallExceptionV3>(exceptions);
+            List<FirewallExceptionV3> temporary = result.FindAll(ex => (ex.Timer != AppExceptionTimer.Permanent) && (ex.Policy is not HardBlockPolicy));
+            if (temporary.Count > 0)
+            {
+                result.RemoveAll(block => (block.Policy is HardBlockPolicy)
+                    && temporary.Exists(allowed => (allowed.CreationDate > block.CreationDate) && allowed.Subject.Equals(block.Subject)));
+            }
+            return result;
+        }
     }
 
     // What ServerConfiguration.UpgradeToCurrentVersion changed, so that the user can be told once.

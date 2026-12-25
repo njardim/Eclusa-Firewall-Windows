@@ -63,7 +63,28 @@ namespace Eclusa
         [JsonPropertyOrder(-1)]
         public abstract PolicyType PolicyType { get; }
 
-        public abstract bool MergeRulesTo(ref ExceptionPolicy other);
+        /// <summary>
+        /// Whether a program with this policy and <paramref name="other"/> is allowed exactly what it is with this one alone.
+        /// </summary>
+        internal abstract bool Absorbs(ExceptionPolicy other);
+
+        /// <summary>
+        /// One policy that allows exactly what the two do together, or null if there is none: the two then stay separate
+        /// exceptions. It never allows more than they do; in particular, what one of them gives only on the local network
+        /// does not reach the Internet because the other gives something else there.
+        /// </summary>
+        internal static ExceptionPolicy? Union(ExceptionPolicy a, ExceptionPolicy b)
+        {
+            if (a.Absorbs(b))
+                return a;
+            if (b.Absorbs(a))
+                return b;
+            if ((a is TcpUdpPolicy tcpUdpA) && (b is TcpUdpPolicy tcpUdpB) && (tcpUdpA.LocalNetworkOnly == tcpUdpB.LocalNetworkOnly))
+                return TcpUdpPolicy.JoinPorts(tcpUdpA, tcpUdpB);
+            if ((a is RuleListPolicy rulesA) && (b is RuleListPolicy rulesB))
+                return new RuleListPolicy { Rules = rulesA.Rules.Concat(rulesB.Rules).ToList() };
+            return null;
+        }
 
         public JsonTypeInfo<ExceptionPolicy> GetJsonTypeInfo()
         {
@@ -80,19 +101,8 @@ namespace Eclusa
 
         public override PolicyType PolicyType => PolicyType.HardBlock;
 
-        public override bool MergeRulesTo(ref ExceptionPolicy other)
-        {
-            other = other.PolicyType switch
-            {
-                PolicyType.RuleList or
-                    PolicyType.HardBlock or
-                    PolicyType.TcpUdpOnly or
-                    PolicyType.Unrestricted => HardBlockPolicy.Instance,
-                PolicyType.Invalid => throw new InvalidOperationException(),
-                _ => throw new NotImplementedException(),
-            };
-            return true;
-        }
+        // The filters of a block weigh more than those of what is allowed to the same program (GetRulesForException).
+        internal override bool Absorbs(ExceptionPolicy other) => true;
     }
 
     // -----------------------------------------------------------------------
@@ -105,36 +115,13 @@ namespace Eclusa
         [DataMember(EmitDefaultValue = false)]
         public bool LocalNetworkOnly { get; set; }
 
-        public override bool MergeRulesTo(ref ExceptionPolicy target)
+        // A rule list can also block, so it stays as it is, beside this one.
+        internal override bool Absorbs(ExceptionPolicy other) => other switch
         {
-            switch (target.PolicyType)
-            {
-                case PolicyType.Unrestricted:
-                    {
-                        var other = (UnrestrictedPolicy)target;
-                        other.LocalNetworkOnly &= this.LocalNetworkOnly;
-                        break;
-                    }
-                case PolicyType.HardBlock:
-                    // No change to target
-                    break;
-                case PolicyType.RuleList:
-                    this.LocalNetworkOnly = false;
-                    target = this;
-                    break;
-                case PolicyType.TcpUdpOnly:
-                    {
-                        var other = (TcpUdpPolicy)target;
-                        this.LocalNetworkOnly &= other.LocalNetworkOnly;
-                        target = this;
-                        break;
-                    }
-                default:
-                    throw new NotImplementedException();
-            }
-
-            return true;
-        }
+            UnrestrictedPolicy unrestricted => !LocalNetworkOnly || unrestricted.LocalNetworkOnly,
+            TcpUdpPolicy tcpUdp => !LocalNetworkOnly || tcpUdp.LocalNetworkOnly,
+            _ => false,
+        };
     }
 
     // -----------------------------------------------------------------------
@@ -182,40 +169,40 @@ namespace Eclusa
         [DataMember(EmitDefaultValue = false)]
         public string? AllowedLocalUdpListenerPorts { get; set; }
 
-        public override bool MergeRulesTo(ref ExceptionPolicy target)
+        internal override bool Absorbs(ExceptionPolicy other)
         {
-            switch (target.PolicyType)
-            {
-                case PolicyType.RuleList:
-                    /* We could merge into 'other' but we won't, so that
-                     * this policy stays separately editable in a UI.
-                     * */
-                    return false;
-                case PolicyType.HardBlock:
-                    // No change to target
-                    break;
-                case PolicyType.TcpUdpOnly:
-                    return MergeRulesTo((TcpUdpPolicy)target);
-                case PolicyType.Unrestricted:
-                    var other = (UnrestrictedPolicy)target;
-                    other.LocalNetworkOnly &= this.LocalNetworkOnly;
-                    break;
-                default:
-                    throw new NotImplementedException();
-            }
-
-            return true;
+            return (other is TcpUdpPolicy tcpUdp)
+                && (!LocalNetworkOnly || tcpUdp.LocalNetworkOnly)
+                && HasPorts(AllowedRemoteTcpConnectPorts, tcpUdp.AllowedRemoteTcpConnectPorts)
+                && HasPorts(AllowedRemoteUdpConnectPorts, tcpUdp.AllowedRemoteUdpConnectPorts)
+                && HasPorts(AllowedLocalTcpListenerPorts, tcpUdp.AllowedLocalTcpListenerPorts)
+                && HasPorts(AllowedLocalUdpListenerPorts, tcpUdp.AllowedLocalUdpListenerPorts);
         }
 
-        private bool MergeRulesTo(TcpUdpPolicy other)
+        // Both must have the same LocalNetworkOnly.
+        internal static TcpUdpPolicy JoinPorts(TcpUdpPolicy a, TcpUdpPolicy b)
         {
-            other.LocalNetworkOnly &= this.LocalNetworkOnly;
-            other.AllowedRemoteTcpConnectPorts = MergeStringList(this.AllowedRemoteTcpConnectPorts, other.AllowedRemoteTcpConnectPorts);
-            other.AllowedRemoteUdpConnectPorts = MergeStringList(this.AllowedRemoteUdpConnectPorts, other.AllowedRemoteUdpConnectPorts);
-            other.AllowedLocalTcpListenerPorts = MergeStringList(this.AllowedLocalTcpListenerPorts, other.AllowedLocalTcpListenerPorts);
-            other.AllowedLocalUdpListenerPorts = MergeStringList(this.AllowedLocalUdpListenerPorts, other.AllowedLocalUdpListenerPorts);
+            return new TcpUdpPolicy
+            {
+                LocalNetworkOnly = a.LocalNetworkOnly,
+                AllowedRemoteTcpConnectPorts = MergeStringList(a.AllowedRemoteTcpConnectPorts, b.AllowedRemoteTcpConnectPorts),
+                AllowedRemoteUdpConnectPorts = MergeStringList(a.AllowedRemoteUdpConnectPorts, b.AllowedRemoteUdpConnectPorts),
+                AllowedLocalTcpListenerPorts = MergeStringList(a.AllowedLocalTcpListenerPorts, b.AllowedLocalTcpListenerPorts),
+                AllowedLocalUdpListenerPorts = MergeStringList(a.AllowedLocalUdpListenerPorts, b.AllowedLocalUdpListenerPorts),
+            };
+        }
 
-            return true;
+        // Whether every port of the second list is in the first. A port inside a range of the first is not looked for:
+        // the lists are then joined, which allows the same.
+        private static bool HasPorts(string? list, string? ports)
+        {
+            string[] own = SplitPorts(list);
+            return own.Contains("*") || SplitPorts(ports).All(port => own.Contains(port));
+        }
+
+        private static string[] SplitPorts(string? list)
+        {
+            return (list ?? string.Empty).Split(LIST_SEPARATORS, StringSplitOptions.RemoveEmptyEntries);
         }
 
         private static readonly char[] LIST_SEPARATORS = new[] { ',' };
@@ -226,30 +213,12 @@ namespace Eclusa
             if (str2 == null)
                 return str1;
 
-            // We allow the union of the two rules.
-            // If any of the two rules allowed all ports (*), we just put 
-            // a wildcard into the new merged rule too.
-            // Otherwise, we just join the two port lists.
+            List<string> ports = SplitPorts(str1).Concat(SplitPorts(str2)).Distinct().ToList();
+            if (ports.Contains("*"))
+                return "*";
 
-            string[] list1 = str1.Split(LIST_SEPARATORS, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string elem in list1)
-            {
-                if (elem.Equals("*"))
-                    return "*";
-            }
-
-            string[] list2 = str2.Split(LIST_SEPARATORS, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string elem in list2)
-            {
-                if (elem.Equals("*"))
-                    return "*";
-            }
-
-            var mergedList = new List<string>();
-            mergedList.AddRange(list1);
-            mergedList.AddRange(list2);
-            mergedList.Sort();
-            return string.Join(",", mergedList.Distinct().ToArray());
+            ports.Sort(StringComparer.Ordinal);
+            return string.Join(",", ports);
         }
     }
 
@@ -264,32 +233,16 @@ namespace Eclusa
         [DataMember(EmitDefaultValue = false)]
         public List<RuleDef> Rules { get; set; } = new List<RuleDef>();
 
-        public override bool MergeRulesTo(ref ExceptionPolicy target)
+        // Only a list that has the same rules already, as when the same program is allowed again.
+        internal override bool Absorbs(ExceptionPolicy other)
         {
-            switch (target.PolicyType)
-            {
-                case PolicyType.RuleList:
-                    {
-                        var other = (RuleListPolicy)target;
-                        other.Rules.AddRange(this.Rules);
-                        break;
-                    }
-                case PolicyType.TcpUdpOnly:
-                    return false;
-                case PolicyType.HardBlock:
-                    // No change to target
-                    break;
-                case PolicyType.Unrestricted:
-                    {
-                        var other = (UnrestrictedPolicy)target;
-                        other.LocalNetworkOnly = false;
-                        break;
-                    }
-                default:
-                    throw new NotImplementedException();
-            }
+            if (other is not RuleListPolicy list)
+                return false;
 
-            return true;
+            var own = new HashSet<string>(Rules.Select(Describe), StringComparer.Ordinal);
+            return list.Rules.All(rule => own.Contains(Describe(rule)));
         }
+
+        private static string Describe(RuleDef rule) => JsonSerializer.Serialize(rule, SourceGenerationContext.Default.RuleDef);
     }
 }

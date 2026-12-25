@@ -2888,7 +2888,7 @@ namespace Eclusa
                             ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
 
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
-                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ActiveProfile.AddExceptions(args.Exceptions, args.SetInForm ? ExceptionAddMode.Replace : ExceptionAddMode.Allow);
                             changed.ClearRetiredExceptionFlags();
                             CommitServerConfig(changed);
                             InstallFirewallRules();
@@ -3589,7 +3589,7 @@ namespace Eclusa
             // these rules, gets no other permission either). PinnedFilesChanged compares with what was found here.
             var enforced = new List<FirewallExceptionV3>();
             var counted = new List<FirewallExceptionV3>();
-            ExecutablePins.Enforce(inExceptions, (pin, path) =>
+            ExecutablePins.Enforce(ServerProfileConfiguration.WithoutSuspendedBlocks(inExceptions), (pin, path) =>
             {
                 PinnedFile file = ExecutablePins.Check(pin, path, PinMatches);
                 lock (PinLock)

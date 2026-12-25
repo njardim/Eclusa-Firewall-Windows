@@ -403,15 +403,19 @@ namespace Eclusa
         // The one-use key of this action. Never in responses.
         public string? Authorization { get; }
 
+        // The user set the exception in its form, so it takes the place of those the program has (ExceptionAddMode.Replace).
+        public bool SetInForm { get; }
+
         [JsonConstructor]
-        public PipeMessageAddExceptions(List<FirewallExceptionV3> exceptions, string? authorization = null) :
+        public PipeMessageAddExceptions(List<FirewallExceptionV3> exceptions, string? authorization = null, bool setInForm = false) :
             base(MessageType.ADD_EXCEPTIONS)
         {
             Exceptions = exceptions;
             Authorization = authorization;
+            SetInForm = setInForm;
         }
 
-        public static PipeMessageAddExceptions CreateRequest(List<FirewallExceptionV3> exceptions, string? key) => new(exceptions, key);
+        public static PipeMessageAddExceptions CreateRequest(List<FirewallExceptionV3> exceptions, string? key, bool setInForm) => new(exceptions, key, setInForm);
         public static PipeMessageAddExceptions CreateResponse() => new(new List<FirewallExceptionV3>());
     }
 

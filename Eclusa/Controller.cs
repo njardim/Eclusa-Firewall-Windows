@@ -51,9 +51,9 @@ namespace Eclusa
             return ((resp?.Config is null) || resp.Config.ExceptionsOmitted) ? null : resp.Config;
         }
 
-        public PipeMessage AddExceptions(List<FirewallExceptionV3> exceptions, string? actionKey)
+        public PipeMessage AddExceptions(List<FirewallExceptionV3> exceptions, string? actionKey, bool setInForm)
         {
-            return Endpoint.QueueMessage(PipeMessageAddExceptions.CreateRequest(exceptions, actionKey)).Response;
+            return Endpoint.QueueMessage(PipeMessageAddExceptions.CreateRequest(exceptions, actionKey, setInForm)).Response;
         }
 
         public void ReleaseKey(string key)
