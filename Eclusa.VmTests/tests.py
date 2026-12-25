@@ -37,8 +37,9 @@ def a1(s):
     s.install(NEW, basic=False)
     setup = dict(proc="msiexec", win="MsiDialogCloseClass")
     s.ui("find", 60, **setup)
-    # Welcome, warning about remote access, licence (accept, then next), install.
-    for step, key in enumerate(("%n", "%n", "%a", "%n", "%i"), 1):
+    # Welcome, warning about remote access, licence (accept, then next), install. Up to 1.2.1 there was a folder in between.
+    folder = ("%n",) if VERSION == "1.2.1" else ()
+    for step, key in enumerate(("%n", "%n", "%a", "%n", *folder, "%i"), 1):
         time.sleep(1.5)
         s.ui("focus", **setup)
         s.vm.screenshot(f"wizard-{step}")
