@@ -1132,23 +1132,50 @@ def a39(s):
         s.check(run(fill, ours) == usual, f"the tray's variables win over it: {name}")
 
     # Every name in the CLR's own files, those above included, as a setting that names the planted DLL.
-    for dll in (r"C:\vmtest\out\planted.dll", "planted.dll"):
-        fill = rf"""
-            $names = New-Object 'Collections.Generic.HashSet[string]'
-            foreach ($file in '{clr}\clr.dll', '{clr}\clrjit.dll', '{clr}\mscoreei.dll', 'C:\Windows\System32\mscoree.dll') {{
-                $bytes = [IO.File]::ReadAllBytes($file)
-                foreach ($offset in 0, 1) {{
-                    $text = [Text.Encoding]::Unicode.GetString($bytes, $offset, ($bytes.Length - $offset) -band -2)
-                    foreach ($m in [regex]::Matches($text, '[A-Za-z_][A-Za-z0-9_]{{2,63}}(?=\0)')) {{ [void]$names.Add($m.Value) }}
-                }}
+    count = int(s.ps(rf"""
+        $names = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        foreach ($file in '{clr}\clr.dll', '{clr}\clrjit.dll', '{clr}\mscoreei.dll', 'C:\Windows\System32\mscoree.dll') {{
+            $bytes = [IO.File]::ReadAllBytes($file)
+            foreach ($offset in 0, 1) {{
+                $text = [Text.Encoding]::Unicode.GetString($bytes, $offset, ($bytes.Length - $offset) -band -2)
+                foreach ($m in [regex]::Matches($text, '[A-Za-z_][A-Za-z0-9_]{{2,63}}(?=\0)')) {{ [void]$names.Add($m.Value) }}
             }}
+        }}
+        [void]$names.Remove('COR_ENABLE_PROFILING')     # a number, set apart
+        if (-not $names.Contains('JitName')) {{ throw 'JitName is not there' }}
+        [IO.File]::WriteAllLines('C:\vmtest\out\names.txt', $names); $names.Count""", timeout=120))
+    s.check(count > 500, f"{count} names in the files of the CLR")
+
+    def fill(dll, first, end, without=()):
+        return rf"""
+            $names = [IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{end - 1}] | ? {{ $_ -notin {", ".join(repr(name) for name in ("", *without))} }}
             foreach ($name in $names) {{ $key.SetValue($name, '{dll}') }}
-            $key.SetValue('COR_ENABLE_PROFILING', 1)
-            if ($names.Count -lt 500 -or -not $names.Contains('JitName')) {{ throw "only $($names.Count) names" }}"""
-        s.check("opened: True" in run(fill), f"control: with every name set to {dll}, it is opened")
-        found = run(fill, ours)
-        s.check("opened: False" in found, f"with the tray's variables no name leads to {dll}")
-        s.check(found == usual, "and the program runs as always")
+            $key.SetValue('COR_ENABLE_PROFILING', 1)"""
+
+    def opened(dll, first, end, without):
+        return "opened: True" in run(fill(dll, first, end, without), ours)
+
+    def culprit(dll, without):
+        """The name that leads to the DLL, or the names between which it takes two."""
+        first, end = 0, count
+        while end - first > 1:
+            middle = (first + end) // 2
+            if opened(dll, first, middle, without):
+                end = middle
+            elif opened(dll, middle, end, without):
+                first = middle
+            else:
+                break
+        return s.ps(rf"[IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{min(end, first + 40) - 1}] -join ' '")
+
+    for dll in (r"C:\vmtest\out\planted.dll", "planted.dll"):
+        s.check("opened: True" in run(fill(dll, 0, count)), f"control: with every name set to {dll}, it is opened")
+        found = []
+        while len(found) < 8 and opened(dll, 0, count, found):
+            found.append(culprit(dll, found))
+            s.note(f"it is opened because of: {found[-1]}")
+        s.check(not found, f"with the tray's variables no name leads to {dll} ({'; '.join(found) or 'none'})")
+        s.check(run(fill(dll, 0, count), ours) == usual, "and the program runs as always")
 
 
 def icons(s):
