@@ -14,7 +14,7 @@ namespace Eclusa
     internal sealed partial class AppFinderForm : Form
     {
         private Thread? SearcherThread;
-        private bool RunSearch;
+        private volatile bool RunSearch;
         private Size IconSize = new((int)Math.Round(16 * Utils.DpiScalingFactor), (int)Math.Round(16 * Utils.DpiScalingFactor));
         private readonly DarkModeCS? DarkMode;
         private readonly WmPaintFilter? ListRepaintFilter;
@@ -107,16 +107,16 @@ namespace Eclusa
 
                 foreach (DatabaseClasses.SubjectIdentity id in app.Components)
                 {
+                    if (!RunSearch)
+                        break;
+
                     List<ExceptionSubject> subjects = id.SearchForFile();
                     foreach (var subject in subjects)
                     {
                         if (subject is ExecutableSubject exe)
                         {
                             SearchResult.AddEntry(app, exe);
-                            this.BeginInvoke((MethodInvoker)delegate ()
-                            {
-                                AddRecognizedAppToList(app, exe.ExecutablePath);
-                            });
+                            Post(() => AddRecognizedAppToList(app, exe.ExecutablePath));
                         }
                     }
                 }
@@ -161,27 +161,23 @@ namespace Eclusa
                 DoSearchPath(path, exts, GlobalInstances.AppDatabase);
             }
 
-            try
+            // Update status
+            Post(() =>
             {
-                // Update status
                 RunSearch = false;
-                this.BeginInvoke((MethodInvoker)delegate ()
-                {
-                    try
-                    {
-                        lblStatus.Text = Resources.Messages.SearchResults;
-                        btnStartDetection.Text = Resources.Messages.Start;
-                        Utils.SetIcon(btnStartDetection, GlobalInstances.ApplyBtnIcon);
-                        btnStartDetection.Enabled = true;
-                    }
-                    catch
-                    {
-                        // Ignore if the form was already disposed
-                    }
-                });
-            }
-            catch (ThreadInterruptedException)
-            { }
+                lblStatus.Text = Resources.Messages.SearchResults;
+                btnStartDetection.Text = Resources.Messages.Start;
+                Utils.SetIcon(btnStartDetection, GlobalInstances.ApplyBtnIcon);
+                btnStartDetection.Enabled = true;
+            });
+        }
+
+        // For the search thread. Without a window any more (OnFormClosing waits for the thread, but not every way to end the
+        // process closes the window) there is nobody to show anything to, and an exception here would end the process.
+        private void Post(MethodInvoker action)
+        {
+            try { BeginInvoke(action); }
+            catch (InvalidOperationException) { RunSearch = false; }
         }
 
         private DateTime LastEnterDoSearchPath = DateTime.Now;
@@ -194,10 +190,7 @@ namespace Eclusa
             if (now - LastEnterDoSearchPath > TimeSpan.FromMilliseconds(500))
             {
                 LastEnterDoSearchPath = now;
-                this.BeginInvoke((MethodInvoker)delegate ()
-                {
-                    lblStatus.Text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.SearchingPath, path);
-                });
+                Post(() => lblStatus.Text = string.Format(CultureInfo.CurrentCulture, Resources.Messages.SearchingPath, path));
             }
             #endregion
 
@@ -221,10 +214,7 @@ namespace Eclusa
                             SearchResult.AddEntry(app, subject);
 
                             // We have a match. This file belongs to a known application!
-                            this.BeginInvoke((MethodInvoker)delegate ()
-                            {
-                                AddRecognizedAppToList(app, subject.ExecutablePath);
-                            });
+                            Post(() => AddRecognizedAppToList(app, subject.ExecutablePath));
                         }
                     }
                 }
@@ -274,9 +264,15 @@ namespace Eclusa
             SearcherThread?.Join();
         }
 
-        private void btnCancel_Click(object sender, EventArgs e)
+        // Whichever way it closes: Cancel, OK, Alt+F4, or the button in its title bar.
+        protected override void OnFormClosing(FormClosingEventArgs e)
         {
             WaitForThread();
+            base.OnFormClosing(e);
+        }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
             this.DialogResult = DialogResult.Cancel;
         }
 
