@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
@@ -380,6 +381,7 @@ namespace Eclusa
 
 
         private ServerProfileConfiguration? _ActiveProfile;
+        [JsonIgnore]    // one of Profiles, which would be written twice
         public ServerProfileConfiguration ActiveProfile
         {
             get

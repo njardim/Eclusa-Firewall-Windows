@@ -36,6 +36,21 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void Settings_TheActiveProfileIsWrittenOnceAndOlderFilesWithTwoAreRead()
+        {
+            var config = new ServerConfiguration { ActiveProfileName = "Default" };
+            config.ActiveProfile.AppExceptions.Add(new FirewallExceptionV3(new ExecutableSubject(@"C:\only-once.exe"), TcpUdpPolicy.OutboundOnly()));
+            string json = Encoding.UTF8.GetString(SerializationHelper.Serialize(config));
+            Assert.AreEqual(json.IndexOf("only-once.exe"), json.LastIndexOf("only-once.exe"));
+            Assert.IsFalse(json.Contains("\"ActiveProfile\""));
+
+            string older = "{\"ActiveProfile\": " + "{\"ProfileName\": \"Default\", \"AppExceptions\": []}," + json.TrimStart('\uFEFF', ' ', '{');
+            ServerConfiguration loaded = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes(older), config);
+            Assert.AreEqual(1, loaded.Profiles.Count);
+            Assert.AreEqual(1, loaded.ActiveProfile.AppExceptions.Count);
+        }
+
+        [TestMethod]
         public void UpdateCheck_EveryTwoDaysAndAnHourAfterAFailure()
         {
             var now = new DateTime(2026, 12, 25, 12, 0, 0, DateTimeKind.Utc);
