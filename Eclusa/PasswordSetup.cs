@@ -54,7 +54,7 @@ namespace Eclusa
                 catch (CultureNotFoundException) { }
             }
 
-            var service = new Controller("EclusaController");
+            var service = new Controller();
             Guid changeset = Guid.Empty;
             MessageType stateResp = service.GetServerConfig(out _, out ServerState? state, ref changeset);
             if ((stateResp != MessageType.GET_SETTINGS) || (state is null))
@@ -94,7 +94,7 @@ namespace Eclusa
             if (!Utils.RunningAsAdmin())
                 return Program.ExitCode.InsufficientPrivileges;
 
-            var service = new Controller("EclusaController");
+            var service = new Controller();
             Guid changeset = Guid.Empty;
             MessageType stateResp = service.GetServerConfig(out _, out ServerState? state, ref changeset);
             if ((stateResp != MessageType.GET_SETTINGS) || (state is null))

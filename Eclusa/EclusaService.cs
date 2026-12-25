@@ -3409,7 +3409,7 @@ namespace Eclusa
             ReenumerateAdresses();
 
             // Fire up pipe
-            ServerPipe = new PipeServerEndpoint(new PipeDataReceived(PipeServerDataReceived), "EclusaController");
+            ServerPipe = new PipeServerEndpoint(new PipeDataReceived(PipeServerDataReceived), Controller.ServicePipeName);
         }
 
         // Entry point for thread that actually issues commands to Windows Firewall.

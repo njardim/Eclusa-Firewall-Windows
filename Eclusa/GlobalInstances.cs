@@ -16,7 +16,7 @@ namespace Eclusa
 
         public static void InitClient()
         {
-            Controller ??= new Controller("EclusaController");
+            Controller ??= new Controller();
         }
 
         [AllowNull]

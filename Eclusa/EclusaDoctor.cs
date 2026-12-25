@@ -170,7 +170,7 @@ namespace Eclusa
             {
                 if (EclusaDoctor.IsServiceRunning(Utils.LOG_ID_INSTALLER, false))
                 {
-                    var controller = new Controller("EclusaController");
+                    var controller = new Controller();
 
                     // Stop server. No password is asked: uninstalling needs an administrator, and the service accepts
                     // a stop from an administrator even while locked, so that a forgotten password is recovered by
