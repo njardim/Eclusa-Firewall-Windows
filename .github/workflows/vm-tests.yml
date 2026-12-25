@@ -134,7 +134,7 @@ jobs:
           - part: looks
             tests: B5 A34
           - part: installer
-            tests: A26 A22 A37 A21a A21b A25
+            tests: B7 A26 A22 A37 A21a A21b A25
     name: vm (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 80

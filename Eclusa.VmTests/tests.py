@@ -1041,34 +1041,92 @@ def a31(s):
     no_task(s)
 
 
-PROFILER = "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A36}"     # nothing is registered under it
+# Nothing is registered under them. The CLR looks for each value in the environment first and then in the registry.
+PROFILERS = {"environment": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A36}", "registry": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A37}"}
 
 
-@test("A36", "o que um programa da pessoa põe nas variáveis de ambiente não entra no tabuleiro elevado", "allowed")
+@test("A36", "o que um programa da pessoa põe nas variáveis de ambiente e no registo não entra no tabuleiro elevado", "allowed")
 def a36(s):
-    # The CLR loads the profiler these variables name into every .NET program of the user, and reports one it cannot load.
+    # The CLR loads the profiler these values name into every .NET program of the user, and reports one it cannot load.
     s.ps(rf"""
         New-Item 'HKCU:\Software\Microsoft\.NETFramework' -Force | Out-Null
-        foreach ($key in 'HKCU:\Environment', 'HKCU:\Software\Microsoft\.NETFramework') {{
-            Set-ItemProperty $key COR_ENABLE_PROFILING 1
-            Set-ItemProperty $key COR_PROFILER '{PROFILER}'
-        }}""", to="ana")
+        Set-ItemProperty 'HKCU:\Environment' COR_ENABLE_PROFILING '1'
+        Set-ItemProperty 'HKCU:\Environment' COR_PROFILER '{PROFILERS["environment"]}'
+        Set-ItemProperty 'HKCU:\Software\Microsoft\.NETFramework' COR_ENABLE_PROFILING 1
+        Set-ItemProperty 'HKCU:\Software\Microsoft\.NETFramework' COR_PROFILER '{PROFILERS["registry"]}'""", to="ana")
     restart(s)
 
     def told_to_load(pid):
         time.sleep(5)
-        return s.ps(rf"""
+        said = s.ps(rf"""
             $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
             Get-WinEvent -FilterHashtable @{{ LogName = 'Application'; ProviderName = '.NET Runtime'; StartTime = $boot }} -ErrorAction SilentlyContinue |
-                ? {{ $_.Message -match '{PROFILER}' -and $_.Message -match '\(decimal\): {pid}\b' }} | select -First 1 | % Message; exit 0""")
+                ? {{ $_.Message -match '\(decimal\): {pid}\b' }} | % Message; exit 0""")
+        return [where for where, profiler in PROFILERS.items() if profiler in said]
 
     tray = s.wait_tray()
     s.check(tray["elevated"], "the tray started elevated with Windows")
-    s.check(not told_to_load(tray["pid"]), "nothing told it to load the profiler")
+    found = told_to_load(tray["pid"])
+    s.check(not found, f"nothing told it to load a profiler ({', '.join(found) or 'nothing'})")
     tray = s.start_tray(elevated=False)
     found = told_to_load(tray["pid"])
-    s.check(bool(found), f"control: a tray the user starts, without elevation, was told to: {found[:200]}")
+    s.check(found == ["environment"], f"control: a tray the user starts, without elevation, was told to by the environment ({', '.join(found) or 'nothing'})")
     no_task(s)
+
+
+# What can make the CLR load other code, or another CLR, when it is read from HKCU\Software\Microsoft\.NETFramework: the
+# values, and the environment variables that should win over them.
+CLR_SETTINGS = {
+    "profiler": ({"COR_ENABLE_PROFILING": 1, "COR_PROFILER": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A37}", "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"}, {"COR_ENABLE_PROFILING": "0"}),
+    "JIT": ({"JitName": "nosuch.dll"}, {"COMPlus_JitName": "clrjit.dll"}),
+    "alternative JIT": ({"AltJit": "*", "AltJitName": "nosuch.dll", "AltJitNgen": "*"}, {}),
+    "old JIT": ({"useLegacyJit": 1}, {"COMPlus_useLegacyJit": "0"}),
+    "application domain manager": ({"APPDOMAIN_MANAGER_ASM": "nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null", "APPDOMAIN_MANAGER_TYPE": "NoSuch"}, {}),
+    "CLR folder": ({"InstallRoot": "C:\\nosuch\\"}, {}),
+    "CLR version": ({"Version": "v4.0.11111"}, {}),
+    "loading log": ({"CLRLoadLogDir": r"C:\vmtest\out\clr"}, {}),
+}
+
+
+@test("B7", "o que o .NET lê do registo da pessoa num programa elevado", "clean")
+def b7(s):
+    def run(values, variables):
+        lines = [f"$start.EnvironmentVariables['{k}'] = '{v}'" for k, v in variables.items()]
+        puts = [f"Set-ItemProperty $key '{k}' {v if isinstance(v, int) else f"'{v}'"}" for k, v in values.items()]
+        return s.ps(r"""
+            $key = 'HKCU:\Software\Microsoft\.NETFramework'
+            Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item C:\vmtest\out\clr -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item $key -Force | Out-Null; New-Item C:\vmtest\out\clr -ItemType Directory -Force | Out-Null
+            $start = New-Object Diagnostics.ProcessStartInfo 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe', '/?'
+            $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+            $began = Get-Date
+            """ + "\n".join(lines + puts) + r"""
+            $p = [Diagnostics.Process]::Start($start)
+            $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
+            if (-not $p.WaitForExit(20000)) { $p.Kill(); $p.WaitForExit() }
+            Remove-Item $key -Recurse -Force
+            Start-Sleep 2
+            $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
+                ? { $_.ProviderName -match '\.NET Runtime|Application Error' -and $_.Message -match "\b$($p.Id)\b|RegAsm" } | % { "$($_.ProviderName) $($_.Id): $($_.Message)" }
+            $logs = @(Get-ChildItem C:\vmtest\out\clr).Count
+            $text = ("$($out.Result) $($err.Result)" -replace '\s+', ' ').Trim()
+            "exit $('{0:X8}' -f $p.ExitCode), logs $logs, says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', events '$(("$events" -replace '\s+', ' ').Trim())'"
+            exit 0""", to="ana-high", timeout=60)
+
+    usual = run({}, {})
+    s.note(f"without anything: {usual}")
+    s.check("events ''" in usual, "control: the program runs")
+    read = []
+    for name, (values, variables) in CLR_SETTINGS.items():
+        found = run(values, {})
+        s.note(f"{name}: {found[:600]}")
+        if found != usual:
+            read.append(name)
+            if variables:
+                shadowed = run(values, variables)
+                s.note(f"{name}, with {variables}: {shadowed[:400]}")
+                s.check(shadowed == usual, f"the variables win over the registry: {name}")
+    s.note(f"read from the user's registry: {', '.join(read) or 'nothing'}")
 
 
 def icons(s):
