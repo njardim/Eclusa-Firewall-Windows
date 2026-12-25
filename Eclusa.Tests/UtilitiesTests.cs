@@ -133,25 +133,26 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void Pbkdf2_Tw370AndLegacyFormats_ConstantTimeVerificationAndTamperRejection()
+        public void Pbkdf2_StoredFormat_ConstantTimeVerificationAndTamperRejection()
         {
             byte[] salt = Encoding.UTF8.GetBytes("0123456789ABCDEF");
             var pbkdf2 = new Pbkdf2(Pbkdf2.HashFunction.SHA_256, 120_000, salt, "CorrectHorseBatteryStaple!");
-            string stored = pbkdf2.ToString(Pbkdf2.StorageFormat.Tw370);
+            string stored = pbkdf2.ToStorageString();
 
             Assert.IsTrue(stored.StartsWith("Rfc2898-TWv370;SHA-256;", StringComparison.Ordinal));
 
-            var parsed = Pbkdf2.Parse(stored, Pbkdf2.StorageFormat.Tw370);
+            var parsed = Pbkdf2.Parse(stored);
             Assert.IsTrue(parsed.IsHashOf("CorrectHorseBatteryStaple!"));
             Assert.IsFalse(parsed.IsHashOf("CorrectHorseBatteryStaple?"));
             Assert.IsFalse(parsed.IsHashOf(string.Empty));
 
-            // Cross-format tag confusion must fail
-            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(stored, Pbkdf2.StorageFormat.Tw352));
+            // Another tag, or an algorithm that is not accepted, must fail
+            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(stored.Replace("TWv370", "TWv352")));
+            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(stored.Replace("SHA-256", "SHA-1")));
 
             // Below-minimum iterations or truncated hash must fail parsing
             string lowIter = stored.Replace(";120000;", ";1000;");
-            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(lowIter, Pbkdf2.StorageFormat.Tw370));
+            Assert.ThrowsExactly<FormatException>(() => Pbkdf2.Parse(lowIter));
         }
     }
 }

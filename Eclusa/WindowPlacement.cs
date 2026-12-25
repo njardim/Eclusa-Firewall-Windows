@@ -1,23 +1,16 @@
 using System;
 using System.Drawing;
-using System.Runtime.Serialization;
 using System.Windows.Forms;
 
 namespace Eclusa
 {
     /// <summary>Saved position, size and maximized state of a window, in screen pixels.</summary>
-    [DataContract(Namespace = "http://schemas.datacontract.org/2004/07/PKSoft")]
     public sealed class SavedWindowPlacement
     {
-        [DataMember]
         public int X;
-        [DataMember]
         public int Y;
-        [DataMember]
         public int Width;
-        [DataMember]
         public int Height;
-        [DataMember(EmitDefaultValue = false)]
         public bool Maximized;
     }
 

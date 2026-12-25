@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Linq;
 using System.Collections.Generic;
-using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -57,7 +56,6 @@ namespace Eclusa
     // -----------------------------------------------------------------------
 
     [JsonConverter(typeof(ExceptionPolicyConverter))]
-    [DataContract(Namespace = "Eclusa")]
     public abstract class ExceptionPolicy : ISerializable<ExceptionPolicy>
     {
         [JsonPropertyOrder(-1)]
@@ -94,7 +92,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class HardBlockPolicy : ExceptionPolicy
     {
         public static HardBlockPolicy Instance { get; } = new HardBlockPolicy();
@@ -107,12 +104,10 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class UnrestrictedPolicy : ExceptionPolicy
     {
         public override PolicyType PolicyType => PolicyType.Unrestricted;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool LocalNetworkOnly { get; set; }
 
         // A rule list can also block, so it stays as it is, beside this one.
@@ -126,7 +121,6 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class TcpUdpPolicy : ExceptionPolicy
     {
         public override PolicyType PolicyType => PolicyType.TcpUdpOnly;
@@ -154,19 +148,14 @@ namespace Eclusa
             }
         }
 
-        [DataMember(EmitDefaultValue = false)]
         public bool LocalNetworkOnly { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? AllowedRemoteTcpConnectPorts { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? AllowedRemoteUdpConnectPorts { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? AllowedLocalTcpListenerPorts { get; set; }
 
-        [DataMember(EmitDefaultValue = false)]
         public string? AllowedLocalUdpListenerPorts { get; set; }
 
         internal override bool Absorbs(ExceptionPolicy other)
@@ -225,12 +214,10 @@ namespace Eclusa
 
     // -----------------------------------------------------------------------
 
-    [DataContract(Namespace = "Eclusa")]
     public class RuleListPolicy : ExceptionPolicy
     {
         public override PolicyType PolicyType => PolicyType.RuleList;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<RuleDef> Rules { get; set; } = new List<RuleDef>();
 
         // Only a list that has the same rules already, as when the same program is allowed again.

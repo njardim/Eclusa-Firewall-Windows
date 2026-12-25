@@ -2165,7 +2165,7 @@ namespace Eclusa
         // only from an elevated administrator: a program running as the user, without elevation, cannot send changes
         // even if it learns the password or the AutoLearn key, because the service checks the caller's token, which
         // such a program cannot raise without the UAC prompt. Administrators run the controller elevated already (the
-        // logon task starts it with the highest available rights); standard accounts give an administrator's
+        // service starts it with the highest available rights); standard accounts give an administrator's
         // credentials once, with "Elevate". Switching to Block all, leaving AutoLearn and Lock stay open to everyone
         // (NeedsElevation). Existing installations keep their setting; the controller offers to turn it on.
         internal static ServerConfiguration CreateDefaultConfig(DatabaseClasses.AppDatabase db)

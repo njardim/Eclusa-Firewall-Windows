@@ -6,11 +6,9 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa.DatabaseClasses
 {
-    [DataContract(Namespace = "Eclusa")]
     public class Application : ISerializable<Application>, IJsonOnDeserialized
     {
         // Application name
-        [DataMember(EmitDefaultValue = false)]
         public string Name { get; set; } = string.Empty;
 
         [JsonIgnore]
@@ -31,7 +29,6 @@ namespace Eclusa.DatabaseClasses
         }
 
         // Executables that belong to this application
-        [DataMember(EmitDefaultValue = false)]
         public List<SubjectIdentity> Components { get; set; } = new List<SubjectIdentity>();
 
         public override string ToString()
@@ -39,7 +36,6 @@ namespace Eclusa.DatabaseClasses
             return this.Name;
         }
 
-        [DataMember(Name = "Flags", EmitDefaultValue = false)]
         public Dictionary<string, string?>? Flags { get; set; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
         public bool HasFlag(string flag)

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
@@ -33,16 +32,12 @@ namespace Eclusa
         }
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public sealed class BlockListSettings
     {
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableBlocklists = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool EnablePortBlocklist = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableHostsBlocklist = false;
     }
 
@@ -61,24 +56,18 @@ namespace Eclusa
         Replace
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public sealed class ServerProfileConfiguration
     {
-        [DataMember(EmitDefaultValue = false)]
         public string ProfileName { get; set; } = string.Empty;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<string> SpecialExceptions { get; set; } = new List<string>();
 
         // Retired (see FirewallModes): read from older configurations only to be turned off by ClearRetiredModes.
         [Obsolete("Retired: it allowed the local network for every program. See FirewallModes.")]
-        [DataMember(EmitDefaultValue = false)]
         public bool AllowLocalSubnet { get; set; } = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<FirewallExceptionV3> AppExceptions { get; set; } = new List<FirewallExceptionV3>();
 
-        [DataMember(EmitDefaultValue = false)]
         public bool DisplayOffBlock { get; set; } = false;
 
         public ServerProfileConfiguration()
@@ -256,7 +245,6 @@ namespace Eclusa
         public bool IsEmpty => (RetiredSpecialExceptions.Count == 0) && (InheritanceRemoved.Count == 0);
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public sealed class ServerConfiguration : ISerializable<ServerConfiguration>
     {
         // 2: the special exceptions that are not needed for Windows to work stopped being on by default.
@@ -272,13 +260,11 @@ namespace Eclusa
 
         // Identifies the content. The service gives it a new value with every change it saves, and refuses a changed copy
         // (PUT_SETTINGS) that was not made from the content it has now, which would undo what changed since.
-        [DataMember(EmitDefaultValue = false)]
         public Guid Revision { get; set; }
 
         // True in the copy the service gives to a caller that has not shown the password (WithoutExceptions): the
         // exception lists were left out, which is not the same as being empty. Never true in the service's own
         // configuration or on disk.
-        [DataMember(EmitDefaultValue = false)]
         public bool ExceptionsOmitted { get; set; } = false;
 
         /// <summary>A copy that does not tell which programs and special exceptions are allowed.</summary>
@@ -322,21 +308,16 @@ namespace Eclusa
         }
 
         // Machine settings
-        [DataMember(EmitDefaultValue = false)]
         public BlockListSettings Blocklists { get; set; } = new BlockListSettings();
 
-        [DataMember(EmitDefaultValue = false)]
         public bool LockHostsFile { get; set; } = true;
 
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoUpdateCheck { get; set; } = true;
 
         // Blocks non-loopback traffic from boot until the filtering engine (BFE) starts and Eclusa's own filters
         // apply. On by default for new configurations; a saved configuration keeps its value (booleans are always written).
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableBootTimeFiltering { get; set; } = true;
 
-        [DataMember(EmitDefaultValue = false)]
         public FirewallMode StartupMode { get; set; } = FirewallMode.Normal;
 
         // When true, the service accepts configuration changes (mode switches, settings, exceptions) only from
@@ -345,27 +326,22 @@ namespace Eclusa
         // (EclusaServer.CreateDefaultConfig); the property's own default stays false so that a configuration read
         // from disk or imported keeps what it says, and the controller offers to turn it on where it is off. Turning it
         // on or off itself requires an administrator.
-        [DataMember(EmitDefaultValue = false)]
         public bool RequireAdminForChanges { get; set; } = false;
 
         // AutoLearn: every Allow asks for the password, instead of the AutoLearn key letting the controller that gave it
         // answer prompts for a while (CallerKeys). Off by default: with many prompts the password would be asked for
         // each one. The key then only lets that controller read its prompts.
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoLearnPasswordEveryAllow { get; set; } = false;
 
         // AutoLearn: also ask when an application that already has an exception tries to accept incoming connections
         // (listen) on a port its exception does not open. Off by default: those attempts stay blocked without a prompt.
         // Either way nothing is opened until the user allows it.
-        [DataMember(EmitDefaultValue = false)]
         public bool AutoLearnAskInbound { get; set; } = false;
 
-        [DataMember(EmitDefaultValue = false)]
         public List<ServerProfileConfiguration> Profiles { get; set; } = new List<ServerProfileConfiguration>();
 
         private string _ActiveProfileName = string.Empty;
 
-        [DataMember(EmitDefaultValue = false)]
         public string ActiveProfileName
         {
             get => _ActiveProfileName;
@@ -411,9 +387,6 @@ namespace Eclusa
             }
         }
 
-        // Legacy AES constants retained solely to migrate pre-3.7.0 config files transparently to Windows DPAPI.
-        private const string LEGACY_ENC_SALT = @";n~3+i=wV;eg6Q@f";
-        private const string LEGACY_ENC_IV = @"0!.&3x=GGu%>$G&5";   // must be 16/24/32 bytes
         private static readonly byte[] DPAPI_ENTROPY = System.Text.Encoding.UTF8.GetBytes("Eclusa.ServerConfiguration.DPAPI.v1");
 
         public void Save(string filePath)
@@ -423,8 +396,7 @@ namespace Eclusa
 
         public static ServerConfiguration Load(string filePath)
         {
-            string legacyKey = Hasher.HashString(LEGACY_ENC_SALT).Substring(0, 16);
-            return SerializationHelper.DeserializeFromDpapiFile(filePath, DPAPI_ENTROPY, legacyKey, LEGACY_ENC_IV, new ServerConfiguration());
+            return SerializationHelper.DeserializeFromDpapiFile(filePath, DPAPI_ENTROPY, new ServerConfiguration());
         }
 
         public void Normalize()
