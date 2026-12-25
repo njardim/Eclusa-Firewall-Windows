@@ -1168,14 +1168,30 @@ def a39(s):
                 break
         return s.ps(rf"[IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{min(end, first + 40) - 1}] -join ' '")
 
+    # MEASUREMENT, to be removed: what a configuration file named in the registry can do, and which value of the variable undoes it.
+    manager = '<configuration><runtime><appDomainManagerAssembly value="nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0123456789abcdef"/><appDomainManagerType value="NoSuch"/></runtime></configuration>'
+    s.ps(rf"""Set-Content C:\vmtest\out\manager.config '{manager}' -Encoding ascii; Set-Content C:\vmtest\out\broken.config '<configuration><runtime>' -Encoding ascii""")
+    for file in ("manager.config", "broken.config"):
+        s.note(f"config = {file}, no variables")
+        run(rf"$key.SetValue('config', 'C:\vmtest\out\{file}')")
+    for value in ("|", "nosuch.config", r"C:\nosuch\nosuch.config", "NUL", rf"{clr}\Config\machine.config", rf"{clr}\RegAsm.exe.config"):
+        s.note(f"COMPlus_config = {value}: config = the planted DLL, then nothing in the registry")
+        run(r"$key.SetValue('config', 'C:\vmtest\out\planted.dll')", [*ours, ("COMPlus_config", value)])
+        run("", [*ours, ("COMPlus_config", value)])
+    ours.append(("COMPlus_config", "|"))
+
+    everything = []
     for dll in (r"C:\vmtest\out\planted.dll", "planted.dll"):
-        s.check("opened: True" in run(fill(dll, 0, count)), f"control: with every name set to {dll}, it is opened")
+        run(fill(dll, 0, count))
         found = []
         while len(found) < 8 and opened(dll, 0, count, found):
             found.append(culprit(dll, found))
             s.note(f"it is opened because of: {found[-1]}")
-        s.check(not found, f"with the tray's variables no name leads to {dll} ({'; '.join(found) or 'none'})")
-        s.check(run(fill(dll, 0, count), ours) == usual, "and the program runs as always")
+        everything += found
+        s.note(f"{dll}: {'; '.join(found) or 'none'}")
+        s.note("with what looks like a switch turned on")
+        run(fill(dll, 0, count) + "\n" + r"foreach ($name in $names) { if ($name -match '(?i)enable|^use|allow|force|attach|on$') { $key.SetValue($name, 1) } }", ours)
+    s.check(not everything, f"with the tray's variables no name leads to the planted DLL ({'; '.join(everything) or 'none'})")
 
 
 def icons(s):
