@@ -135,6 +135,20 @@ namespace Eclusa
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)).Response.Type;
         }
 
+        // An elevated tray hands over to one without elevation, which the service starts in this session once this process
+        // has exited. Only an elevated Eclusa is answered.
+        public MessageType StartTrayAfterExit()
+        {
+            return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.START_TRAY_AFTER_EXIT)).Response.Type;
+        }
+
+        // Has the service open a web page, a document or a folder as the user of this session, without elevation. Only an
+        // elevated Eclusa is answered, and only for what OpenForUserTarget accepts.
+        public MessageType OpenForUser(string target)
+        {
+            return Endpoint.QueueMessage(new PipeMessageOpenForUser(target)).Response.Type;
+        }
+
         public MessageType RequestServerStop()
         {
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.STOP_SERVICE)).Response.Type;

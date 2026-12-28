@@ -69,6 +69,15 @@ namespace Eclusa
             [return: MarshalAs(UnmanagedType.Bool)]
             internal static extern bool IsWindowVisible(IntPtr hWnd);
 
+            internal delegate bool EnumThreadWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool EnumThreadWindows(uint dwThreadId, EnumThreadWindowsProc lpfn, IntPtr lParam);
+
+            [DllImport("kernel32.dll")]
+            internal static extern uint GetCurrentThreadId();
+
             [DllImport("dwmapi.dll")]
             internal static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
@@ -494,6 +503,21 @@ namespace Eclusa
             return false;
         }
 
+        /// <summary>
+        /// Whether the calling thread shows a window: a form, a dialog box, a message, a file picker, an open menu. Those a
+        /// task dialog or a message box shows are not forms, and only this finds them.
+        /// </summary>
+        internal static bool ThreadShowsWindow()
+        {
+            bool shown = false;
+            SafeNativeMethods.EnumThreadWindows(SafeNativeMethods.GetCurrentThreadId(), (window, _) =>
+            {
+                shown = SafeNativeMethods.IsWindowVisible(window);
+                return !shown;
+            }, IntPtr.Zero);
+            return shown;
+        }
+
         /// <summary>Whether the user has touched the mouse or the keyboard in the last ten seconds.</summary>
         internal static bool IsUserActive()
         {
@@ -647,6 +671,24 @@ namespace Eclusa
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
 
             return Process.Start(psi);
+        }
+
+        /// <summary>
+        /// Opens a web page, a document or a folder for the user, as a double click would. An elevated Eclusa has the service
+        /// open it as the user without elevation, so that what opens it is not elevated too (see OpenForUserTarget). Throws
+        /// if it could not be opened.
+        /// </summary>
+        internal static void OpenForUser(string target)
+        {
+            if (!RunningAsAdmin())
+            {
+                StartProcessAndForget(target, string.Empty, false);
+                return;
+            }
+
+            MessageType resp = GlobalInstances.Controller.OpenForUser(target);
+            if (resp != MessageType.OPEN_FOR_USER)
+                throw new InvalidOperationException($"The service did not open it for the user ({resp}).");
         }
 
         internal static void StartProcessAndForget(string path, string args, bool asAdmin, bool hideWindow = false)

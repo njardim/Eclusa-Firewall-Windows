@@ -20,6 +20,12 @@ namespace Eclusa
         UNLOCK = 1024,
         // A controller gives back a key it no longer needs (see CallerKeys). Works only on the caller's own key.
         RELEASE_KEY,
+        // An elevated tray that has nothing left to do hands over to one without elevation: the service starts that one in
+        // the caller's session once the caller has exited (administrators only; see EclusaController.HandBackIfIdle).
+        START_TRAY_AFTER_EXIT,
+        // An elevated tray opens a web page, a document or a folder: the service opens it as the user of the caller's
+        // session, without elevation, so that what opens it is not elevated (administrators only; see OpenForUserTarget).
+        OPEN_FOR_USER,
 
         // Privileged write commands (>2047)
         MODE_SWITCH = 2048,

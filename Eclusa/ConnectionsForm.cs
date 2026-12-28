@@ -438,7 +438,9 @@ namespace Eclusa
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
             // The password, if the service needs it, is asked when the change starts and sent with it.
-            using ServiceKey? action = Controller.BeginTrayAction();
+            // When changes need an administrator, the elevated tray opens Connections again, where the user picks once more:
+            // what is picked here, without elevation, is not carried over.
+            using ServiceKey? action = Controller.BeginTrayAction(ElevatedAction.Connections);
             if (action is null)
                 return;
 
@@ -479,7 +481,7 @@ namespace Eclusa
                 const string urlTemplate = @"https://www.virustotal.com/latest-scan/{0}";
                 string hash = Hasher.HashFileInUse(((ProcessInfo)li.Tag).Path);
                 string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                Utils.OpenForUser(url);
             }
             catch
             {
@@ -497,7 +499,7 @@ namespace Eclusa
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string filename = System.IO.Path.GetFileName(((ProcessInfo)li.Tag).Path);
                 string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(filename));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                Utils.OpenForUser(url);
             }
             catch
             {
@@ -514,7 +516,7 @@ namespace Eclusa
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string address = li.SubItems[6].Text;
                 string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(address));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                Utils.OpenForUser(url);
             }
             catch
             {
@@ -567,7 +569,7 @@ namespace Eclusa
 
             try
             {
-                Utils.StartProcessAndForget(folderPath, string.Empty, false);
+                Utils.OpenForUser(folderPath);
             }
             catch
             {

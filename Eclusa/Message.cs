@@ -27,6 +27,8 @@ namespace Eclusa
                 MessageType.MODE_SWITCH => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageModeSwitch>(ref reader, SourceGenerationContext.Default.PipeMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageSetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageSetPassword),
                 MessageType.RELEASE_KEY => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageReleaseKey>(ref reader, SourceGenerationContext.Default.PipeMessageReleaseKey),
+                MessageType.START_TRAY_AFTER_EXIT => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageSimple>(ref reader, SourceGenerationContext.Default.PipeMessageSimple),
+                MessageType.OPEN_FOR_USER => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageOpenForUser>(ref reader, SourceGenerationContext.Default.PipeMessageOpenForUser),
                 MessageType.ADD_EXCEPTIONS => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageAddExceptions>(ref reader, SourceGenerationContext.Default.PipeMessageAddExceptions),
                 MessageType.RESET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageResetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageResetPassword),
                 MessageType.AUTOLEARN_ALLOW => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageAutoLearnAllow>(ref reader, SourceGenerationContext.Default.PipeMessageAutoLearnAllow),
@@ -73,6 +75,8 @@ namespace Eclusa
                     JsonSerializer.Serialize<PipeMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.PipeMessageSetPassword); break;
                 case PipeMessageReleaseKey typedVal:
                     JsonSerializer.Serialize<PipeMessageReleaseKey>(writer, typedVal, SourceGenerationContext.Default.PipeMessageReleaseKey); break;
+                case PipeMessageOpenForUser typedVal:
+                    JsonSerializer.Serialize<PipeMessageOpenForUser>(writer, typedVal, SourceGenerationContext.Default.PipeMessageOpenForUser); break;
                 case PipeMessageAddExceptions typedVal:
                     JsonSerializer.Serialize<PipeMessageAddExceptions>(writer, typedVal, SourceGenerationContext.Default.PipeMessageAddExceptions); break;
                 case PipeMessageResetPassword typedVal:
@@ -392,6 +396,19 @@ namespace Eclusa
             base(MessageType.RELEASE_KEY)
         {
             Key = key;
+        }
+    }
+
+    // A web page, a document or a folder for the service to open as the user without elevation (see OpenForUserTarget).
+    public record PipeMessageOpenForUser : PipeMessage
+    {
+        public string? Target { get; }
+
+        [JsonConstructor]
+        public PipeMessageOpenForUser(string? target) :
+            base(MessageType.OPEN_FOR_USER)
+        {
+            Target = target;
         }
     }
 

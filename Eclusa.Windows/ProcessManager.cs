@@ -71,6 +71,18 @@ namespace Eclusa.Windows
                 HeapSafeHandle TokenInformation,
                 int TokenInformationLength,
                 out int ReturnLength);
+
+            [DllImport("advapi32", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool GetTokenInformation(
+                IntPtr TokenHandle,
+                TokenInformationClass TokenInformationClass,
+                out int TokenInformation,
+                int TokenInformationLength,
+                out int ReturnLength);
+
+            [DllImport("kernel32", SetLastError = true, EntryPoint = "OpenProcess")]
+            internal static extern Microsoft.Win32.SafeHandles.SafeWaitHandle OpenProcessToWait(ProcessAccessFlags dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
         }
 
         protected enum TokenInformationClass
@@ -373,6 +385,42 @@ namespace Eclusa.Windows
             {
                 hToken.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Whether this process runs elevated with a token linked to one without elevation: a program the user elevated with
+        /// the Windows prompt, or started from one. False without elevation, and for an administrator without UAC or the
+        /// built-in Administrator without Admin Approval Mode, who have one token only.
+        /// </summary>
+        public static bool IsElevatedWithLinkedToken()
+        {
+            const int TokenElevationTypeFull = 2;
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            return NativeMethods.GetTokenInformation(identity.Token, TokenInformationClass.TokenElevationType, out int type, sizeof(int), out _)
+                && (type == TokenElevationTypeFull);
+        }
+
+        private sealed class ProcessExitHandle : System.Threading.WaitHandle
+        {
+            internal ProcessExitHandle(Microsoft.Win32.SafeHandles.SafeWaitHandle handle)
+            {
+                SafeWaitHandle = handle;
+            }
+        }
+
+        /// <summary>
+        /// A handle signalled when the process exits. It is opened at once, so that a later process given the same id cannot
+        /// take its place. Null when the process cannot be opened, usually because it is gone already.
+        /// </summary>
+        public static System.Threading.WaitHandle? OpenExitHandle(uint processId)
+        {
+            Microsoft.Win32.SafeHandles.SafeWaitHandle handle = NativeMethods.OpenProcessToWait(ProcessAccessFlags.Synchronize, false, processId);
+            if (handle.IsInvalid)
+            {
+                handle.Dispose();
+                return null;
+            }
+            return new ProcessExitHandle(handle);
         }
 
         public static bool IsProcessElevatedAdmin(uint pid)

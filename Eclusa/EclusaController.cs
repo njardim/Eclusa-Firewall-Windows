@@ -56,6 +56,17 @@ namespace Eclusa
         private Hotkey? HotKeyWhitelistExecutable;
         private Hotkey? HotKeyWhitelistProcess;
         private Hotkey? HotKeyWhitelistWindow;
+        // A tray that starts while the one it takes over from is still exiting may find the hotkeys taken: it tries again.
+        private System.Windows.Forms.Timer? HotkeyRetryTimer;
+        private int _hotkeyRetries;
+
+        // An elevated tray gives way to one without elevation once it has had nothing to do for this long (HandBackIfIdle).
+        private static readonly TimeSpan HandBackDelay = TimeSpan.FromSeconds(60);
+        private readonly IdleClock _handBackClock = new(HandBackDelay);
+        private readonly System.Diagnostics.Stopwatch _handBackWatch = System.Diagnostics.Stopwatch.StartNew();
+        private System.Windows.Forms.Timer? HandBackTimer;
+        // The /then action is taken once per process: the tray restarts itself in-process after a language change.
+        private static bool _elevatedActionTaken;
 
         private readonly CmdLineArgs StartupOpts;
 
@@ -384,7 +395,8 @@ namespace Eclusa
             bool restricting = PasswordLock.IsRestrictingModeSwitch(FirewallState.Mode, mode);
             if (!restricting && ChangesNeedElevation())
             {
-                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                if (!ElevateFor((mode == FirewallMode.Learning) ? ElevatedAction.Learning : ElevatedAction.Normal))
+                    ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
                 return;
             }
             string? password = null;
@@ -833,7 +845,7 @@ namespace Eclusa
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            using ServiceKey? action = BeginTrayAction();
+            using ServiceKey? action = BeginTrayAction(ElevatedAction.Executable);
             if (action is null)
                 return;
 
@@ -901,7 +913,7 @@ namespace Eclusa
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            using ServiceKey? action = BeginTrayAction();
+            using ServiceKey? action = BeginTrayAction(ElevatedAction.Process);
             if (action is null)
                 return;
 
@@ -966,7 +978,8 @@ namespace Eclusa
         }
 
         // True when the service is set to accept changes only from an elevated administrator and this controller
-        // is not elevated, which is the likely reason for a RESPONSE_ERROR to a change request.
+        // is not elevated, which is the likely reason for a RESPONSE_ERROR to a change request. Such a change starts an
+        // elevated tray for it (ElevateFor).
         private static bool ChangesNeedElevation()
         {
             return ActiveConfig.Service.RequireAdminForChanges && !Utils.RunningAsAdmin();
@@ -1024,6 +1037,12 @@ namespace Eclusa
             }
             // An "allow by window" still waiting for its click would add an exception behind Manage's back.
             CancelWindowPick();
+
+            // When changes need an administrator, Manage opens in an elevated tray, after the Windows prompt, so that what is
+            // changed in it can be applied. If the prompt is cancelled it opens here: to look, and for this user's own
+            // options and password (SettingsForm refuses the rest).
+            if (ChangesNeedElevation() && ElevateFor(ElevatedAction.Manage))
+                return;
 
             // Manage asks for the password before it opens, every time, because it shows what Eclusa allows and
             // blocks. That password serves only the offers made while Manage opens and is then dropped: it is not kept
@@ -1151,7 +1170,7 @@ namespace Eclusa
             {
                 // The password comes first: the mouse is not hooked, and no window can be picked, without it.
                 _windowAction?.Dispose();
-                _windowAction = BeginTrayAction();
+                _windowAction = BeginTrayAction(ElevatedAction.Window);
                 if (_windowAction is null)
                     return;
                 MouseInterceptor.Start();
@@ -1225,7 +1244,9 @@ namespace Eclusa
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
-            using ServiceKey? action = BeginTrayAction();
+            // Only an elevated tray adds exceptions when changes need an administrator, and it keeps running while this
+            // notice can be clicked (HandBackIfIdle); the exception itself cannot follow it to another tray.
+            using ServiceKey? action = BeginTrayAction(ElevatedAction.None);
             if (action is null)
                 return;
 
@@ -1274,7 +1295,7 @@ namespace Eclusa
             if (resp.Type == MessageType.RESPONSE_LOCKED)
             {
                 // The key expired while the user was choosing, or a Lock revoked it: ask again rather than lose the choice.
-                using ServiceKey? renewed = BeginTrayAction();
+                using ServiceKey? renewed = BeginTrayAction(ElevatedAction.None);
                 if (renewed is null)
                     return;
                 resp = GlobalInstances.Controller.AddExceptions(list, renewed.Value, setInForm);
@@ -1418,11 +1439,16 @@ namespace Eclusa
         /// service's key for one change by this process, before the user chooses anything. The password is not kept. Null
         /// if the user cancels or may not make changes (the user is told). Dispose it when the action ends.
         /// </summary>
-        internal ServiceKey? BeginTrayAction()
+        /// <param name="elevateFor">
+        /// When changes need an administrator and this tray runs without elevation, what the elevated tray begins with (see
+        /// ElevateFor); this tray then closes and null is returned.
+        /// </param>
+        internal ServiceKey? BeginTrayAction(ElevatedAction elevateFor)
         {
             if (ChangesNeedElevation())
             {
-                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                if (!ElevateFor(elevateFor))
+                    ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
                 return null;
             }
             return AskForKey(KeyPurpose.TrayAction);
@@ -1551,6 +1577,14 @@ namespace Eclusa
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
+            if (ChangesNeedElevation())
+            {
+                if (!ElevateFor(ElevatedAction.Blocklists))
+                    ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                mnuEnableHostsBlocklist.Checked = ActiveConfig.Service.Blocklists.EnableBlocklists;
+                return;
+            }
+
             LoadSettingsFromServer();
 
             // Copy, so that settings are not changed if they cannot be saved
@@ -1608,7 +1642,7 @@ namespace Eclusa
                 Balloons.ShowNext();
         }
 
-        private static void SetHotkey(System.ComponentModel.ComponentResourceManager resman, ref Hotkey? hk, HandledEventHandler hkCallback, Keys keyCode, ToolStripMenuItem menu, string mnuName)
+        private void SetHotkey(System.ComponentModel.ComponentResourceManager resman, ref Hotkey? hk, HandledEventHandler hkCallback, Keys keyCode, ToolStripMenuItem menu, string mnuName)
         {
             if (ActiveConfig.Controller.EnableGlobalHotkeys)
             {   // enable hotkey
@@ -1616,7 +1650,8 @@ namespace Eclusa
                 {
                     hk = new Hotkey(keyCode, true, true, false, false);
                     hk.Pressed += hkCallback;
-                    hk.Register();
+                    if (!hk.Register())
+                        RetryHotkeysLater();
                     resman.ApplyResources(menu, mnuName);
                 }
             }
@@ -1626,6 +1661,31 @@ namespace Eclusa
                 hk = null;
                 menu.ShortcutKeyDisplayString = string.Empty;
             }
+        }
+
+        // The tray this one takes over from (ElevateFor, HandBackIfIdle) may still hold the hotkeys for a moment.
+        private void RetryHotkeysLater()
+        {
+            if (HotkeyRetryTimer is not null)
+                return;
+            _hotkeyRetries = 0;
+            HotkeyRetryTimer = new System.Windows.Forms.Timer(components) { Interval = 1000 };
+            HotkeyRetryTimer.Tick += (sender, args) =>
+            {
+                bool missing = false;
+                foreach (Hotkey? hk in new[] { HotKeyWhitelistWindow, HotKeyWhitelistExecutable, HotKeyWhitelistProcess })
+                {
+                    if ((hk is not null) && !hk.Registered && !hk.Register())
+                        missing = true;
+                }
+                if (!missing || (++_hotkeyRetries >= 10))
+                {
+                    HotkeyRetryTimer.Stop();
+                    HotkeyRetryTimer.Dispose();
+                    HotkeyRetryTimer = null;
+                }
+            };
+            HotkeyRetryTimer.Start();
         }
 
         private void ApplyControllerSettings()
@@ -1638,15 +1698,125 @@ namespace Eclusa
 
         private void mnuElevate_Click(object sender, EventArgs e)
         {
+            if (!ElevateFor(ElevatedAction.None))
+                ShowBalloonTip(Resources.Messages.CouldNotElevatePrivileges, ToolTipIcon.Error);
+        }
+
+        /// <summary>
+        /// For a change that needs an administrator, from a tray without elevation: starts an elevated tray, after the Windows
+        /// prompt, that begins with <paramref name="action"/> (TakeElevatedAction), and closes this one. False if the prompt
+        /// was cancelled or the tray could not be started: this one then stays, and the caller says why nothing happened.
+        /// </summary>
+        /// <remarks>
+        /// The tray runs without elevation, so that nothing the user's other programs can set (the environment, the user's
+        /// registry) reaches an elevated process without the prompt. The elevated tray gives way to one without elevation as
+        /// soon as it has nothing left to do (HandBackIfIdle).
+        /// </remarks>
+        private bool ElevateFor(ElevatedAction action)
+        {
             try
             {
-                Utils.StartProcessAndForget(AppPaths.ExecutablePath, string.Empty, true);
-                System.Windows.Forms.Application.Exit();
+                Utils.StartProcessAndForget(AppPaths.ExecutablePath, ControllerCliArgs.ElevatedCommandLine(action), true);
             }
-            catch
+            catch (Win32Exception)
             {
-                ShowBalloonTip(Resources.Messages.CouldNotElevatePrivileges, ToolTipIcon.Error);
+                return false;       // the prompt was cancelled
             }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+                return false;
+            }
+
+            CancelWindowPick();
+            System.Windows.Forms.Application.Exit();
+            return true;
+        }
+
+        /// <summary>
+        /// In an elevated tray started by ElevateFor: begins what the tray without elevation was asked to do. Once, after the
+        /// service answered and the start-up notices were shown. Every change still asks for the password here.
+        /// </summary>
+        private void TakeElevatedAction()
+        {
+            if (_elevatedActionTaken)
+                return;
+            _elevatedActionTaken = true;
+
+            ElevatedAction action = StartupOpts.Controller.ThenAction;
+            if ((action == ElevatedAction.None) || !Utils.RunningAsAdmin() || (FirewallState.Mode == FirewallMode.Unknown))
+                return;
+
+            switch (action)
+            {
+                case ElevatedAction.Manage:
+                    mnuManage_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Executable:
+                    mnuWhitelistByExecutable_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Process:
+                    mnuWhitelistByProcess_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Window:
+                    mnuWhitelistByWindow_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Connections:
+                    mnuConnections_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Normal:
+                    mnuModeNormal_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.Learning:
+                    mnuModeLearn_Click(this, EventArgs.Empty);
+                    break;
+                case ElevatedAction.AutoLearn:
+                    if ((FirewallState.Mode == FirewallMode.Learning) && (_autoLearnKey is null) && RenewAutoLearnKey())
+                        UpdateDisplay();
+                    break;
+                case ElevatedAction.Blocklists:
+                    mnuEnableHostsBlocklist_Click(this, EventArgs.Empty);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// An elevated tray with a tray without elevation to give way to (the user's own token, linked to this one) does so
+        /// once it has had nothing to do for <see cref="HandBackDelay"/>: no window, menu, dialog, pick, balloon or
+        /// AutoLearn prompt of its own. The service starts the other one when this one has exited, so that the two never run
+        /// at once. If the service does not take the hand-over, this tray stays and tries again later.
+        /// </summary>
+        private void HandBackIfIdle()
+        {
+            bool idle = Tray.Visible
+                && (FirewallState.Mode != FirewallMode.Unknown)
+                && !TrayMenuShowing
+                && (System.Windows.Forms.Application.OpenForms.Count == 0)
+                && !MouseInterceptor.IsStarted
+                && (_autoLearnKey is null)
+                && (_activeAutoLearnForm is null)
+                && (_clientAutoLearnQueue.Count == 0)
+                && !Balloons.IsBusy
+                && !Utils.ThreadShowsWindow();
+            if (!_handBackClock.IsDue(idle, _handBackWatch.Elapsed))
+                return;
+
+            _handBackClock.Reset();
+            MessageType resp;
+            try
+            {
+                resp = GlobalInstances.Controller.StartTrayAfterExit();
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+                return;
+            }
+            if (resp != MessageType.START_TRAY_AFTER_EXIT)
+                return;
+
+            HandBackTimer?.Stop();
+            ExitThread();
         }
 
         private void mnuConnections_Click(object sender, EventArgs e)
@@ -2010,7 +2180,13 @@ namespace Eclusa
             ShowBalloonTip(
                 string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingNeedsElevation, pendingCount),
                 ToolTipIcon.Warning,
-                10000);
+                10000,
+                (sender, args) =>
+                {
+                    // A click elevates at once, as "Elevate" would, and the elevated tray asks for the password.
+                    if ((FirewallState.Mode == FirewallMode.Learning) && ChangesNeedElevation())
+                        ElevateFor(ElevatedAction.AutoLearn);
+                });
         }
 
         /// <summary>
@@ -2294,6 +2470,13 @@ namespace Eclusa
                 ApplyControllerSettings();
                 GlobalInstances.InitClient();
 
+                if (ProcessManager.IsElevatedWithLinkedToken())
+                {
+                    HandBackTimer = new System.Windows.Forms.Timer(components) { Interval = 5000 };
+                    HandBackTimer.Tick += (sender, args) => HandBackIfIdle();
+                    HandBackTimer.Start();
+                }
+
                 barrier.Wait();
                 // END
                 // --------------- CODE BETWEEN HERE MUST NOT USE DATABASE, SINCE IT IS BEING LOADED PARALLEL ---------------
@@ -2316,7 +2499,7 @@ namespace Eclusa
                 Tray.Visible = true;
 
                 // Posted, so that start-up finishes before the dialog is shown.
-                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
+                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); TakeElevatedAction(); }, null);
             }
             else
             {
@@ -2335,7 +2518,7 @@ namespace Eclusa
             {
                 ServiceTimer.Enabled = false;
                 Tray.Visible = true;
-                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); }, null);
+                SyncCtx?.Post(delegate { ShowServiceNotices(); OfferPasswordSetupIfMissing(); TakeElevatedAction(); }, null);
             }
         }
 

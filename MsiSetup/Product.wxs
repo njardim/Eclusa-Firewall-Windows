@@ -143,7 +143,9 @@
       <Custom Action='UninstallForUpgradeCustom' After='UninstallCustom'><![CDATA[Installed AND (REMOVE~="ALL") AND UPGRADINGPRODUCTCODE]]></Custom>
       <Custom Action='InstallCustomRollback' Before='InstallCustom'>NOT Installed</Custom>
       <Custom Action='InstallCustom' Before='InstallFinalize'>NOT Installed</Custom>
-      <!-- A new installation allows nothing by itself: applications are allowed one by one, by the user. -->
+      <!-- A new installation allows nothing by itself: applications are allowed one by one, by the user. The tray runs as
+           whoever started the installation; if that was elevated, the tray gives way to one without elevation as soon as it
+           has nothing to do (EclusaController.HandBackIfIdle). -->
       <Custom Action='StartController' After='InstallCustom'>NOT Installed</Custom>
       <!-- InstallFinalize -->
     </InstallExecuteSequence>

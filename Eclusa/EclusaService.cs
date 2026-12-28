@@ -188,9 +188,9 @@ namespace Eclusa
 
                 // Eclusa's own update connection (update descriptor, database, hosts list, installer). It only
                 // matches Eclusa.exe processes whose token holds the Administrators group enabled: the service
-                // (LocalSystem), an elevated "Eclusa.exe update" and an administrator's elevated controller, which the
-                // service starts without the user's environment variables (see SessionProcess). Code injected into an
-                // Eclusa.exe that a standard user or a non-elevated program starts (for example through the CLR's
+                // (LocalSystem), an elevated "Eclusa.exe update", and a tray while the user has it elevated, with the
+                // Windows prompt, for a change (EclusaController.ElevateFor). The tray the service starts runs without
+                // elevation (see SessionProcess), so code injected into it (for example through the CLR's
                 // APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
                 // It exists only while automatic update checks are on, or for a few minutes after an administrator's
                 // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off Eclusa makes no connection
@@ -1091,11 +1091,16 @@ namespace Eclusa
         // with RequireAdminForChanges off (upgrades keep the setting they had) it could also authorize changes, until
         // that reset. Changing a password that is set needs the current one instead (checked with the change, counting
         // towards the cooldown) and no elevation. Checked on the pipe thread and again on the service thread.
+        //
+        // An elevated tray's hand-over to one without elevation, and the links it opens as the user, are for elevated trays
+        // only: a program without elevation has neither to ask for.
         internal static bool RequiresAdministrator(MessageType type)
         {
             return (type == MessageType.STOP_SERVICE)
                 || (type == MessageType.SELF_UPDATE_WINDOW)
-                || (type == MessageType.RESET_PASSPHRASE);
+                || (type == MessageType.RESET_PASSPHRASE)
+                || (type == MessageType.START_TRAY_AFTER_EXIT)
+                || (type == MessageType.OPEN_FOR_USER);
         }
 
         // Checks, on the service thread and against the current state, what a change carries. The service is never
@@ -2164,9 +2169,9 @@ namespace Eclusa
         // The configuration of a new installation (or of one whose configuration cannot be read). Changes are accepted
         // only from an elevated administrator: a program running as the user, without elevation, cannot send changes
         // even if it learns the password or the AutoLearn key, because the service checks the caller's token, which
-        // such a program cannot raise without the UAC prompt. Administrators run the controller elevated already (the
-        // service starts it with the highest available rights); standard accounts give an administrator's
-        // credentials once, with "Elevate". Switching to Block all, leaving AutoLearn and Lock stay open to everyone
+        // such a program cannot raise without the UAC prompt. The tray runs without elevation and asks for it, with that
+        // prompt, when a change needs it (EclusaController.ElevateFor): administrators confirm, standard accounts give an
+        // administrator's credentials. Switching to Block all, leaving AutoLearn and Lock stay open to everyone
         // (NeedsElevation). Existing installations keep their setting; the controller offers to turn it on.
         internal static ServerConfiguration CreateDefaultConfig(DatabaseClasses.AppDatabase db)
         {
@@ -3171,6 +3176,38 @@ namespace Eclusa
                             return PipeMessageError.Instance;
                         }
                         return args.CreateResponse();
+                    }
+                case MessageType.START_TRAY_AFTER_EXIT:
+                    {
+                        if (!request.CallerIsAdmin || (request.CallerSessionId is not uint traySession) || (request.CallerProcessId is not uint trayProcess))
+                            return PipeMessageError.Instance;
+
+                        var args = (PipeMessageSimple)req;
+                        EclusaDoctor.StartControllerAfterExit(trayProcess, traySession, Utils.LOG_ID_SERVICE);
+                        return args.CreateResponse();
+                    }
+                case MessageType.OPEN_FOR_USER:
+                    {
+                        if (!request.CallerIsAdmin || (request.CallerSessionId is not uint userSession))
+                            return PipeMessageError.Instance;
+
+                        var args = (PipeMessageOpenForUser)req;
+                        string? arguments = OpenForUserTarget.ToExplorerArguments(args.Target, Path.GetDirectoryName(AppPaths.ExecutablePath)!, Directory.Exists, File.Exists);
+                        if (arguments is null)
+                        {
+                            Utils.Log("Refused to open something for an elevated tray: it is not a web page, a folder or a document of Eclusa's.", Utils.LOG_ID_SERVICE);
+                            return PipeMessageError.Instance;
+                        }
+                        try
+                        {
+                            SessionProcess.Start(userSession, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), arguments);
+                        }
+                        catch (Exception e)
+                        {
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                            return PipeMessageError.Instance;
+                        }
+                        return new PipeMessageOpenForUser(null);
                     }
                 case MessageType.SELF_UPDATE_WINDOW:
                     {

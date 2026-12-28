@@ -453,7 +453,8 @@ namespace Eclusa
 
             bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(SerializationHelper.Serialize(m_BaselineService), SerializationHelper.Serialize(TmpConfig.Service));
 
-            // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
+            // The service refuses these changes from a non-elevated controller. Manage opens elevated for them, after the
+            // Windows prompt; this one runs without because the prompt was cancelled. Say so now, while the user can still
             // elevate and retry, instead of closing the form and losing the edits to a generic error.
             // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
             if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
@@ -649,7 +650,7 @@ namespace Eclusa
         {
             try
             {
-                Utils.StartProcessAndForget(AppPaths.ProjectUrl, string.Empty, false);
+                Utils.OpenForUser(AppPaths.ProjectUrl);
             }
             catch { }
         }
@@ -666,7 +667,7 @@ namespace Eclusa
 
             try
             {
-                Process.Start(new ProcessStartInfo(faq) { UseShellExecute = true })?.Dispose();
+                Utils.OpenForUser(faq);
             }
             catch { }
         }
@@ -717,8 +718,7 @@ namespace Eclusa
         {
             try
             {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
+                Utils.OpenForUser(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf"));
             }
             catch { }
         }
@@ -875,8 +875,7 @@ namespace Eclusa
         {
             try
             {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
+                Utils.OpenForUser(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt"));
             }
             catch { }
         }

@@ -44,6 +44,7 @@ namespace Eclusa
     [JsonSerializable(typeof(PipeMessageSetPassword))]
     [JsonSerializable(typeof(PipeMessageResetPassword))]
     [JsonSerializable(typeof(PipeMessageReleaseKey))]
+    [JsonSerializable(typeof(PipeMessageOpenForUser))]
     [JsonSerializable(typeof(PipeMessageAddExceptions))]
     [JsonSerializable(typeof(PipeMessageAutoLearnAllow))]
     [JsonSerializable(typeof(PipeMessageSimple))]

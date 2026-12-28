@@ -94,14 +94,57 @@ namespace Eclusa
         }
     }
 
+    /// <summary>
+    /// What a tray without elevation was asked to do when it found that the change needs an administrator: it starts an
+    /// elevated tray with <c>/then</c> and this, which picks it up (see EclusaController.ElevateFor). It only says which window
+    /// or step to begin with; the change itself is still chosen, and the password typed, in the elevated tray.
+    /// </summary>
+    public enum ElevatedAction
+    {
+        None,
+        Manage,
+        Executable,
+        Process,
+        Window,
+        Connections,
+        Normal,
+        Learning,
+        AutoLearn,
+        Blocklists,
+    }
+
     public class ControllerCliArgs : CliArgsBase
     {
         // It used to add an exception for every known application found on the disk, with nobody choosing them. It is still
         // accepted, so that an old shortcut or script does not fail, and does nothing.
         private readonly CliFlag _retiredAutoWhitelist = new() { Name = "/autowhitelist" };
         public CliFlag Startup { get; init; } = new() { Name = "/startup" };
+        public CliValue Then { get; init; } = new() { Name = "/then" };
 
-        protected override CliArg[] Options => new CliArg[] { Startup, _retiredAutoWhitelist };
+        protected override CliArg[] Options => new CliArg[] { Startup, Then, _retiredAutoWhitelist };
+
+        /// <summary>What <c>/then</c> asks for; <see cref="ElevatedAction.None"/> when it is missing or unknown.</summary>
+        public ElevatedAction ThenAction => ParseAction(Then.Value);
+
+        internal static ElevatedAction ParseAction(string? value)
+        {
+            if (Utils.IsNullOrEmpty(value) || (value!.Length > 20))
+                return ElevatedAction.None;
+            foreach (ElevatedAction action in (ElevatedAction[])Enum.GetValues(typeof(ElevatedAction)))
+            {
+                if (string.Equals(ActionName(action), value, StringComparison.OrdinalIgnoreCase))
+                    return action;
+            }
+            return ElevatedAction.None;
+        }
+
+        internal static string ActionName(ElevatedAction action) => action.ToString().ToLowerInvariant();
+
+        /// <summary>The command line of an elevated tray that begins with <paramref name="action"/>.</summary>
+        internal static string ElevatedCommandLine(ElevatedAction action)
+        {
+            return (action == ElevatedAction.None) ? "controller" : "controller /then " + ActionName(action);
+        }
     }
 
     public class SetPasswordCliArgs : CliArgsBase

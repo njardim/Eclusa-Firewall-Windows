@@ -317,8 +317,8 @@ namespace Eclusa
 
         /// <summary>
         /// Earlier versions started the tray with a scheduled task with the highest run level. Any program in the session could
-        /// run it, with environment variables of its choice, and so get code into an elevated process: see
-        /// <see cref="SessionProcess"/>.
+        /// run it, with environment variables of its choice, and so get code into an elevated process. The service now starts
+        /// the tray without elevation: see <see cref="SessionProcess"/>.
         /// </summary>
         private static void RemoveFormerControllerTask(string logContext)
         {
@@ -352,6 +352,34 @@ namespace Eclusa
         }
 
         private static readonly TimeSpan ControllerStartAllowance = TimeSpan.FromMinutes(1);
+
+        /// <summary>
+        /// An elevated tray that has nothing left to do gives way to one without elevation (see
+        /// EclusaController.HandBackIfIdle): once process <paramref name="processId"/> has exited, starts the tray of session
+        /// <paramref name="sessionId"/> as its user, and checks a minute later that it runs. Waiting for the exit keeps two
+        /// trays from running at once, which would fight over the hotkeys.
+        /// </summary>
+        internal static void StartControllerAfterExit(uint processId, uint sessionId, string logContext)
+        {
+            // Opened now, while the caller still waits for the answer: its id cannot have gone to another process yet.
+            System.Threading.WaitHandle? exited = ProcessManager.OpenExitHandle(processId);
+            Task.Run(async () =>
+            {
+                using (exited)
+                {
+                    if ((exited is not null) && !exited.WaitOne(ControllerExitAllowance))
+                    {
+                        Utils.Log($"The elevated tray in session {sessionId} did not exit within {ControllerExitAllowance.TotalSeconds} seconds of handing over; no tray was started for it.", logContext);
+                        return;
+                    }
+                }
+                EnsureControllerRunning(sessionId, null, logContext);
+                await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
+                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext);
+            });
+        }
+
+        private static readonly TimeSpan ControllerExitAllowance = TimeSpan.FromSeconds(30);
 
         /// <summary>The same for users who logged on while Windows started, before the service was there to be told.</summary>
         internal static void StartControllersAfterBoot(string logContext)
