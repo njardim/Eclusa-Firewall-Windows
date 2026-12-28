@@ -577,4 +577,13 @@ WSL 2를 사용하고 그 안에서 실행하는 프로그램을 신뢰하는 �
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>암호는 변경할 수 있지만 제거할 수는 없습니다. {0}자 이상이어야 합니다.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>차단 목록(HostsBlocklist) 비활성화</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>먼저 "설정 관리"를 닫은 후 다시 시도하세요.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>이 변경에는 관리자 권한이 필요하지만 "설정 관리"가 관리자 권한 없이 열렸습니다. "설정 관리"를 닫고 다시 연 다음 Windows 확인에 응답하세요. 여기에서 한 변경은 저장되지 않습니다.</value>
+  </data>
 </root>

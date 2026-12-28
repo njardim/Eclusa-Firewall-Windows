@@ -3187,9 +3187,9 @@ namespace Eclusa
                             || !EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated, sessionUser, ProcessManager.GetProcessUserSid(trayProcess)))
                             return PipeMessageError.Instance;
 
-                        var args = (PipeMessageSimple)req;
-                        EclusaDoctor.StartControllerAfterExit(trayProcess, traySession, Utils.LOG_ID_SERVICE);
-                        return args.CreateResponse();
+                        var args = (PipeMessageStartTrayAfterExit)req;
+                        EclusaDoctor.StartControllerAfterExit(trayProcess, traySession, args.Told, Utils.LOG_ID_SERVICE);
+                        return new PipeMessageStartTrayAfterExit(Guid.Empty);
                     }
                 case MessageType.OPEN_FOR_USER:
                     {

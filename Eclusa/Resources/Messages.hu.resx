@@ -578,4 +578,13 @@ Kikapcsolva csak a jelszava védi a tűzfalat, és a fiókjában futó programok
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>A jelszó módosítható, de nem távolítható el. Legalább {0} karakterből kell állnia.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Blokkoló-lista letiltása</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Előbb zárja be a „Kezelés/beállítás” ablakot, majd próbálja újra.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek, a „Kezelés/beállítás” ablak pedig ezek nélkül nyílt meg. Zárja be a „Kezelés/beállítás” ablakot, nyissa meg újra, majd válaszoljon a Windows kérdésére. Az itt végzett módosítások nem maradnak meg.</value>
+  </data>
 </root>

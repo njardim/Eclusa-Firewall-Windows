@@ -27,7 +27,7 @@ namespace Eclusa
                 MessageType.MODE_SWITCH => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageModeSwitch>(ref reader, SourceGenerationContext.Default.PipeMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageSetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageSetPassword),
                 MessageType.RELEASE_KEY => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageReleaseKey>(ref reader, SourceGenerationContext.Default.PipeMessageReleaseKey),
-                MessageType.START_TRAY_AFTER_EXIT => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageSimple>(ref reader, SourceGenerationContext.Default.PipeMessageSimple),
+                MessageType.START_TRAY_AFTER_EXIT => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageStartTrayAfterExit>(ref reader, SourceGenerationContext.Default.PipeMessageStartTrayAfterExit),
                 MessageType.OPEN_FOR_USER => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageOpenForUser>(ref reader, SourceGenerationContext.Default.PipeMessageOpenForUser),
                 MessageType.ADD_EXCEPTIONS => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageAddExceptions>(ref reader, SourceGenerationContext.Default.PipeMessageAddExceptions),
                 MessageType.RESET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageResetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageResetPassword),
@@ -75,6 +75,8 @@ namespace Eclusa
                     JsonSerializer.Serialize<PipeMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.PipeMessageSetPassword); break;
                 case PipeMessageReleaseKey typedVal:
                     JsonSerializer.Serialize<PipeMessageReleaseKey>(writer, typedVal, SourceGenerationContext.Default.PipeMessageReleaseKey); break;
+                case PipeMessageStartTrayAfterExit typedVal:
+                    JsonSerializer.Serialize<PipeMessageStartTrayAfterExit>(writer, typedVal, SourceGenerationContext.Default.PipeMessageStartTrayAfterExit); break;
                 case PipeMessageOpenForUser typedVal:
                     JsonSerializer.Serialize<PipeMessageOpenForUser>(writer, typedVal, SourceGenerationContext.Default.PipeMessageOpenForUser); break;
                 case PipeMessageAddExceptions typedVal:
@@ -396,6 +398,20 @@ namespace Eclusa
             base(MessageType.RELEASE_KEY)
         {
             Key = key;
+        }
+    }
+
+    // An elevated tray hands over to one without elevation (see EclusaController.HandBackIfIdle): the changeset whose notices
+    // it had shown, passed on to the tray the service starts, or Guid.Empty. Empty in the response.
+    public record PipeMessageStartTrayAfterExit : PipeMessage
+    {
+        public Guid Told { get; }
+
+        [JsonConstructor]
+        public PipeMessageStartTrayAfterExit(Guid told) :
+            base(MessageType.START_TRAY_AFTER_EXIT)
+        {
+            Told = told;
         }
     }
 

@@ -558,4 +558,13 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>密码可以更改，但不能删除。密码至少需要 {0} 个字符。</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>禁用黑名单</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>请先关闭“管理”，然后重试。</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>此更改需要管理员权限，而“管理”是在没有管理员权限的情况下打开的。请关闭“管理”并重新打开，然后响应 Windows 提示。在此所做的更改不会保存。</value>
+  </data>
 </root>

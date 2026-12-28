@@ -21,10 +21,13 @@ namespace Eclusa
         // A controller gives back a key it no longer needs (see CallerKeys). Works only on the caller's own key.
         RELEASE_KEY,
         // An elevated tray that has nothing left to do hands over to one without elevation: the service starts that one in
-        // the caller's session once the caller has exited (administrators only; see EclusaController.HandBackIfIdle).
+        // the caller's session once the caller has exited. It refuses (RESPONSE_ERROR, and the tray stops asking) when there
+        // is none to give way to: the session's user runs every program elevated and the tray is theirs (administrators
+        // only; see EclusaController.HandBackIfIdle and EclusaDoctor.HasTrayToGiveWayTo).
         START_TRAY_AFTER_EXIT,
-        // An elevated tray opens a web page, a document or a folder: the service opens it as the user of the caller's
-        // session, without elevation, so that what opens it is not elevated (administrators only; see OpenForUserTarget).
+        // An elevated tray opens a web page or one of Eclusa's documents, or shows a file selected in its folder: the
+        // service has it done as the user of the caller's session, without elevation, so that nothing the user's registry
+        // names to open it runs elevated (administrators only; see OpenForUserTarget).
         OPEN_FOR_USER,
 
         // Privileged write commands (>2047)

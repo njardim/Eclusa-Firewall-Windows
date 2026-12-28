@@ -359,7 +359,7 @@ namespace Eclusa
         /// <paramref name="sessionId"/> as its user, and checks a minute later that it runs. Waiting for the exit keeps two
         /// trays from running at once, which would fight over the hotkeys.
         /// </summary>
-        internal static void StartControllerAfterExit(uint processId, uint sessionId, string logContext)
+        internal static void StartControllerAfterExit(uint processId, uint sessionId, Guid told, string logContext)
         {
             // Opened now, while the caller still waits for the answer: its id cannot have gone to another process yet.
             System.Threading.WaitHandle? exited = ProcessManager.OpenExitHandle(processId);
@@ -373,13 +373,15 @@ namespace Eclusa
                         return;
                     }
                 }
-                EnsureControllerRunning(sessionId, null, logContext, HandBackArguments);
+                string arguments = HandBackArguments(told);
+                EnsureControllerRunning(sessionId, null, logContext, arguments);
                 await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
-                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, HandBackArguments);
+                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, arguments);
             });
         }
 
-        private const string HandBackArguments = "controller " + ControllerCliArgs.HandBackOption;
+        // The changeset goes onto the command line as the service writes a Guid, whatever the tray sent.
+        internal static string HandBackArguments(Guid told) => "controller " + ControllerCliArgs.HandBackOption + ControllerCliArgs.ToldArguments(told);
 
         /// <summary>
         /// Whether an elevated tray in a session has a tray without elevation to give way to: unless the session's own user

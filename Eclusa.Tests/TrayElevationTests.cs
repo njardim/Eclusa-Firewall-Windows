@@ -41,6 +41,7 @@ namespace Eclusa.Tests
                 Assert.AreEqual(action, cli.Controller.ThenAction, action.ToString());
                 Assert.AreEqual("pt-PT", cli.Controller.Language.Value, action.ToString());
                 Assert.IsFalse(cli.Controller.HandBack.Value);
+                Assert.AreEqual(Guid.Empty, cli.Controller.ToldChangeset);
             }
 
             var upper = new CmdLineArgs();
@@ -51,6 +52,53 @@ namespace Eclusa.Tests
             Assert.AreEqual("controller", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None));
             Assert.AreEqual("controller /then window", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window));
             Assert.AreEqual("controller /then window /language zh-Hans", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window, "zh-Hans"));
+
+            var told = new Guid("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+            string line = ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Normal, "de", told);
+            Assert.AreEqual("controller /then normal /language de /told 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0", line);
+            var withTold = new CmdLineArgs();
+            withTold.ParseArgs(line.Split(' '));
+            Assert.AreEqual(told, withTold.Controller.ToldChangeset);
+            Assert.AreEqual(ElevatedAction.Normal, withTold.Controller.ThenAction);
+        }
+
+        // The blocklists' way goes along: the elevated tray's password prompt names it, and it is not reversed if the
+        // blocklists changed in between. The name of earlier versions begins with nothing.
+        [TestMethod]
+        public void Then_TheBlocklistsGoOneWay()
+        {
+            Assert.AreEqual(ElevatedAction.BlocklistsOn, ControllerCliArgs.ParseAction("blocklistson"));
+            Assert.AreEqual(ElevatedAction.BlocklistsOff, ControllerCliArgs.ParseAction("blocklistsoff"));
+            Assert.AreEqual(ElevatedAction.None, ControllerCliArgs.ParseAction("blocklists"));
+            Assert.AreEqual("controller /then blocklistsoff", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.BlocklistsOff));
+            Assert.IsFalse(string.IsNullOrEmpty(Resources.Messages.DisableBlocklists), "The prompt for turning them off has its own name.");
+        }
+
+        // The changeset goes on the command line as a Guid only, written by the service for a hand-back.
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow("x")]
+        [DataRow("{0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0}")]
+        [DataRow("0f1e2d3c4b5a69788796a5b4c3d2e1f0")]
+        [DataRow("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0 /then manage")]
+        [DataRow("00000000-0000-0000-0000-000000000000")]
+        public void Told_OnlyAChangesetIsTaken(string? value)
+        {
+            Assert.AreEqual(Guid.Empty, ControllerCliArgs.ParseChangeset(value));
+            Assert.AreEqual(string.Empty, ControllerCliArgs.ToldArguments(Guid.Empty));
+        }
+
+        // A tray that takes over shows again none of the notices the other had shown, and every notice if anything changed
+        // since: a notice told twice rather than one never told.
+        [TestMethod]
+        public void Told_NoticesAreTakenAsToldOnlyIfNothingChangedSince()
+        {
+            Guid told = Guid.NewGuid(), later = Guid.NewGuid();
+            Assert.IsTrue(EclusaController.SeedsToldNotices(told, told));
+            Assert.IsFalse(EclusaController.SeedsToldNotices(told, later), "something changed after the other tray's last read");
+            Assert.IsFalse(EclusaController.SeedsToldNotices(Guid.Empty, later), "nothing told: a first tray, or balloons still waiting in the other");
+            Assert.IsFalse(EclusaController.SeedsToldNotices(Guid.Empty, Guid.Empty));
         }
 
         // The language goes on the elevated tray's command line: nothing in it may take the line apart.
@@ -69,10 +117,14 @@ namespace Eclusa.Tests
         [TestMethod]
         public void HandBack_TheServiceSaysTheTrayItStartsTookOver()
         {
+            Assert.AreEqual("controller /handback", EclusaDoctor.HandBackArguments(Guid.Empty));
+
+            var told = Guid.NewGuid();
             var cli = new CmdLineArgs();
-            cli.ParseArgs(("controller " + ControllerCliArgs.HandBackOption).Split(' '));
+            cli.ParseArgs(EclusaDoctor.HandBackArguments(told).Split(' '));
             Assert.AreEqual(StartupCommand.Controller, cli.Command);
             Assert.IsTrue(cli.Controller.HandBack.Value);
+            Assert.AreEqual(told, cli.Controller.ToldChangeset);
             Assert.AreEqual(ElevatedAction.None, cli.Controller.ThenAction);
         }
 
@@ -129,8 +181,11 @@ namespace Eclusa.Tests
             Assert.IsNotNull(show);
             Assert.IsTrue(show!.Select);
 
-            PipeMessage handOver = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageSimple.CreateRequest(MessageType.START_TRAY_AFTER_EXIT)), PipeMessageComError.Instance);
-            Assert.AreEqual(MessageType.START_TRAY_AFTER_EXIT, handOver.Type);
+            var told = Guid.NewGuid();
+            var handOver = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(new PipeMessageStartTrayAfterExit(told)), PipeMessageComError.Instance) as PipeMessageStartTrayAfterExit;
+            Assert.IsNotNull(handOver);
+            Assert.AreEqual(MessageType.START_TRAY_AFTER_EXIT, handOver!.Type);
+            Assert.AreEqual(told, handOver.Told);
         }
 
         // The service starts the session user's tray only if theirs runs without elevation, or if the elevated tray is

@@ -136,10 +136,10 @@ namespace Eclusa
         }
 
         // An elevated tray hands over to one without elevation, which the service starts in this session once this process
-        // has exited. Only an elevated Eclusa is answered.
-        public MessageType StartTrayAfterExit()
+        // has exited, telling it the changeset whose notices this one had shown. Only an elevated Eclusa is answered.
+        public MessageType StartTrayAfterExit(Guid told)
         {
-            return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.START_TRAY_AFTER_EXIT)).Response.Type;
+            return Endpoint.QueueMessage(new PipeMessageStartTrayAfterExit(told)).Response.Type;
         }
 
         // Has the service open a web page or a document as the user of this session, without elevation, or show a file selected

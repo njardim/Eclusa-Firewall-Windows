@@ -559,4 +559,13 @@ Bez tej opcji zaporę chroni tylko Twoje hasło, a programy działające na Twoi
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Hasło można zmienić, ale nie usunąć. Musi mieć co najmniej {0} znaków.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Wyłącz listę blokowania</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Najpierw zamknij okno „Opcje”, a potem spróbuj ponownie.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Ta zmiana wymaga uprawnień administratora, a okno „Opcje” zostało otwarte bez nich. Zamknij okno „Opcje”, otwórz je ponownie i odpowiedz na monit systemu Windows. Zmiany wprowadzone tutaj nie zostaną zachowane.</value>
+  </data>
 </root>

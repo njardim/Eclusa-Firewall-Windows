@@ -872,6 +872,19 @@ def a15(s):
         s.ui("click", name=r"^delta\.exe", right=True, **window)
         s.ui("click", proc="Eclusa", type="MenuItem", name="^Unblock")
 
+    def open_folder():
+        # From the elevated tray, through the service as the user: the folder opens with the program selected, and nothing
+        # is run, the program least of all (another file could have been put in its place).
+        before = {p["pid"] for p in s.vm.call("system", "processes", proc="delta")}
+        s.ui("click", name=r"^delta\.exe", right=True, **window)
+        s.ui("click", proc="Eclusa", type="MenuItem", name="^Open folder")
+        s.check(bool(s.there(20, proc="explorer", win=r"VmTest.*")), "Open folder shows the program's folder")
+        time.sleep(3)
+        started = [p for p in s.vm.call("system", "processes", proc="delta") if p["pid"] not in before]
+        s.check(not started, f"and runs nothing ({started})")
+        s.ps(r"""(New-Object -ComObject Shell.Application).Windows() | ? { $_.LocationURL -like '*VmTest*' } | % { $_.Quit() }; exit 0""", to="ana")
+        s.check(s.ui("gone", 10, proc="explorer", win=r"VmTest.*"), "the folder is closed again")
+
     s.tray("Show connections")
     s.expect_password_prompt("Show connections")
     s.check(not s.there(**window), "nothing is shown before the password")
@@ -888,6 +901,7 @@ def a15(s):
         s.give_password()
         s.ui("find", 15, **window)
         delta_listed()
+        open_folder()
         unblock_delta()
     s.expect_password_prompt("Unblock")
     s.expect_blocked("delta", "the password was not given yet")
@@ -1243,6 +1257,7 @@ def a36(s):
 
 
 LICENCE = r"C:\Program Files\Eclusa\License.rtf"
+PROJECT_PAGE = "https://github.com/njardim/Eclusa-Firewall-Windows"
 
 
 @test("A39", "o que o tabuleiro elevado abre corre como a pessoa, sem elevação, mesmo com o programa que o abre trocado no registo dela", "allowed")
@@ -1254,26 +1269,60 @@ def a39(s):
         New-Item 'HKCU:\Software\Classes\.rtf' -Value 'VmTest.Rtf' -Force | Out-Null
         Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.rtf\UserChoice' -Recurse -ErrorAction SilentlyContinue; exit 0""", to="ana")
 
-    def opened(how):
-        """The processes of the program that opened the licence; it is closed again."""
-        s.check(bool(s.there(20, win="epsilon window")), f"the licence opens with the program the user chose: {how}")
+    def opened(what, how):
+        """The processes of the program that opened it; it is closed again."""
+        s.check(bool(s.there(20, win="epsilon window")), f"{what} opens with the program the user chose: {how}")
         found = s.vm.call("system", "processes", proc="epsilon")
         s.close_window("epsilon")
         return found
 
-    s.check(s.ps(f"Test-Path '{LICENCE}'") == "True", "control: Eclusa's licence is installed")
-    s.vm.call("ana-high", "start", file=LICENCE, shell=True)
-    found = opened("by an elevated program of the user")
-    s.check(found and all(p["elevated"] for p in found), f"control: opened by an elevated program of the user, it runs elevated too ({found})")
-    s.open_manage()
-    s.check(s.tray_elevated(), "Manage is open in an elevated tray")
-    s.tab("Maintenance")
-    x, y, w, h = s.ui("find", id="lblLinkLicense", **s.MANAGE)["rect"]
-    s.ui("clickat", x=x + 12, y=y + min(h // 2, 8))     # on the word: the link is as wide as its column
-    found = opened("from Manage, in the elevated tray")
-    s.check(found and not any(p["elevated"] for p in found), f"the elevated tray has the service open it as the user, without elevation ({found})")
-    s.check(s.tray_elevated() and bool(s.there(**s.MANAGE)), "Manage is still open in the elevated tray")
-    s.close_manage()
+    def helper_gone():
+        """The Eclusa process that opens a web page as the user has exited: only the elevated tray is left."""
+        end = time.time() + 20
+        while time.time() < end and not s.tray_elevated():
+            time.sleep(1)
+
+    # The same for web pages, which a small Eclusa process started by the service as the user opens: the program the user's
+    # registry names for https (the default browser's, overridden for this user alone) is not started elevated either.
+    keys = s.ps(r"""
+        $progId = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -ErrorAction SilentlyContinue).ProgId
+        @('https') + @($progId | ? { $_ }) | ? { -not (Test-Path "HKCU:\Software\Classes\$_") }""", to="ana").split()
+    s.note(f"https is opened through {keys} for this test")
+    s.ps(rf"""
+        foreach ($key in @({','.join(f"'{k}'" for k in keys)})) {{
+            New-Item "HKCU:\Software\Classes\$key\shell\open\command" -Value '"{APPS}\epsilon.exe" window 40' -Force | Out-Null
+            New-ItemProperty "HKCU:\Software\Classes\$key\shell\open\command" -Name DelegateExecute -Value '' -Force | Out-Null
+            New-ItemProperty "HKCU:\Software\Classes\$key" -Name 'URL Protocol' -Value '' -Force | Out-Null
+        }}
+        exit 0""", to="ana")
+
+    try:
+        s.check(s.ps(f"Test-Path '{LICENCE}'") == "True", "control: Eclusa's licence is installed")
+        s.vm.call("ana-high", "start", file=LICENCE, shell=True)
+        found = opened("the licence", "by an elevated program of the user")
+        s.check(found and all(p["elevated"] for p in found), f"control: opened by an elevated program of the user, it runs elevated too ({found})")
+        s.vm.call("ana-high", "start", file=PROJECT_PAGE, shell=True)
+        found = opened("the project's page", "by an elevated program of the user")
+        s.check(found and all(p["elevated"] for p in found), f"control: the same for a web page ({found})")
+        s.open_manage()
+        s.check(s.tray_elevated(), "Manage is open in an elevated tray")
+        s.tab("Maintenance")
+        x, y, w, h = s.ui("find", id="lblLinkLicense", **s.MANAGE)["rect"]
+        s.ui("clickat", x=x + 12, y=y + min(h // 2, 8))     # on the word: the link is as wide as its column
+        found = opened("the licence", "from Manage, in the elevated tray")
+        s.check(found and not any(p["elevated"] for p in found), f"the elevated tray has the service open it as the user, without elevation ({found})")
+        x, y, w, h = s.ui("find", id="lblAboutHomepageLink", **s.MANAGE)["rect"]
+        s.ui("clickat", x=x + 12, y=y + min(h // 2, 8))
+        found = opened("the project's page", "from Manage, in the elevated tray")
+        s.check(found and not any(p["elevated"] for p in found), f"a web page too: Eclusa opens it as the user, without elevation ({found})")
+        helper_gone()
+        s.check(s.tray_elevated() and bool(s.there(**s.MANAGE)), "Manage is still open in the elevated tray")
+        s.close_manage()
+    finally:
+        # Every later https link of this user would start the probe: what the test added goes.
+        s.ps(rf"""
+            foreach ($key in @({','.join(f"'{k}'" for k in keys)})) {{ Remove-Item "HKCU:\Software\Classes\$key" -Recurse -Force -ErrorAction SilentlyContinue }}
+            exit 0""", to="ana", check=False)
 
 
 def icons(s):

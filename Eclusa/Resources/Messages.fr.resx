@@ -559,4 +559,13 @@ Sans cette option, seul votre mot de passe protège le pare-feu, et les programm
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Le mot de passe peut être changé, mais pas supprimé. Il doit comporter au moins {0} caractères.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Désactiver listes blocages</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Fermez d'abord « Gérer », puis réessayez.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Cette modification nécessite des droits d'administrateur, et « Gérer » a été ouvert sans eux. Fermez « Gérer », rouvrez-le, puis répondez à l'invite de Windows. Les modifications faites ici ne sont pas conservées.</value>
+  </data>
 </root>

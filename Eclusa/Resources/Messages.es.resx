@@ -556,4 +556,13 @@ Sin esta opción, solo su contraseña protege el cortafuegos, y los programas qu
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>La contraseña se puede cambiar, pero no quitar. Debe tener al menos {0} caracteres.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Deshabilitar lista de bloqueos malware</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Cierre primero «Configurar» e inténtelo de nuevo.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Este cambio requiere derechos de administrador, y «Configurar» se abrió sin ellos. Cierre «Configurar», ábralo de nuevo y responda al aviso de Windows. Los cambios hechos aquí no se guardan.</value>
+  </data>
 </root>

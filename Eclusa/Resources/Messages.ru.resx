@@ -557,4 +557,13 @@ Eclusa принимает изменения только после того, �
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Пароль можно изменить, но не удалить. Он должен содержать не менее {0} символов.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Отключить список блокировки</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Сначала закройте «Настройки» и повторите попытку.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Для этого изменения нужны права администратора, а «Настройки» открыты без них. Закройте «Настройки», откройте их снова и ответьте на запрос Windows. Сделанные здесь изменения не сохранятся.</value>
+  </data>
 </root>

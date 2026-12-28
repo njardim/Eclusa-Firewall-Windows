@@ -557,4 +557,13 @@ Senza questa opzione, solo la tua password protegge il firewall, e i programmi e
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>La password si può cambiare, ma non rimuovere. Deve contenere almeno {0} caratteri.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Disabilita blocklist</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Chiudi prima "Imposta", quindi riprova.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Questa modifica richiede i diritti di amministratore, e "Imposta" è stato aperto senza. Chiudi "Imposta", riaprilo e rispondi alla richiesta di Windows. Le modifiche fatte qui non vengono salvate.</value>
+  </data>
 </root>

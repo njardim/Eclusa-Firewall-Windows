@@ -35,6 +35,9 @@ namespace Eclusa
         /// <summary>A balloon is on screen; what is added now waits.</summary>
         internal bool IsBusy { get; private set; }
 
+        /// <summary>Balloons wait for the one on screen to go.</summary>
+        internal bool HasWaiting => Waiting.Count != 0;
+
         /// <summary>
         /// The balloon shown last, the one a click is for: also after it has left the screen, from the notification center.
         /// </summary>

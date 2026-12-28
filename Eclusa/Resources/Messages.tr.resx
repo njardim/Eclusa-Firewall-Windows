@@ -556,4 +556,13 @@ Bu seçenek olmadan güvenlik duvarını yalnızca parolanız korur ve hesabın�
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Parola değiştirilebilir ama kaldırılamaz. En az {0} karakter olmalıdır.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Engelleme listesini devre dışı bırak</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Önce "Yönet" penceresini kapatıp yeniden deneyin.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Bu değişiklik yönetici hakları gerektirir ve "Yönet" bu haklar olmadan açıldı. "Yönet" penceresini kapatıp yeniden açın, ardından Windows onayını yanıtlayın. Burada yapılan değişiklikler kaydedilmez.</value>
+  </data>
 </root>

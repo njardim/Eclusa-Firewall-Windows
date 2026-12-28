@@ -90,9 +90,12 @@ namespace Eclusa
         private static bool _languageTaken;
         // The /then action waits for the service's first answer, which tells the mode.
         private bool _elevatedActionWaitsForService;
-        // A tray that takes over from another (/then, or the service after a hand-back) does not repeat the notices that one
-        // showed: what is current at its start is taken as told (ShowServiceNotices).
-        private bool _noticesToldBefore;
+        // A tray that takes over from another (/then, or the service after a hand-back) is told the settings changeset whose
+        // notices that one had shown. If the service's is still the same, nothing has been added since, and they are not
+        // shown again; otherwise they all are: a notice told twice rather than one never told (ShowServiceNotices).
+        private Guid _toldChangeset;
+        // The changeset whose notices this tray has passed to its balloons: told to the tray that takes over (ToldChangeset).
+        private Guid _noticesChangeset;
 
         private readonly CmdLineArgs StartupOpts;
 
@@ -115,7 +118,7 @@ namespace Eclusa
         public EclusaController(CmdLineArgs opts)
         {
             this.StartupOpts = opts;
-            _noticesToldBefore = (opts.Controller.ThenAction != ElevatedAction.None) || opts.Controller.HandBack.Value;
+            _toldChangeset = opts.Controller.ToldChangeset;
 
             ActiveConfig.Controller = ControllerSettings.Load();
             try
@@ -651,10 +654,11 @@ namespace Eclusa
             if (!Tray.Visible)
                 return;
 
-            // In a tray that took over from another, the notices current at its start were shown there: they are only
-            // taken as told here, and later ones are shown.
-            _seedingNotices = _noticesToldBefore;
-            _noticesToldBefore = false;
+            // In a tray that took over from another, the notices current at its start were shown there if nothing changed
+            // since: they are only taken as told here, and later ones are shown.
+            _seedingNotices = SeedsToldNotices(_toldChangeset, GlobalInstances.ClientChangeset);
+            _toldChangeset = Guid.Empty;
+            _noticesChangeset = GlobalInstances.ClientChangeset;
             try
             {
                 NotifyChangedExecutables(FirewallState.ChangedExecutables ?? new List<string>());
@@ -672,6 +676,25 @@ namespace Eclusa
         }
 
         private bool _seedingNotices;
+
+        /// <summary>
+        /// Whether the notices of the settings at hand (<paramref name="current"/>) were shown by the tray this one takes over
+        /// from, which had shown those of <paramref name="told"/>: the service changes the changeset whenever what it has to
+        /// tell changes.
+        /// </summary>
+        internal static bool SeedsToldNotices(Guid told, Guid current)
+        {
+            return (told != Guid.Empty) && (told == current);
+        }
+
+        /// <summary>
+        /// What to tell the tray that takes over from this one (ElevateFor, HandBackIfIdle): the changeset whose notices it
+        /// has shown, unless notices still wait for their balloon or the settings at hand are newer than the last shown.
+        /// </summary>
+        private Guid ToldChangeset()
+        {
+            return (Tray.Visible && !Balloons.HasWaiting && (GlobalInstances.ClientChangeset == _noticesChangeset)) ? _noticesChangeset : Guid.Empty;
+        }
 
         private void ShowNotice(string msg, ToolTipIcon icon, int period_ms)
         {
@@ -810,13 +833,14 @@ namespace Eclusa
         // Manage asked for when it opened. Asked again if the change does not go through.
         // Asked once more of an administrator whose tray now runs without elevation: an earlier no was given while that
         // tray was elevated, where the password was out of reach of the user's other programs. It no longer is.
-        private void OfferRequireAdminForChanges(string? password)
+        // Returns whether it turned the option on.
+        private bool OfferRequireAdminForChanges(string? password)
         {
             if (ActiveConfig.Service.RequireAdminForChanges)
-                return;
+                return false;
             bool limitedAdministrator = ProcessManager.IsLimitedWithLinkedToken();
             if (ActiveConfig.Controller.RequireAdminOffered && (!limitedAdministrator || ActiveConfig.Controller.RequireAdminOfferedWithoutElevation))
-                return;
+                return false;
 
             Utils.SplitFirstLine(Resources.Messages.RequireAdminOfferPrompt, out string firstLine, out string content);
             var dialog = new TaskDialog
@@ -836,12 +860,13 @@ namespace Eclusa
                 conf.RequireAdminForChanges = true;
                 PipeMessage resp = ApplyFirewallSettings(conf, knownPassword: password);
                 if (resp.Type != MessageType.PUT_SETTINGS)
-                    return;
+                    return false;
             }
             ActiveConfig.Controller.RequireAdminOffered = true;
             if (limitedAdministrator)
                 ActiveConfig.Controller.RequireAdminOfferedWithoutElevation = true;
             ActiveConfig.Controller.Save();
+            return yes;
         }
 
         // Problems with Windows Firewall as the second barrier (WindowsFirewall.PROBLEM_*): told once per problem, again only
@@ -1128,7 +1153,10 @@ namespace Eclusa
             LoadSettingsFromServer(out _, force: true);
             if (!BeginChange(out string? openPassword))
                 return;
-            OfferRequireAdminForChanges(openPassword);
+            // Turned on just now, the option makes this Manage one that could change nothing: it opens elevated instead, with
+            // nothing typed in it yet. If the prompt is cancelled, it opens here as above.
+            if (OfferRequireAdminForChanges(openPassword) && ChangesNeedElevation() && (ElevateFor(ElevatedAction.Manage) != ElevationStart.Declined))
+                return;
             OfferPendingDatabase(openPassword);
 
             // The service gives the exceptions only to a process that showed the password: the key is asked for with the
@@ -1650,21 +1678,32 @@ namespace Eclusa
 
         private void mnuEnableHostsBlocklist_Click(object sender, EventArgs e)
         {
+            // The item shows the state; clicking it asks for the other one.
+            SetBlocklists(!mnuEnableHostsBlocklist.Checked);
+        }
+
+        private void SetBlocklists(bool enable)
+        {
             if (FlashIfOpen(typeof(SettingsForm)))
                 return;
 
             if (ChangesNeedElevation())
             {
-                ElevateOrExplain(ElevatedAction.Blocklists);
+                ElevateOrExplain(enable ? ElevatedAction.BlocklistsOn : ElevatedAction.BlocklistsOff);
                 mnuEnableHostsBlocklist.Checked = ActiveConfig.Service.Blocklists.EnableBlocklists;
                 return;
             }
 
             LoadSettingsFromServer();
+            if (ActiveConfig.Service.Blocklists.EnableBlocklists == enable)
+            {
+                mnuEnableHostsBlocklist.Checked = enable;
+                return;
+            }
 
             // Copy, so that settings are not changed if they cannot be saved
             ServerConfiguration confCopy = Utils.DeepClone(ActiveConfig.Service);
-            confCopy.Blocklists.EnableBlocklists = !mnuEnableHostsBlocklist.Checked;
+            confCopy.Blocklists.EnableBlocklists = enable;
             if (confCopy.Blocklists.EnableBlocklists
                 && !confCopy.Blocklists.EnableHostsBlocklist
                 && !confCopy.Blocklists.EnablePortBlocklist)
@@ -1773,8 +1812,15 @@ namespace Eclusa
 
         private void mnuElevate_Click(object sender, EventArgs e)
         {
-            if (ElevateFor(ElevatedAction.None) == ElevationStart.Declined)
-                ShowBalloonTip(Resources.Messages.CouldNotElevatePrivileges, ToolTipIcon.Error);
+            switch (ElevateFor(ElevatedAction.None))
+            {
+                case ElevationStart.Declined:
+                    ShowBalloonTip(Resources.Messages.CouldNotElevatePrivileges, ToolTipIcon.Error);
+                    break;
+                case ElevationStart.ManageOpen:
+                    ShowBalloonTip(Resources.Messages.CloseManageFirst, ToolTipIcon.Warning);
+                    break;
+            }
         }
 
         private enum ElevationStart
@@ -1806,7 +1852,8 @@ namespace Eclusa
             {
                 // The language goes along: with another account's credentials, the elevated tray would otherwise speak that
                 // account's language (as PasswordSetup.StartReset does).
-                Utils.StartProcessAndForget(AppPaths.ExecutablePath, ControllerCliArgs.ElevatedCommandLine(action, CultureInfo.CurrentUICulture.Name), true);
+                // So do the notices this one has shown, so that the elevated tray does not show them again.
+                Utils.StartProcessAndForget(AppPaths.ExecutablePath, ControllerCliArgs.ElevatedCommandLine(action, CultureInfo.CurrentUICulture.Name, ToldChangeset()), true);
             }
             catch (Win32Exception)
             {
@@ -1826,11 +1873,18 @@ namespace Eclusa
             return ElevationStart.Started;
         }
 
-        /// <summary>The same, and a notice that the change needs an administrator when the prompt was cancelled.</summary>
+        /// <summary>The same, and a notice when nothing started: the change needs an administrator, or Manage is open here.</summary>
         private void ElevateOrExplain(ElevatedAction action)
         {
-            if (ElevateFor(action) == ElevationStart.Declined)
-                ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+            switch (ElevateFor(action))
+            {
+                case ElevationStart.Declined:
+                    ShowBalloonTip(Resources.Messages.ChangesRequireAdministrator, ToolTipIcon.Warning);
+                    break;
+                case ElevationStart.ManageOpen:
+                    ShowBalloonTip(Resources.Messages.CloseManageFirst, ToolTipIcon.Warning);
+                    break;
+            }
         }
 
         /// <summary>
@@ -1840,8 +1894,8 @@ namespace Eclusa
         /// </summary>
         /// <remarks>
         /// Any program of the user can start an elevated tray with /then, behind a genuine Eclusa prompt. For the changes
-        /// whose only window is the password prompt (a mode, the blocklists), that prompt names the change in its title, so
-        /// that the password is not given to a change the user did not choose.
+        /// whose only window is the password prompt (a mode, the blocklists on or off), that prompt names the change in its
+        /// title, so that the password is not given to a change the user did not choose.
         /// </remarks>
         private void TakeElevatedAction()
         {
@@ -1868,7 +1922,8 @@ namespace Eclusa
                 ElevatedAction.Normal => mnuModeNormal.Text,
                 ElevatedAction.Learning => mnuModeLearn.Text,
                 ElevatedAction.AutoLearn => mnuModeLearn.Text,
-                ElevatedAction.Blocklists => mnuEnableHostsBlocklist.Text,
+                ElevatedAction.BlocklistsOn => mnuEnableHostsBlocklist.Text,
+                ElevatedAction.BlocklistsOff => Resources.Messages.DisableBlocklists,
                 _ => null
             };
             try
@@ -1910,8 +1965,11 @@ namespace Eclusa
                     if ((FirewallState.Mode == FirewallMode.Learning) && (AutoLearnKey is null) && RenewAutoLearnKey())
                         UpdateDisplay();
                     break;
-                case ElevatedAction.Blocklists:
-                    mnuEnableHostsBlocklist_Click(this, EventArgs.Empty);
+                case ElevatedAction.BlocklistsOn:
+                    SetBlocklists(true);
+                    break;
+                case ElevatedAction.BlocklistsOff:
+                    SetBlocklists(false);
                     break;
             }
         }
@@ -1919,7 +1977,8 @@ namespace Eclusa
         /// <summary>
         /// An elevated tray gives way to the session user's tray without elevation once it has had nothing to do for
         /// <see cref="HandBackDelay"/>: no window, menu, dialog, pick, balloon, AutoLearn prompt or AutoLearn key of its own,
-        /// and no other Eclusa process of its own still running (a password reset or an update it started). The service
+        /// and no process it started still running (a password reset or an update). Another tray in the session does not
+        /// hold it: the service then starts none. The service
         /// starts the other one when this one has exited, so that the two never run at once. It decides whether there is one
         /// to give way to: there is, unless the session's own user runs every program elevated (UAC off, or the built-in
         /// Administrator without Admin Approval Mode); an elevation with another account's credentials gives way too.
@@ -1934,8 +1993,8 @@ namespace Eclusa
                 MouseInterceptor.IsStarted,
                 AutoLearnKey is not null,
                 (_activeAutoLearnForm is not null) || (_clientAutoLearnQueue.Count != 0),
-                Balloons.IsBusy,
-                () => Utils.ThreadShowsWindow() || Utils.OtherEclusaInSession());
+                Balloons.IsBusy || Balloons.HasWaiting,
+                () => Utils.ThreadShowsWindow() || Utils.StartedProcessRunning());
             if (!_handBackClock.IsDue(idle, _handBackWatch.Elapsed))
                 return;
 
@@ -1943,7 +2002,7 @@ namespace Eclusa
             MessageType resp;
             try
             {
-                resp = GlobalInstances.Controller.StartTrayAfterExit();
+                resp = GlobalInstances.Controller.StartTrayAfterExit(ToldChangeset());
             }
             catch (Exception e)
             {
@@ -1952,7 +2011,8 @@ namespace Eclusa
             }
             if (resp == MessageType.RESPONSE_ERROR)
             {
-                // Nothing to give way to: this user's programs all run elevated. The tray stays.
+                // Nothing to give way to: this user's programs all run elevated (or the service could not tell who the
+                // session's user is, which needs nobody to be logged on). The tray stays.
                 HandBackTimer?.Stop();
                 return;
             }

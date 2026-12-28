@@ -310,6 +310,27 @@ namespace Eclusa.Windows
             } while (NativeMethods.Process32Next(hSnapshot, ref pe32));
         }
 
+        /// <summary>
+        /// The processes that <paramref name="parentPid"/> started and that still run. A process records only its parent's
+        /// id, which an earlier process may have had: one that started before the parent is not its child.
+        /// </summary>
+        public static List<uint> GetChildProcesses(uint parentPid)
+        {
+            var children = new List<uint>();
+            using var hParent = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, parentPid);
+            if (hParent.IsInvalid || !GetProcessCreationTime(hParent, out long parentCreated))
+                return children;
+            foreach (PROCESSENTRY32 p in CreateToolhelp32Snapshot())
+            {
+                if ((p.th32ParentProcessID != parentPid) || (p.th32ProcessID == parentPid) || (p.th32ProcessID == 0))
+                    continue;
+                using var hChild = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, p.th32ProcessID);
+                if (!hChild.IsInvalid && GetProcessCreationTime(hChild, out long childCreated) && (childCreated >= parentCreated))
+                    children.Add(p.th32ProcessID);
+            }
+            return children;
+        }
+
         public static IEnumerable<ProcessSnapshotEntry> CreateToolhelp32SnapshotExtended()
         {
             StringBuilder? sbuilder = null;
@@ -385,17 +406,6 @@ namespace Eclusa.Windows
             {
                 hToken.Dispose();
             }
-        }
-
-        /// <summary>
-        /// Whether this process runs elevated with a token linked to one without elevation: a program the user elevated with
-        /// the Windows prompt, or started from one. False without elevation, and for an administrator without UAC or the
-        /// built-in Administrator without Admin Approval Mode, who have one token only.
-        /// </summary>
-        public static bool IsElevatedWithLinkedToken()
-        {
-            const int TokenElevationTypeFull = 2;
-            return GetTokenElevationType() == TokenElevationTypeFull;
         }
 
         /// <summary>

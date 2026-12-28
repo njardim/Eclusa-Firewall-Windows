@@ -525,26 +525,21 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// Whether another Eclusa process runs in this one's session: one it started (a password reset, an update) that may
-        /// still need it, or a tray.
+        /// Whether a process this one started still runs (a password reset, an update), which may still need it. Only its
+        /// own: another tray in the session is not waited for.
         /// </summary>
-        internal static bool OtherEclusaInSession()
+        internal static bool StartedProcessRunning()
         {
-            using Process self = Process.GetCurrentProcess();
-            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
             try
             {
-                foreach (Process p in processes)
-                {
-                    if ((p.Id != self.Id) && (p.SessionId == self.SessionId))
-                        return true;
-                }
-                return false;
+                using Process self = Process.GetCurrentProcess();
+                return ProcessManager.GetChildProcesses((uint)self.Id).Count != 0;
             }
-            finally
+            catch (Exception e)
             {
-                foreach (Process p in processes)
-                    p.Dispose();
+                // Not known: the elevated tray gives way rather than stay elevated.
+                LogException(e, LOG_ID_GUI);
+                return false;
             }
         }
 

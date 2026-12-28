@@ -110,7 +110,10 @@ namespace Eclusa
         Normal,
         Learning,
         AutoLearn,
-        Blocklists,
+        // Which way goes along, so that the elevated tray's password prompt names the change and does not turn the
+        // blocklists the other way if they changed in between.
+        BlocklistsOn,
+        BlocklistsOff,
     }
 
     public class ControllerCliArgs : CliArgsBase
@@ -122,13 +125,30 @@ namespace Eclusa
         public CliValue Then { get; init; } = new() { Name = "/then" };
         // The language of the tray that elevated this one (ElevateFor), which may run as another account.
         public CliValue Language { get; init; } = new() { Name = "/language" };
-        // Started by the service after an elevated tray gave way (EclusaDoctor.StartControllerAfterExit): the notices that
-        // tray showed are not shown again.
+        // Started by the service after an elevated tray gave way (EclusaDoctor.StartControllerAfterExit).
         public CliFlag HandBack { get; init; } = new() { Name = HandBackOption };
+        // The settings changeset whose notices the tray this one takes over from had shown (ElevateFor, HandBackIfIdle): if
+        // the service's is still the same, they are not shown again (EclusaController.ShowServiceNotices).
+        public CliValue Told { get; init; } = new() { Name = ToldOption };
 
         internal const string HandBackOption = "/handback";
+        internal const string ToldOption = "/told";
 
-        protected override CliArg[] Options => new CliArg[] { Startup, Then, Language, HandBack, _retiredAutoWhitelist };
+        protected override CliArg[] Options => new CliArg[] { Startup, Then, Language, HandBack, Told, _retiredAutoWhitelist };
+
+        /// <summary>What <c>/told</c> says; <see cref="Guid.Empty"/> when it is missing or not a changeset.</summary>
+        public Guid ToldChangeset => ParseChangeset(Told.Value);
+
+        internal static Guid ParseChangeset(string? value)
+        {
+            return Guid.TryParseExact(value, "D", out Guid changeset) ? changeset : Guid.Empty;
+        }
+
+        /// <summary>The <c>/told</c> option for <paramref name="changeset"/>, with its leading space; empty for none.</summary>
+        internal static string ToldArguments(Guid changeset)
+        {
+            return (changeset == Guid.Empty) ? string.Empty : " " + ToldOption + " " + changeset.ToString("D");
+        }
 
         /// <summary>What <c>/then</c> asks for; <see cref="ElevatedAction.None"/> when it is missing or unknown.</summary>
         public ElevatedAction ThenAction => ParseAction(Then.Value);
@@ -147,13 +167,16 @@ namespace Eclusa
 
         internal static string ActionName(ElevatedAction action) => action.ToString().ToLowerInvariant();
 
-        /// <summary>The command line of an elevated tray that begins with <paramref name="action"/>, in <paramref name="language"/> if given.</summary>
-        internal static string ElevatedCommandLine(ElevatedAction action, string? language = null)
+        /// <summary>
+        /// The command line of an elevated tray that begins with <paramref name="action"/>, in <paramref name="language"/> if
+        /// given, after a tray that had shown the notices of <paramref name="told"/>.
+        /// </summary>
+        internal static string ElevatedCommandLine(ElevatedAction action, string? language = null, Guid told = default)
         {
             string line = (action == ElevatedAction.None) ? "controller" : "controller /then " + ActionName(action);
             if (IsLanguageName(language))
                 line += " /language " + language;
-            return line;
+            return line + ToldArguments(told);
         }
 
         // A culture name as CultureInfo.Name writes it (en-US, pt-PT, zh-Hans): nothing that could take the command line apart.

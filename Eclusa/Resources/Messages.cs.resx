@@ -556,4 +556,13 @@ Bez této volby chrání firewall jen vaše heslo a programy spuštěné pod va�
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Heslo lze změnit, ale ne odebrat. Musí mít alespoň {0} znaků.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Zakázat bloklisty</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Nejprve zavřete okno „Spravovat“ a zkuste to znovu.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Tato změna vyžaduje práva správce a okno „Spravovat“ bylo otevřeno bez nich. Zavřete okno „Spravovat“, otevřete ho znovu a odpovězte na výzvu systému Windows. Změny provedené zde se neuloží.</value>
+  </data>
 </root>

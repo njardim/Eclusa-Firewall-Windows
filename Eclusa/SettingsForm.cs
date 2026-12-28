@@ -456,11 +456,12 @@ namespace Eclusa
             // The service refuses these changes from a non-elevated controller. Manage opens elevated for them, after the
             // Windows prompt; this one runs without because the prompt was cancelled. Say so now, with the form still open:
             // the user can undo what the service would refuse and keep the options of this tray and the password, instead
-            // of losing every edit to a generic error. (Elevating from here would close the form and lose them too.)
+            // of losing every edit to a generic error. The tray does not elevate while Manage is open (closing it would lose
+            // what was typed here), so the way on is to close Manage and open it again, which shows the prompt.
             // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
             if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
             {
-                MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                MessageBox.Show(this, Resources.Messages.ManageOpenedWithoutAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
 

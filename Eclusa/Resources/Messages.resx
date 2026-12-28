@@ -618,4 +618,16 @@ Without this, your password alone protects the firewall, and programs running as
     <value>The password can be changed but not removed. It must have at least {0} characters.</value>
     <comment>Note in Manage &gt; General &gt; Settings protection (small area, about 100 characters). {0} is the minimum length.</comment>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Disable blocklists</value>
+    <comment>Title suffix of the password prompt of an elevated tray started to turn the blocklists off: the opposite of the tray menu item 'Enable blocklists' (mnuEnableHostsBlocklist), worded like it.</comment>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Close Manage first, then try again.</value>
+    <comment>Tray notice: the user chose Elevate, or a change that needs it, while Manage is open in a tray without elevation. Quote the Manage menu item exactly as the UI shows it.</comment>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>This change requires administrator rights, and Manage was opened without them. Close Manage and open it again, then answer the Windows prompt. The changes made here are not kept.</value>
+    <comment>Shown on OK in a Manage opened without elevation (the Windows prompt was cancelled) when service settings were changed and 'Require admin rights for changes' is on. Quote the Manage menu item exactly as the UI shows it.</comment>
+  </data>
 </root>

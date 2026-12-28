@@ -1332,5 +1332,32 @@ namespace Eclusa.Resources {
                 return ResourceManager.GetString("FwProblemRulesRejected", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable blocklists.
+        /// </summary>
+        internal static string DisableBlocklists {
+            get {
+                return ResourceManager.GetString("DisableBlocklists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Manage first, then try again..
+        /// </summary>
+        internal static string CloseManageFirst {
+            get {
+                return ResourceManager.GetString("CloseManageFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This change requires administrator rights, and Manage was opened without them. Close Manage and open it again, then answer the Windows prompt. The changes made here are not kept..
+        /// </summary>
+        internal static string ManageOpenedWithoutAdministrator {
+            get {
+                return ResourceManager.GetString("ManageOpenedWithoutAdministrator", resourceCulture);
+            }
+        }
     }
 }

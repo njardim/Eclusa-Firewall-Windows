@@ -555,4 +555,13 @@ Ohne diese Option schützt allein Ihr Passwort die Firewall, und Programme, die 
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Das Passwort kann geändert, aber nicht entfernt werden. Es muss mindestens {0} Zeichen lang sein.</value>
   </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Deaktivieren der Blocklist</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Schließen Sie zuerst „Verwalten“ und versuchen Sie es dann erneut.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Für diese Änderung sind Administratorrechte erforderlich, und „Verwalten“ wurde ohne sie geöffnet. Schließen Sie „Verwalten“, öffnen Sie es erneut und beantworten Sie dann die Windows-Abfrage. Die hier vorgenommenen Änderungen werden nicht übernommen.</value>
+  </data>
 </root>
