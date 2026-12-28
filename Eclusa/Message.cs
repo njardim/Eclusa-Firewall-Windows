@@ -399,16 +399,19 @@ namespace Eclusa
         }
     }
 
-    // A web page, a document or a folder for the service to open as the user without elevation (see OpenForUserTarget).
+    // A web page or a document for the service to open as the user without elevation, or a file to show selected in its
+    // folder (see OpenForUserTarget).
     public record PipeMessageOpenForUser : PipeMessage
     {
         public string? Target { get; }
+        public bool Select { get; }
 
         [JsonConstructor]
-        public PipeMessageOpenForUser(string? target) :
+        public PipeMessageOpenForUser(string? target, bool select = false) :
             base(MessageType.OPEN_FOR_USER)
         {
             Target = target;
+            Select = select;
         }
     }
 

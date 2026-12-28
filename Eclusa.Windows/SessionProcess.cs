@@ -101,6 +101,28 @@ namespace Eclusa.Windows
         }
 
         /// <summary>
+        /// The user logged on to session <paramref name="sessionId"/>, and whether the programs Windows starts for them run as
+        /// an elevated administrator (one token only: UAC off, or the built-in Administrator without Admin Approval Mode).
+        /// False if nobody is logged on there.
+        /// </summary>
+        public static bool TryDescribeUser(uint sessionId, out string? userSid, out bool elevatedAdministrator)
+        {
+            userSid = null;
+            elevatedAdministrator = false;
+            if (!NativeMethods.WTSQueryUserToken(sessionId, out SafeAccessTokenHandle userToken))
+                return false;
+
+            using (userToken)
+            {
+                using var identity = new System.Security.Principal.WindowsIdentity(userToken.DangerousGetHandle());
+                userSid = identity.User?.Value;
+                // A token without elevation has the Administrators group for denying only, which IsInRole does not count.
+                elevatedAdministrator = new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+                return userSid is not null;
+            }
+        }
+
+        /// <summary>
         /// Starts a program as the user logged on to a session, with that user's own token: without elevation, unless the user
         /// has no other (see the remarks). <paramref name="arguments"/> follow the quoted path as they are.
         /// </summary>

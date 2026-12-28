@@ -142,11 +142,11 @@ namespace Eclusa
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.START_TRAY_AFTER_EXIT)).Response.Type;
         }
 
-        // Has the service open a web page, a document or a folder as the user of this session, without elevation. Only an
-        // elevated Eclusa is answered, and only for what OpenForUserTarget accepts.
-        public MessageType OpenForUser(string target)
+        // Has the service open a web page or a document as the user of this session, without elevation, or show a file selected
+        // in its folder. Only an elevated Eclusa is answered, and only for what OpenForUserTarget accepts.
+        public MessageType OpenForUser(string target, bool select = false)
         {
-            return Endpoint.QueueMessage(new PipeMessageOpenForUser(target)).Response.Type;
+            return Endpoint.QueueMessage(new PipeMessageOpenForUser(target, select)).Response.Type;
         }
 
         public MessageType RequestServerStop()

@@ -120,8 +120,15 @@ namespace Eclusa
         private readonly CliFlag _retiredAutoWhitelist = new() { Name = "/autowhitelist" };
         public CliFlag Startup { get; init; } = new() { Name = "/startup" };
         public CliValue Then { get; init; } = new() { Name = "/then" };
+        // The language of the tray that elevated this one (ElevateFor), which may run as another account.
+        public CliValue Language { get; init; } = new() { Name = "/language" };
+        // Started by the service after an elevated tray gave way (EclusaDoctor.StartControllerAfterExit): the notices that
+        // tray showed are not shown again.
+        public CliFlag HandBack { get; init; } = new() { Name = HandBackOption };
 
-        protected override CliArg[] Options => new CliArg[] { Startup, Then, _retiredAutoWhitelist };
+        internal const string HandBackOption = "/handback";
+
+        protected override CliArg[] Options => new CliArg[] { Startup, Then, Language, HandBack, _retiredAutoWhitelist };
 
         /// <summary>What <c>/then</c> asks for; <see cref="ElevatedAction.None"/> when it is missing or unknown.</summary>
         public ElevatedAction ThenAction => ParseAction(Then.Value);
@@ -140,11 +147,37 @@ namespace Eclusa
 
         internal static string ActionName(ElevatedAction action) => action.ToString().ToLowerInvariant();
 
-        /// <summary>The command line of an elevated tray that begins with <paramref name="action"/>.</summary>
-        internal static string ElevatedCommandLine(ElevatedAction action)
+        /// <summary>The command line of an elevated tray that begins with <paramref name="action"/>, in <paramref name="language"/> if given.</summary>
+        internal static string ElevatedCommandLine(ElevatedAction action, string? language = null)
         {
-            return (action == ElevatedAction.None) ? "controller" : "controller /then " + ActionName(action);
+            string line = (action == ElevatedAction.None) ? "controller" : "controller /then " + ActionName(action);
+            if (IsLanguageName(language))
+                line += " /language " + language;
+            return line;
         }
+
+        // A culture name as CultureInfo.Name writes it (en-US, pt-PT, zh-Hans): nothing that could take the command line apart.
+        internal static bool IsLanguageName(string? language)
+        {
+            if (Utils.IsNullOrEmpty(language) || (language!.Length > 20))
+                return false;
+            foreach (char c in language)
+            {
+                if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '-')))
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    /// <summary>The web page that Eclusa.exe, started as the user by the service, opens (see OpenForUserTarget).</summary>
+    public class OpenWebPageCliArgs : CliArgsBase
+    {
+        internal const string UrlOption = "/url";
+
+        public CliValue Url { get; init; } = new() { Name = UrlOption, IsRequired = true };
+
+        protected override CliArg[] Options => new CliArg[] { Url };
     }
 
     public class SetPasswordCliArgs : CliArgsBase
@@ -229,7 +262,10 @@ namespace Eclusa
         // Only the following are meant for end-users:
         Update,
         SetPassword,
-        ResetPassword
+        ResetPassword,
+
+        // Started by the service as the user, for an elevated tray (OpenForUserTarget):
+        OpenWebPage
     }
 
     public class CmdLineArgs
@@ -238,6 +274,7 @@ namespace Eclusa
 
         public ControllerCliArgs Controller { get; } = new();
         public SetPasswordCliArgs SetPassword { get; } = new();
+        public OpenWebPageCliArgs OpenWebPage { get; } = new();
         public ProfileCreatorCliArgs ProfileCreator { get; } = new();
         public DatabaseCreatorCliArgs DatabaseCreator { get; } = new();
         public UpdateCreatorCliArgs UpdateCreator { get; } = new();
@@ -262,6 +299,7 @@ namespace Eclusa
                     "update" => StartupCommand.Update,
                     PasswordSetup.CommandName => StartupCommand.SetPassword,
                     PasswordSetup.ResetCommandName => StartupCommand.ResetPassword,
+                    OpenForUserTarget.OpenWebPageCommandName => StartupCommand.OpenWebPage,
                     "service" => StartupCommand.Service,
                     "controller" => StartupCommand.Controller,
                     "selfhosted" => StartupCommand.SelfHosted,
@@ -304,6 +342,9 @@ namespace Eclusa
                 case StartupCommand.SetPassword:
                 case StartupCommand.ResetPassword:
                     SetPassword.Parse(ref optsOnly);
+                    break;
+                case StartupCommand.OpenWebPage:
+                    OpenWebPage.Parse(ref optsOnly);
                     break;
                 case StartupCommand.ProfileCreator:
                     ProfileCreator.Parse(ref optsOnly);

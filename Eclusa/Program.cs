@@ -49,6 +49,8 @@ namespace Eclusa
                     return PasswordSetup.RunCommand(cliArgs.SetPassword.Language.Value);
                 case StartupCommand.ResetPassword:
                     return PasswordSetup.RunResetCommand(cliArgs.SetPassword.Language.Value);
+                case StartupCommand.OpenWebPage:
+                    return OpenWebPage(cliArgs.OpenWebPage.Url.Value);
                 case StartupCommand.SelfHosted:
                     using (var srv = new EclusaService())
                     {
@@ -150,6 +152,25 @@ namespace Eclusa
             return ExitCode.Success;
         }
 
+        // A web page, opened as a double click on a link would: started by the service as the user, without elevation, for an
+        // elevated tray (OpenForUserTarget). Only https, as the service checked already.
+        private static ExitCode OpenWebPage(string? url)
+        {
+            string? page = OpenForUserTarget.WebPage(url);
+            if (page is null)
+                return ExitCode.BadArgs;
+            try
+            {
+                using System.Diagnostics.Process? _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true });
+                return ExitCode.Success;
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+                return ExitCode.GenericError;
+            }
+        }
+
         private static ExitCode StartController(CmdLineArgs opts)
         {
             // Start controller application
@@ -241,6 +262,7 @@ namespace Eclusa
                 case StartupCommand.Update:
                 case StartupCommand.SetPassword:
                 case StartupCommand.ResetPassword:
+                case StartupCommand.OpenWebPage:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Gui;
                     break;
                 case StartupCommand.SelfHosted:

@@ -78,6 +78,12 @@ namespace Eclusa
             [DllImport("kernel32.dll")]
             internal static extern uint GetCurrentThreadId();
 
+            internal const uint ASFW_ANY = unchecked((uint)-1);
+
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
             [DllImport("dwmapi.dll")]
             internal static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
@@ -518,6 +524,30 @@ namespace Eclusa
             return shown;
         }
 
+        /// <summary>
+        /// Whether another Eclusa process runs in this one's session: one it started (a password reset, an update) that may
+        /// still need it, or a tray.
+        /// </summary>
+        internal static bool OtherEclusaInSession()
+        {
+            using Process self = Process.GetCurrentProcess();
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try
+            {
+                foreach (Process p in processes)
+                {
+                    if ((p.Id != self.Id) && (p.SessionId == self.SessionId))
+                        return true;
+                }
+                return false;
+            }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
         /// <summary>Whether the user has touched the mouse or the keyboard in the last ten seconds.</summary>
         internal static bool IsUserActive()
         {
@@ -662,7 +692,13 @@ namespace Eclusa
                 psi.WorkingDirectory = Path.GetDirectoryName(path) ?? string.Empty;
             }
 
-            if (asAdmin)
+            if (asAdmin && RunningAsAdmin())
+            {
+                // Elevated already: the program is started directly, elevated too. Through ShellExecute it would be found
+                // with the user's file associations (HKCU\Software\Classes), which the user's other programs can change.
+                psi.UseShellExecute = false;
+            }
+            else if (asAdmin)
             {
                 psi.Verb = "runas";
                 psi.UseShellExecute = true;
@@ -674,9 +710,9 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// Opens a web page, a document or a folder for the user, as a double click would. An elevated Eclusa has the service
-        /// open it as the user without elevation, so that what opens it is not elevated too (see OpenForUserTarget). Throws
-        /// if it could not be opened.
+        /// Opens a web page or one of Eclusa's documents for the user, as a double click would. An elevated Eclusa has the
+        /// service open it as the user without elevation, so that what opens it is not elevated too (see OpenForUserTarget).
+        /// Throws if it could not be opened.
         /// </summary>
         internal static void OpenForUser(string target)
         {
@@ -685,10 +721,52 @@ namespace Eclusa
                 StartProcessAndForget(target, string.Empty, false);
                 return;
             }
+            AskServiceToOpen(target, false);
+        }
 
-            MessageType resp = GlobalInstances.Controller.OpenForUser(target);
+        /// <summary>
+        /// Shows <paramref name="file"/> selected in its folder, for the user. Never runs it, even if it is a program, or
+        /// something else by the time the folder opens. Throws if it could not be shown.
+        /// </summary>
+        internal static void ShowInFolder(string file)
+        {
+            if (!RunningAsAdmin())
+            {
+                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                using Process? _ = Process.Start(new ProcessStartInfo(explorer, "/select,\"" + file + "\"") { UseShellExecute = false });
+                return;
+            }
+            AskServiceToOpen(file, true);
+        }
+
+        private static void AskServiceToOpen(string target, bool select)
+        {
+            // What the service starts cannot come to the front by itself: it was not started by the program the user just
+            // clicked in. This one may let it, until the user's next click or key.
+            SafeNativeMethods.AllowSetForegroundWindow(SafeNativeMethods.ASFW_ANY);
+            MessageType resp = GlobalInstances.Controller.OpenForUser(target, select);
             if (resp != MessageType.OPEN_FOR_USER)
                 throw new InvalidOperationException($"The service did not open it for the user ({resp}).");
+        }
+
+        /// <summary>
+        /// <see cref="OpenForUser"/> or <see cref="ShowInFolder"/>, and a message over <paramref name="owner"/> if it failed:
+        /// in an elevated tray it depends on the service, which may be restarting or may refuse it.
+        /// </summary>
+        internal static void OpenForUserOrSay(IWin32Window? owner, string target, bool select = false)
+        {
+            try
+            {
+                if (select)
+                    ShowInFolder(target);
+                else
+                    OpenForUser(target);
+            }
+            catch (Exception e)
+            {
+                LogException(e, LOG_ID_GUI);
+                MessageBox.Show(owner, Resources.Messages.OperationFailed, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         internal static void StartProcessAndForget(string path, string args, bool asAdmin, bool hideWindow = false)

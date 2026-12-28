@@ -10,6 +10,13 @@ namespace Eclusa
         internal string Passphrase { get; private set; } = string.Empty;
         private readonly DarkModeCS? DarkMode;
 
+        /// <summary>
+        /// What the next password prompt is for, shown in its title: set by an elevated tray that begins a change it was
+        /// started for (EclusaController.TakeElevatedAction), whose only window is this prompt. Any program can start such a
+        /// tray behind a genuine Eclusa prompt; the title says which change the password would let through.
+        /// </summary>
+        internal static string? NextPurpose;
+
         internal PasswordForm()
         {
             InitializeComponent();
@@ -32,6 +39,11 @@ namespace Eclusa
             this.pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             this.pictureBox1.Image = Utils.FitIcon(Resources.Icons._lock, 96);
             AddForgotLink();
+            if (!Utils.IsNullOrEmpty(NextPurpose))
+            {
+                Text = $"{Text} \u2013 {NextPurpose!.Replace("&", string.Empty)}";
+                NextPurpose = null;
+            }
         }
 
         // Below the buttons: an administrator's reset of a forgotten password, in an elevated process (UAC). The prompt is

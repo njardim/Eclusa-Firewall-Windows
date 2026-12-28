@@ -3182,6 +3182,11 @@ namespace Eclusa
                         if (!request.CallerIsAdmin || (request.CallerSessionId is not uint traySession) || (request.CallerProcessId is not uint trayProcess))
                             return PipeMessageError.Instance;
 
+                        // The tray stays (and stops asking) when there is nothing to give way to.
+                        if (!SessionProcess.TryDescribeUser(traySession, out string? sessionUser, out bool sessionUserElevated)
+                            || !EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated, sessionUser, ProcessManager.GetProcessUserSid(trayProcess)))
+                            return PipeMessageError.Instance;
+
                         var args = (PipeMessageSimple)req;
                         EclusaDoctor.StartControllerAfterExit(trayProcess, traySession, Utils.LOG_ID_SERVICE);
                         return args.CreateResponse();
@@ -3192,15 +3197,15 @@ namespace Eclusa
                             return PipeMessageError.Instance;
 
                         var args = (PipeMessageOpenForUser)req;
-                        string? arguments = OpenForUserTarget.ToExplorerArguments(args.Target, Path.GetDirectoryName(AppPaths.ExecutablePath)!, Directory.Exists, File.Exists);
-                        if (arguments is null)
+                        if (OpenForUserTarget.ToCommand(args.Target, args.Select, Path.GetDirectoryName(AppPaths.ExecutablePath)!, File.Exists) is not OpenForUserTarget.Command command)
                         {
-                            Utils.Log("Refused to open something for an elevated tray: it is not a web page, a folder or a document of Eclusa's.", Utils.LOG_ID_SERVICE);
+                            Utils.Log("Refused to open something for an elevated tray: it is not a web page, a document of Eclusa's or a file to show in its folder.", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
                         try
                         {
-                            SessionProcess.Start(userSession, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), arguments);
+                            string program = command.ByEclusa ? AppPaths.ExecutablePath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                            SessionProcess.Start(userSession, program, command.Arguments);
                         }
                         catch (Exception e)
                         {

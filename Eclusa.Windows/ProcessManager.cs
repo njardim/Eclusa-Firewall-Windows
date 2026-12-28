@@ -395,9 +395,41 @@ namespace Eclusa.Windows
         public static bool IsElevatedWithLinkedToken()
         {
             const int TokenElevationTypeFull = 2;
+            return GetTokenElevationType() == TokenElevationTypeFull;
+        }
+
+        /// <summary>
+        /// Whether this process runs without elevation with a token linked to an elevated one: an administrator's program
+        /// that was not elevated. False for a standard user, for an elevated program, and without UAC.
+        /// </summary>
+        public static bool IsLimitedWithLinkedToken()
+        {
+            const int TokenElevationTypeLimited = 3;
+            return GetTokenElevationType() == TokenElevationTypeLimited;
+        }
+
+        // TOKEN_ELEVATION_TYPE of this process: 1 one token only, 2 elevated, 3 not elevated (0 if unknown).
+        private static int GetTokenElevationType()
+        {
             using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-            return NativeMethods.GetTokenInformation(identity.Token, TokenInformationClass.TokenElevationType, out int type, sizeof(int), out _)
-                && (type == TokenElevationTypeFull);
+            return NativeMethods.GetTokenInformation(identity.Token, TokenInformationClass.TokenElevationType, out int type, sizeof(int), out _) ? type : 0;
+        }
+
+        /// <summary>The SID of the user a process runs as, or null if it cannot be read (the process is gone, or protected).</summary>
+        public static string? GetProcessUserSid(uint pid)
+        {
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, pid);
+            if (hProcess.IsInvalid)
+                return null;
+
+            if (!NativeMethods.OpenProcessToken(hProcess, TokenAccessLevels.TokenQuery | TokenAccessLevels.Duplicate, out SafeObjectHandle hToken))
+                return null;
+
+            using (hToken)
+            {
+                using var wi = new System.Security.Principal.WindowsIdentity(hToken.DangerousGetHandle());
+                return wi.User?.Value;
+            }
         }
 
         private sealed class ProcessExitHandle : System.Threading.WaitHandle

@@ -58,6 +58,10 @@ namespace Eclusa
         // before it was on by default). Asked once; not an option the user edits.
         public bool RequireAdminOffered = false;
 
+        // Whether that offer was made again since this user's tray runs without elevation (an administrator who said no
+        // while it ran elevated, where the password was out of reach of the user's other programs). Not edited by the user.
+        public bool RequireAdminOfferedWithoutElevation = false;
+
         // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
         public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
 

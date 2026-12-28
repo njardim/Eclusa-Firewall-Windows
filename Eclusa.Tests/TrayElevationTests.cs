@@ -21,9 +21,13 @@ namespace Eclusa.Tests
         public void TheServiceStartsTheTrayWithTheUsersOwnToken()
         {
             string source = File.ReadAllText(Phase1HardeningTests.FindRepositoryFile(Path.Combine("Eclusa.Windows", "SessionProcess.cs")));
-            Assert.IsTrue(source.Contains("WTSQueryUserToken"));
-            foreach (string elevated in new[] { "TokenLinkedToken", "GetTokenInformation", "DuplicateTokenEx" })
+            Assert.IsTrue(source.Contains("WTSQueryUserToken(sessionId, out SafeAccessTokenHandle userToken)"));
+            Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(source, @"CreateProcessAsUser\(userToken,"), "The process gets the token WTSQueryUserToken gave.");
+            Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(source, @"CreateProcessAsUser\(").Count - 1, "One call (and its declaration).");
+            foreach (string elevated in new[] { "TokenLinkedToken", "GetTokenInformation", "DuplicateTokenEx", "TokenElevationType", "SetTokenInformation" })
                 Assert.IsFalse(source.Contains(elevated), elevated);
+            string processes = File.ReadAllText(Phase1HardeningTests.FindRepositoryFile(Path.Combine("Eclusa.Windows", "ProcessManager.cs")));
+            Assert.IsFalse(processes.Contains("TokenInformationClass.TokenLinkedToken"), "No elevated token is taken from a tray's own either.");
         }
 
         [TestMethod]
@@ -32,9 +36,11 @@ namespace Eclusa.Tests
             foreach (ElevatedAction action in (ElevatedAction[])Enum.GetValues(typeof(ElevatedAction)))
             {
                 var cli = new CmdLineArgs();
-                cli.ParseArgs(ControllerCliArgs.ElevatedCommandLine(action).Split(' '));
+                cli.ParseArgs(ControllerCliArgs.ElevatedCommandLine(action, "pt-PT").Split(' '));
                 Assert.AreEqual(StartupCommand.Controller, cli.Command, action.ToString());
                 Assert.AreEqual(action, cli.Controller.ThenAction, action.ToString());
+                Assert.AreEqual("pt-PT", cli.Controller.Language.Value, action.ToString());
+                Assert.IsFalse(cli.Controller.HandBack.Value);
             }
 
             var upper = new CmdLineArgs();
@@ -44,6 +50,30 @@ namespace Eclusa.Tests
 
             Assert.AreEqual("controller", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None));
             Assert.AreEqual("controller /then window", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window));
+            Assert.AreEqual("controller /then window /language zh-Hans", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window, "zh-Hans"));
+        }
+
+        // The language goes on the elevated tray's command line: nothing in it may take the line apart.
+        [TestMethod]
+        [DataRow("")]
+        [DataRow(null)]
+        [DataRow("pt PT")]
+        [DataRow("en\"")]
+        [DataRow("en /then manage")]
+        [DataRow("aaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+        public void Then_OnlyALanguageNameGoesAlong(string? language)
+        {
+            Assert.AreEqual("controller /then manage", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Manage, language));
+        }
+
+        [TestMethod]
+        public void HandBack_TheServiceSaysTheTrayItStartsTookOver()
+        {
+            var cli = new CmdLineArgs();
+            cli.ParseArgs(("controller " + ControllerCliArgs.HandBackOption).Split(' '));
+            Assert.AreEqual(StartupCommand.Controller, cli.Command);
+            Assert.IsTrue(cli.Controller.HandBack.Value);
+            Assert.AreEqual(ElevatedAction.None, cli.Controller.ThenAction);
         }
 
         [TestMethod]
@@ -74,7 +104,11 @@ namespace Eclusa.Tests
             {
                 Assert.IsTrue(EclusaServer.RequiresAdministrator(type), type.ToString());
                 Assert.IsTrue(((int)type > 1023) && ((int)type < 2048), type.ToString());
-                Assert.IsFalse(EclusaServer.NeedsElevation(type, FirewallMode.Normal, null, requireAdminForChanges: true, callerIsAdmin: true), type.ToString());
+                foreach (bool requireAdmin in new[] { true, false })
+                {
+                    // Refused to a caller without elevation by RequiresAdministrator, not by NeedsElevation: they change nothing.
+                    Assert.IsFalse(EclusaServer.NeedsElevation(type, FirewallMode.Normal, null, requireAdminForChanges: requireAdmin, callerIsAdmin: false), type.ToString());
+                }
             }
             Assert.IsFalse(EclusaServer.RequiresAdministrator(MessageType.RELEASE_KEY));
             // The numbers of the older messages stay as they were.
@@ -89,26 +123,80 @@ namespace Eclusa.Tests
             Assert.IsNotNull(open);
             Assert.AreEqual(MessageType.OPEN_FOR_USER, open!.Type);
             Assert.AreEqual("https://example.org/a b", open.Target);
+            Assert.IsFalse(open.Select);
+
+            var show = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(new PipeMessageOpenForUser(@"C:\x\y.exe", true)), PipeMessageComError.Instance) as PipeMessageOpenForUser;
+            Assert.IsNotNull(show);
+            Assert.IsTrue(show!.Select);
 
             PipeMessage handOver = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageSimple.CreateRequest(MessageType.START_TRAY_AFTER_EXIT)), PipeMessageComError.Instance);
             Assert.AreEqual(MessageType.START_TRAY_AFTER_EXIT, handOver.Type);
         }
 
-        private static string? Arguments(string? target, string[]? folders = null, string[]? files = null)
+        // The service starts the session user's tray only if theirs runs without elevation, or if the elevated tray is
+        // another account's (an administrator's credentials typed for a standard user, the built-in Administrator included).
+        [TestMethod]
+        public void HandBack_OnlyWhenThereIsATrayWithoutElevationToGiveWayTo()
         {
-            folders ??= new[] { @"C:\Users\ana\Downloads", @"C:\Program Files\Some App", @"C:\", @"C:\a,b" };
-            files ??= new[] { Install + @"\License.rtf", Install + @"\doc\faq.html", @"C:\Users\ana\Downloads\notes.txt", @"C:\Windows\notepad.exe" };
-            return OpenForUserTarget.ToExplorerArguments(target, Install,
-                path => folders.Contains(path, StringComparer.OrdinalIgnoreCase),
-                path => files.Contains(path, StringComparer.OrdinalIgnoreCase));
+            const string ana = "S-1-5-21-1-2-3-1001", admin = "S-1-5-21-1-2-3-500";
+            Assert.IsTrue(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: false, ana, ana), "an administrator elevated with the prompt");
+            Assert.IsTrue(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: false, ana, admin), "another account's credentials");
+            Assert.IsTrue(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: false, ana, null), "unknown: the user's own tray is safe to start");
+            Assert.IsTrue(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: true, admin, ana));
+            Assert.IsFalse(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: true, admin, admin), "UAC off: every program of the user runs elevated");
+            Assert.IsFalse(EclusaDoctor.HasTrayToGiveWayTo(sessionUserElevated: true, admin, admin.ToLowerInvariant()));
         }
 
         [TestMethod]
-        public void OpenForUser_WebPagesOverHttps()
+        public void HandBack_IdleOnlyWithNothingOfItsOwn()
         {
-            Assert.AreEqual("\"https://github.com/njardim/Eclusa-Firewall-Windows\"", Arguments("https://github.com/njardim/Eclusa-Firewall-Windows"));
-            Assert.AreEqual("\"https://www.google.com/search?q=a%20%22b%22\"", Arguments("https://www.google.com/search?q=a \"b\""));
-            Assert.AreEqual("\"https://www.virustotal.com/latest-scan/ABC\"", Arguments("HTTPS://www.virustotal.com/latest-scan/ABC"));
+            bool Idle(bool shown = true, bool known = true, bool menu = false, int forms = 0, bool pick = false, bool key = false, bool prompt = false, bool balloon = false, bool window = false)
+                => EclusaController.IsIdleForHandBack(shown, known, menu, forms, pick, key, prompt, balloon, () => window);
+
+            Assert.IsTrue(Idle());
+            Assert.IsFalse(Idle(shown: false));
+            Assert.IsFalse(Idle(known: false));
+            Assert.IsFalse(Idle(menu: true));
+            Assert.IsFalse(Idle(forms: 1));
+            Assert.IsFalse(Idle(pick: true));
+            Assert.IsFalse(Idle(key: true));
+            Assert.IsFalse(Idle(prompt: true));
+            Assert.IsFalse(Idle(balloon: true));
+            Assert.IsFalse(Idle(window: true));
+
+            bool asked = false;
+            Assert.IsFalse(EclusaController.IsIdleForHandBack(true, true, true, 0, false, false, false, false, () => asked = true));
+            Assert.IsFalse(asked, "The window check is made only when nothing else keeps the tray.");
+        }
+
+        private static OpenForUserTarget.Command? Command(string? target, bool select = false, string[]? files = null)
+        {
+            files ??= new[] { Install + @"\License.rtf", Install + @"\doc\faq.html", @"C:\Users\ana\Downloads\notes.txt", @"C:\Windows\notepad.exe", @"C:\a,b\tool.exe", @"C:\Program Files\EclusaX\License.rtf" };
+            return OpenForUserTarget.ToCommand(target, select, Install, path => files.Contains(path, StringComparer.OrdinalIgnoreCase));
+        }
+
+        private static string? Arguments(string? target, bool select = false)
+        {
+            OpenForUserTarget.Command? c = Command(target, select);
+            return c?.Arguments;
+        }
+
+        [TestMethod]
+        public void OpenForUser_WebPagesOverHttps_ThroughEclusaAsTheUser()
+        {
+            OpenForUserTarget.Command? c = Command("https://github.com/njardim/Eclusa-Firewall-Windows");
+            Assert.IsTrue(c.HasValue && c.Value.ByEclusa);
+            Assert.AreEqual("open-web-page /url \"https://github.com/njardim/Eclusa-Firewall-Windows\"", c!.Value.Arguments);
+            Assert.AreEqual("open-web-page /url \"https://www.google.com/search?q=a%20%22b%22\"", Arguments("https://www.google.com/search?q=a \"b\""));
+            Assert.AreEqual("open-web-page /url \"https://www.virustotal.com/latest-scan/ABC\"", Arguments("HTTPS://www.virustotal.com/latest-scan/ABC"));
+            Assert.AreEqual("open-web-page /url \"" + AppPaths.ProjectUrl + "\"", Arguments(AppPaths.ProjectUrl), "the project's own page");
+
+            // What the service puts on the command line is what Eclusa.exe then reads.
+            var cli = new CmdLineArgs();
+            cli.ParseArgs(new[] { OpenForUserTarget.OpenWebPageCommandName, "/url", "https://example.org/x?q=1" });
+            Assert.AreEqual(StartupCommand.OpenWebPage, cli.Command);
+            Assert.AreEqual("https://example.org/x?q=1", OpenForUserTarget.WebPage(cli.OpenWebPage.Url.Value));
+            Assert.AreEqual("/url", Assert.ThrowsExactly<MissingCommandlineOptionException>(() => new CmdLineArgs().ParseArgs(new[] { OpenForUserTarget.OpenWebPageCommandName })).OptionName);
         }
 
         [TestMethod]
@@ -123,42 +211,56 @@ namespace Eclusa.Tests
         public void OpenForUser_NoOtherKindOfLink(string target)
         {
             Assert.IsNull(Arguments(target));
+            Assert.IsNull(OpenForUserTarget.WebPage(target));
         }
 
         [TestMethod]
-        public void OpenForUser_FoldersAndEclusasOwnDocuments()
+        public void OpenForUser_EclusasOwnDocumentsThroughExplorer()
         {
-            Assert.AreEqual("\"C:\\Users\\ana\\Downloads\"", Arguments(@"C:\Users\ana\Downloads"));
-            Assert.AreEqual("\"c:\\users\\ana\\downloads\"", Arguments(@"c:\users\ana\downloads\"));
-            Assert.AreEqual("\"C:\\Program Files\\Some App\"", Arguments(@"C:\Program Files\Some App"));
-            Assert.AreEqual("\"C:\\a,b\"", Arguments(@"C:\a,b"));
-            Assert.AreEqual(@"C:\", Arguments(@"C:\"));
-            Assert.AreEqual("\"" + Install + "\\License.rtf\"", Arguments(Install + @"\License.rtf"));
+            OpenForUserTarget.Command? c = Command(Install + @"\License.rtf");
+            Assert.IsTrue(c.HasValue && !c.Value.ByEclusa);
+            Assert.AreEqual("\"" + Install + "\\License.rtf\"", c!.Value.Arguments);
             Assert.AreEqual("\"" + Install + "\\doc\\faq.html\"", Arguments(Install + @"\doc\faq.html"));
         }
 
+        // A file of anyone's is only shown, selected in its folder: never opened as a double click would, so nothing put in
+        // its place runs. No folder is opened as such.
         [TestMethod]
-        [DataRow(@"C:\Users\ana\Downloads\notes.txt")]    // a document, but not one of Eclusa's
-        [DataRow(@"C:\Windows\notepad.exe")]
+        public void OpenForUser_OtherFilesAreOnlyShownInTheirFolder()
+        {
+            Assert.AreEqual("/select,\"C:\\Windows\\notepad.exe\"", Arguments(@"C:\Windows\notepad.exe", select: true));
+            Assert.AreEqual("/select,\"C:\\a,b\\tool.exe\"", Arguments(@"C:\a,b\tool.exe", select: true));
+            Assert.AreEqual("/select,\"" + Install + "\\License.rtf\"", Arguments(Install + @"\License.rtf", select: true));
+            Assert.IsNull(Arguments(@"C:\Windows\notepad.exe"));
+            Assert.IsNull(Arguments(@"C:\Users\ana\Downloads\notes.txt"));
+            Assert.IsNull(Arguments(@"C:\Program Files\EclusaX\License.rtf"), "a folder next to Eclusa's is not Eclusa's");
+            Assert.IsNull(Arguments("https://example.org/", select: true), "a web page is not a file");
+            Assert.IsNull(Arguments(@"C:\Windows", select: true), "a folder is not shown, nor opened");
+        }
+
+        [TestMethod]
         [DataRow(@"C:\Program Files\Eclusa\..\Eclusa2\License.rtf")]
         [DataRow(@"C:\Program Files\Eclusa\doc\..\doc\faq.html")]
         [DataRow(@"C:\Program Files\Eclusa\.\License.rtf")]
         [DataRow(@"C:\Program Files\Eclusa\\License.rtf")]
         [DataRow(@"C:\Program Files\Eclusa.\License.rtf")]
         [DataRow(@"C:\Program Files\Eclusa \License.rtf")]
-        [DataRow(@"C:\Users\ana\ ..\Downloads")]
+        [DataRow(@"C:\Program Files\Eclusa\doc/../License.rtf")]
+        [DataRow(@"C:\Program Files\Eclusa/License.rtf")]
+        [DataRow(@"C:\Program Files\Eclusa\doc/../../../Windows/notepad.exe")]
+        [DataRow(@"C:\Program Files\Eclusa\License.rtf\")]
         [DataRow(@"C:\Program Files\Eclusa\missing.rtf")]
-        [DataRow(@"C:\Users\ana\Nowhere")]
+        [DataRow(@"C:\Program Files\Eclusa")]
         [DataRow(@"Downloads")]
         [DataRow(@"\Users\ana\Downloads")]
         [DataRow(@"C:Users\ana\Downloads")]
-        [DataRow(@"\\server\share")]
-        [DataRow(@"\\?\C:\Users\ana\Downloads")]
+        [DataRow(@"\\server\share\x.rtf")]
+        [DataRow(@"\\?\C:\Program Files\Eclusa\License.rtf")]
         [DataRow(@"\\.\pipe\x")]
-        [DataRow("C:\\Users\\ana\\Downloads\" /e,\"C:\\")]
+        [DataRow("C:\\Program Files\\Eclusa\\License.rtf\" /e,\"C:\\")]
         [DataRow(@"C:\Program Files\Eclusa\License.rtf:stream")]
-        [DataRow(@"C:\Users\ana\Down*")]
-        [DataRow(@"C:\\")]
+        [DataRow(@"C:\Program Files\Eclusa\Lic*")]
+        [DataRow(@"C:\")]
         [DataRow(@"C:")]
         [DataRow("")]
         [DataRow("   ")]
@@ -166,6 +268,7 @@ namespace Eclusa.Tests
         public void OpenForUser_NothingElse(string? target)
         {
             Assert.IsNull(Arguments(target));
+            Assert.IsNull(Arguments(target, select: true));
         }
 
         [TestMethod]

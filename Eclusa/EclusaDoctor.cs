@@ -373,10 +373,23 @@ namespace Eclusa
                         return;
                     }
                 }
-                EnsureControllerRunning(sessionId, null, logContext);
+                EnsureControllerRunning(sessionId, null, logContext, HandBackArguments);
                 await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
-                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext);
+                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, HandBackArguments);
             });
+        }
+
+        private const string HandBackArguments = "controller " + ControllerCliArgs.HandBackOption;
+
+        /// <summary>
+        /// Whether an elevated tray in a session has a tray without elevation to give way to: unless the session's own user
+        /// runs every program as an elevated administrator (UAC off, or the built-in Administrator without Admin Approval
+        /// Mode) and the elevated tray is theirs. A tray elevated with another account's credentials always gives way.
+        /// </summary>
+        internal static bool HasTrayToGiveWayTo(bool sessionUserElevated, string? sessionUserSid, string? elevatedTraySid)
+        {
+            bool sameUser = (sessionUserSid is not null) && string.Equals(sessionUserSid, elevatedTraySid, StringComparison.OrdinalIgnoreCase);
+            return !sessionUserElevated || !sameUser;
         }
 
         private static readonly TimeSpan ControllerExitAllowance = TimeSpan.FromSeconds(30);
@@ -403,7 +416,7 @@ namespace Eclusa
 
         private static readonly object ControllerStartLock = new();
 
-        private static void EnsureControllerRunning(uint sessionId, string? note, string logContext)
+        private static void EnsureControllerRunning(uint sessionId, string? note, string logContext, string? arguments = null)
         {
             try
             {
@@ -414,7 +427,7 @@ namespace Eclusa
                         return;
                     if (note is not null)
                         Utils.Log(note, logContext);
-                    SessionProcess.Start(sessionId, AppPaths.ExecutablePath);
+                    SessionProcess.Start(sessionId, AppPaths.ExecutablePath, arguments);
                 }
             }
             catch (Exception e)
