@@ -4,7 +4,6 @@ import os
 import re
 import socket
 import time
-from pathlib import Path
 
 from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
@@ -112,7 +111,7 @@ def a4(s):
     s.check("10.0.2.15" in s.ps("ipconfig"), "the computer has its address (DHCP)")
     s.expect_curl_blocked("after the restart")
     s.expect_blocked("alpha", "after the restart")
-    s.check(s.wait_tray()["elevated"], "an administrator's tray starts elevated")
+    s.check(not s.wait_tray()["elevated"], "an administrator's tray starts without elevation")
     end = time.time() + 60
     while (wsl := wsl_defaults(s)) != "Block Block" and time.time() < end:
         time.sleep(3)
@@ -150,18 +149,22 @@ def restart(s, user="ana", early=None):
 
 # ---- allowing programs ----
 
-def by_file(s):
+# admin: "Require admin rights for changes" is on, as in a new installation: a tray without elevation asks Windows first.
+
+def by_file(s, admin=True):
     s.expect_blocked("alpha", "before it is allowed")
-    s.allow_by_file(rf"{APPS}\alpha.exe")
+    s.allow_by_file(rf"{APPS}\alpha.exe", admin)
     s.expect_network("alpha", "it was chosen")
     s.expect_blocked("beta", "only alpha was chosen")
     s.expect_curl_blocked("only alpha was chosen")
 
 
-def by_process(s):
+def by_process(s, admin=True):
     s.open_window("beta")
     s.expect_blocked("beta", "before it is allowed")
     s.tray("Whitelist by process")
+    if admin:
+        s.elevation()
     s.expect_password_prompt("Whitelist by process")
     s.check(not s.there(proc="Eclusa", id="listView"), "the list of processes is not shown before the password")
     s.give_password()
@@ -182,10 +185,12 @@ def wait_pick(s):
     s.vm.screenshot("click-a-window")
 
 
-def by_window(s):
+def by_window(s, admin=True):
     s.open_window("gamma", top=430)     # below the password prompt, which Windows opens anywhere near the upper left corner
     s.expect_blocked("gamma", "before it is allowed")
     s.tray("Whitelist by window")
+    if admin:
+        s.elevation()
     s.expect_password_prompt("Whitelist by window")
     s.ui("click", win="gamma window")
     s.expect_blocked("gamma", "a click on its window before the password allows nothing")
@@ -196,6 +201,9 @@ def by_window(s):
     s.ui("click", win="gamma window")
     s.expect_blocked("gamma", "the choice was cancelled")
     s.tray("Whitelist by window")
+    if admin:
+        s.elevation()       # none if the elevated tray has not given way yet
+    s.expect_password_prompt("Whitelist by window, again")
     s.give_password()
     wait_pick(s)
     # Clicks on Windows itself choose nothing: the balloon that explains what to do, the taskbar and the desktop.
@@ -208,7 +216,7 @@ def by_window(s):
     s.expect_network("gamma", "its window was clicked")
     s.expect_blocked("delta", "nobody chose it")
     s.close_window("gamma")
-    s.check(set(s.exceptions()) == {"alpha.exe", "beta.exe", "gamma.exe"}, "only the three programs chosen are allowed")
+    s.check(set(s.exceptions(admin=admin)) == {"alpha.exe", "beta.exe", "gamma.exe"}, "only the three programs chosen are allowed")
 
 
 test("A5", "permitir por executável", "ready", "a5")(by_file)
@@ -220,6 +228,8 @@ test("A7", "permitir por janela", "a6")(by_window)
 def third(s):
     s.allow_by_file(rf"{APPS}\gamma.exe")
     s.expect_network("gamma", "it was chosen")
+    # The tests that start from here find the tray as after a logon: the elevated one gives way once it has nothing open.
+    s.hand_back()
 
 
 @test("A5-A7b", "o mesmo sem elevação, com a opção de administrador desligada", "ready")
@@ -230,31 +240,51 @@ def without_elevation(s):
     s.apply_manage()
     s.ui("gone", 15, **s.MANAGE)
     s.start_tray(elevated=False)
-    by_file(s)
-    by_process(s)
-    by_window(s)
+    by_file(s, admin=False)
+    by_process(s, admin=False)
+    by_window(s, admin=False)
+    s.check(not s.consent_open() and not s.tray_elevated(), "Windows was not asked for elevation: the tray is still without it")
 
 
 @test("A8", "cancelar não cria exceções", "allowed")
 def a8(s):
+    # Windows' prompt first: declined, nothing is asked or opened, the tray says why and stays as it was.
+    s.check(not s.tray_elevated(), "control: the tray runs without elevation, as after a logon")
+    for item in ("executable", "process", "window"):
+        s.tray("Whitelist by " + item)
+        s.elevation(accept=False)
+        s.expect_no_password_prompt(f"Whitelist by {item}, the elevation declined")
+        s.check(not s.there(id="1148", **s.OPEN_FILE) and not s.there(proc="Eclusa", id="listView"), "declining the elevation opens nothing")
+    s.check(bool(s.toast("requires administrator rights")), "the tray says why")
+    s.keys("^+p")       # the same through its key
+    s.elevation(accept=False)
+    s.expect_no_password_prompt("Ctrl+Shift+P, the elevation declined")
+    s.check(not s.tray_elevated(), "the tray is still without elevation")
     before = s.exceptions()
     for item in ("executable", "process", "window"):
         s.tray("Whitelist by " + item)
+        s.elevation()       # none if the elevated tray has not given way yet
         s.expect_password_prompt("Whitelist by " + item)
         s.cancel_password()
         s.check(not s.there(2, id="1148", **s.OPEN_FILE) and not s.there(proc="Eclusa", id="listView"), "cancelling the password opens nothing")
     s.tray("Whitelist by executable")
+    s.elevation()
+    s.expect_password_prompt("Whitelist by executable")
     s.give_password()
     s.ui("find", 10, id="1148", **s.OPEN_FILE)
     s.keys("{ESC}")
     s.tray("Whitelist by process")
+    s.elevation()
+    s.expect_password_prompt("Whitelist by process")
     s.give_password()
     processes = dict(proc="Eclusa", win="ProcessesForm|Processes - Eclusa")
     s.ui("click", 15, id="btnCancel", **processes)
     s.check(s.ui("gone", 10, **processes), "Cancel closes the list of processes")   # a menu opened before that takes the click away
     s.tray("Whitelist by window")
+    s.elevation()
+    s.expect_password_prompt("Whitelist by window")
     s.give_password()
-    s.tray("Whitelist by window")
+    s.tray("Whitelist by window")       # cancels the choice, in the tray that waits for it
     after = s.exceptions()
     s.check(before == after, f"the exceptions are the same: {after}")
 
@@ -262,6 +292,8 @@ def a8(s):
 @test("A9", "a escolha não se perde se a autorização expirar", "allowed")
 def a9(s):
     s.tray("Whitelist by executable")
+    s.elevation()
+    s.expect_password_prompt("Whitelist by executable")
     s.give_password()
     s.ui("find", 15, id="1148", **s.OPEN_FILE)
     time.sleep(130)
@@ -274,13 +306,22 @@ def a9(s):
 
 # ---- Manage ----
 
-@test("A10", "Gerir pede a password e mostra as exceções", "allowed")
+@test("A10", "Gerir pede a elevação do Windows antes da password e mostra as exceções, também sem ela", "allowed")
 def a10(s):
+    s.check(not s.tray_elevated(), "control: the tray runs without elevation, as after a logon")
     s.tray("Manage")
-    s.expect_password_prompt("Manage")
+    s.check(s.elevation(accept=False), "Windows asks for elevation first")      # and Eclusa has not asked for its password yet
+    s.expect_password_prompt("Manage, the elevation declined")
     s.give_password("wrong-password")
     s.check(not s.there(3, **s.MANAGE), "a wrong password does not open Manage")
+    s.open_manage(accept=False)
+    s.check(not s.tray_elevated(), "declined, Manage opens without elevation")
+    names = s.listed()
+    s.vm.screenshot("manage-without-elevation")
+    s.check({"alpha.exe", "beta.exe", "gamma.exe"} <= set(names), f"it lists what was allowed: {names}")
+    s.close_manage()
     s.open_manage()
+    s.check(s.tray_elevated(), "accepted, Manage opens in an elevated tray")
     names = s.listed()
     s.vm.screenshot("manage")
     s.check({"alpha.exe", "beta.exe", "gamma.exe"} <= set(names), f"it lists what was allowed: {names}")
@@ -316,9 +357,14 @@ def a11(s):
 
 @test("A12", "mudar uma opção no tabuleiro não apaga exceções", "allowed")
 def a12(s):
+    # Declined, the option stays as it was: "on" below would otherwise be "off".
+    s.tray("Enable blocklists")
+    s.elevation(accept=False)
+    s.expect_no_password_prompt("Enable blocklists, the elevation declined")
     before = s.exceptions()
     for turn in ("on", "off"):
         s.tray("Enable blocklists")
+        s.elevation()
         s.expect_password_prompt("Enable blocklists")
         s.give_password()
         time.sleep(3)
@@ -347,6 +393,7 @@ def a23(s):
         s.keys("^+" + key)
         s.expect_no_password_prompt(f"Ctrl+Shift+{key.upper()} while Manage is open", 1.5)
     s.check(not s.there(id="1148", **s.OPEN_FILE) and not s.there(proc="Eclusa", id="listView"), "nothing to choose from opens")
+    s.check(not s.consent_open(), "and Windows is not asked for elevation")
     s.tray("Change mode", "Block all")
     time.sleep(3)
     s.expect_blocked("alpha", "Block all")
@@ -358,11 +405,16 @@ def a23(s):
     restart(s)
     s.wait_tray()
     s.expect_blocked("alpha", "Block all survives the restart")
+    s.tray("Change mode", "Normal protection")
+    s.elevation(accept=False)
+    s.expect_no_password_prompt("leaving Block all, the elevation declined")
+    s.expect_blocked("alpha", "declined, it stays in Block all")
     s.open_manage()
     s.check(s.checkbox("chkAutoLearnAskInbound") == option, "the option was saved")
     s.check({"alpha.exe", "beta.exe", "gamma.exe"} <= set(s.listed()), "so were the exceptions")
     s.close_manage()
     s.tray("Change mode", "Normal protection")
+    s.elevation()
     s.expect_password_prompt("leaving Block all")
     s.give_password()
     s.expect_network("alpha", "back in Normal", timeout=RETURN)
@@ -426,6 +478,7 @@ def a35(s):
             Start-Process '{APPS}\beta.exe' -ArgumentList 'watch C:\vmtest\out\beta.log {SITE} 443'""", "ana")
         s.ps(f"Start-Process powershell.exe -ArgumentList '-NoProfile', '-EncodedCommand', '{encoded}'")
         s.tray("Change mode", "Normal protection")
+        s.elevation()       # the tray Windows starts is without elevation; the time counts from the password
         s.expect_password_prompt("leaving Block all")
         began = s.ps("(Get-Date).ToUniversalTime().ToString('HH:mm:ss.fff')")
         s.give_password()
@@ -454,13 +507,18 @@ ALERT = dict(proc="Eclusa", win="Eclusa AutoLearn Alert")
 
 
 def start_autolearn(s):
+    """In an elevated tray: the tray without elevation asks Windows first, and the elevated one keeps the AutoLearn key."""
     s.tray("Change mode", "Autolearn")
+    s.elevation()
     s.expect_password_prompt("starting AutoLearn")
     s.give_password()
     time.sleep(3)
 
 
 PASSWORD_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="password is needed again")
+# A tray without elevation cannot answer for an administrator: its notice says so, and a click on it asks Windows first.
+ELEVATION_BALLOON = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="waiting for your decision, which requires administrator")
+NOTICE = dict(win="Windows.UI.Core.CoreWindow", type="Text", name="waiting for your decision")    # either of them
 
 
 def keep_notifications(s, seconds=30):
@@ -472,8 +530,8 @@ def keep_notifications(s, seconds=30):
         if ($now -ne SECONDS) { throw "notifications stay for $now s" }""".replace("SECONDS", str(seconds)), to="ana")
 
 
-def click_balloon(s, again):
-    """Clicks Eclusa's balloon about the password. Windows shows it for a limited time: until it is on
+def click_balloon(s, again, balloon=PASSWORD_BALLOON):
+    """Clicks Eclusa's balloon about the password (or another one). Windows shows it for a limited time: until it is on
     screen, again() makes Eclusa show the next one. Like a person, this waits a second, until the balloon has slid
     into place, uses only the mouse (the agent's usual click first brings the window to the front, which gives a
     notification the keyboard), and clicks once more while the balloon is still there. A balloon that goes right after a
@@ -481,12 +539,12 @@ def click_balloon(s, again):
     has only expired."""
     end = time.time() + 180
     while time.time() < end:
-        if s.there(6, **PASSWORD_BALLOON):
+        if s.there(6, **balloon):
             time.sleep(1)
             clicked = 0
             while True:
                 try:
-                    s.ui("click", 0, mouse=True, **PASSWORD_BALLOON)
+                    s.ui("click", 0, mouse=True, **balloon)
                     clicked = time.time()
                 except VmError as e:
                     if not re.search("not found|no place on screen", str(e)):
@@ -494,7 +552,7 @@ def click_balloon(s, again):
                     break
                 while time.time() - clicked < 1.2:
                     # Two looks: in A14 on 23 December one look missed it 1.0 s after the click, and it was on screen 8 s later.
-                    if s.there(0, **s.PROMPT) or not (s.there(0, **PASSWORD_BALLOON) or s.there(0.5, **PASSWORD_BALLOON)):
+                    if s.there(0, **s.PROMPT) or (balloon is not PASSWORD_BALLOON and s.consent_open()) or not (s.there(0, **balloon) or s.there(0.5, **balloon)):
                         s.note(f"the balloon went {time.time() - clicked:.1f} s after the click")
                         return
                 s.note("the balloon is still there: Windows did not take the click")
@@ -584,6 +642,10 @@ def from_other_computer():
 
 @test("A13", "aprendizagem: só o programa permitido ganha rede, para fora e para dentro", "allowed")
 def a13(s):
+    s.tray("Change mode", "Autolearn")
+    s.elevation(accept=False)
+    s.expect_no_password_prompt("starting AutoLearn, the elevation declined")
+    s.check(bool(s.toast("requires administrator rights")), "declined, the tray says why")
     s.open_manage()
     s.checkbox("chkAutoLearnAskInbound", True)
     s.apply_manage()
@@ -641,7 +703,10 @@ def a14(s):
             answer(s, "btnBlock")   # fetched before the 10 minutes were over
     s.note("the balloon is still on screen" if s.there(0, **PASSWORD_BALLOON) else "the balloon has gone")
     epsilon_waits()
-    click_balloon(s, epsilon_waits)
+    # The elevated tray says that the password is needed. Had it given way meanwhile (its key gone, nothing open for a minute),
+    # the tray without elevation would say that an administrator is needed, and a click on that asks Windows first.
+    click_balloon(s, epsilon_waits, NOTICE)
+    s.elevation()
     s.expect_password_prompt("10 minutes have passed")
     s.give_password()
     wait_alert(s, "epsilon")
@@ -738,6 +803,14 @@ def a34(s):
     s.check(s.connects("epsilon") != "ok", "epsilon is blocked")
     first = s.there(30, **PASSWORD_BALLOON)
     s.check(bool(first), "the notice comes")
+    # The elevated tray in which AutoLearn started lost its key with the lock. With nothing open it gives way to a tray without
+    # elevation, which cannot answer the prompts either: it says so at once, and from then on it is the one that reminds.
+    def block_alerts():     # about programs fetched before the lock: they would keep it
+        if s.there(0, **ALERT):
+            answer(s, "btnBlock")
+    s.hand_back(300, block_alerts)
+    first = s.there(30, **ELEVATION_BALLOON)
+    s.check(bool(first), "the tray without elevation says that the decision needs an administrator")
     # From here on the user works in another window and ignores it: Windows leaves a notice that has the keyboard on screen.
     # Its own programs may join those that wait, which brings the notice back at once, so the time counts from the last notice
     # with a new number.
@@ -750,7 +823,7 @@ def a34(s):
         if not s.ui("foreground")["name"].startswith("beta"):
             s.ui("click", win="beta window")
         s.keys("{DOWN}")
-        seen, now = s.there(0, **PASSWORD_BALLOON), time.time() - began
+        seen, now = s.there(0, **NOTICE), time.time() - began
         if not seen:
             visible = False
         elif number(seen) != waiting:
@@ -764,35 +837,58 @@ def a34(s):
     s.vm.screenshot("notice-again")
     s.check(again is not None, f"it comes back while the same {waiting} programs wait")
     s.check(540 < again < 720, f"10 minutes after it was last shown ({again:.0f} s)")
+    s.close_window("beta")
+    # A click on it asks Windows for elevation, and the elevated tray for the password; another program brings it back.
+    click_balloon(s, lambda: s.connects("delta"), ELEVATION_BALLOON)
+    s.check(s.elevation(), "the notice asks Windows for elevation")
+    s.expect_password_prompt("the notice was clicked")
+    s.give_password()
+    wait_alert(s, "epsilon")
 
 
-@test("A15", "Mostrar ligações: password para abrir, desbloquear e atualizar ao fim de 10 minutos", "allowed")
+@test("A15", "Mostrar ligações: password para abrir, elevação e password para desbloquear, e atualizar ao fim de 10 minutos", "allowed")
 def a15(s):
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
+
+    def delta_listed():
+        # The window may still be opening: a click that lands beside the box leaves it as it was.
+        for attempt in (1, 2, 3):
+            if s.ui("find", id="chkShowBlocked", **window)["checked"]:
+                break
+            if attempt > 1:
+                s.note(f"'Show blocked apps' is still off after click {attempt - 1}")
+            s.ui("click", id="chkShowBlocked", **window)
+            time.sleep(1)
+        s.check(s.ui("find", id="chkShowBlocked", **window)["checked"], "'Show blocked apps' is on")
+        s.check(s.connects("delta") == "denied", "delta is blocked")
+        began = time.time()
+        while not s.there(4, name=r"^delta\.exe", **window):
+            if time.time() > began + 20:
+                raise Failed("Connections does not list delta as blocked")
+            s.ui("click", id="btnRefresh", **window)
+        s.check(True, f"the program that was just blocked is listed ({time.time() - began:.0f} s)")
+
+    def unblock_delta():
+        s.ui("click", name=r"^delta\.exe", right=True, **window)
+        s.ui("click", proc="Eclusa", type="MenuItem", name="^Unblock")
+
     s.tray("Show connections")
     s.expect_password_prompt("Show connections")
     s.check(not s.there(**window), "nothing is shown before the password")
     s.give_password()
     s.ui("find", 15, **window)
-    # The window may still be opening: a click that lands beside the box leaves it as it was.
-    for attempt in (1, 2, 3):
-        if s.ui("find", id="chkShowBlocked", **window)["checked"]:
-            break
-        if attempt > 1:
-            s.note(f"'Show blocked apps' is still off after click {attempt - 1}")
-        s.ui("click", id="chkShowBlocked", **window)
-        time.sleep(1)
-    s.check(s.ui("find", id="chkShowBlocked", **window)["checked"], "'Show blocked apps' is on")
-    s.check(s.connects("delta") == "denied", "delta is blocked")
-    began = time.time()
-    while not s.there(4, name=r"^delta\.exe", **window):
-        if time.time() > began + 20:
-            raise Failed("Connections does not list delta as blocked")
-        s.ui("click", id="btnRefresh", **window)
-    s.check(True, f"the program that was just blocked is listed ({time.time() - began:.0f} s)")
+    s.check(not s.consent_open(), "looking needs no elevation")
+    delta_listed()
     s.vm.screenshot("connections")
-    s.ui("click", name=r"^delta\.exe", right=True, **window)
-    s.ui("click", proc="Eclusa", type="MenuItem", name="^Unblock")
+    unblock_delta()
+    if s.elevation():
+        # The tray that asked has closed, and its window with it. The elevated tray opens Connections again, where the
+        # program is chosen once more: nothing chosen without elevation is taken over.
+        s.expect_password_prompt("Show connections, in the elevated tray")
+        s.give_password()
+        s.ui("find", 15, **window)
+        delta_listed()
+        unblock_delta()
     s.expect_password_prompt("Unblock")
     s.expect_blocked("delta", "the password was not given yet")
     s.give_password()
@@ -856,6 +952,7 @@ def look(s, label):
     shot("modes")
     s.close_menu()
     s.tray("Manage")
+    s.elevation()
     s.expect_password_prompt("Manage")
     shot("password")
     s.give_password()
@@ -900,6 +997,7 @@ def look(s, label):
     time.sleep(10)      # its balloon covers the icons
     icon("block-all")
     s.tray("Change mode", "Normal protection")      # AutoLearn starts only from there
+    s.elevation()
     s.expect_password_prompt("leaving Block all")
     s.give_password()
     time.sleep(3)
@@ -915,23 +1013,31 @@ def look(s, label):
 def a16(s):
     s.start_tray(elevated=False)
     other = "Outra-Pass-2027"
-    s.tray("Manage")
-    s.ui("click", id="lnkForgot", **s.PROMPT)
-    s.uac(accept=False)
+
+    def forgot(accept):
+        # In the password prompt of Manage opened without elevation: an elevated tray would start the reset without asking.
+        s.tray("Manage")
+        s.elevation(accept=False)
+        s.expect_password_prompt("Manage, without elevation")
+        s.ui("click", id="lnkForgot", **s.PROMPT)
+        s.uac(accept=accept)
+
+    forgot(False)
     time.sleep(2)
     s.check(not s.there(2, proc="Eclusa", id="txtConfirm"), "declining the elevation offers nothing")
     if s.asks_password(0):
         s.cancel_password()
     names = s.exceptions()
-    s.tray("Manage")
-    s.ui("click", id="lnkForgot", **s.PROMPT)
-    s.uac()
+    s.start_tray(elevated=False)        # instead of the elevated tray in which Manage opened
+    forgot(True)
     s.set_first_password(other)
     s.check(bool(s.there(15, proc="Eclusa", name="password has been set")), "an administrator sets another one")
     s.keys("{ENTER}")
     if s.asks_password(2):
         s.cancel_password()
     s.tray("Manage")
+    s.elevation(accept=False)
+    s.expect_password_prompt("Manage, with the old password")
     s.give_password(PASSWORD)
     s.check(not s.there(3, **s.MANAGE), "the old password no longer works")
     s.check(s.exceptions(other) == names, "the new one does, and the exceptions are the same")
@@ -941,7 +1047,8 @@ def a16(s):
 def a17(s):
     s.start_tray(elevated=False)
     other = "Outra palavra-passe, bastante mais comprida do que 16 letras (2027)"
-    s.open_manage()
+    s.open_manage(accept=False)     # declined: Manage opens without elevation, where one's own password can be changed
+    s.check(not s.tray_elevated(), "Manage is open without elevation")
     s.tab("General")
     s.ui("click", id="chkChangePassword", **s.MANAGE)
     s.type_into(other, id="txtPassword", **s.MANAGE)
@@ -953,6 +1060,7 @@ def a17(s):
     s.apply_manage(PASSWORD)
     s.check(not s.consent_open(), "no elevation is asked")
     s.check(s.ui("gone", 15, **s.MANAGE), "Manage closes")
+    s.check(not s.tray_elevated(), "the tray is still without elevation")
     s.check({"alpha.exe", "beta.exe", "gamma.exe"} <= set(s.exceptions(other)), "the new password opens Manage")
 
 
@@ -966,22 +1074,31 @@ def a18(s):
     s.check(not s.wait_tray()["elevated"], "a standard user's tray is not elevated")
     s.expect_network("alpha", "allowed for everybody", to="rui")
     s.tray("Whitelist by executable")
-    s.expect_no_password_prompt("the change needs an administrator")
+    s.elevation(accept=False)       # Windows asks for an administrator's credentials
+    s.expect_no_password_prompt("no administrator was given")
     s.check(bool(s.toast("requires administrator rights")), "the reason is given")
     s.vm.screenshot("needs-administrator")
     s.tray("Change mode", "Block all")
     time.sleep(3)
     s.expect_no_password_prompt("Block all")
+    s.check(not s.consent_open(), "Block all needs no administrator")
     s.expect_blocked("alpha", "Block all, chosen by a standard user", to="rui")
     s.tray("Elevate")
     s.uac(password=ANA)
     s.wait_tray(elevated=True)
     s.tray("Change mode", "Normal protection")
+    s.elevation()       # elevated already
     s.expect_password_prompt("leaving Block all")
     s.give_password()
     s.expect_network("alpha", "back in Normal", to="rui")
-    s.allow_by_file(rf"{APPS}\delta.exe")
+    s.allow_by_file(rf"{APPS}\delta.exe", credentials=ANA)
     s.expect_network("delta", "the elevated tray may allow programs", to="rui")
+    # It runs as the administrator: once it has nothing open, the standard user's own tray takes its place.
+    took = s.hand_back()
+    users = s.tray_users()
+    s.check(len(users) == 1 and users[0].lower().endswith("\\rui"), f"the tray that is back is the standard user's, without elevation ({users}, {took:.0f} s)")
+    s.allow_by_file(rf"{APPS}\epsilon.exe", credentials=ANA)
+    s.expect_network("epsilon", "an administrator's credentials, given for the change, allow it", to="rui")
 
 
 @test("A19", "ligar a opção basta com a password, desligá-la exige administrador", "ready")
@@ -991,12 +1108,12 @@ def a19(s):
     s.apply_manage()
     s.ui("gone", 15, **s.MANAGE)
     s.start_tray(elevated=False)
-    s.open_manage()
+    s.open_manage(admin=False)      # with the option off, Windows is not asked
     s.check(not s.checkbox("chkRequireAdminForChanges"), "the option is off")
     s.checkbox("chkRequireAdminForChanges", True)
     s.apply_manage()
     s.check(not s.consent_open() and s.ui("gone", 15, **s.MANAGE), "turning it on needs only the password")
-    s.open_manage()
+    s.open_manage(accept=False)     # on: Windows asks first; declined, Manage opens without elevation
     s.check(s.checkbox("chkRequireAdminForChanges"), "the option is on")
     s.checkbox("chkRequireAdminForChanges", False)
     s.ui("click", id="btnOK", **s.MANAGE)
@@ -1005,6 +1122,44 @@ def a19(s):
     s.close_manage()
     s.open_manage()
     s.check(s.checkbox("chkRequireAdminForChanges"), "the option is still on")
+    s.checkbox("chkRequireAdminForChanges", False)
+    s.apply_manage()
+    s.check(s.ui("gone", 15, **s.MANAGE), "elevated, Manage applies it")
+    s.open_manage(admin=False)
+    s.check(not s.checkbox("chkRequireAdminForChanges"), "elevated, it can be turned off")
+
+
+@test("A40", "o tabuleiro elevado para uma alteração dá lugar a um sem elevação quando fica um minuto sem nada aberto", "allowed")
+def a40(s):
+    s.check(not s.tray_elevated(), "control: the tray runs without elevation, as after a logon")
+    s.open_manage()
+    trays = s.tray_processes()
+    s.check(len(trays) == 1 and trays[0]["elevated"], "Manage opens in an elevated tray, which took the place of the other one")
+    time.sleep(80)
+    s.check(s.tray_elevated() and bool(s.there(**s.MANAGE)), "while Manage is open, the elevated tray stays, however long")
+    s.close_manage()
+    # It has the keys, which the tray it replaced may still have held when it started.
+    s.keys("^+e")
+    s.check(not s.elevation(), "Ctrl+Shift+E in the elevated tray asks Windows for nothing")
+    s.expect_password_prompt("Ctrl+Shift+E in the elevated tray")
+    s.cancel_password()
+    took = s.hand_back()
+    back = time.time()
+    s.check(took < 100, f"with nothing open it gives way within a minute and a half ({took:.0f} s)")
+    users = s.tray_users()
+    s.check(len(users) == 1 and users[0].lower().endswith("\\ana"), f"one tray is back, the user's own, without elevation ({users})")
+    # The one that is back has the keys too, and a change asks Windows again.
+    s.keys("^+e")
+    s.elevation(accept=False)
+    s.check(bool(s.toast("requires administrator rights")), "declined, the tray says why")
+    s.check(not s.tray_elevated(), "and it stays without elevation")
+    # The service looks again a minute after it started that tray, and starts no second one.
+    time.sleep(max(0, 75 - (time.time() - back)))
+    s.check(len(s.tray_processes()) == 1, "a minute later there is still one tray")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 30 -ErrorAction SilentlyContinue; exit 0")
+    s.check("handed over" not in log and "handing over" not in log, "the service's log has nothing to say about it")
+    found = icons(s)
+    s.check(len(found) == 1, f"one icon: the trays that went took theirs with them ({found})")
 
 
 # ---- failure, upgrade and removal ----
@@ -1026,16 +1181,17 @@ def a20(s):
 
 
 def no_task(s):
-    """Any program in the session could run a task that starts the tray elevated, with its own environment variables."""
+    """Earlier versions started the tray with a task at the highest run level, which any program in the session could run with
+    its own environment variables."""
     left = s.ps("Get-ScheduledTask | ? { $_.Actions.Execute -match 'Eclusa' } | % TaskName; exit 0")
     s.check(not left, f"no scheduled task starts Eclusa ({left or 'none'})")
 
 
-@test("A31", "o ícone do tabuleiro arranca sempre com o Windows", "allowed")
+@test("A31", "o ícone do tabuleiro arranca sempre com o Windows, sem elevação", "allowed")
 def a31(s):
     for _ in range(5):
         restart(s)
-        s.check(s.wait_tray()["elevated"], "the tray starts when the user logs on")
+        s.check(not s.wait_tray()["elevated"], "the tray starts when the user logs on, without elevation")
         s.check(len(s.tray_processes()) == 1, "only one")
     log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12 -ErrorAction SilentlyContinue; exit 0")
     s.check("The tray was not running" not in log, "each time at the first try")
@@ -1046,7 +1202,7 @@ def a31(s):
 PROFILERS = {"environment": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A36}", "registry": "{5E0C1A36-7B1D-4C52-9A36-3D2F6B8A0A37}"}
 
 
-@test("A36", "o que um programa da pessoa põe nas variáveis de ambiente e no registo não entra no tabuleiro elevado", "allowed")
+@test("A36", "com um profiler do .NET nas variáveis e no registo da pessoa, o tabuleiro arranca sem elevação e nada da Eclusa fica elevado sem o UAC", "allowed")
 def a36(s):
     # The CLR loads the profiler these values name into every .NET program of the user, and reports one it cannot load.
     s.ps(rf"""
@@ -1066,133 +1222,58 @@ def a36(s):
         return [where for where, profiler in PROFILERS.items() if profiler in said]
 
     tray = s.wait_tray()
-    s.check(tray["elevated"], "the tray started elevated with Windows")
+    s.check(not tray["elevated"], "the tray started with Windows runs without elevation")
+    # The service looks again a minute after the logon. Until then nothing of Eclusa runs elevated, and nothing asks for it.
+    elevated, asked, end = set(), False, time.time() + 75
+    while time.time() < end:
+        elevated |= {t["pid"] for t in s.tray_processes() if t["elevated"]}
+        asked = asked or s.consent_open()
+        time.sleep(3)
+    s.check(not elevated and not asked, f"no Eclusa.exe runs elevated in the session, and Windows is not asked ({sorted(elevated) or 'none'})")
+    s.check(len(s.tray_processes()) == 1, "one tray")
     found = told_to_load(tray["pid"])
-    s.check(not found, f"nothing told it to load a profiler ({', '.join(found) or 'nothing'})")
-    tray = s.start_tray(elevated=False)
-    found = told_to_load(tray["pid"])
-    s.check(found == ["environment"], f"control: a tray the user starts, without elevation, was told to by the environment ({', '.join(found) or 'nothing'})")
+    s.check(found == ["environment"], f"control: like any program of the user, the tray was told to by the environment ({', '.join(found) or 'nothing'})")
     no_task(s)
+    # An accepted risk, recorded: Windows builds the environment of a program it elevates with its prompt from the user's
+    # profile, so the tray elevated for a change gets these too, after the user's consent.
+    s.open_manage()
+    pid = s.wait_tray(elevated=True)["pid"]
+    s.note(f"the tray elevated with the prompt of Windows was told to load a profiler by: {', '.join(told_to_load(pid)) or 'nothing'}")
+    s.close_manage()
 
 
-PLANTED = r"C:\vmtest\out\planted.dll"
-CLIMBING = "..\\" * 12 + PLANTED[3:]     # the same file, for a setting that is put after the name of a folder
-# With each of these in HKCU\Software\Microsoft\.NETFramework the CLR loads other code, in an elevated program too.
-CLR_SETTINGS = {
-    "profiler": {"COR_ENABLE_PROFILING": 1, "COR_PROFILER": PROFILERS["registry"], "COR_PROFILER_PATH": r"C:\nosuch\profiler.dll"},
-    "JIT": {"JitName": CLIMBING},
-    "alternative JIT": {"AltJit": "*", "AltJitName": CLIMBING},
-    "garbage collector": {"GCName": CLIMBING},
-    "configuration file": {"config": r"C:\vmtest\out\planted.config"},
-}
+LICENCE = r"C:\Program Files\Eclusa\License.rtf"
 
 
-@test("A39", "o que o .NET lê do registo da pessoa não carrega outro código com as variáveis do tabuleiro elevado", "clean")
+@test("A39", "o que o tabuleiro elevado abre corre como a pessoa, sem elevação, mesmo com o programa que o abre trocado no registo dela", "allowed")
 def a39(s):
-    source = (Path(__file__).parent.parent / "Eclusa.Windows" / "SessionProcess.cs").read_text(encoding="utf-8-sig")
-    ours = re.findall(r'"([^"=]+)=([^"]*)"', re.search(r"ClrVariables =\s*\{(.*?)\};", source, re.S)[1])
-    s.note(f"the variables of the elevated tray: {ours}")
-
-    # Opening the planted DLL is written to Windows' security log. No assembly has the name in the planted configuration file.
-    clr = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+    # What any program of the user may do without elevation: have .rtf files opened by a program of its choice. An elevated
+    # program that opened one itself would run that program elevated: the way round the prompt known from fodhelper.exe.
     s.ps(rf"""
-        auditpol.exe /set /subcategory:'{{0CCE921D-69AE-11D9-BED3-505054503030}}' /success:enable | Out-Null
-        Copy-Item C:\Windows\System32\version.dll '{PLANTED}'
-        $acl = Get-Acl '{PLANTED}' -Audit
-        $acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule([Security.Principal.SecurityIdentifier]'S-1-1-0', 'ReadData, ExecuteFile', 'Success')))
-        Set-Acl '{PLANTED}' $acl
-        Set-Content C:\vmtest\out\planted.config -Encoding ascii ('<configuration><runtime><appDomainManagerType value="NoSuch"/>' +
-            '<appDomainManagerAssembly value="nosuch, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0123456789abcdef"/></runtime></configuration>')""")
+        New-Item 'HKCU:\Software\Classes\VmTest.Rtf\shell\open\command' -Value '"{APPS}\epsilon.exe" window 40' -Force | Out-Null
+        New-Item 'HKCU:\Software\Classes\.rtf' -Value 'VmTest.Rtf' -Force | Out-Null
+        Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.rtf\UserChoice' -Recurse -ErrorAction SilentlyContinue; exit 0""", to="ana")
 
-    def run(fill, variables=()):
-        said = s.ps(r"""
-            $path = 'Software\Microsoft\.NETFramework'; $fusion = 'Software\Microsoft\Fusion'
-            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
-            $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($path)
-            $start = New-Object Diagnostics.ProcessStartInfo '""" + clr + r"""\RegAsm.exe', '/?'
-            $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
-            """ + "\n".join(f"$start.EnvironmentVariables['{name}'] = '{value}'" for name, value in variables) + "\n" + fill + r"""
-            $began = Get-Date
-            $p = [Diagnostics.Process]::Start($start)
-            $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
-            if (-not $p.WaitForExit(20000)) { $p.Kill(); $p.WaitForExit() }
-            foreach ($place in $path, $fusion) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($place, $false) }
-            Start-Sleep 2
-            $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
-                ? { $_.ProviderName -match '\.NET Runtime|Application Error' -and $_.Message -match "\b$($p.Id)\b|RegAsm" } | % { "$($_.ProviderName) $($_.Id): $($_.Message)" }
-            $opened = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4663; StartTime = $began } -ErrorAction SilentlyContinue |
-                ? { $_.Message -match 'planted\.dll' -and $_.Message -match 'RegAsm\.exe' }
-            $text = ("$($out.Result) $($err.Result)" -replace '\s+', ' ').Trim()
-            "exit $('{0:X8}' -f $p.ExitCode), planted DLL opened: $([bool]$opened), says '$($text.Substring(0, [Math]::Min(90, $text.Length)))', events '$(("$events" -replace '\s+', ' ').Trim())'"
-            exit 0""", to="ana-high", timeout=120)
-        s.note(said[:300])
-        return said
+    def opened(how):
+        """The processes of the program that opened the licence; it is closed again."""
+        s.check(bool(s.there(20, win="epsilon window")), f"the licence opens with the program the user chose: {how}")
+        found = s.vm.call("system", "processes", proc="epsilon")
+        s.close_window("epsilon")
+        return found
 
-    usual = run("")
-    s.check("events ''" in usual and "opened: False" in usual, "control: the program runs")
-    unset = []
-    for name, values in CLR_SETTINGS.items():
-        fill = "\n".join(f"$key.SetValue('{k}', {v if isinstance(v, int) else chr(39) + v + chr(39)})" for k, v in values.items())
-        s.check(run(fill) != usual, f"control: the CLR reads it from the user's registry: {name}")
-        if run(fill, ours) != usual:
-            unset.append(name)
-
-    # Every name in the CLR's own files, those above included, as a setting that names the planted DLL.
-    count = int(s.ps(rf"""
-        $names = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-        foreach ($file in '{clr}\clr.dll', '{clr}\clrjit.dll', '{clr}\mscoreei.dll', 'C:\Windows\System32\mscoree.dll') {{
-            $bytes = [IO.File]::ReadAllBytes($file)
-            foreach ($offset in 0, 1) {{
-                $text = [Text.Encoding]::Unicode.GetString($bytes, $offset, ($bytes.Length - $offset) -band -2)
-                foreach ($m in [regex]::Matches($text, '[A-Za-z_][A-Za-z0-9_]{{2,63}}(?=\0)')) {{ [void]$names.Add($m.Value) }}
-            }}
-        }}
-        [void]$names.Remove('COR_ENABLE_PROFILING')     # a number, set apart
-        if (-not $names.Contains('JitName')) {{ throw 'JitName is not there' }}
-        [IO.File]::WriteAllLines('C:\vmtest\out\names.txt', $names); $names.Count""", timeout=120))
-    s.check(count > 500, f"{count} names in the files of the CLR")
-
-    def fill_all(dll, switches, first=0, end=count, without=()):
-        return rf"""
-            $names = [IO.File]::ReadAllLines('C:\vmtest\out\names.txt')
-            foreach ($place in $path, "$path\v4.0.30319", "$path\Policy", $fusion) {{
-                $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($place)
-                foreach ($name in $names[{first}..{end - 1}]) {{
-                    if ($name -in {", ".join(repr(name) for name in ("", *without))}) {{ continue }}
-                    if ({"$true" if switches else "$false"} -and $name -match '(?i)enable|^use|allow|force|attach|on$') {{ $k.SetValue($name, 1) }} else {{ $k.SetValue($name, '{dll}') }}
-                }}
-            }}
-            $key.SetValue('COR_ENABLE_PROFILING', 1)"""
-
-    def opened(*what):
-        return "opened: True" in run(fill_all(*what), ours)
-
-    def culprit(dll, switches, without):
-        """The name that leads to the DLL, or the names between which it takes two."""
-        first, end = 0, count
-        while end - first > 1:
-            middle = (first + end) // 2
-            if opened(dll, switches, first, middle, without):
-                end = middle
-            elif opened(dll, switches, middle, end, without):
-                first = middle
-            else:
-                break
-        return s.ps(rf"[IO.File]::ReadAllLines('C:\vmtest\out\names.txt')[{first}..{min(end, first + 40) - 1}] -join ' '")
-
-    found = []
-    for dll in (PLANTED, CLIMBING):
-        for switches in (False, True):
-            s.check("opened: True" in run(fill_all(dll, switches)), f"control: with every name set to {dll}, it is opened")
-            while len(found) < 6 and opened(dll, switches, 0, count, found):
-                found.append(culprit(dll, switches, found))
-                s.note(f"it is opened because of: {found[-1]}")
-
-    for value in ("|", "nosuch.dll", "clr.dll", "clrjit.dll"):      # MEASUREMENT, to be removed
-        s.note(f"COMPlus_GCName = {value}")
-        run(f"$key.SetValue('GCName', '{CLIMBING}')", [("COMPlus_GCName", value)])
-    s.check(not unset, f"the tray's variables win over the registry ({', '.join(unset) or 'all'})")
-    s.check(not found, f"with the tray's variables no name leads to the planted DLL ({'; '.join(found) or 'none'})")
+    s.check(s.ps(f"Test-Path '{LICENCE}'") == "True", "control: Eclusa's licence is installed")
+    s.vm.call("ana-high", "start", file=LICENCE, shell=True)
+    found = opened("by an elevated program of the user")
+    s.check(found and all(p["elevated"] for p in found), f"control: opened by an elevated program of the user, it runs elevated too ({found})")
+    s.open_manage()
+    s.check(s.tray_elevated(), "Manage is open in an elevated tray")
+    s.tab("Maintenance")
+    x, y, w, h = s.ui("find", id="lblLinkLicense", **s.MANAGE)["rect"]
+    s.ui("clickat", x=x + 12, y=y + min(h // 2, 8))     # on the word: the link is as wide as its column
+    found = opened("from Manage, in the elevated tray")
+    s.check(found and not any(p["elevated"] for p in found), f"the elevated tray has the service open it as the user, without elevation ({found})")
+    s.check(s.tray_elevated() and bool(s.there(**s.MANAGE)), "Manage is still open in the elevated tray")
+    s.close_manage()
 
 
 def icons(s):
@@ -1248,7 +1329,7 @@ def a33(s):
     s.check(not s.tray_processes(), "control: without help the tray is not there")
     began = time.time()
     tray = s.wait_tray(timeout=90)
-    s.check(tray["elevated"], f"it is started, as at a logon ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
+    s.check(not tray["elevated"], f"it is started, as at a logon, without elevation ({time.time() - began:.0f} s later, at {s.ps('Get-Date -Format HH:mm:ss')})")
     time.sleep(5)
     s.check(bool(icons(s)), "with its icon")
     log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 12")

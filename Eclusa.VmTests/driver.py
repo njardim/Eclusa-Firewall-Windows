@@ -170,23 +170,89 @@ class Eclusa:
         return pids[0] if pids else None
 
     def wait_tray(self, elevated=None, timeout=60):
+        """The tray once it runs; with `elevated`, once every tray in the session is (or is not) elevated: a tray that takes
+        over from another one starts before that one has gone."""
         end = time.time() + timeout
         while time.time() < end:
             trays = self.tray_processes()
-            if trays and (elevated is None or trays[0]["elevated"] == elevated):
+            if trays and (elevated is None or all(t["elevated"] == elevated for t in trays)):
                 time.sleep(2)
                 return trays[0]
             time.sleep(0.5)
         raise Failed(f"Eclusa's tray is not running{'' if elevated is None else ' elevated' if elevated else ' without elevation'}")
 
+    def tray_elevated(self):
+        """Whether the tray that runs now is elevated: one that Windows' prompt started for a change, and that has not given
+        way yet, or one started 'as administrator'."""
+        trays = self.tray_processes()
+        return bool(trays) and all(t["elevated"] for t in trays)
+
+    def tray_users(self):
+        """Who each Eclusa.exe in a user's session runs as (COMPUTER\\name)."""
+        return self.ps("Get-Process Eclusa -IncludeUserName | ? SessionId -ne 0 | % UserName; exit 0").splitlines()
+
     def quit_tray(self):
         self.ps("Get-Process Eclusa | ? SessionId -ne 0 | Stop-Process -Force; exit 0")
 
     def start_tray(self, elevated, user="ana"):
-        """Restarts the tray as the user would from the Start menu, or 'as administrator'."""
+        """Restarts the tray as the user would from the Start menu, or 'as administrator'. One started as administrator gives
+        way to one without elevation once it has had nothing open for a minute, as the one Windows' prompt starts for a
+        change does."""
         self.quit_tray()
         self.vm.call(f"{user}-high" if elevated else user, "start", file=r"C:\Program Files\Eclusa\Eclusa.exe", shell=True)
         return self.wait_tray(elevated)
+
+    # ---- elevation for a change ----
+
+    def elevation(self, accept=True, password=None, timeout=20):
+        """Follows a change that needs an administrator, just started in the tray while "Require admin rights for changes" is
+        on. A tray without elevation asks Windows for it before anything else, its own password included: this answers that
+        prompt (accept, with an administrator's password when the account is a standard one, or decline) and, accepted,
+        waits for the elevated tray that takes the place of the other one and begins the change. A tray that is elevated
+        already (it has not given way since an earlier change, or was started 'as administrator') goes on without a prompt.
+        Returns whether Windows asked."""
+        end = time.time() + timeout
+        while not self.consent_open():
+            if self.tray_elevated():
+                return False
+            try:
+                early = self.asks_password(0)
+            except VmError:     # the elevation prompt took the screen meanwhile
+                early = False
+            if early:
+                self.vm.screenshot("password-before-uac")
+                self.check(False, "a tray without elevation asks Windows for elevation before Eclusa asks for its password")
+            if time.time() > end:
+                self.vm.screenshot("no-uac")
+                raise Failed("a tray without elevation asks Windows for elevation for a change that needs an administrator")
+            time.sleep(0.3)
+        self.check(any(not t["elevated"] for t in self.tray_processes()), "the elevation prompt is for a tray without elevation")
+        self.uac(accept, password)
+        if accept:
+            self.wait_tray(elevated=True)
+        return True
+
+    def hand_back(self, timeout=150, meanwhile=None):
+        """Waits until an elevated tray has given way to one without elevation, as it does after a minute with nothing open,
+        and returns the seconds that took (about 0 when no tray was elevated). Meanwhile a key that does nothing keeps the user
+        at the computer: Windows leaves a notification on screen while nobody uses it, and the tray waits for its
+        notifications to go. meanwhile() is called every few seconds too. Giving way asks Windows for nothing."""
+        began = time.time()
+        while self.tray_elevated() or not self.tray_processes():
+            if meanwhile:
+                meanwhile()
+            if self.consent_open():
+                self.vm.screenshot("uac-on-hand-back")
+                self.check(False, "giving way to a tray without elevation asks Windows for nothing")
+            if time.time() - began > timeout:
+                self.vm.screenshot("no-hand-back")
+                raise Failed(f"the elevated tray gives way to one without elevation within {timeout} s")
+            self.vm.press("ctrl")
+            time.sleep(3)
+        took = time.time() - began
+        self.wait_tray(elevated=False)
+        self.note(f"the tray runs without elevation after {took:.0f} s")
+        return took
 
     def tray(self, *path):
         for attempt in (1, 2, 3):
@@ -232,8 +298,9 @@ class Eclusa:
     def asks_password(self, timeout=8):
         return bool(self.there(timeout, id="txtPassphrase", **self.PROMPT))
 
-    def expect_password_prompt(self, why):
-        self.check(self.asks_password(), f"the password is asked: {why}")
+    def expect_password_prompt(self, why, timeout=30):
+        """The prompt may come from an elevated tray that is still starting."""
+        self.check(self.asks_password(timeout), f"the password is asked: {why}")
 
     def expect_no_password_prompt(self, why, wait=3):
         time.sleep(wait)
@@ -257,8 +324,12 @@ class Eclusa:
 
     MANAGE = dict(proc="Eclusa", win="SettingsForm|Eclusa Firewall Settings")
 
-    def open_manage(self, password=PASSWORD):
+    def open_manage(self, password=PASSWORD, admin=True, accept=True):
+        """admin: "Require admin rights for changes" is on, so that a tray without elevation asks Windows first. Declined
+        (accept=False), Manage opens without elevation: to look, and for the user's own password and options."""
         self.tray("Manage")
+        if admin:
+            self.elevation(accept)
         self.expect_password_prompt("Manage")
         self.check(not self.there(**self.MANAGE), "Manage is not open before the password")
         self.give_password(password)
@@ -282,8 +353,8 @@ class Eclusa:
         rows = self.ui("rows", id="listApplications", **self.MANAGE)
         return sorted(r[0].lower() for r in rows)
 
-    def exceptions(self, password=PASSWORD):
-        self.open_manage(password)
+    def exceptions(self, password=PASSWORD, admin=True):
+        self.open_manage(password, admin)
         names = self.listed()
         self.close_manage()
         return names
@@ -334,8 +405,11 @@ class Eclusa:
         self.keys("{ENTER}")
         self.check(self.ui("gone", 10, id="1148", **self.OPEN_FILE), "the file window closes")
 
-    def allow_by_file(self, path):
+    def allow_by_file(self, path, admin=True, credentials=None):
+        """admin: as in open_manage; credentials: the administrator's password a standard account gives Windows' prompt."""
         self.tray("Whitelist by executable")
+        if admin:
+            self.elevation(password=credentials)
         self.expect_password_prompt("Whitelist by executable")
         self.check(not self.there(id="1148", **self.OPEN_FILE), "no file can be chosen before the password")
         self.give_password()

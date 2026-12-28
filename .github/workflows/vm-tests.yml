@@ -124,7 +124,7 @@ jobs:
       matrix:
         include:
           - part: allowing
-            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24 A40
           - part: autolearn
             tests: A13 A14 A28
           - part: prompts
