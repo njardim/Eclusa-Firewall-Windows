@@ -568,4 +568,10 @@ Bu seçenek olmadan güvenlik duvarını yalnızca parolanız korur ve hesabın�
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Bu değişiklik yönetici hakları gerektirir ve "Yönet" bu haklar olmadan açıldı. "Yönet" penceresini kapatıp yeniden açın, ardından Windows onayını yanıtlayın. Burada yapılan değişiklikler kaydedilmez.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Arka arkaya çok fazla yanlış parola girildi. Parola {0} sonra yeniden denetlenecek.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Yönetici hakları olmadan arka arkaya çok fazla yanlış parola girildi. {0} boyunca parola yalnızca yönetici olarak çalışan Eclusa'da denetlenir: bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanın.</value>
+  </data>
 </root>

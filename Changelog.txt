@@ -7,6 +7,7 @@ Eclusa Firewall Changelog
 - With several users signed in, the list of running processes shows only your own programs and Windows services; Show connections names the other users' programs too, after the password
 - An exception stays with the file that was allowed: another program put in its place is blocked, and the tray says so
 - Changes need a password, checked by the service on every change. "Require admin rights for changes", on by default, also needs an administrator
+- After too many wrong passwords in a row the service waits before checking another, and says for how long. Wrong passwords from programs without elevation never hold back the password in Eclusa started as administrator
 - Manage groups its options by what they do: interface, AutoLearn, settings protection and network protection in General; backup, updates, information and help in Maintenance
 - Windows Firewall works as a second barrier with the same rules, and traffic stays blocked when the service is stopped or has failed, during startup and during upgrades
 - The settings are kept in two copies, encrypted, and can be exported to a file and imported again

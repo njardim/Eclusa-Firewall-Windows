@@ -568,4 +568,10 @@ Sin esta opción, solo su contraseña protege el cortafuegos, y los programas qu
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Este cambio requiere derechos de administrador, y «Configurar» se abrió sin ellos. Cierre «Configurar», ábralo de nuevo y responda al aviso de Windows. Los cambios hechos aquí no se guardan.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Demasiadas contraseñas incorrectas seguidas. La contraseña se volverá a comprobar dentro de {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Se introdujeron demasiadas contraseñas incorrectas seguidas sin derechos de administrador. Durante {0}, la contraseña solo se comprueba en Eclusa con privilegios elevados: use «Elevar privilegios» en el menú del área de notificación.</value>
+  </data>
 </root>

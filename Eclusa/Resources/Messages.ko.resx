@@ -589,4 +589,10 @@ WSL 2를 사용하고 그 안에서 실행하는 프로그램을 신뢰하는 �
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>이 변경에는 관리자 권한이 필요하지만 "설정 관리"가 관리자 권한 없이 열렸습니다. "설정 관리"를 닫고 다시 연 다음 Windows 확인에 응답하세요. 여기에서 한 변경은 저장되지 않습니다.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>잘못된 암호가 연속으로 너무 많이 입력되었습니다. {0} 후에 암호를 다시 확인합니다.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>관리자 권한 없이 잘못된 암호가 연속으로 너무 많이 입력되었습니다. {0} 동안 암호는 관리자 권한으로 실행 중인 Eclusa에서만 확인됩니다. 알림 영역 메뉴에서 "권한 상승"을 사용하세요.</value>
+  </data>
 </root>

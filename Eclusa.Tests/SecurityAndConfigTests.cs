@@ -106,7 +106,8 @@ namespace Eclusa.Tests
                 Assert.IsTrue(PasswordLock.IsInCooldown);
                 Assert.AreEqual(5, PasswordLock.FailedAttempts);
 
-                // During active cooldown, even the VALID password must be rejected
+                // During active cooldown, even the VALID password must be rejected (from a caller without elevation: elevated
+                // callers are counted apart, see PasswordCooldownTests)
                 Assert.IsFalse(PasswordLock.Verify("S3cureP@ssphrase!"));
 
                 // Resetting rate limit allows valid password to succeed immediately

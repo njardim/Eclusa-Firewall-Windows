@@ -1205,6 +1205,78 @@ def a40(s):
     s.check(len(found) == 1, f"one icon: the trays that went took theirs with them ({found})")
 
 
+@test("A41", "palavras-passe erradas sem elevação não travam a password dada na Eclusa elevada", "allowed")
+def a41(s):
+    connections = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
+    log = r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 300 -ErrorAction SilentlyContinue; exit 0"
+
+    def show_connections(password, why):
+        s.tray("Show connections")
+        s.expect_password_prompt(why)
+        s.give_password(password)
+        s.check(not s.there(3, **connections), f"Connections stays closed: {why}")
+
+    def guess(n):
+        # A program without elevation that keeps guessing goes through the same pipe as this tray.
+        show_connections(f"wrong-guess-{n}", f"wrong password {n}, without elevation")
+        if s.notification_has_keyboard():
+            s.dismiss_notification()
+
+    def leave_block_all_elevated(why):
+        s.expect_password_prompt(f"leaving Block all in the elevated tray: {why}")
+        s.give_password()
+        s.expect_network("alpha", f"the elevated tray's password is checked during the wait: {why}")
+
+    s.check(not s.tray_elevated(), "the tray runs without elevation")
+    s.tray("Change mode", "Block all")
+    time.sleep(3)
+    s.expect_blocked("alpha", "Block all")
+
+    # Eleven wrong passwords, each as soon as the service checks one again (the wait doubles from 2 s after the fifth),
+    # end in a wait of 128 s for every caller without elevation.
+    for n in range(1, 12):
+        guess(n)
+        if n == 1:
+            s.check(bool(s.toast("Unlock failed")), "a password the service checked is called wrong")
+        if 5 <= n < 11:
+            time.sleep(2 ** (n - 4) + 1)
+    began = time.time()
+    show_connections(PASSWORD, "the right password, during the wait")
+    notice = s.toast(r"without administrator rights.*Elevate")
+    s.check(bool(notice), f"the tray says that only an elevated Eclusa checks the password now, and for how long ({notice})")
+
+    s.tray("Change mode", "Normal protection")
+    s.elevation()
+    leave_block_all_elevated("option on")
+    took = time.time() - began
+    s.check(took < 120, f"while the wait for callers without elevation lasted ({took:.0f} s of 128)")
+
+    lines = s.ps(log).splitlines()
+    wrong = [l for l in lines if "A password was refused: it is not the password" in l]
+    named = r"process \d+ \(C:\\Program Files\\Eclusa\\Eclusa\.exe\), session \d+, without elevation"
+    s.check(len(wrong) >= 11 and all(re.search(named, l) for l in wrong[-11:]), f"the log names the process, its program, session and elevation ({wrong[-1:]})")
+    s.check(any("Failed tries in a row without elevation: 11." in l for l in wrong), "and counts the tries without elevation")
+    s.check(any("none is checked until the wait is over" in l and "without elevation" in l for l in lines), "the right password refused during the wait is logged too")
+
+    # With "Require admin rights for changes" off, the tray without elevation sends the switch itself; refused during the
+    # wait, it offers the switch in an elevated tray at once.
+    s.open_manage()
+    s.checkbox("chkRequireAdminForChanges", False)
+    s.apply_manage()
+    s.check(s.ui("gone", 15, **s.MANAGE), "the option is off")
+    s.tray("Change mode", "Block all")
+    time.sleep(3)
+    s.expect_blocked("alpha", "Block all again")
+    s.start_tray(elevated=False)
+    time.sleep(max(0, began + 132 - time.time()))
+    guess(12)       # counted: the wait after it is 256 s
+    s.tray("Change mode", "Normal protection")
+    s.expect_password_prompt("leaving Block all without elevation, option off")
+    s.give_password()
+    s.check(s.elevation(), "refused during the wait, the switch is offered in an elevated tray")
+    leave_block_all_elevated("option off")
+
+
 # ---- failure, upgrade and removal ----
 
 @test("A20", "o serviço cai: a rede fica bloqueada e ele volta sozinho", "allowed")

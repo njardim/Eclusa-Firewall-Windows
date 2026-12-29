@@ -749,6 +749,24 @@ namespace Eclusa.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Too many wrong passwords in a row. The password is checked again in {0}..
+        /// </summary>
+        internal static string PasswordCooldown {
+            get {
+                return ResourceManager.GetString("PasswordCooldown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many wrong passwords in a row were given without administrator rights. For {0}, the password is checked only in an elevated Eclusa: use "Elevate" in the tray menu..
+        /// </summary>
+        internal static string PasswordCooldownUseAdministrator {
+            get {
+                return ResourceManager.GetString("PasswordCooldownUseAdministrator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unlock failed. Try again with another passphrase..
         /// </summary>
         internal static string UnlockFailed {

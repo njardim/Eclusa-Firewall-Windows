@@ -591,4 +591,10 @@ Eclusa приймає зміни лише після встановлення п
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Для цієї зміни потрібні права адміністратора, а «Керування» відкрито без них. Закрийте «Керування», відкрийте його знову й дайте відповідь на запит Windows. Зроблені тут зміни не збережуться.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Забагато неправильних паролів поспіль. Пароль знову буде перевірено через {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Без прав адміністратора введено забагато неправильних паролів поспіль. Протягом {0} пароль перевіряється лише в Eclusa з підвищеними правами: виберіть «Підвищити права» в меню області сповіщень.</value>
+  </data>
 </root>

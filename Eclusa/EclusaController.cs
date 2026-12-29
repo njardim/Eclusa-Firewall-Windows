@@ -456,13 +456,16 @@ namespace Eclusa
 
             string? newAutoLearnKey = null;
             bool saved = true;
-            MessageType SendModeSwitch(string? pwd)
+            PipeMessage SendModeSwitch(string? pwd)
             {
-                MessageType r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key, out saved);
+                PipeMessage r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key, out saved);
                 newAutoLearnKey = key;
                 return r;
             }
-            if (!SendChange(SendModeSwitch, r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            // During a cooldown that programs without elevation caused, the password still works in an elevated tray: the
+            // switch is offered there, after the Windows prompt.
+            ElevatedAction elevated = (mode == FirewallMode.Learning) ? ElevatedAction.Learning : ElevatedAction.Normal;
+            if (!SendChange(SendModeSwitch, password, out PipeMessage answer, elevated))
             {
                 // Cancelled, or the password was refused (the user has been told). The mode did not change.
                 SyncAutoLearnPollingState();
@@ -476,6 +479,7 @@ namespace Eclusa
                 _ => string.Empty
             };
 
+            MessageType resp = answer.Type;
             switch (resp)
             {
                 case MessageType.MODE_SWITCH:
@@ -822,10 +826,10 @@ namespace Eclusa
             if (dialog.Show() != (int)DialogResult.Yes)
                 return;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), password, out PipeMessage resp))
                 return;
-            if (resp != MessageType.APPLY_DATABASE_UPDATE)
-                DefaultPopups(resp);
+            if (resp.Type != MessageType.APPLY_DATABASE_UPDATE)
+                DefaultPopups(resp.Type);
             LoadSettingsFromServer(out _, force: true);
         }
 
@@ -1048,7 +1052,7 @@ namespace Eclusa
             if ((password is null) && !AskPasswordIfLocked(out password))
                 return PipeMessageLocked.Instance;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out PipeMessage resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), password, out PipeMessage resp))
                 return PipeMessageLocked.Instance;
             switch (resp.Type)
             {
@@ -1174,7 +1178,7 @@ namespace Eclusa
             LoadSettingsFromServer();
             if (openPassword is not null)
             {
-                GlobalInstances.Controller.TryUnlockServer(openPassword, KeyPurpose.View, out _, out string? viewKey);
+                GlobalInstances.Controller.TryUnlockServer(openPassword, KeyPurpose.View, out _, out string? viewKey, out _);
                 if (viewKey is not null)
                 {
                     using var view = new ServiceKey(GlobalInstances.Controller, viewKey);
@@ -1227,7 +1231,8 @@ namespace Eclusa
                         // without creating an unsalted SHA-256 hash equivalent token on the client. The current password
                         // goes with it, as with every change.
                         var changing = Stopwatch.StartNew();
-                        bool sent = SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), r => r == MessageType.RESPONSE_LOCKED, managePassword, out MessageType resp);
+                        bool sent = SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), managePassword, out PipeMessage answer);
+                        MessageType resp = answer.Type;
                         // Logged: a change the service answers late may still be carried out after this was told it failed.
                         Utils.Log(FormattableString.Invariant($"New password from Manage: the service answered {resp} after {changing.Elapsed.TotalSeconds:0.0} s."), Utils.LOG_ID_GUI);
                         if (!sent)
@@ -1612,7 +1617,7 @@ namespace Eclusa
             if (!AskPassword(out string? typed) || (typed is null))
                 return null;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, purpose, out string? autoLearnKey, out key);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, purpose, out string? autoLearnKey, out key, out int? retryAfterSeconds);
             switch (resp)
             {
                 case MessageType.UNLOCK:
@@ -1623,11 +1628,61 @@ namespace Eclusa
                     this.Locked = GlobalInstances.Controller.IsServerLocked ?? this.Locked;
                     return typed;
                 case MessageType.RESPONSE_ERROR:
-                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    ShowPasswordRefusal(retryAfterSeconds);
                     return null;
                 default:
                     DefaultPopups(resp);
                     return null;
+            }
+        }
+
+        internal enum PasswordRefusal
+        {
+            /// <summary>The service checked the password and it was wrong.</summary>
+            WrongPassword,
+            /// <summary>Not checked, during a cooldown: only waiting helps.</summary>
+            Wait,
+            /// <summary>Not checked, during a cooldown of callers without elevation: an elevated Eclusa's password is still checked.</summary>
+            WaitOrElevate,
+        }
+
+        // What to tell the user when the service refused a password: a cooldown is not called a wrong password.
+        internal static PasswordRefusal RefusalNotice(int? retryAfterSeconds, bool elevated)
+        {
+            if (retryAfterSeconds is null)
+                return PasswordRefusal.WrongPassword;
+            return elevated ? PasswordRefusal.Wait : PasswordRefusal.WaitOrElevate;
+        }
+
+        // A wait as the notices show it: seconds up to a minute and a half, then whole minutes, rounded up.
+        internal static string WaitText(int seconds)
+        {
+            seconds = Math.Max(1, seconds);
+            return (seconds <= 90)
+                ? string.Format(CultureInfo.CurrentCulture, "{0} s", seconds)
+                : string.Format(CultureInfo.CurrentCulture, "{0} min", (seconds + 59) / 60);
+        }
+
+        /// <summary>
+        /// Tells the user why the service refused a password. During a cooldown of callers without elevation, when
+        /// <paramref name="elevate"/> names the change, it is offered in an elevated tray (the Windows prompt), whose
+        /// password the cooldown does not hold back.
+        /// </summary>
+        private void ShowPasswordRefusal(int? retryAfterSeconds, ElevatedAction? elevate = null)
+        {
+            switch (RefusalNotice(retryAfterSeconds, Utils.RunningAsAdmin()))
+            {
+                case PasswordRefusal.WrongPassword:
+                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    break;
+                case PasswordRefusal.Wait:
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldown, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 10000);
+                    break;
+                case PasswordRefusal.WaitOrElevate:
+                    if ((elevate is ElevatedAction action) && (ElevateFor(action) == ElevationStart.Started))
+                        break;
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldownUseAdministrator, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 15000);
+                    break;
             }
         }
 
@@ -1636,17 +1691,17 @@ namespace Eclusa
         /// refuses it as locked, because the password is wrong or the lock state changed in the meantime, the user is
         /// asked once more. False if the user cancels or the password is refused again (the user is told).
         /// </summary>
-        private bool SendChange<T>(Func<string?, T> send, Func<T, bool> refusedAsLocked, string? password, out T resp)
+        private bool SendChange(Func<string?, PipeMessage> send, string? password, out PipeMessage resp, ElevatedAction? elevateOnCooldown = null)
         {
             resp = send(password);
-            if (!refusedAsLocked(resp))
+            if (resp.Type != MessageType.RESPONSE_LOCKED)
                 return true;
 
             // A password the user gave and the service refused denies the change: it is not asked again, the user can
             // start the action over. Entering AutoLearn with a wrong password is refused this way.
             if (password is not null)
             {
-                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp), elevateOnCooldown);
                 return false;
             }
 
@@ -1656,10 +1711,10 @@ namespace Eclusa
                 return false;
 
             resp = send(password);
-            if (!refusedAsLocked(resp))
+            if (resp.Type != MessageType.RESPONSE_LOCKED)
                 return true;
 
-            ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+            ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp), elevateOnCooldown);
             return false;
         }
 
@@ -2395,7 +2450,7 @@ namespace Eclusa
             if (!AskPassword(out string? typed) || (typed is null))
                 return false;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, KeyPurpose.None, out string? key, out _);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, KeyPurpose.None, out string? key, out _, out int? retryAfterSeconds);
             if ((resp == MessageType.UNLOCK) && (key is not null))
             {
                 AutoLearnKey = key;
@@ -2404,7 +2459,7 @@ namespace Eclusa
             }
 
             if (resp == MessageType.RESPONSE_ERROR)
-                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                ShowPasswordRefusal(retryAfterSeconds);
             else if (resp != MessageType.UNLOCK)
                 DefaultPopups(resp);
             // UNLOCK without a key: AutoLearn ended in the meantime, so there is nothing to renew.
@@ -2642,7 +2697,7 @@ namespace Eclusa
                 resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, allowPassword);
                 if (resp.Type == MessageType.RESPONSE_LOCKED)
                 {
-                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp));
                     return;
                 }
             }

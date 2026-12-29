@@ -588,4 +588,10 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>この変更には管理者権限が必要ですが、「プロパティ」は管理者権限なしで開かれています。「プロパティ」を閉じてもう一度開き、Windows の確認に応答してください。ここで行った変更は保存されません。</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>誤ったパスワードが連続して入力されました。{0} 後にパスワードが再び確認されます。</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>管理者権限なしで誤ったパスワードが連続して入力されました。{0} の間、パスワードは管理者として実行中の Eclusa でのみ確認されます。通知領域のメニューの「権限の昇格」を使用してください。</value>
+  </data>
 </root>

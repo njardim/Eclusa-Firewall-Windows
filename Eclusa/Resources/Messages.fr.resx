@@ -571,4 +571,10 @@ Sans cette option, seul votre mot de passe protège le pare-feu, et les programm
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Cette modification nécessite des droits d'administrateur, et « Gérer » a été ouvert sans eux. Fermez « Gérer », rouvrez-le, puis répondez à l'invite de Windows. Les modifications faites ici ne sont pas conservées.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Trop de mots de passe erronés à la suite. Le mot de passe sera de nouveau vérifié dans {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Trop de mots de passe erronés ont été saisis à la suite sans droits d'administrateur. Pendant {0}, le mot de passe n'est vérifié que dans Eclusa avec élévation : utilisez « Élever » dans le menu de la zone de notification.</value>
+  </data>
 </root>

@@ -590,4 +590,10 @@ Kikapcsolva csak a jelszava védi a tűzfalat, és a fiókjában futó programok
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek, a „Kezelés/beállítás” ablak pedig ezek nélkül nyílt meg. Zárja be a „Kezelés/beállítás” ablakot, nyissa meg újra, majd válaszoljon a Windows kérdésére. Az itt végzett módosítások nem maradnak meg.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Túl sok hibás jelszó egymás után. A jelszó ellenőrzése {0} múlva folytatódik.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Rendszergazdai jogok nélkül túl sok hibás jelszót adtak meg egymás után. A következő {0} során a jelszót csak a rendszergazdaként futó Eclusa ellenőrzi: használja az értesítési terület menüjének „Rendszergazda mód” pontját.</value>
+  </data>
 </root>

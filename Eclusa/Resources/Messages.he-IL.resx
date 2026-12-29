@@ -589,4 +589,10 @@ Eclusa מקבל שינויים רק אחרי שהוגדרה סיסמה, כדי �
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>שינוי זה דורש הרשאות מנהל, ו"ניהול" נפתח בלעדיהן. יש לסגור את "ניהול", לפתוח אותו שוב ולהשיב לבקשת האישור של Windows. השינויים שנעשו כאן לא יישמרו.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>יותר מדי סיסמאות שגויות ברצף. הסיסמה תיבדק שוב בעוד {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>הוזנו יותר מדי סיסמאות שגויות ברצף ללא הרשאות מנהל. במשך {0} הסיסמה נבדקת רק ב-Eclusa שפועלת כמנהל: יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות.</value>
+  </data>
 </root>

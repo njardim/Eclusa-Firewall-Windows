@@ -27,7 +27,7 @@ namespace Eclusa
                 return false;
 
             // No password is set, so the service is not locked and needs no authorization for this change.
-            resp = service.SetPassphrase(form.Password);
+            resp = service.SetPassphrase(form.Password).Type;
             return true;
         }
 
@@ -94,7 +94,7 @@ namespace Eclusa
             if (form.ShowDialog() != DialogResult.OK)
                 return Program.ExitCode.Success;
 
-            MessageType resp = state.HasPassword ? service.ResetPassphrase(form.Password) : service.SetPassphrase(form.Password);
+            MessageType resp = state.HasPassword ? service.ResetPassphrase(form.Password) : service.SetPassphrase(form.Password).Type;
             bool ok = resp == (state.HasPassword ? MessageType.RESET_PASSPHRASE : MessageType.SET_PASSPHRASE);
             MessageBox.Show(ok ? Resources.Messages.PasswordHasBeenSet : Resources.Messages.OperationFailed, Resources.Messages.Eclusa, MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
             return ok ? Program.ExitCode.Success : Program.ExitCode.GenericError;

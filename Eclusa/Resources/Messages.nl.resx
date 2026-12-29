@@ -573,4 +573,10 @@ Zonder deze optie beschermt alleen uw wachtwoord de firewall, en programma's die
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Voor deze wijziging zijn beheerdersrechten nodig, en 'Beheer' is zonder die rechten geopend. Sluit 'Beheer', open het opnieuw en beantwoord de Windows-vraag. De wijzigingen die u hier hebt gemaakt, worden niet bewaard.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Te veel verkeerde wachtwoorden achter elkaar. Het wachtwoord wordt over {0} weer gecontroleerd.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Er zijn zonder beheerdersrechten te veel verkeerde wachtwoorden achter elkaar opgegeven. Gedurende {0} wordt het wachtwoord alleen gecontroleerd in Eclusa met verhoogde rechten: gebruik 'Rechten verhogen' in het menu van het systeemvak.</value>
+  </data>
 </root>

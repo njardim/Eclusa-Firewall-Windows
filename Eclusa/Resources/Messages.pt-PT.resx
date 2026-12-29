@@ -509,4 +509,10 @@ Sem esta opção, só a sua palavra-passe protege a firewall, e os programas que
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Esta alteração requer direitos de administrador, e "Gerir" foi aberto sem eles. Feche "Gerir", abra-o de novo e responda ao aviso do Windows. As alterações feitas aqui não são guardadas.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Demasiadas palavras-passe erradas seguidas. A palavra-passe volta a ser verificada dentro de {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Foram dadas demasiadas palavras-passe erradas seguidas sem direitos de administrador. Durante {0}, a palavra-passe só é verificada na Eclusa com privilégios elevados: use "Elevar privilégios" no menu da área de notificação.</value>
+  </data>
 </root>

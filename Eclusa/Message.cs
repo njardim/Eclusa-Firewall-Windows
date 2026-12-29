@@ -131,20 +131,39 @@ namespace Eclusa
     {
         public static PipeMessageError Instance { get; } = new PipeMessageError();
 
+        // For a password refused unchecked, during a cooldown after too many wrong ones: the seconds until the service
+        // checks one again from this caller. Null for any other error.
+        public int? RetryAfterSeconds { get; }
+
         [JsonConstructor]
-        public PipeMessageError() :
+        public PipeMessageError(int? retryAfterSeconds = null) :
             base(MessageType.RESPONSE_ERROR)
-        { }
+        {
+            RetryAfterSeconds = retryAfterSeconds;
+        }
     }
 
     public record PipeMessageLocked : PipeMessage
     {
         public static PipeMessageLocked Instance { get; } = new PipeMessageLocked();
 
+        // As for PipeMessageError: set only when the password was not checked because of a cooldown.
+        public int? RetryAfterSeconds { get; }
+
         [JsonConstructor]
-        public PipeMessageLocked() :
+        public PipeMessageLocked(int? retryAfterSeconds = null) :
             base(MessageType.RESPONSE_LOCKED)
-        { }
+        {
+            RetryAfterSeconds = retryAfterSeconds;
+        }
+
+        // The seconds until a password is checked again, if the answer refused one during a cooldown.
+        public static int? RetryAfterOf(PipeMessage answer) => answer switch
+        {
+            PipeMessageLocked locked => locked.RetryAfterSeconds,
+            PipeMessageError error => error.RetryAfterSeconds,
+            _ => null,
+        };
     }
 
     public record PipeMessageGetSettings : PipeMessage

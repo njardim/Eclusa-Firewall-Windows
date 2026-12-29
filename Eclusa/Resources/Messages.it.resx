@@ -569,4 +569,10 @@ Senza questa opzione, solo la tua password protegge il firewall, e i programmi e
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Questa modifica richiede i diritti di amministratore, e "Imposta" è stato aperto senza. Chiudi "Imposta", riaprilo e rispondi alla richiesta di Windows. Le modifiche fatte qui non vengono salvate.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Troppe password errate di seguito. La password verrà verificata di nuovo tra {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Sono state inserite troppe password errate di seguito senza diritti di amministratore. Per {0}, la password viene verificata solo in Eclusa con privilegi elevati: usa "Eleva" nel menu dell'area di notifica.</value>
+  </data>
 </root>

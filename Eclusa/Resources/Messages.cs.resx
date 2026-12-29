@@ -568,4 +568,10 @@ Bez této volby chrání firewall jen vaše heslo a programy spuštěné pod va�
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Tato změna vyžaduje práva správce a okno „Spravovat“ bylo otevřeno bez nich. Zavřete okno „Spravovat“, otevřete ho znovu a odpovězte na výzvu systému Windows. Změny provedené zde se neuloží.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Příliš mnoho chybných hesel za sebou. Heslo bude znovu ověřeno za {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Bez práv správce bylo zadáno příliš mnoho chybných hesel za sebou. Po dobu {0} se heslo ověřuje jen v Eclusa se zvýšenými oprávněními: použijte „Povýšit“ v nabídce v oznamovací oblasti.</value>
+  </data>
 </root>

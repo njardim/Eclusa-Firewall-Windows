@@ -1138,36 +1138,49 @@ namespace Eclusa
                 || (type == MessageType.OPEN_FOR_USER);
         }
 
+        internal static PasswordCaller CallerOf(PipeRequest request) => new(request.CallerIsAdmin, request.CallerProcessId, request.CallerSessionId);
+
+        // The answer to a refused password: for UNLOCK an error, for a change "locked", as before; during a cooldown both
+        // say how many seconds remain until a password is checked again, which a tray of an earlier version ignores.
+        internal static PipeMessage RefusalFor(MessageType type, PasswordCheck check, TimeSpan wait)
+        {
+            int? retryAfterSeconds = (check == PasswordCheck.CoolingDown) ? Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)) : null;
+            if (type == MessageType.UNLOCK)
+                return (retryAfterSeconds is null) ? PipeMessageError.Instance : new PipeMessageError(retryAfterSeconds);
+            return (retryAfterSeconds is null) ? PipeMessageLocked.Instance : new PipeMessageLocked(retryAfterSeconds);
+        }
+
         // Checks, on the service thread and against the current state, what a change carries. The service is never
         // unlocked by this, so there is no window in which another program could send a change of its own. AutoLearn's
         // Allow may carry the AutoLearn key instead of the password; nothing else accepts the key. Wrong passwords count
-        // towards the cooldown.
-        private bool IsAuthorized(PipeRequest request)
+        // towards the cooldown of callers with the same elevation (PasswordLock.Check).
+        private PasswordCheck Authorize(PipeRequest request, out TimeSpan wait)
         {
+            wait = TimeSpan.Zero;
             PipeMessage msg = request.Request;
             if (IsRefusedWithoutPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
-                return false;
+                return PasswordCheck.Wrong;
             if (!NeedsPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
-                return true;
+                return PasswordCheck.Right;
 
             string? authorization = PasswordLock.AuthorizationOf(msg);
             if (authorization is null)
-                return false;
+                return PasswordCheck.Wrong;
 
             // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
             // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
             // the password. Using it does not extend it.
             if (msg.Type == MessageType.ADD_EXCEPTIONS)
-                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
+                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow) ? PasswordCheck.Right : PasswordCheck.Wrong;
             if (CallerKeys.LooksLikeKey(authorization))
             {
-                return (msg.Type == MessageType.AUTOLEARN_ALLOW)
+                return ((msg.Type == MessageType.AUTOLEARN_ALLOW)
                     && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
-                    && IsValidAutoLearnKey(authorization, request);
+                    && IsValidAutoLearnKey(authorization, request)) ? PasswordCheck.Right : PasswordCheck.Wrong;
             }
 
             using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
-            return PasswordLock.Verify(authorization);
+            return PasswordLock.Check(authorization, CallerOf(request), out wait);
         }
 
         // AutoLearn may be entered only from Normal (or re-entered while already in it).
@@ -2820,8 +2833,12 @@ namespace Eclusa
             // Elevation first, against the current mode: the quick check on the pipe thread saw the mode of a moment ago.
             if (request.FromPipe && NeedsElevation(req.Type, VisibleState.Mode, (req as PipeMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, request.CallerIsAdmin))
                 return PipeMessageError.Instance;
-            if (request.FromPipe && !IsAuthorized(request))
-                return PipeMessageLocked.Instance;
+            if (request.FromPipe)
+            {
+                PasswordCheck check = Authorize(request, out TimeSpan wait);
+                if (check != PasswordCheck.Right)
+                    return RefusalFor(req.Type, check, wait);
+            }
 
             switch (req.Type)
             {
@@ -3023,7 +3040,7 @@ namespace Eclusa
                 case MessageType.ADD_EXCEPTIONS:
                     {
                         // The user chose a window, a process or an executable. The one-use key was checked and used up
-                        // (IsAuthorized); only these exceptions are added, to the configuration as it is now.
+                        // (Authorize); only these exceptions are added, to the configuration as it is now.
                         var args = (PipeMessageAddExceptions)req;
                         if (!IsValidTrayAddition(args.Exceptions))
                         {
@@ -3177,8 +3194,8 @@ namespace Eclusa
                         // This only checks the password (Manage asks for it when it opens); the service stays locked and
                         // each change carries the password itself. During AutoLearn the answer also carries the AutoLearn
                         // key, for a controller that has none or whose key was revoked.
-                        bool success = PasswordLock.Verify(args.Password);
-                        if (success)
+                        PasswordCheck check = PasswordLock.Check(args.Password, CallerOf(request), out TimeSpan wait);
+                        if (check == PasswordCheck.Right)
                         {
                             string? key = IssueKey(args.Purpose, request);
                             if (VisibleState.Mode != FirewallMode.Learning)
@@ -3189,7 +3206,7 @@ namespace Eclusa
                         }
                         else
                         {
-                            return PipeMessageError.Instance;
+                            return RefusalFor(MessageType.UNLOCK, check, wait);
                         }
                     }
                 case MessageType.RELEASE_KEY:
@@ -3270,9 +3287,9 @@ namespace Eclusa
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
+                            // The cooldowns that a forgotten password usually built up end with the reset (SetPass clears
+                            // both counts).
                             PasswordLock.SetPass(args.Password);
-                            // The cooldown that a forgotten password usually built up ends with the reset.
-                            PasswordLock.ResetRateLimit();
                             RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
@@ -4050,7 +4067,7 @@ namespace Eclusa
                 return PipeMessageError.Instance;
             }
             // Quick refusal of a change that needs the password and carries none, or that no password can authorize because
-            // none is set. The password itself is checked on the service thread (IsAuthorized), against the state at the
+            // none is set. The password itself is checked on the service thread (Authorize), against the state at the
             // moment the change is applied.
             if (IsRefusedWithoutPassword(reqMsg, VisibleState.Mode, callerIsAdmin)
                 || (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null)))

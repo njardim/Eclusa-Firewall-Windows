@@ -571,4 +571,10 @@ Bez tej opcji zaporę chroni tylko Twoje hasło, a programy działające na Twoi
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Ta zmiana wymaga uprawnień administratora, a okno „Opcje” zostało otwarte bez nich. Zamknij okno „Opcje”, otwórz je ponownie i odpowiedz na monit systemu Windows. Zmiany wprowadzone tutaj nie zostaną zachowane.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Zbyt wiele błędnych haseł z rzędu. Hasło zostanie ponownie sprawdzone za {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Bez uprawnień administratora podano zbyt wiele błędnych haseł z rzędu. Przez {0} hasło jest sprawdzane tylko w Eclusa z podniesionymi uprawnieniami: użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień.</value>
+  </data>
 </root>
