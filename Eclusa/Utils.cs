@@ -391,7 +391,7 @@ namespace Eclusa
             }
         }
 
-        internal static string GetPathOfProcessUseTwService(uint pid, Controller controller)
+        internal static string GetPathOfProcessUseTwService(uint pid, Controller controller, string? viewKey = null)
         {
             // Shortcut for special case
             if ((pid == 0) || (pid == 4))
@@ -399,9 +399,18 @@ namespace Eclusa
 
             string ret = GetLongPathName(ProcessManager.GetProcessPath(pid));
             if (string.IsNullOrEmpty(ret))
-                ret = controller.TryGetProcessPath(pid);
+                ret = controller.TryGetProcessPath(pid, viewKey);
 
             return ret;
+        }
+
+        // The path and the session of a process, from one handle; the session is null when it cannot be read.
+        internal static (string Path, uint? SessionId) GetPathAndSessionOfProcess(uint pid)
+        {
+            if ((pid == 0) || (pid == 4))
+                return ("System", 0u);
+            string path = ProcessManager.GetProcessPathAndSession(pid, out uint? session);
+            return (GetLongPathName(path), session);
         }
 
         internal static string GetPathOfProcess(uint pid)

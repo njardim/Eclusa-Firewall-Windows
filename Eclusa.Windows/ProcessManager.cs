@@ -246,6 +246,28 @@ namespace Eclusa.Windows
             return GetProcessPath(processId, ref buffer);
         }
 
+        /// <summary>
+        /// The image path and the session of a process, read through one handle so that both belong to the same
+        /// process even if its id is reused meanwhile. An empty path when the process cannot be opened; a null session
+        /// when it cannot be read.
+        /// </summary>
+        public static string GetProcessPathAndSession(uint processId, out uint? sessionId)
+        {
+            const int ProcessSessionInformation = 24;       // PROCESS_SESSION_INFORMATION: one ULONG
+            sessionId = null;
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);
+            if (hProcess.IsInvalid)
+                return string.Empty;
+            unsafe
+            {
+                uint session;
+                if (NativeMethods.NtQueryInformationProcess(hProcess, ProcessSessionInformation, (IntPtr)(&session), sizeof(uint), out _) == 0)
+                    sessionId = session;
+            }
+            StringBuilder? buffer = null;
+            return GetProcessPath(hProcess, ref buffer);
+        }
+
         public static string GetProcessPath(uint processId, ref StringBuilder? buffer)
         {
             using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);

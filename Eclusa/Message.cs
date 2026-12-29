@@ -230,17 +230,21 @@ namespace Eclusa
         public uint Pid { get; }
         public string Path { get; }
 
+        // A view key (see CallerKeys): needed only for a process in another user's session. Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public PipeMessageGetProcessPath(uint pid, string path) :
+        public PipeMessageGetProcessPath(uint pid, string path, string? authorization = null) :
             base(MessageType.GET_PROCESS_PATH)
         {
             Pid = pid;
             Path = path;
+            Authorization = authorization;
         }
 
-        public static PipeMessageGetProcessPath CreateRequest(uint pid)
+        public static PipeMessageGetProcessPath CreateRequest(uint pid, string? authorization = null)
         {
-            return new PipeMessageGetProcessPath(pid, string.Empty);
+            return new PipeMessageGetProcessPath(pid, string.Empty, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression

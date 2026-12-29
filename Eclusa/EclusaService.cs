@@ -1095,6 +1095,30 @@ namespace Eclusa
             return callerIsAdmin || requested || !current;
         }
 
+        /// <summary>
+        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session or
+        /// in session 0 (services), and for another user's session only with a view key, the one given against the
+        /// password to look at Connections. An unknown session, of the caller or of the process, tells nothing (unlike
+        /// AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
+        /// </summary>
+        internal static bool MayRevealProcessPath(uint? callerSessionId, uint? processSessionId, bool hasViewKey)
+        {
+            return (callerSessionId is uint caller) && (processSessionId is uint owner) && ((owner == 0) || (owner == caller) || hasViewKey);
+        }
+
+        // A refusal gets the same answer as a process that is gone, so it does not tell whether another session runs that
+        // process id. The key is checked only when another session is involved.
+        internal static PipeMessage AnswerGetProcessPath(PipeMessageGetProcessPath args, uint? callerSessionId,
+            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId)> lookUp)
+        {
+            var (path, session) = lookUp(args.Pid);
+            if (string.IsNullOrEmpty(path))
+                return PipeMessageError.Instance;
+            if (!MayRevealProcessPath(callerSessionId, session, false) && !MayRevealProcessPath(callerSessionId, session, isViewKey(args.Authorization)))
+                return PipeMessageError.Instance;
+            return args.CreateResponse(path);
+        }
+
         // Stopping the service, the manual update window and a reset of a forgotten password need an elevated
         // administrator. The first password needs none, on a new installation as on an upgrade, so that the user enters
         // one password, not two: it is asked for on Eclusa's first start. A program that set it first could at worst
@@ -3196,12 +3220,10 @@ namespace Eclusa
                     }
                 case MessageType.GET_PROCESS_PATH:
                     {
-                        var args = (PipeMessageGetProcessPath)req;
-                        string path = Utils.GetPathOfProcess(args.Pid);
-                        if (string.IsNullOrEmpty(path))
-                            return PipeMessageError.Instance;
-                        else
-                            return args.CreateResponse(path);
+                        // Not logged when refused: Connections asks once per unknown process on every refresh.
+                        return AnswerGetProcessPath((PipeMessageGetProcessPath)req, request.CallerSessionId,
+                            key => ViewKeys.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow),
+                            Utils.GetPathAndSessionOfProcess);
                     }
                 case MessageType.SET_PASSPHRASE:
                     {

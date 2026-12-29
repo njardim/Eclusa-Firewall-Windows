@@ -915,6 +915,11 @@ def a15(s):
     s.give_password()
     s.ui("find", 15, **window)
     s.check(not s.consent_open(), "looking needs no elevation")
+    # Services, in session 0, are still named for the tray without elevation, through the service.
+    s.ui("click", id="chkShowListen", **window)
+    s.ui("click", id="btnRefresh", **window)
+    s.check(bool(s.there(15, name=r"^(lsass|wininit|services)\.exe", **window)), "a service that listens is listed by its name")
+    s.ui("click", id="chkShowListen", **window)
     delta_listed()
     s.vm.screenshot("connections")
     unblock_delta()

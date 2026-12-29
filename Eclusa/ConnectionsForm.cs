@@ -64,13 +64,14 @@ namespace Eclusa
             this.Close();
         }
 
-        private static string GetPathFromPidCached(Dictionary<uint, string> cache, uint pid)
+        // The view key lets the service name programs in other users' sessions too.
+        private static string GetPathFromPidCached(Dictionary<uint, string> cache, uint pid, string? viewKey)
         {
             if (cache.TryGetValue(pid, out string path))
                 return path;
             else
             {
-                string ret = Utils.GetPathOfProcessUseTwService(pid, GlobalInstances.Controller);
+                string ret = Utils.GetPathOfProcessUseTwService(pid, GlobalInstances.Controller, viewKey);
                 cache.Add(pid, ret);
                 return ret;
             }
@@ -92,29 +93,17 @@ namespace Eclusa
             var servicePids = new ServicePidMap();
 
             // Retrieve IP tables while waiting for log entries
-
             DateTime now = DateTime.Now;
+            var tcpRows = new List<TcpRow>();
             foreach (TcpRow tcpRow in NetStat.GetTcpRows())
             {
                 if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
                   || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
                 {
-                    var path = GetPathFromPidCached(procCache, tcpRow.ProcessId);
-                    var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "TCP", tcpRow.LocalEndPoint, tcpRow.RemoteEndPoint, tcpRow.State.ToString(), now, RuleDirection.Invalid, packageList);
+                    tcpRows.Add(tcpRow);
                 }
             }
-
-            if (chkShowListen.Checked)
-            {
-                var dummyEP = new IPEndPoint(0, 0);
-                foreach (UdpRow udpRow in NetStat.GetUdpRows())
-                {
-                    var path = GetPathFromPidCached(procCache, udpRow.ProcessId);
-                    var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "UDP", udpRow.LocalEndPoint, dummyEP, "Listen", now, RuleDirection.Invalid, packageList);
-                }
-            }
+            var udpRows = chkShowListen.Checked ? new List<UdpRow>(NetStat.GetUdpRows()) : new List<UdpRow>();
 
             // Finished reading tables, continues with log processing
             var fwLog = Eclusa.Controller.EndReadFwLog(fwLogRequest.Response, out bool refused);
@@ -131,6 +120,21 @@ namespace Eclusa
                 View.Dispose();
                 View = renewed;
                 fwLog = Eclusa.Controller.EndReadFwLog(GlobalInstances.Controller.BeginReadFwLog(View.Value).Response, out _);
+            }
+
+            // Named only now, with a key the service still takes.
+            foreach (TcpRow tcpRow in tcpRows)
+            {
+                var path = GetPathFromPidCached(procCache, tcpRow.ProcessId, View.Value);
+                var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
+                ConstructListItem(itemColl, pi, "TCP", tcpRow.LocalEndPoint, tcpRow.RemoteEndPoint, tcpRow.State.ToString(), now, RuleDirection.Invalid, packageList);
+            }
+            var dummyEP = new IPEndPoint(0, 0);
+            foreach (UdpRow udpRow in udpRows)
+            {
+                var path = GetPathFromPidCached(procCache, udpRow.ProcessId, View.Value);
+                var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
+                ConstructListItem(itemColl, pi, "UDP", udpRow.LocalEndPoint, dummyEP, "Listen", now, RuleDirection.Invalid, packageList);
             }
 
             // Show log entries if requested by user

@@ -197,9 +197,10 @@ namespace Eclusa
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.LOCK)).Response.Type;
         }
 
-        public string TryGetProcessPath(uint pid)
+        // The service answers for this session's processes and services; for another user's session only with a view key.
+        public string TryGetProcessPath(uint pid, string? viewKey = null)
         {
-            var resp = Endpoint.QueueMessage(PipeMessageGetProcessPath.CreateRequest(pid)).Response;
+            var resp = Endpoint.QueueMessage(PipeMessageGetProcessPath.CreateRequest(pid, viewKey)).Response;
             if (resp.Type == MessageType.GET_PROCESS_PATH)
             {
                 var respArgs = (PipeMessageGetProcessPath)resp;
