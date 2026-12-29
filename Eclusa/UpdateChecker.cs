@@ -307,8 +307,8 @@ namespace Eclusa
         public const string URL_UPDATE_DESCRIPTOR = AppPaths.ProjectUrl + "/releases/latest/download/update.json";
 
         // Public ECDSA P-256 key (Base64 of Q.X || Q.Y) embedded at build time as assembly metadata through the
-        // UpdatePublicKeyBase64 MSBuild property: GitHub Actions derives it from UPDATE_SIGNING_PRIVATE_KEY and
-        // build.ps1 from update-sign-key-file / ECLUSA_UPDATE_SIGNING_KEY. When a build carries no key, an
+        // UpdatePublicKeyBase64 MSBuild property: GitHub Actions reads it from .github/update-public-key.txt (no
+        // secret reaches its build job) and build.ps1 derives it from update-sign-key-file / ECLUSA_UPDATE_SIGNING_KEY. When a build carries no key, an
         // administrator may provision it in C:\ProgramData\Eclusa\update.pub; otherwise updates fail closed.
         private const string UPDATE_PUBLIC_KEY_METADATA_KEY = "Eclusa.UpdatePublicKey";
         internal static readonly string BUILTIN_PUBLIC_KEY_BASE64 = ReadEmbeddedPublicKey();

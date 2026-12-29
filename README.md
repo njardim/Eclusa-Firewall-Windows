@@ -90,13 +90,21 @@ The repository includes a complete GitHub Actions workflow at `.github/workflows
 - **Continuous Integration (`push`, `pull_request`, `workflow_dispatch`)**:
   - Runs on a single toolchain, GitHub's `windows-2025` image with Visual Studio 2026 (MSBuild 18, asserted by the workflow) and the .NET SDK pinned by `global.json`; release assets are produced by this same toolchain. Dependabot (`.github/dependabot.yml`) proposes the SDK's servicing patches weekly; moving to another SDK major version is a manual decision.
   - Builds `Debug` and `Release` configurations, runs the `Eclusa.Tests` MSTest suite, validates all localized `.resx` resources (`resx-optimizer /compare`), compiles `profiles.json`, builds native `Eclusa_x64.msi`, `Eclusa_x86.msi`, and `Eclusa_arm64.msi` installers plus a Portable `.zip`, and publishes `SHA256SUMS.txt` artifacts.
-- **Automated GitHub Releases (tags matching `v*`, e.g. `v1.0` or `v1.0.0`)**:
-  - Generate an ECDSA P-256 signing keypair once using:
-    ```powershell
-    Eclusa.exe update-keygen
-    ```
-  - Store the printed `UPDATE_SIGNING_PRIVATE_KEY` value in the repository's **Settings -> Secrets and variables -> Actions** secrets (`UPDATE_SIGNING_PRIVATE_KEY`). When the secret is set, the workflow derives the corresponding 64-byte public verification key, embeds it into `Eclusa.exe` through the `UpdatePublicKeyBase64` MSBuild property (and checks that it is present in the built binary), and signs `update.json` during release publishing.
-  - Optional Authenticode signing is automatically enabled if `CODESIGN_PFX_BASE64`, `CODESIGN_PFX_PASSWORD`, and (optionally) `CODESIGN_TIMESTAMP_URL` secrets are configured.
+- **Signed GitHub Releases (a pushed tag matching `v*`, e.g. `v1.0` or `v1.0.0`)**: the workflow has three jobs, and only one of them ever sees a signing secret.
+  - `build` runs for every push, pull request and manual run, and holds no secret. Its Release leg embeds the public update key from [`.github/update-public-key.txt`](.github/update-public-key.txt) into `Eclusa.exe` (through the `UpdatePublicKeyBase64` MSBuild property, checked in the built binary). On a pushed `v*` tag it also hands the unsigned staged files and MSIs to the next job.
+  - `sign` runs only for a pushed `v*` tag whose commit is on `main`, inside the `release` environment. It refuses to sign unless the private key, the committed public key and the built `Eclusa.exe` agree. It adds the optional Authenticode signatures, rebuilds the MSIs from the signed binaries, builds the Portable ZIP and signs `update.json`.
+  - `publish` holds only the workflow token and publishes the GitHub Release for the existing tag (`--verify-tag`).
+  - A manual run on a tag builds but never signs or publishes. To retry a failed release, use "Re-run failed jobs" on the run that the tag push started.
+- **Setting up signing (once, by a repository administrator)**:
+  1. Generate an ECDSA P-256 signing keypair on a trusted machine:
+     ```powershell
+     Eclusa.exe update-keygen
+     ```
+     Commit the printed `UPDATE_SIGNING_PUBLIC_KEY` value as the only key line of `.github/update-public-key.txt`. Keep `UPDATE_SIGNING_PRIVATE_KEY` out of the repository.
+  2. Settings -> Environments -> New environment `release`. Under deployment branches and tags choose "Selected branches and tags" and add one rule of type Tag with the pattern `v*`. Add yourself as required reviewer, leave "Prevent self-review" off when you are the only maintainer, and turn off "Allow administrators to bypass configured protection rules".
+  3. Add `UPDATE_SIGNING_PRIVATE_KEY` as a secret of the `release` environment. For Authenticode, also add `CODESIGN_PFX_BASE64`, `CODESIGN_PFX_PASSWORD` and (optionally) `CODESIGN_TIMESTAMP_URL` there; without them the release is not Authenticode-signed. Delete any repository-level secrets with these names: an environment secret does not hide a repository secret from other jobs.
+  4. Settings -> Rules -> Rulesets: protect `main` (no deletion or force push, changes through pull requests, required checks `VS2026 Debug` and `VS2026 Release`) and the tags `refs/tags/v*` (restrict creation, update and deletion to administrators).
+- **Releasing**: push a `v*` tag on a commit of `main`, then approve the `release` deployment in the run's page in Actions. Approve only a deployment you started.
 
 ---
 
