@@ -189,10 +189,17 @@ namespace Eclusa
                 // While the message was open, this process counted as the session's tray: if the tray that ran has gone in
                 // the meantime (an elevated one that gave way), the service started none, and this one becomes it. The name
                 // decides between it and another start that said so too, which counts as a tray as much as this one; not if
-                // an elevated tray started for a change runs, which may not have claimed the name yet.
+                // an elevated tray started for a change runs, which may not have claimed the name yet. Asked again once this
+                // one has the name: the tray that held it frees it only after it has started such a tray.
                 claimed = EclusaDoctor.TrayTakingOverRuns(session)
                     ? TrayInstance.Outcome.AnotherTrayRuns
                     : TrayInstance.Claim(TrayInstance.SessionName, false, TrayInstance.StartWait, () => EclusaDoctor.OtherTrayStarted(session) is not null, out claim);
+                if ((claimed == TrayInstance.Outcome.Claimed) && EclusaDoctor.TrayTakingOverRuns(session))
+                {
+                    claim?.Dispose();
+                    claim = null;
+                    claimed = TrayInstance.Outcome.AnotherTrayRuns;
+                }
                 if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
                 {
                     Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);

@@ -40,6 +40,46 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void ANoticeThatAClickActsOnMayStayOnScreenForAWhileAfterItEndedHere()
+        {
+            var now = System.TimeSpan.Zero;
+            var queue = new BalloonQueue(_ => { }, () => 5, () => now);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "nothing was shown");
+
+            queue.Add(Notice("rules changed", () => { }));
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "while on screen it is busy, which says more");
+            for (int i = 0; queue.IsBusy; ++i)      // on screen while the user is there: no longer counted after 5 + 30 s
+            {
+                Assert.IsTrue(i < 40);
+                now += System.TimeSpan.FromSeconds(1);
+                queue.Tick(notificationOnScreen: true, userIsActive: true);
+            }
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "Windows may still show it");
+            now += BalloonQueue.ClickableMayLinger - System.TimeSpan.FromSeconds(1);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now += System.TimeSpan.FromSeconds(1);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "only for a while");
+
+            // One that a click does nothing on leaves it as it was; a click on the screen or in the notification center ends it.
+            queue.Add(Notice("password needed", () => { }));
+            queue.Closed();
+            queue.Tick(notificationOnScreen: false, userIsActive: true);
+            queue.Closed();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            queue.Add(Notice("settings updated"));
+            queue.Tick(notificationOnScreen: false, userIsActive: true);
+            queue.Closed();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "it may be on screen still, beside the newer one");
+            queue.EndByClick();
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "clicked: Windows took it away");
+
+            queue.Add(Notice("rules changed", () => { }));
+            queue.EndByClick();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen);
+        }
+
+        [TestMethod]
         public void AClickIsForTheNoticeOnScreenNotForTheOneThatWaits()
         {
             var clicked = new List<string>();

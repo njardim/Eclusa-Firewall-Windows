@@ -397,15 +397,15 @@ namespace Eclusa.Tests
             Assert.IsFalse(Idle(prompt: true));
             Assert.IsFalse(Idle(balloon: true));
             Assert.IsFalse(Idle(window: true));
-            Assert.IsFalse(Idle(clickable: true, notification: true), "its last balloon, which a click acts on, may still be on screen");
+            Assert.IsFalse(Idle(clickable: true, notification: true), "a balloon of its own, which a click acts on, may still be on screen");
             Assert.IsTrue(Idle(clickable: true), "it has gone");
-            Assert.IsTrue(Idle(notification: true), "a click on its last balloon does nothing: it need not wait for it to go");
+            Assert.IsTrue(Idle(notification: true), "none of its own that a click acts on can be there");
 
             bool asked = false;
             Assert.IsFalse(EclusaController.IsIdleForHandBack(true, true, true, 0, false, false, false, false, () => asked = true, true, () => asked = true));
             Assert.IsFalse(asked, "The window and notification checks are made only when nothing else keeps the tray.");
             Assert.IsTrue(EclusaController.IsIdleForHandBack(true, true, false, 0, false, false, false, false, () => false, false, () => asked = true));
-            Assert.IsFalse(asked, "Nor is the notification check made when a click on its last balloon does nothing.");
+            Assert.IsFalse(asked, "Nor is the notification check made when no balloon of its own that a click acts on can be there.");
         }
 
         [TestMethod]
@@ -421,6 +421,8 @@ namespace Eclusa.Tests
             Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/handback", "/told", told.ToString("D") }), "the one the service starts after a hand-back");
             Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "update", "/then", "manage" }), "not a tray");
             Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/then" }), "a tray does not start with that");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/then", "manage", "extra" }), "nor with that");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/then", "manage", "/bogus" }));
             Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "nonsense" }));
         }
 

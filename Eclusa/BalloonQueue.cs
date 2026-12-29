@@ -20,6 +20,7 @@ namespace Eclusa
         private readonly Queue<Balloon> Waiting = new();
         private readonly Action<Balloon> Show;
         private readonly Func<int> DisplaySeconds;
+        private readonly Func<TimeSpan> Now;
         // Do Not Disturb puts a balloon in the notification center without showing it; otherwise it appears within a few seconds.
         private const int SecondsToAppear = 7;
 
@@ -27,13 +28,27 @@ namespace Eclusa
         private bool WasOnScreen;
         private int SecondsUnseen;
         private int SecondsLeft;
+        // When a balloon that a click acts on ended here without a click (see ClickableMayBeOnScreen).
+        private TimeSpan? ClickableEnded;
+
+        /// <summary>
+        /// How long after a balloon that a click acts on ended here, without a click, Windows may be taken to show it still.
+        /// </summary>
+        internal static readonly TimeSpan ClickableMayLinger = TimeSpan.FromMinutes(2);
 
         /// <param name="show">Shows a balloon. From then on, Tick() has to be called every second while IsBusy.</param>
         /// <param name="displaySeconds">How long Windows leaves a notification on screen.</param>
-        internal BalloonQueue(Action<Balloon> show, Func<int> displaySeconds)
+        /// <param name="now">Any clock that only goes forward; a stopwatch started here if none.</param>
+        internal BalloonQueue(Action<Balloon> show, Func<int> displaySeconds, Func<TimeSpan>? now = null)
         {
             Show = show;
             DisplaySeconds = displaySeconds;
+            if (now is null)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                now = () => watch.Elapsed;
+            }
+            Now = now;
         }
 
         /// <summary>A balloon is on screen; what is added now waits.</summary>
@@ -63,9 +78,26 @@ namespace Eclusa
             ShowNext();
         }
 
-        /// <summary>The balloon on screen was clicked. ShowNext() then shows what waits.</summary>
+        /// <summary>
+        /// A balloon that a click acts on ended here without a click, less than <see cref="ClickableMayLinger"/> ago: Windows
+        /// may show it still, since it leaves a notification that took the keyboard on screen after this queue has counted it
+        /// gone, and after its icon has gone too. Not once a balloon of this queue was clicked, from the screen or from the
+        /// notification center.
+        /// </summary>
+        internal bool ClickableMayBeOnScreen => !IsBusy && (ClickableEnded is TimeSpan ended) && (Now() - ended < ClickableMayLinger);
+
+        /// <summary>The balloon on screen is gone, or no longer counted as on screen (see Tick). ShowNext() then shows what waits.</summary>
         internal void End()
         {
+            if (IsBusy && (Last?.Clicked is not null))
+                ClickableEnded = Now();
+            IsBusy = false;
+        }
+
+        /// <summary>The balloon on screen, or the last one from the notification center, was clicked: Windows has taken it away.</summary>
+        internal void EndByClick()
+        {
+            ClickableEnded = null;
             IsBusy = false;
         }
 

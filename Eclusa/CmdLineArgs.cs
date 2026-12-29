@@ -378,7 +378,8 @@ namespace Eclusa
                 string[] options = ((args.Length != 0) && (ParseCommand(args[0]) != StartupCommand.Invalid)) ? args.Skip(1).ToArray() : args;
                 var controller = new ControllerCliArgs();
                 controller.Parse(ref options);
-                return controller.TakesOver;
+                // What is left over, Program rejects (ParseArgs).
+                return controller.TakesOver && (options.Length == 0);
             }
             catch (Exception e) when (e is InvalidCommandlineOptionException or MissingCommandlineValueException or MissingCommandlineOptionException)
             {

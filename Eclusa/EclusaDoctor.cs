@@ -495,7 +495,7 @@ namespace Eclusa
         /// <summary>
         /// Whether a tray that takes over from another (<see cref="ControllerCliArgs.TakesOver"/>: an elevated one started for
         /// a change, which may not hold the tray's name yet) runs in session <paramref name="sessionId"/>, other than this
-        /// process. One whose command line cannot be read counts.
+        /// process. One whose command line cannot be read counts, unless it has exited.
         /// </summary>
         internal static bool TrayTakingOverRuns(uint sessionId)
         {
@@ -507,7 +507,11 @@ namespace Eclusa
             {
                 return processes.Any(p =>
                 {
-                    try { return (p.Id != self) && (p.SessionId == sessionId) && HasArguments((uint)p.Id, CmdLineArgs.TakesOverTray); }
+                    try
+                    {
+                        return (p.Id != self) && (p.SessionId == sessionId)
+                            && (MatchesArguments((uint)p.Id, CmdLineArgs.TakesOverTray) ?? StillRuns(p.Id));
+                    }
                     catch (InvalidOperationException) { return false; }     // it has exited
                 });
             }
@@ -519,17 +523,35 @@ namespace Eclusa
         }
 
         // A process whose command line cannot be read counts, as every Eclusa process used to: two trays are the smaller harm.
-        private static bool IsTray(uint processId) => HasArguments(processId, CmdLineArgs.StartsTray);
+        private static bool IsTray(uint processId) => MatchesArguments(processId, CmdLineArgs.StartsTray) ?? true;
 
-        /// <summary>Whether the arguments a process was started with (the program left out) match; true when they cannot be read.</summary>
-        private static bool HasArguments(uint processId, Func<string[], bool> match)
+        /// <summary>Whether the arguments a process was started with (the program left out) match; null when they cannot be read.</summary>
+        private static bool? MatchesArguments(uint processId, Func<string[], bool> match)
         {
             try
             {
                 string? commandLine = ProcessManager.GetCommandLine(processId);
                 if (commandLine is null)
-                    return true;
+                    return null;
                 return match(ProcessManager.SplitCommandLine(commandLine).Skip(1).ToArray());
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        // An exited process's command line cannot be read either. One that cannot be looked at (another account's) still runs.
+        private static bool StillRuns(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                return !p.HasExited;
+            }
+            catch (ArgumentException)
+            {
+                return false;
             }
             catch (Exception)
             {

@@ -266,11 +266,15 @@ class Eclusa:
         self.note(f"the tray runs without elevation after {took:.0f} s")
         return took
 
-    def notification_has_keyboard(self):
+    def foreground_name(self):
+        """The name of the window that has the keyboard; empty when there is none, as while one is closing."""
         try:
-            return "notification" in (self.ui("foreground").get("name") or "").lower()
+            return self.ui("foreground").get("name") or ""
         except VmError:
-            return False
+            return ""
+
+    def notification_has_keyboard(self):
+        return "notification" in self.foreground_name().lower()
 
     def dismiss_notification(self):
         try:

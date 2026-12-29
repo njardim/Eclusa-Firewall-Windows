@@ -816,8 +816,11 @@ def a34(s):
     def meanwhile():
         if s.there(0, **ALERT):     # about programs fetched before the lock: they would keep it
             answer(s, "btnBlock")
-        if not (s.ui("foreground").get("name") or "").startswith("beta"):
-            s.ui("click", win="beta window")
+        if not s.foreground_name().startswith("beta"):
+            try:
+                s.ui("click", win="beta window")
+            except VmError as e:    # an alert that came meanwhile covers it: answered next time
+                s.note(f"beta could not be clicked: {str(e)[:120]}")
     s.hand_back(300, meanwhile)
     first = s.there(30, **ELEVATION_BALLOON)
     s.check(bool(first), "the tray without elevation says that the decision needs an administrator")
