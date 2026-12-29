@@ -689,19 +689,21 @@ namespace Eclusa
 
         /// <summary>
         /// What to tell the tray that takes over from this one (ElevateFor, HandBackIfIdle): the changeset whose notices it
-        /// has shown, unless one is still on screen or waits for its balloon, one was never seen on screen (it goes with this
-        /// tray's icon), or the settings at hand are newer than the last shown.
+        /// has shown, unless one of them is still on screen or waits for its balloon, one was never seen on screen (it goes
+        /// with this tray's icon), or the settings at hand are newer than the last shown. The tray's own confirmations do not
+        /// matter here.
         /// </summary>
         private Guid ToldChangeset()
         {
-            bool shown = Tray.Visible && !Balloons.IsBusy && !Balloons.HasWaiting && !Balloons.MissedAny;
+            bool shown = Tray.Visible && !Balloons.HasServiceNotice && !Balloons.MissedServiceNotice;
             return (shown && (GlobalInstances.ClientChangeset == _noticesChangeset)) ? _noticesChangeset : Guid.Empty;
         }
 
         private void ShowNotice(string msg, ToolTipIcon icon, int period_ms)
         {
-            if (!_seedingNotices)
-                ShowBalloonTip(msg, icon, period_ms);
+            // Without its icon, Windows shows nothing.
+            if (!_seedingNotices && Tray.Visible)
+                Balloons.Add(new Balloon(msg, icon, period_ms, FromService: true));
         }
 
         // Programs the service blocks because their file changed after their exception was granted (see ExecutablePin):

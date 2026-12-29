@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace Eclusa
 {
-    /// <summary>A notice of the tray icon, and what a click on it does.</summary>
-    internal sealed record Balloon(string Text, ToolTipIcon Icon, int PeriodMs, Action? Clicked = null);
+    /// <summary>
+    /// A notice of the tray icon, and what a click on it does. <paramref name="FromService"/>: one of the service's notices,
+    /// which a tray taking over from this one does not show again if this one showed it.
+    /// </summary>
+    internal sealed record Balloon(string Text, ToolTipIcon Icon, int PeriodMs, Action? Clicked = null, bool FromService = false);
 
     /// <summary>
     /// Shows the tray's notices one at a time. Windows keeps a second one back while the first is on screen, and a click on
@@ -39,10 +43,14 @@ namespace Eclusa
         internal bool HasWaiting => Waiting.Count != 0;
 
         /// <summary>
-        /// A balloon went without ever being seen on screen (Do Not Disturb, a locked session): what it said may be only in
-        /// the notification center, which loses it with the icon. Kept for the life of the tray.
+        /// A notice of the service went without ever being seen on screen (Do Not Disturb, a locked session): what it said
+        /// may be only in the notification center, which loses it with the icon. Kept for the life of the tray. The tray's
+        /// own confirmations do not count: they are not handed over.
         /// </summary>
-        internal bool MissedAny { get; private set; }
+        internal bool MissedServiceNotice { get; private set; }
+
+        /// <summary>A notice of the service is on screen, or waits for its turn.</summary>
+        internal bool HasServiceNotice => (IsBusy && (Last?.FromService == true)) || Waiting.Any(b => b.FromService);
 
         /// <summary>
         /// The balloon shown last, the one a click is for: also after it has left the screen, from the notification center.
@@ -67,8 +75,17 @@ namespace Eclusa
         /// </summary>
         internal void Closed()
         {
-            if (!JustShown)
-                End();
+            if (JustShown)
+                return;
+            // Windows may also close one that never came on screen.
+            if (IsBusy)
+                NoteIfMissed();
+            End();
+        }
+
+        private void NoteIfMissed()
+        {
+            MissedServiceNotice |= !WasOnScreen && (Last?.FromService == true);
         }
 
         /// <summary>
@@ -87,7 +104,7 @@ namespace Eclusa
             }
             else if (WasOnScreen || (++SecondsUnseen >= SecondsToAppear))
             {
-                MissedAny |= !WasOnScreen;
+                NoteIfMissed();
                 End();
             }
         }

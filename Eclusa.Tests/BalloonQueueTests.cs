@@ -135,6 +135,59 @@ namespace Eclusa.Tests
             }
         }
 
+        // A notice of the service that was never on screen is only in the notification center, which goes with this tray's
+        // icon: the tray that takes over has to show it again. The tray's own confirmations are not handed over.
+        [TestMethod]
+        public void AServiceNoticeNeverOnScreenIsRemembered()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 300);
+            queue.Add(Notice("confirmation"));
+            for (int second = 0; second < 7; ++second)
+                queue.Tick(false, false);
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.MissedServiceNotice, "a confirmation of the tray");
+            Assert.IsFalse(queue.HasServiceNotice);
+
+            queue.Add(ServiceNotice("seen"));
+            Assert.IsTrue(queue.HasServiceNotice, "on screen");
+            queue.Add(Notice("confirmation"));
+            queue.Tick(true, true);
+            queue.Tick(false, true);
+            Assert.IsFalse(queue.MissedServiceNotice, "it was on screen");
+            Assert.IsFalse(queue.HasServiceNotice, "only a confirmation waits");
+            queue.ShowNext();
+            Assert.IsFalse(queue.HasServiceNotice, "a confirmation is on screen");
+            queue.End();
+
+            queue.Add(ServiceNotice("missed"));
+            for (int second = 0; second < 7; ++second)
+                queue.Tick(false, false);
+            Assert.IsTrue(queue.MissedServiceNotice);
+        }
+
+        // Windows may close a notice that never came on screen; within the first second its word is about the one before.
+        [TestMethod]
+        public void AServiceNoticeWindowsClosedUnseenIsRemembered()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 300);
+            queue.Add(ServiceNotice("notice"));
+            queue.Closed();
+            Assert.IsTrue(queue.IsBusy, "the word was about the one before");
+            queue.Tick(false, false);
+            queue.Closed();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsTrue(queue.MissedServiceNotice);
+
+            var seen = new BalloonQueue(_ => { }, () => 300);
+            seen.Add(ServiceNotice("notice"));
+            seen.Tick(true, false);
+            seen.Closed();
+            seen.Closed();      // Windows often says so twice
+            Assert.IsFalse(seen.MissedServiceNotice);
+        }
+
+        private static Balloon ServiceNotice(string text) => new(text, ToolTipIcon.Info, 5000, FromService: true);
+
         [TestMethod]
         public void ANoticeThatNeverSeemsToGoDoesNotHoldBackTheNextOneForEver()
         {
