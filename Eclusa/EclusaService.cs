@@ -3110,7 +3110,10 @@ namespace Eclusa
                         // The password is mandatory: it can be changed, not removed (an empty one would leave no way to
                         // authorize any change). The service enforces the minimum length itself, whatever the client checked.
                         if (!PasswordLock.IsAcceptablePassword(args.Password))
+                        {
+                            Utils.Log("The password was not set: the new one is not acceptable.", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
+                        }
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
@@ -3119,10 +3122,12 @@ namespace Eclusa
                             // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
                             RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            Utils.Log("The password was set.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();
                         }
-                        catch
+                        catch (Exception e)
                         {
+                            Utils.Log($"The password was not set: {e.GetType().Name}: {e.Message}", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
                     }

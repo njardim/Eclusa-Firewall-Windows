@@ -96,8 +96,21 @@ def a3(s):
     s.ui("click", id="chkChangePassword", **s.MANAGE)
     s.type_into(PASSWORD, id="txtPassword", **s.MANAGE)
     s.type_into(PASSWORD, id="txtPasswordAgain", **s.MANAGE)
+    written = password_written(s)
     s.apply_manage("Dez-101010")
     s.check(s.ui("gone", 15, **s.MANAGE), "Manage closes")
+    # The tray sends the new password once Manage has closed, and the service takes seconds to check the old one and store
+    # it. A snapshot pauses Windows: taken before then, it holds the change half done, and A4 restarts Windows soon after
+    # loading it, which can end the change and leave the old password to every test that follows.
+    end = time.time() + 60
+    while ((now := password_written(s)) in ("", written)) and (time.time() < end):
+        time.sleep(1)
+    s.check(bool(written) and (now not in ("", written)), "the service stores the new password")
+
+
+def password_written(s):
+    """When the service last wrote its password file, which it writes anew for each password it sets; empty if unknown."""
+    return s.ps(r"(Get-Item -LiteralPath C:\ProgramData\Eclusa\pwd -Force -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks; exit 0", check=False).strip()
 
 
 @test("A4", "reinício: há endereço IP e nada sem permissão tem rede", "installed", "ready")
