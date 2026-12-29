@@ -117,6 +117,21 @@ namespace Eclusa.Tests
             queue.NotificationKeepsKeyboard();
             Assert.IsFalse(queue.ClickableMayBeOnScreen, "once it has run out, a notification with the keyboard does not bring it back");
 
+            // Also while a newer one waits behind it on screen.
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            ended = now;
+            queue.Add(Notice("settings updated"));
+            now += System.TimeSpan.FromSeconds(100);
+            Assert.IsTrue(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "busy, which says more");
+            Assert.IsTrue(queue.ClickableMayStay);
+            queue.NotificationKeepsKeyboard();
+            now += System.TimeSpan.FromSeconds(50);
+            EndOnScreen();
+            now = ended + System.TimeSpan.FromSeconds(210);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "counted from when the keyboard was last seen kept");
+
             queue.Add(Notice("password needed", () => { }));
             EndOnScreen();
             ended = now;

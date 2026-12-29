@@ -91,11 +91,17 @@ namespace Eclusa
         /// gone, and after its icon has gone too. Not once a balloon of this queue was clicked, from the screen or from the
         /// notification center.
         /// </summary>
-        internal bool ClickableMayBeOnScreen
+        internal bool ClickableMayBeOnScreen => !IsBusy && ClickableMayStay;
+
+        /// <summary>
+        /// As <see cref="ClickableMayBeOnScreen"/>, also while a newer balloon is on screen: Windows holds that one back
+        /// behind the older one while the older one keeps the keyboard.
+        /// </summary>
+        internal bool ClickableMayStay
         {
             get
             {
-                if (IsBusy || (ClickableEnded is not TimeSpan ended))
+                if (ClickableEnded is not TimeSpan ended)
                     return false;
                 TimeSpan now = Now();
                 TimeSpan lastSeen = (ClickableKeptKeyboard > ended) ? ClickableKeptKeyboard : ended;
@@ -104,12 +110,12 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// A notification has the keyboard while <see cref="ClickableMayBeOnScreen"/>: it may be that balloon, which Windows
+        /// A notification has the keyboard while <see cref="ClickableMayStay"/>: it may be that balloon, which Windows
         /// then leaves on screen. The while is counted again from now.
         /// </summary>
         internal void NotificationKeepsKeyboard()
         {
-            if (ClickableMayBeOnScreen)
+            if (ClickableMayStay)
                 ClickableKeptKeyboard = Now();
         }
 

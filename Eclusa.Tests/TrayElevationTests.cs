@@ -177,17 +177,39 @@ namespace Eclusa.Tests
         }
 
         // The tray that held the name lets go of it only once it has started the elevated tray that takes over from it: a
-        // tray that gets the name before that one does leaves it to it.
+        // tray that gets the name before that one does leaves it to it, for a while.
         [TestMethod]
-        public void TrayInstance_ATrayThatGetsTheNameWhileOneTakesOverGivesItWay()
+        public void TrayInstance_ATrayThatGetsTheNameWhileOneTakesOverLeavesItForAWhile()
         {
             string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
-            Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? started, () => true));
+            IDisposable? taking = null;
+            TrayInstance.Outcome? itsOutcome = null;
+            var taker = new System.Threading.Thread(() =>
+            {
+                System.Threading.Thread.Sleep(300);
+                itsOutcome = TrayInstance.Claim(name, true, TimeSpan.FromSeconds(5), () => true, out taking);
+            });
+            taker.Start();
+            Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns,
+                TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(800), () => true, out IDisposable? started, () => true, TimeSpan.FromSeconds(10)),
+                "the tray taking over took it meanwhile");
+            taker.Join();
             Assert.IsNull(started);
-            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, true, TimeSpan.Zero, () => true, out IDisposable? taking, () => true), "the name was left free for it");
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, itsOutcome, "the name was left free for it");
             taking!.Dispose();
+
+            // What looks like one may never take it (another account's Eclusa, or one that is exiting).
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? after, () => true, TimeSpan.FromMilliseconds(400)), "not left free for ever");
+            Assert.IsTrue(clock.Elapsed >= TimeSpan.FromMilliseconds(400), clock.Elapsed.ToString());
+            after!.Dispose();
+
+            clock.Restart();
             Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? next, () => false), "none takes over");
+            Assert.IsTrue(clock.Elapsed < TimeSpan.FromMilliseconds(400), clock.Elapsed.ToString());
             next!.Dispose();
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, true, TimeSpan.Zero, () => true, out IDisposable? elevated, () => true), "a tray taking over leaves it to none");
+            elevated!.Dispose();
         }
 
         // A tray taking over whose predecessor does not close runs anyway, and takes the session once that one has gone: a

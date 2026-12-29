@@ -44,9 +44,11 @@ namespace Eclusa
         /// only when <paramref name="anotherTrayRuns"/> says that the name is held by a tray: a program that took the name,
         /// or that holds it open after the tray has gone, leaves the session without a tray otherwise. Such a tray then runs
         /// without the claim and takes it later (<see cref="LateClaim"/>); a tray that gets the name while one does gives way
-        /// to it, and so does one that gets it while <paramref name="trayTakingOverRuns"/>: the tray that held it lets go only
-        /// after it has started the one that takes over from it. <paramref name="held"/> is the claim, kept until the tray
-        /// exits; null only with <see cref="Outcome.AnotherTrayRuns"/>.
+        /// to it. One that gets it while <paramref name="trayTakingOverRuns"/> leaves it free for up to
+        /// <paramref name="leaveFor"/> (<see cref="TakeOverWait"/> if not given): the tray that held it lets go only after it
+        /// has started the one that takes over from it, which takes it within that time. Not for longer: what cannot be told
+        /// from such a tray (an Eclusa process of another account), or one that is exiting, never takes it.
+        /// <paramref name="held"/> is the claim, kept until the tray exits; null only with <see cref="Outcome.AnotherTrayRuns"/>.
         /// </summary>
         /// <remarks>
         /// The wait is measured on a clock the system time does not move: trays start just after Windows does, when its
@@ -59,9 +61,10 @@ namespace Eclusa
         /// </para>
         /// </remarks>
         internal static Outcome Claim(string name, bool takingOver, TimeSpan wait, Func<bool> anotherTrayRuns, out IDisposable? held,
-            Func<bool>? trayTakingOverRuns = null)
+            Func<bool>? trayTakingOverRuns = null, TimeSpan? leaveFor = null)
         {
             var clock = Stopwatch.StartNew();
+            TimeSpan? leftSince = null;
             while (true)
             {
                 held = TryCreate(name);
@@ -70,16 +73,24 @@ namespace Eclusa
                     // What held the name has let go, and a tray that runs without the claim is about to take it: that tray
                     // runs already, and this one gives way to it. A mark without a tray (a program holding that name too)
                     // does not count.
-                    if (!takingOver && ((LateTrayRuns(name) && anotherTrayRuns()) || (trayTakingOverRuns?.Invoke() == true)))
+                    if (!takingOver && LateTrayRuns(name) && anotherTrayRuns())
                     {
                         held.Dispose();
                         held = null;
                         return Outcome.AnotherTrayRuns;
                     }
-                    return Outcome.Claimed;
+                    if (takingOver || (trayTakingOverRuns?.Invoke() != true))
+                        return Outcome.Claimed;
+                    leftSince ??= clock.Elapsed;
+                    if (clock.Elapsed - leftSince.Value >= (leaveFor ?? TakeOverWait))
+                        return Outcome.Claimed;
+                    held.Dispose();
+                    held = null;
                 }
-                if (clock.Elapsed >= wait)
+                else if (clock.Elapsed >= wait)
+                {
                     break;
+                }
                 Thread.Sleep(100);
             }
 

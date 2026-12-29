@@ -2000,7 +2000,7 @@ namespace Eclusa
         /// </summary>
         private void HandBackIfIdle()
         {
-            if (Balloons.ClickableMayBeOnScreen && Utils.NotificationHasKeyboard())
+            if (Balloons.ClickableMayStay && Utils.NotificationHasKeyboard())
                 Balloons.NotificationKeepsKeyboard();
             bool idle = IsIdleForHandBack(
                 Tray.Visible,
