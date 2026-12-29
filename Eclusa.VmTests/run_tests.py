@@ -163,6 +163,8 @@ def main():
                         windows = s.ui("dump", 60)
                         (results / f"{name}-windows.json").write_text(json.dumps(windows, indent=1), encoding="utf-8")
                         print("    --- windows on the screen", *("    " + line for line in outline(windows)[:120]), sep="\n", flush=True)
+                        front = s.ui("foreground")
+                        print(f"    --- the keyboard is in '{front.get('name')}' [{front.get('class')}]", flush=True)
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
             outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})

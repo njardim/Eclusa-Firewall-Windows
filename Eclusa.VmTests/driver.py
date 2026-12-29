@@ -236,11 +236,23 @@ class Eclusa:
         """Waits until an elevated tray has given way to one without elevation, as it does after a minute with nothing open,
         and returns the seconds that took (about 0 when no tray was elevated). Meanwhile a key that does nothing keeps the user
         at the computer: Windows leaves a notification on screen while nobody uses it, and the tray waits for its
-        notifications to go. meanwhile() is called every few seconds too. Giving way asks Windows for nothing."""
+        notifications to go. It leaves one that took the keyboard there too, and the tray waits for any notification on screen
+        after a balloon that a click acts on: like a person who wants it out of the way, the user dismisses one that keeps the
+        keyboard for 20 s. meanwhile() is called every few seconds too. Giving way asks Windows for nothing."""
         began = time.time()
+        kept = None
         while self.tray_elevated() or not self.tray_processes():
             if meanwhile:
                 meanwhile()
+            if self.notification_has_keyboard():
+                kept = kept or time.time()
+                if time.time() - kept > 20:
+                    self.note("a notification keeps the keyboard: the user dismisses it")
+                    self.vm.screenshot("notification-kept")
+                    self.dismiss_notification()
+                    kept = None
+            else:
+                kept = None
             if self.consent_open():
                 self.vm.screenshot("uac-on-hand-back")
                 self.check(False, "giving way to a tray without elevation asks Windows for nothing")
@@ -253,6 +265,19 @@ class Eclusa:
         self.wait_tray(elevated=False)
         self.note(f"the tray runs without elevation after {took:.0f} s")
         return took
+
+    def notification_has_keyboard(self):
+        try:
+            return "notification" in (self.ui("foreground").get("name") or "").lower()
+        except VmError:
+            return False
+
+    def dismiss_notification(self):
+        try:
+            self.ui("click", 3, win="Windows.UI.Core.CoreWindow", type="Button", name="^Dismiss this notification")
+        except VmError as e:
+            self.note(f"its button did not dismiss it ({str(e)[:120]}): Escape")
+            self.vm.press("esc")
 
     def tray(self, *path):
         for attempt in (1, 2, 3):

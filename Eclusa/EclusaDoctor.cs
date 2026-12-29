@@ -492,15 +492,44 @@ namespace Eclusa
             }
         }
 
+        /// <summary>
+        /// Whether a tray that takes over from another (<see cref="ControllerCliArgs.TakesOver"/>: an elevated one started for
+        /// a change, which may not hold the tray's name yet) runs in session <paramref name="sessionId"/>, other than this
+        /// process. One whose command line cannot be read counts.
+        /// </summary>
+        internal static bool TrayTakingOverRuns(uint sessionId)
+        {
+            int self;
+            using (Process me = Process.GetCurrentProcess())
+                self = me.Id;
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try
+            {
+                return processes.Any(p =>
+                {
+                    try { return (p.Id != self) && (p.SessionId == sessionId) && HasArguments((uint)p.Id, CmdLineArgs.TakesOverTray); }
+                    catch (InvalidOperationException) { return false; }     // it has exited
+                });
+            }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
         // A process whose command line cannot be read counts, as every Eclusa process used to: two trays are the smaller harm.
-        private static bool IsTray(uint processId)
+        private static bool IsTray(uint processId) => HasArguments(processId, CmdLineArgs.StartsTray);
+
+        /// <summary>Whether the arguments a process was started with (the program left out) match; true when they cannot be read.</summary>
+        private static bool HasArguments(uint processId, Func<string[], bool> match)
         {
             try
             {
                 string? commandLine = ProcessManager.GetCommandLine(processId);
                 if (commandLine is null)
                     return true;
-                return CmdLineArgs.StartsTray(ProcessManager.SplitCommandLine(commandLine).Skip(1).ToArray());
+                return match(ProcessManager.SplitCommandLine(commandLine).Skip(1).ToArray());
             }
             catch (Exception)
             {

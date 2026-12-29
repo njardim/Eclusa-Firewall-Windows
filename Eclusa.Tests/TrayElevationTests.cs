@@ -383,8 +383,9 @@ namespace Eclusa.Tests
         [TestMethod]
         public void HandBack_IdleOnlyWithNothingOfItsOwn()
         {
-            bool Idle(bool shown = true, bool known = true, bool menu = false, int forms = 0, bool pick = false, bool key = false, bool prompt = false, bool balloon = false, bool window = false)
-                => EclusaController.IsIdleForHandBack(shown, known, menu, forms, pick, key, prompt, balloon, () => window);
+            bool Idle(bool shown = true, bool known = true, bool menu = false, int forms = 0, bool pick = false, bool key = false, bool prompt = false, bool balloon = false, bool window = false,
+                bool clickable = false, bool notification = false)
+                => EclusaController.IsIdleForHandBack(shown, known, menu, forms, pick, key, prompt, balloon, () => window, clickable, () => notification);
 
             Assert.IsTrue(Idle());
             Assert.IsFalse(Idle(shown: false));
@@ -396,10 +397,31 @@ namespace Eclusa.Tests
             Assert.IsFalse(Idle(prompt: true));
             Assert.IsFalse(Idle(balloon: true));
             Assert.IsFalse(Idle(window: true));
+            Assert.IsFalse(Idle(clickable: true, notification: true), "its last balloon, which a click acts on, may still be on screen");
+            Assert.IsTrue(Idle(clickable: true), "it has gone");
+            Assert.IsTrue(Idle(notification: true), "a click on its last balloon does nothing: it need not wait for it to go");
 
             bool asked = false;
-            Assert.IsFalse(EclusaController.IsIdleForHandBack(true, true, true, 0, false, false, false, false, () => asked = true));
-            Assert.IsFalse(asked, "The window check is made only when nothing else keeps the tray.");
+            Assert.IsFalse(EclusaController.IsIdleForHandBack(true, true, true, 0, false, false, false, false, () => asked = true, true, () => asked = true));
+            Assert.IsFalse(asked, "The window and notification checks are made only when nothing else keeps the tray.");
+            Assert.IsTrue(EclusaController.IsIdleForHandBack(true, true, false, 0, false, false, false, false, () => false, false, () => asked = true));
+            Assert.IsFalse(asked, "Nor is the notification check made when a click on its last balloon does nothing.");
+        }
+
+        [TestMethod]
+        public void TakeOver_OnlyATrayStartedWithThenIsOne()
+        {
+            Guid told = Guid.NewGuid();
+            Assert.IsTrue(CmdLineArgs.TakesOverTray(ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Manage, "pt-PT", told).Split(' ')), "an elevated tray started for a change");
+            Assert.IsTrue(CmdLineArgs.TakesOverTray(ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None).Split(' ')));
+            Assert.IsTrue(CmdLineArgs.TakesOverTray(new[] { "/THEN", "manage" }), "options only start a tray too");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(Array.Empty<string>()), "the Start menu's");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller" }));
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/startup" }), "the logon's");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/handback", "/told", told.ToString("D") }), "the one the service starts after a hand-back");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "update", "/then", "manage" }), "not a tray");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "controller", "/then" }), "a tray does not start with that");
+            Assert.IsFalse(CmdLineArgs.TakesOverTray(new[] { "nonsense" }));
         }
 
         private static OpenForUserTarget.Command? Command(string? target, bool select = false, string[]? files = null)

@@ -1986,7 +1986,11 @@ namespace Eclusa
         /// <summary>
         /// An elevated tray gives way to the session user's tray without elevation once it has had nothing to do for
         /// <see cref="HandBackDelay"/>: no window, menu, dialog, pick, balloon, AutoLearn prompt or AutoLearn key of its own,
-        /// and no process it started still running (a password reset or an update). Another tray in the session does not
+        /// and no process it started still running (a password reset or an update). Nor a notification on screen once its last
+        /// balloon is one that a click acts on: Windows may leave a balloon on screen well after this tray has counted it gone
+        /// (a notification that took the keyboard stays), and also after this tray has exited, when a click on it reaches
+        /// nobody and the next tray's balloons wait behind it. Any notification counts, as which one it is cannot be told: a
+        /// notification of another program only delays the hand-back until it has gone. Another tray in the session does not
         /// hold it: the service then starts none. The service
         /// starts the other one when this one has exited, so that the two never run at once. It decides whether there is one
         /// to give way to: there is, unless the session's own user runs every program elevated (UAC off, or the built-in
@@ -2003,7 +2007,9 @@ namespace Eclusa
                 AutoLearnKey is not null,
                 (_activeAutoLearnForm is not null) || (_clientAutoLearnQueue.Count != 0),
                 Balloons.IsBusy || Balloons.HasWaiting,
-                () => Utils.ThreadShowsWindow() || Utils.StartedProcessRunning());
+                () => Utils.ThreadShowsWindow() || Utils.StartedProcessRunning(),
+                Balloons.Last?.Clicked is not null,
+                Utils.IsNotificationOnScreen);
             if (!_handBackClock.IsDue(idle, _handBackWatch.Elapsed))
                 return;
 
@@ -2033,12 +2039,17 @@ namespace Eclusa
             ExitThread();
         }
 
-        /// <summary>Whether an elevated tray has nothing to do (HandBackIfIdle). The last check is the costliest: only asked when the rest hold.</summary>
+        /// <summary>
+        /// Whether an elevated tray has nothing to do (HandBackIfIdle). The last checks are the costliest: only asked when the
+        /// rest hold, and whether a notification is on screen only when <paramref name="lastBalloonClickable"/>.
+        /// </summary>
         internal static bool IsIdleForHandBack(bool trayShown, bool modeKnown, bool menuShowing, int openForms, bool pickingWindow,
-            bool holdsAutoLearnKey, bool autoLearnPromptWaiting, bool balloonShowing, Func<bool> showsOtherWindow)
+            bool holdsAutoLearnKey, bool autoLearnPromptWaiting, bool balloonShowing, Func<bool> showsOtherWindow,
+            bool lastBalloonClickable, Func<bool> notificationOnScreen)
         {
             return trayShown && modeKnown && !menuShowing && (openForms == 0) && !pickingWindow && !holdsAutoLearnKey
-                && !autoLearnPromptWaiting && !balloonShowing && !showsOtherWindow();
+                && !autoLearnPromptWaiting && !balloonShowing && !showsOtherWindow()
+                && !(lastBalloonClickable && notificationOnScreen());
         }
 
         private void mnuConnections_Click(object sender, EventArgs e)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Eclusa
 {
@@ -358,6 +359,28 @@ namespace Eclusa
                 return ParseCommand(args[0]) is StartupCommand.Controller or StartupCommand.SelfHosted or StartupCommand.Invalid;
             }
             catch (InvalidCommandlineOptionException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether a process started with these arguments (the program left out) is a tray that takes over from another
+        /// (<see cref="ControllerCliArgs.TakesOver"/>: an elevated one started for a change). Arguments a tray would not start
+        /// with are not one: that process stops at once.
+        /// </summary>
+        internal static bool TakesOverTray(string[] args)
+        {
+            if (!StartsTray(args))
+                return false;
+            try
+            {
+                string[] options = ((args.Length != 0) && (ParseCommand(args[0]) != StartupCommand.Invalid)) ? args.Skip(1).ToArray() : args;
+                var controller = new ControllerCliArgs();
+                controller.Parse(ref options);
+                return controller.TakesOver;
+            }
+            catch (Exception e) when (e is InvalidCommandlineOptionException or MissingCommandlineValueException or MissingCommandlineOptionException)
             {
                 return false;
             }

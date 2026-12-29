@@ -810,18 +810,21 @@ def a34(s):
     s.check(bool(first), "the notice comes")
     # The elevated tray in which AutoLearn started lost its key with the lock. With nothing open it gives way to a tray without
     # elevation, which cannot answer the prompts either: it says so at once, and from then on it is the one that reminds.
-    def block_alerts():     # about programs fetched before the lock: they would keep it
-        if s.there(0, **ALERT):
+    # From here on the user works in another window and ignores the notices. Windows leaves one that took the keyboard on
+    # screen, and the elevated tray waits for its own to go: a click on it would reach nobody once it has gone.
+    s.open_window("beta")
+    def meanwhile():
+        if s.there(0, **ALERT):     # about programs fetched before the lock: they would keep it
             answer(s, "btnBlock")
-    s.hand_back(300, block_alerts)
+        if not (s.ui("foreground").get("name") or "").startswith("beta"):
+            s.ui("click", win="beta window")
+    s.hand_back(300, meanwhile)
     first = s.there(30, **ELEVATION_BALLOON)
     s.check(bool(first), "the tray without elevation says that the decision needs an administrator")
-    # From here on the user works in another window and ignores it: Windows leaves a notice that has the keyboard on screen.
     # Its own programs may join those that wait, which brings the notice back at once, so the time counts from the last notice
     # with a new number.
     def number(notice):
         return int(notice[0]["name"].split()[0])
-    s.open_window("beta")
     began = time.time()
     since, waiting, visible, again = 0, number(first), True, None
     while again is None and time.time() - began < 2400:
