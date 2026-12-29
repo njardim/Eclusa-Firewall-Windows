@@ -222,6 +222,36 @@ namespace Eclusa.Tests
             }
         }
 
+        // A tray runs without the claim while a program holds the name. When the program lets go, a tray being started then
+        // does not run beside it: whichever gets the name, the one already running keeps the session.
+        [TestMethod]
+        public void TrayInstance_ATrayStartedAsTheNameComesFreeGivesWayToTheOneRunningWithoutIt()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            var squatter = new System.Threading.Mutex(false, name);
+            Assert.AreEqual(TrayInstance.Outcome.Late, TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(200), () => false, out IDisposable? running));
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    System.Threading.Tasks.Task<TrayInstance.Outcome> started = System.Threading.Tasks.Task.Run(
+                        () => TrayInstance.Claim(name, false, TimeSpan.FromSeconds(3), () => true, out IDisposable? _));
+                    System.Threading.Thread.Sleep(300);
+                    if (i == 0)
+                        squatter.Dispose();
+                    Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns, started.Result, $"start {i}");
+                }
+                Assert.IsTrue(WaitFor(() => ((TrayInstance.LateClaim)running!).Held, TimeSpan.FromSeconds(10)), "the running tray has the session");
+            }
+            finally
+            {
+                running!.Dispose();
+                squatter.Dispose();
+            }
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? next), "given back when it exits");
+            next!.Dispose();
+        }
+
         // An elevated tray starts before the tray that started it has closed, and takes the session once it has.
         [TestMethod]
         public void TrayInstance_ATrayTakingOverWaitsForTheOneThatCloses()

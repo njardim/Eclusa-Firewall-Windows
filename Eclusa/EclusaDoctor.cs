@@ -458,7 +458,7 @@ namespace Eclusa
 
         /// <summary>
         /// When the oldest tray in session <paramref name="sessionId"/> other than this process started (UTC); null when none
-        /// runs. A tray whose start cannot be read counts as one that has run for long.
+        /// runs. <see cref="DateTime.MinValue"/> for a tray whose start cannot be read (another account's).
         /// </summary>
         internal static DateTime? OtherTrayStarted(uint sessionId)
         {

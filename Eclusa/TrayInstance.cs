@@ -21,8 +21,11 @@ namespace Eclusa
         /// <summary>How long any other tray waits for one that is closing.</summary>
         internal static readonly TimeSpan StartWait = TimeSpan.FromSeconds(3);
 
-        /// <summary>How often a tray that runs without the claim tries to take it.</summary>
-        internal static readonly TimeSpan LateClaimEvery = TimeSpan.FromMilliseconds(500);
+        /// <summary>How often a tray that runs without the claim tries to take it: as often as a starting tray does.</summary>
+        internal static readonly TimeSpan LateClaimEvery = TimeSpan.FromMilliseconds(100);
+
+        /// <summary>Held by a tray that runs without the claim, until it has it (see <see cref="LateClaim"/>).</summary>
+        internal static string LateName(string name) => name + ".Late";
 
         internal enum Outcome
         {
@@ -37,11 +40,12 @@ namespace Eclusa
         /// <summary>
         /// Claims the session for this tray, waiting up to <paramref name="wait"/> for a tray that is closing.
         /// <paramref name="takingOver"/>: started to take over from a tray that closes as it does (an elevated tray started
-        /// for a change, or the tray the service starts after an elevated one gave way); it runs in any case, two trays
-        /// rather than a change the user confirmed lost. Any other tray closes only when <paramref name="anotherTrayRuns"/>
-        /// says that the name is held by a tray: a program that took the name, or that holds it open after the tray has
-        /// gone, leaves the session without a tray otherwise. <paramref name="held"/> is the claim, kept until the tray
-        /// exits; null only with <see cref="Outcome.AnotherTrayRuns"/>.
+        /// for a change); it runs in any case, two trays rather than a change the user confirmed lost. Any other tray closes
+        /// only when <paramref name="anotherTrayRuns"/> says that the name is held by a tray: a program that took the name,
+        /// or that holds it open after the tray has gone, leaves the session without a tray otherwise. Such a tray then runs
+        /// without the claim and takes it later (<see cref="LateClaim"/>); a tray that gets the name while one does gives way
+        /// to it. <paramref name="held"/> is the claim, kept until the tray exits; null only with
+        /// <see cref="Outcome.AnotherTrayRuns"/>.
         /// </summary>
         /// <remarks>
         /// The wait is measured on a clock the system time does not move: trays start just after Windows does, when its
@@ -60,7 +64,18 @@ namespace Eclusa
             {
                 held = TryCreate(name);
                 if (held is not null)
+                {
+                    // What held the name has let go, and a tray that runs without the claim is about to take it: that tray
+                    // runs already, and this one gives way to it. A mark without a tray (a program holding that name too)
+                    // does not count.
+                    if (!takingOver && LateTrayRuns(name) && anotherTrayRuns())
+                    {
+                        held.Dispose();
+                        held = null;
+                        return Outcome.AnotherTrayRuns;
+                    }
                     return Outcome.Claimed;
+                }
                 if (clock.Elapsed >= wait)
                     break;
                 Thread.Sleep(100);
@@ -70,6 +85,21 @@ namespace Eclusa
                 return Outcome.AnotherTrayRuns;
             held = new LateClaim(name, LateClaimEvery);
             return Outcome.Late;
+        }
+
+        private static bool LateTrayRuns(string name)
+        {
+            try
+            {
+                if (!Mutex.TryOpenExisting(LateName(name), out Mutex? late))
+                    return false;
+                late.Dispose();
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return true;        // an elevated tray's, or another account's
+            }
         }
 
         internal static Mutex? TryCreate(string name)
@@ -100,10 +130,15 @@ namespace Eclusa
             private Mutex? _mutex;
             private bool _disposed;
 
+            // Kept open while this tray runs without the claim, so that a tray that gets the name meanwhile gives way to this one.
+            private Mutex? _lateMark;
+
             internal LateClaim(string name, TimeSpan every)
             {
                 _name = name;
-                _timer = new Timer(_ => TryNow(), null, every, every);
+                try { _lateMark = new Mutex(false, LateName(name)); }
+                catch (Exception e) when (e is UnauthorizedAccessException or IOException or WaitHandleCannotBeOpenedException) { }
+                _timer = new Timer(_ => TryNow(), null, TimeSpan.Zero, every);
             }
 
             internal bool Held
@@ -122,6 +157,8 @@ namespace Eclusa
                         return;
                     _timer?.Dispose();
                     _timer = null;
+                    _lateMark?.Dispose();
+                    _lateMark = null;
                 }
             }
 
@@ -134,6 +171,8 @@ namespace Eclusa
                     _timer = null;
                     _mutex?.Dispose();
                     _mutex = null;
+                    _lateMark?.Dispose();
+                    _lateMark = null;
                 }
             }
         }

@@ -187,9 +187,11 @@ namespace Eclusa
                     return ExitCode.AlreadyRunning;
                 }
                 // While the message was open, this process counted as the session's tray: if the tray that ran has gone in
-                // the meantime (an elevated one that gave way), the service started none, and this one becomes it.
-                claimed = TrayInstance.Claim(TrayInstance.SessionName, false, TrayInstance.StartWait,
-                    () => EclusaDoctor.OtherTrayStarted(session) is not null, out claim);
+                // the meantime (an elevated one that gave way), the service started none, and this one becomes it. Not if any
+                // tray runs, though the name may be free: an elevated tray started for a change that has not claimed it yet.
+                claimed = (EclusaDoctor.OtherTrayStarted(session) is not null)
+                    ? TrayInstance.Outcome.AnotherTrayRuns
+                    : TrayInstance.Claim(TrayInstance.SessionName, false, TrayInstance.StartWait, () => EclusaDoctor.OtherTrayStarted(session) is not null, out claim);
                 if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
                 {
                     Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
@@ -238,7 +240,9 @@ namespace Eclusa
                 DateTime self;
                 using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
                     self = me.StartTime.ToUniversalTime();
-                if ((other is null) || (self - other.Value < AutomaticStartsApart))
+                // Unknown when another account's tray started (the installer's, run with an administrator's credentials, may be
+                // one): said nothing about, rather than a message to a start that may not be a person's.
+                if ((other is null) || (other.Value == DateTime.MinValue) || (self - other.Value < AutomaticStartsApart))
                     return false;
 
                 string language = ControllerSettings.Load().Language;
