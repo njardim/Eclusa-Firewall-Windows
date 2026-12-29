@@ -59,6 +59,8 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
 
 
 EVIDENCE = r"""
+    '## Eclusa processes'
+    Get-CimInstance Win32_Process -Filter "Name='Eclusa.exe'" | % { "$($_.ProcessId) session $($_.SessionId) started $($_.CreationDate.ToString('HH:mm:ss.fff')) parent $($_.ParentProcessId): $($_.CommandLine)" }
     Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
     '## errors in the logs of Windows'
@@ -136,6 +138,8 @@ def main():
                     if kind in ("failed", "error"):
                         log = vm.ps(EVIDENCE, check=False)
                         (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
+                        # Also in the job's log, which can be read where the evidence cannot be downloaded.
+                        print(f"    --- evidence of {name}", *("    " + line for line in log.splitlines()[:200]), sep="\n", flush=True)
                         (results / f"{name}-windows.json").write_text(json.dumps(s.ui("dump", 60), indent=1), encoding="utf-8")
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
