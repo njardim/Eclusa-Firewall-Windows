@@ -367,6 +367,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>此更改需要管理员权限。请使用通知区域菜单中的“提升”，然后重试。</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa 已在运行：其图标位于通知区域的时钟旁边。需要管理员的更改，在 Eclusa 的菜单中选择时会由 Windows 请求确认。</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>浅色</value>
   </data>
@@ -535,7 +538,7 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>更改是否需要管理员权限？
-Eclusa 将只接受权限已提升的管理员所做的更改。以您的账户运行的程序即使知道您的密码也无法更改，因为没有 Windows 提示它无法获得管理员权限。全部阻止、退出自动学习和锁定仍对所有人开放。此计算机上没有管理员权限的账户需使用“提升”和管理员凭据进行更改。新安装默认开启此选项；以后可通过“更改需要管理员权限”将其关闭。</value>
+关闭此选项时，只有您的密码保护防火墙，以您的账户运行的程序可以读取您在通知区域的 Eclusa 中输入的内容。开启后，Eclusa 只接受权限已提升的管理员所做的更改：每次更改都会先显示 Windows 提示，管理员也不例外。以您的账户运行的程序即使知道您的密码也无法更改，因为没有该提示它无法获得管理员权限。全部阻止、退出自动学习和锁定仍对所有人开放。此计算机上没有管理员权限的账户可用管理员凭据响应该提示，或先使用“提升”。新安装默认开启此选项；以后可通过“更改需要管理员权限”将其关闭。</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>此版本的 Eclusa 不再提供“禁用防火墙”、“允许发送”和“取消LAN流量拦截”，它们会向所有程序开放网络。你的设置使用了它们：Eclusa 现在以“普通保护”启动，本地网络也不再向所有程序开放。若要只允许某个程序使用本地网络，请勾选“只限于本地网络”来允许它。</value>
@@ -557,5 +560,14 @@ Eclusa 将只接受权限已提升的管理员所做的更改。以您的账户�
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>密码可以更改，但不能删除。密码至少需要 {0} 个字符。</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>禁用黑名单</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>请先关闭“管理”，然后重试。</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>此更改需要管理员权限，而“管理”是在没有管理员权限的情况下打开的。请关闭“管理”并重新打开，然后响应 Windows 提示。在此所做的更改不会保存。</value>
   </data>
 </root>

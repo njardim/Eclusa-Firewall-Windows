@@ -59,17 +59,42 @@ foreach ($name in 'vmagent-system', 'vmagent-ana-high', 'vmagent-ana', 'vmagent-
 
 
 EVIDENCE = r"""
+    '## Eclusa processes'
+    Get-CimInstance Win32_Process -Filter "Name='Eclusa.exe'" | % { "$($_.ProcessId) session $($_.SessionId) started $($_.CreationDate.ToString('HH:mm:ss.fff')) parent $($_.ParentProcessId): $($_.CommandLine)" }
     Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
+    '## the password: when it was written, and the failed tries'
+    Get-ChildItem C:\ProgramData\Eclusa\pwd* -ErrorAction SilentlyContinue | % { "$($_.Name) written $($_.LastWriteTime.ToString('HH:mm:ss.fff')), $($_.Length) bytes" }
+    Get-Content C:\ProgramData\Eclusa\pwd.attempts -ErrorAction SilentlyContinue
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
     '## errors in the logs of Windows'
     Get-WinEvent -FilterHashtable @{ LogName = 'Application', 'System'; Level = 1, 2; StartTime = $boot } -MaxEvents 15 -ErrorAction SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.ProviderName) $($_.Id) $($_.Message)" }
     exit 0"""
 
 
+def outline(windows):
+    """One line for each element of the window dump that shows something: a notice's text, a dialog's buttons."""
+    lines = []
+    def walk(e, depth):
+        if not isinstance(e, dict):
+            return
+        text = (e.get("name") or "").replace("\n", " ")[:150]
+        if depth == 0 or text or e.get("value"):
+            value = f" = {e['value']!r}"[:80] if e.get("value") else ""
+            lines.append(f"{'  ' * depth}{e.get('type')} {text!r}{value} [{e.get('class')}] pid {e.get('pid')}")
+        for child in e.get("children", []):
+            walk(child, depth + 1)
+    for w in windows or []:
+        walk(w, 0)
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("image"); parser.add_argument("agent"); parser.add_argument("programs"); parser.add_argument("msi"); parser.add_argument("results")
     parser.add_argument("--only", default="", help="names of tests, separated by spaces; what they start from runs too")
+    parser.add_argument("--repeat", type=int, default=0, help="then run REPEAT more times the tests of --chain, each time from the start")
+    parser.add_argument("--chain", default="A3 A4 A5 A5", help="tests that follow each other, the first from a state already reached")
+    parser.add_argument("--minutes", type=float, default=0, help="start no round that would end after this many minutes from the start")
     options = parser.parse_args()
     results = Path(options.results)
     work = results.parent / "run"
@@ -105,9 +130,11 @@ def main():
                     raise
                 print(f"The machine starts over: {e}", flush=True)
                 vm.kill()
-        for name, title, start, saves, function in selected:
-            print(f"\n=== {name}: {title}", flush=True)
+        def run(name, title, start, saves, function, label=None):
+            label = label or name
+            print(f"\n=== {label}: {title}", flush=True)
             clock, problem, kind = time.time(), "", "passed"
+            s.last_password_trace = ""
             if start not in states:
                 kind, problem = "not run", f"needs the state '{start}', which was not reached"
             else:
@@ -128,20 +155,53 @@ def main():
                     if kind != "error" or not vm.frozen():
                         break
                     problem = "Windows stopped responding"
-                    vm.screenshot(f"{name}-frozen-{attempt}")
+                    vm.screenshot(f"{label}-frozen-{attempt}")
                     print(f"    Windows stopped responding (attempt {attempt}): {vm.state()}", flush=True)
-                    freezes.append(name)
+                    freezes.append(label)
                 try:
-                    vm.screenshot(f"{name}-{kind}")
+                    vm.screenshot(f"{label}-{kind}")
                     if kind in ("failed", "error"):
                         log = vm.ps(EVIDENCE, check=False)
-                        (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
-                        (results / f"{name}-windows.json").write_text(json.dumps(s.ui("dump", 60), indent=1), encoding="utf-8")
+                        (results / f"{label}-logs.txt").write_text(log, encoding="utf-8")
+                        # Also in the job's log, which can be read where the evidence cannot be downloaded.
+                        print(f"    --- evidence of {label}", *("    " + line for line in log.splitlines()[:200]), sep="\n", flush=True)
+                        windows = s.ui("dump", 60)
+                        (results / f"{label}-windows.json").write_text(json.dumps(windows, indent=1), encoding="utf-8")
+                        print("    --- windows on the screen", *("    " + line for line in outline(windows)[:120]), sep="\n", flush=True)
+                        front = s.ui("foreground")
+                        print(f"    --- the keyboard is in '{front.get('name')}' [{front.get('class')}]", flush=True)
+                        if s.last_password_trace:
+                            print(f"    --- the keyboard while the last password was typed: {s.last_password_trace}", flush=True)
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
-            outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
-            print(f"=== {name} {kind.upper()} in {outcome[-1]['seconds']} s {problem}", flush=True)
+            outcome.append({"test": label, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
+            print(f"=== {label} {kind.upper()} in {outcome[-1]['seconds']} s {problem}", flush=True)
             (results / "results.json").write_text(json.dumps(outcome, indent=1, ensure_ascii=False), encoding="utf-8")
+            return kind
+
+        for name, title, start, saves, function in selected:
+            run(name, title, start, saves, function)
+
+        # Each round runs the chain again from the state its first test starts from, so that its states are made anew. A
+        # test that does not pass ends the round when a later one would start from the state it should have made: it
+        # would start from an older one. The same test twice from one state (A5 A5) are two tries of it.
+        by_name = {t[0].upper(): t for t in tests.TESTS}
+        chain = [by_name[n.upper()] for n in options.chain.split()]
+        # A5#2 and A5#2.2: the first and the second try of A5 in round 2.
+        labels = [f"{t[0]}#{{}}" + (f".{n}" if (n := [c[0] for c in chain[:i + 1]].count(t[0])) > 1 else "") for i, t in enumerate(chain)]
+        longest = 0
+        # A part that never reached the state the chain starts from (a subset of tests) has no rounds to run.
+        for round_ in range(2, (options.repeat + 2) if chain[0][2] in states else 2):
+            if options.minutes and (time.time() - began + longest) / 60 > options.minutes:
+                print(f"\nNo more rounds: round {round_} would end after {options.minutes:.0f} min.", flush=True)
+                break
+            started = time.time()
+            for i, (name, title, start, saves, function) in enumerate(chain):
+                if run(name, title, start, saves, function, labels[i].format(round_)) != "passed" and saves and any(t[2] == saves for t in chain[i + 1:]):
+                    for j, later in enumerate(chain[i + 1:], i + 1):
+                        outcome.append({"test": labels[j].format(round_), "title": later[1], "result": "not run", "problem": f"{labels[i].format(round_)} did not pass", "seconds": 0})
+                    break
+            longest = max(longest, time.time() - started)
     finally:
         vm.kill()
 

@@ -35,6 +35,12 @@ namespace Eclusa.Windows
             [DllImport("kernel32", SetLastError = true)]
             internal static extern SafeObjectHandle OpenProcess(ProcessAccessFlags dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
 
+            [DllImport("ntdll")]
+            internal static extern int NtQueryInformationProcess(SafeObjectHandle hProcess, int processInformationClass, IntPtr processInformation, int processInformationLength, out int returnLength);
+
+            [DllImport("shell32", SetLastError = true, CharSet = CharSet.Unicode)]
+            internal static extern IntPtr CommandLineToArgvW(string lpCmdLine, out int pNumArgs);
+
             [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
             internal static extern bool QueryFullProcessImageName(SafeObjectHandle hProcess, QueryFullProcessImageNameFlags dwFlags, [Out] StringBuilder lpExeName, ref int size);
 
@@ -71,6 +77,18 @@ namespace Eclusa.Windows
                 HeapSafeHandle TokenInformation,
                 int TokenInformationLength,
                 out int ReturnLength);
+
+            [DllImport("advapi32", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool GetTokenInformation(
+                IntPtr TokenHandle,
+                TokenInformationClass TokenInformationClass,
+                out int TokenInformation,
+                int TokenInformationLength,
+                out int ReturnLength);
+
+            [DllImport("kernel32", SetLastError = true, EntryPoint = "OpenProcess")]
+            internal static extern Microsoft.Win32.SafeHandles.SafeWaitHandle OpenProcessToWait(ProcessAccessFlags dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
         }
 
         protected enum TokenInformationClass
@@ -298,6 +316,69 @@ namespace Eclusa.Windows
             } while (NativeMethods.Process32Next(hSnapshot, ref pe32));
         }
 
+        /// <summary>
+        /// The processes that <paramref name="parentPid"/> started and that still run. A process records only its parent's
+        /// id, which an earlier process may have had: one that started before the parent is not its child.
+        /// </summary>
+        public static List<uint> GetChildProcesses(uint parentPid)
+        {
+            var children = new List<uint>();
+            using var hParent = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, parentPid);
+            if (hParent.IsInvalid || !GetProcessCreationTime(hParent, out long parentCreated))
+                return children;
+            foreach (PROCESSENTRY32 p in CreateToolhelp32Snapshot())
+            {
+                if ((p.th32ParentProcessID != parentPid) || (p.th32ProcessID == parentPid) || (p.th32ProcessID == 0))
+                    continue;
+                using var hChild = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, p.th32ProcessID);
+                if (!hChild.IsInvalid && GetProcessCreationTime(hChild, out long childCreated) && (childCreated >= parentCreated))
+                    children.Add(p.th32ProcessID);
+            }
+            return children;
+        }
+
+        /// <summary>The command line a process was started with, or null if it cannot be read (it is gone, or protected).</summary>
+        public static string? GetCommandLine(uint pid)
+        {
+            const int ProcessCommandLineInformation = 60;   // Windows 8.1 and later
+            const int MaxSize = 16 + 2 * 32768;             // a UNICODE_STRING and the longest command line
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, pid);
+            if (hProcess.IsInvalid)
+                return null;
+            NativeMethods.NtQueryInformationProcess(hProcess, ProcessCommandLineInformation, IntPtr.Zero, 0, out int size);
+            if ((size < 2 * IntPtr.Size) || (size > MaxSize))
+                return null;
+            using var buffer = new AllocHLocalSafeHandle(size);
+            if (buffer.IsInvalid)
+                return null;
+            IntPtr info = buffer.DangerousGetHandle();
+            if (NativeMethods.NtQueryInformationProcess(hProcess, ProcessCommandLineInformation, info, size, out _) != 0)
+                return null;
+            // UNICODE_STRING: the length in bytes, the capacity, then the pointer to the text, which follows it in the same
+            // buffer. A pointer anywhere else is not read: the service must not fault on a layout it did not expect.
+            int length = (ushort)Marshal.ReadInt16(info);
+            IntPtr text = Marshal.ReadIntPtr(info, IntPtr.Size);
+            if (length == 0)
+                return string.Empty;
+            long start = text.ToInt64() - info.ToInt64();
+            if ((start < 2 * IntPtr.Size) || (start + length > size))
+                return null;
+            return Marshal.PtrToStringUni(text, length / 2);
+        }
+
+        /// <summary>A command line taken apart as the program it starts takes it apart (CommandLineToArgvW).</summary>
+        public static string[] SplitCommandLine(string commandLine)
+        {
+            IntPtr argv = NativeMethods.CommandLineToArgvW(commandLine, out int argc);
+            if (argv == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            using var owner = new AllocHLocalSafeHandle(argv, true);
+            var args = new string[argc];
+            for (int i = 0; i < argc; ++i)
+                args[i] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(argv, i * IntPtr.Size)) ?? string.Empty;
+            return args;
+        }
+
         public static IEnumerable<ProcessSnapshotEntry> CreateToolhelp32SnapshotExtended()
         {
             StringBuilder? sbuilder = null;
@@ -373,6 +454,63 @@ namespace Eclusa.Windows
             {
                 hToken.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Whether this process runs without elevation with a token linked to an elevated one: an administrator's program
+        /// that was not elevated. False for a standard user, for an elevated program, and without UAC.
+        /// </summary>
+        public static bool IsLimitedWithLinkedToken()
+        {
+            const int TokenElevationTypeLimited = 3;
+            return GetTokenElevationType() == TokenElevationTypeLimited;
+        }
+
+        // TOKEN_ELEVATION_TYPE of this process: 1 one token only, 2 elevated, 3 not elevated (0 if unknown).
+        private static int GetTokenElevationType()
+        {
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            return NativeMethods.GetTokenInformation(identity.Token, TokenInformationClass.TokenElevationType, out int type, sizeof(int), out _) ? type : 0;
+        }
+
+        /// <summary>The SID of the user a process runs as, or null if it cannot be read (the process is gone, or protected).</summary>
+        public static string? GetProcessUserSid(uint pid)
+        {
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, pid);
+            if (hProcess.IsInvalid)
+                return null;
+
+            if (!NativeMethods.OpenProcessToken(hProcess, TokenAccessLevels.TokenQuery | TokenAccessLevels.Duplicate, out SafeObjectHandle hToken))
+                return null;
+
+            using (hToken)
+            {
+                using var wi = new System.Security.Principal.WindowsIdentity(hToken.DangerousGetHandle());
+                return wi.User?.Value;
+            }
+        }
+
+        private sealed class ProcessExitHandle : System.Threading.WaitHandle
+        {
+            internal ProcessExitHandle(Microsoft.Win32.SafeHandles.SafeWaitHandle handle)
+            {
+                SafeWaitHandle = handle;
+            }
+        }
+
+        /// <summary>
+        /// A handle signalled when the process exits. It is opened at once, so that a later process given the same id cannot
+        /// take its place. Null when the process cannot be opened, usually because it is gone already.
+        /// </summary>
+        public static System.Threading.WaitHandle? OpenExitHandle(uint processId)
+        {
+            Microsoft.Win32.SafeHandles.SafeWaitHandle handle = NativeMethods.OpenProcessToWait(ProcessAccessFlags.Synchronize, false, processId);
+            if (handle.IsInvalid)
+            {
+                handle.Dispose();
+                return null;
+            }
+            return new ProcessExitHandle(handle);
         }
 
         public static bool IsProcessElevatedAdmin(uint pid)

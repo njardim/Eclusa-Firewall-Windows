@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Configuration.Install;
 using System.Diagnostics;
 using System.Linq;
@@ -317,8 +318,8 @@ namespace Eclusa
 
         /// <summary>
         /// Earlier versions started the tray with a scheduled task with the highest run level. Any program in the session could
-        /// run it, with environment variables of its choice, and so get code into an elevated process: see
-        /// <see cref="SessionProcess"/>.
+        /// run it, with environment variables of its choice, and so get code into an elevated process. The service now starts
+        /// the tray without elevation: see <see cref="SessionProcess"/>.
         /// </summary>
         private static void RemoveFormerControllerTask(string logContext)
         {
@@ -353,6 +354,53 @@ namespace Eclusa
 
         private static readonly TimeSpan ControllerStartAllowance = TimeSpan.FromMinutes(1);
 
+        /// <summary>
+        /// An elevated tray that has nothing left to do gives way to one without elevation (see
+        /// EclusaController.HandBackIfIdle): once process <paramref name="processId"/> has exited, starts the tray of session
+        /// <paramref name="sessionId"/> as its user, and checks a minute later that it runs. Waiting for the exit keeps two
+        /// trays from running at once, which would fight over the hotkeys.
+        /// </summary>
+        internal static void StartControllerAfterExit(uint processId, uint sessionId, Guid told, string logContext)
+        {
+            // Opened now, while the caller still waits for the answer: its id cannot have gone to another process yet.
+            System.Threading.WaitHandle? exited = ProcessManager.OpenExitHandle(processId);
+            Task.Run(async () =>
+            {
+                using (exited)
+                {
+                    if ((exited is not null) && !exited.WaitOne(ControllerExitAllowance))
+                    {
+                        Utils.Log($"The elevated tray in session {sessionId} did not exit within {ControllerExitAllowance.TotalSeconds} seconds of handing over; no tray was started for it.", logContext);
+                        return;
+                    }
+                }
+                string arguments = HandBackArguments(told);
+                EnsureControllerRunning(sessionId, null, logContext, arguments);
+                // A tray started from the Start menu just before the hand-over counts as the session's tray here, and then
+                // closes, because the elevated one still held the session: looked at again once such a tray has gone.
+                await Task.Delay(TrayInstance.StartWait + TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                EnsureControllerRunning(sessionId, $"The tray was not running {(TrayInstance.StartWait + TimeSpan.FromSeconds(2)).TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, arguments);
+                await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
+                EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, arguments);
+            });
+        }
+
+        // The changeset goes onto the command line as the service writes a Guid, whatever the tray sent.
+        internal static string HandBackArguments(Guid told) => "controller " + ControllerCliArgs.HandBackOption + ControllerCliArgs.ToldArguments(told);
+
+        /// <summary>
+        /// Whether an elevated tray in a session has a tray without elevation to give way to: unless the session's own user
+        /// runs every program as an elevated administrator (UAC off, or the built-in Administrator without Admin Approval
+        /// Mode) and the elevated tray is theirs. A tray elevated with another account's credentials always gives way.
+        /// </summary>
+        internal static bool HasTrayToGiveWayTo(bool sessionUserElevated, string? sessionUserSid, string? elevatedTraySid)
+        {
+            bool sameUser = (sessionUserSid is not null) && string.Equals(sessionUserSid, elevatedTraySid, StringComparison.OrdinalIgnoreCase);
+            return !sessionUserElevated || !sameUser;
+        }
+
+        private static readonly TimeSpan ControllerExitAllowance = TimeSpan.FromSeconds(30);
+
         /// <summary>The same for users who logged on while Windows started, before the service was there to be told.</summary>
         internal static void StartControllersAfterBoot(string logContext)
         {
@@ -375,7 +423,7 @@ namespace Eclusa
 
         private static readonly object ControllerStartLock = new();
 
-        private static void EnsureControllerRunning(uint sessionId, string? note, string logContext)
+        private static void EnsureControllerRunning(uint sessionId, string? note, string logContext, string? arguments = null)
         {
             try
             {
@@ -386,7 +434,7 @@ namespace Eclusa
                         return;
                     if (note is not null)
                         Utils.Log(note, logContext);
-                    SessionProcess.Start(sessionId, AppPaths.ExecutablePath);
+                    SessionProcess.Start(sessionId, AppPaths.ExecutablePath, arguments);
                 }
             }
             catch (Exception e)
@@ -395,14 +443,119 @@ namespace Eclusa
             }
         }
 
+        // Only a tray counts: an update, a password reset or a web page opened for an elevated tray is an Eclusa.exe too, and
+        // the session would be left without a tray once it ends.
         private static bool IsControllerRunning(uint sessionId)
         {
             Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
-            try { return processes.Any(p => p.SessionId == sessionId); }
+            try { return processes.Any(p => (p.SessionId == sessionId) && IsTray((uint)p.Id)); }
             finally
             {
                 foreach (Process p in processes)
                     p.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// When the oldest tray in session <paramref name="sessionId"/> other than this process started (UTC); null when none
+        /// runs. <see cref="DateTime.MinValue"/> for a tray whose start cannot be read (another account's).
+        /// </summary>
+        internal static DateTime? OtherTrayStarted(uint sessionId)
+        {
+            int self;
+            using (Process me = Process.GetCurrentProcess())
+                self = me.Id;
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try
+            {
+                DateTime? oldest = null;
+                foreach (Process p in processes)
+                {
+                    try
+                    {
+                        if ((p.Id == self) || (p.SessionId != sessionId) || !IsTray((uint)p.Id))
+                            continue;
+                        DateTime started;
+                        try { started = p.StartTime.ToUniversalTime(); }
+                        catch (Exception e) when (e is Win32Exception or NotSupportedException) { started = DateTime.MinValue; }
+                        if ((oldest is null) || (started < oldest.Value))
+                            oldest = started;
+                    }
+                    catch (InvalidOperationException) { }   // it has exited
+                }
+                return oldest;
+            }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Whether a tray that takes over from another (<see cref="ControllerCliArgs.TakesOver"/>: an elevated one started for
+        /// a change, which may not hold the tray's name yet) runs in session <paramref name="sessionId"/>, other than this
+        /// process. One whose command line cannot be read counts, unless it has exited.
+        /// </summary>
+        internal static bool TrayTakingOverRuns(uint sessionId)
+        {
+            int self;
+            using (Process me = Process.GetCurrentProcess())
+                self = me.Id;
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try
+            {
+                return processes.Any(p =>
+                {
+                    try
+                    {
+                        return (p.Id != self) && (p.SessionId == sessionId)
+                            && (MatchesArguments((uint)p.Id, CmdLineArgs.TakesOverTray) ?? StillRuns(p.Id));
+                    }
+                    catch (InvalidOperationException) { return false; }     // it has exited
+                });
+            }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
+        // A process whose command line cannot be read counts, as every Eclusa process used to: two trays are the smaller harm.
+        private static bool IsTray(uint processId) => MatchesArguments(processId, CmdLineArgs.StartsTray) ?? true;
+
+        /// <summary>Whether the arguments a process was started with (the program left out) match; null when they cannot be read.</summary>
+        private static bool? MatchesArguments(uint processId, Func<string[], bool> match)
+        {
+            try
+            {
+                string? commandLine = ProcessManager.GetCommandLine(processId);
+                if (commandLine is null)
+                    return null;
+                return match(ProcessManager.SplitCommandLine(commandLine).Skip(1).ToArray());
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        // An exited process's command line cannot be read either. One that cannot be looked at (another account's) still runs.
+        private static bool StillRuns(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                return !p.HasExited;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
             }
         }
 

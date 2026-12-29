@@ -58,6 +58,10 @@ namespace Eclusa
         // before it was on by default). Asked once; not an option the user edits.
         public bool RequireAdminOffered = false;
 
+        // Whether that offer was made again since this user's tray runs without elevation (an administrator who said no
+        // while it ran elevated, where the password was out of reach of the user's other programs). Not edited by the user.
+        public bool RequireAdminOfferedWithoutElevation = false;
+
         // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
         public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
 
@@ -203,6 +207,9 @@ namespace Eclusa
         private static readonly object _SyncRoot = new();
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
+        // The cooldown whose refusals were logged: once each, since a flood of them would push every other entry out of
+        // the service's log.
+        private static DateTime _CooldownLogged = DateTime.MinValue;
         private static string? _RateLimitLoadedFrom;
 
         internal static int FailedAttempts
@@ -401,12 +408,18 @@ namespace Eclusa
             EnsureRateLimitLoadedLocked();
             if (IsInCooldownLocked())
             {
+                if (_CooldownLogged != _CooldownUntilUtc)
+                {
+                    _CooldownLogged = _CooldownUntilUtc;
+                    LogRefusal("too many wrong passwords just before, so none is checked until the wait is over");
+                }
                 return false;
             }
 
             if (password is null)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal("none was given");
                 return false;
             }
 
@@ -417,6 +430,7 @@ namespace Eclusa
                 if (!hasher.IsHashOf(password))
                 {
                     RegisterFailedAttemptLocked();
+                    LogRefusal("it is not the password");
                     return false;
                 }
 
@@ -430,11 +444,19 @@ namespace Eclusa
 
                 return true;
             }
-            catch
+            catch (Exception e)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal($"it could not be checked ({e.GetType().Name}: {e.Message})");
                 return false;
             }
+        }
+
+        // Each refusal is logged with its reason (never anything about the password itself): a refused password the user
+        // typed correctly would otherwise leave no trace.
+        private static void LogRefusal(string why)
+        {
+            Utils.Log($"A password was refused: {why}. Failed tries in a row: {_FailedAttempts}.", Utils.LOG_ID_SERVICE);
         }
 
         internal static bool HasPassword

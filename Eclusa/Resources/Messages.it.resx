@@ -384,6 +384,9 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Questa modifica richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa è già in esecuzione: la sua icona si trova nell'area di notifica, accanto all'orologio. Le modifiche che richiedono un amministratore chiedono l'autorizzazione a Windows quando le scegli nel suo menu.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Chiaro</value>
   </data>
@@ -534,7 +537,7 @@ Attivalo solo se usi WSL 2 e ti fidi dei programmi che vi esegui.</value>
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Richiedere i diritti di amministratore per le modifiche?
-Eclusa accetterà modifiche solo da un amministratore con privilegi elevati. Un programma eseguito con il tuo account non potrà farle, anche se scopre la tua password, perché non può ottenere i diritti di amministratore senza la richiesta di Windows. Bloccare tutto, uscire dall'autoapprendimento e bloccare Eclusa restano possibili per tutti. Gli account di questo computer senza diritti di amministratore useranno "Eleva" e le credenziali di un amministratore per fare modifiche. Le nuove installazioni partono con questa opzione attiva; puoi disattivarla in seguito con "Modifiche solo da amministratore".</value>
+Senza questa opzione, solo la tua password protegge il firewall, e i programmi eseguiti con il tuo account possono leggere ciò che digiti in Eclusa dall'area di notifica. Con questa opzione, Eclusa accetta modifiche solo da un amministratore con privilegi elevati: ogni modifica mostra prima la richiesta di Windows, anche agli amministratori. Un programma eseguito con il tuo account non potrà farle, anche se scopre la tua password, perché non può ottenere i diritti di amministratore senza quella richiesta. Bloccare tutto, uscire dall'autoapprendimento e bloccare Eclusa restano possibili per tutti. Gli account di questo computer senza diritti di amministratore rispondono alla richiesta con le credenziali di un amministratore, oppure usano prima "Eleva". Le nuove installazioni partono con questa opzione attiva; puoi disattivarla in seguito con "Modifiche solo da amministratore".</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Questa versione di Eclusa non ha più "Disabilita firewall", "Permetti traffico in uscita" e "Sblocca traffico LAN", che aprivano la rete a tutti i programmi. Le tue impostazioni li usavano: Eclusa ora si avvia in "Protezione normale" e la rete locale non è più aperta a tutti i programmi. Per consentire a un programma solo la rete locale, consentilo con "Restringi al network locale".</value>
@@ -556,5 +559,14 @@ Eclusa accetterà modifiche solo da un amministratore con privilegi elevati. Un 
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>La password si può cambiare, ma non rimuovere. Deve contenere almeno {0} caratteri.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Disabilita blocklist</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Chiudi prima "Imposta", quindi riprova.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Questa modifica richiede i diritti di amministratore, e "Imposta" è stato aperto senza. Chiudi "Imposta", riaprilo e rispondi alla richiesta di Windows. Le modifiche fatte qui non vengono salvate.</value>
   </data>
 </root>

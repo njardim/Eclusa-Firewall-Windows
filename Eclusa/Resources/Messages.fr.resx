@@ -389,6 +389,9 @@ Voulez-vous les examiner avant de changer de mode ?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Cette modification nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa est déjà en cours d'exécution : son icône se trouve dans la zone de notification, près de l'horloge. Les modifications qui nécessitent un administrateur demandent l'autorisation de Windows lorsque vous les choisissez dans son menu.</value>
+  </data>
   <data name="UpdateInstallError" xml:space="preserve">
     <value>Un problème a empêché l'installation de la mise à jour. Réessayez plus tard.</value>
   </data>
@@ -536,7 +539,7 @@ Activez cette option uniquement si vous utilisez WSL 2 et faites confiance aux p
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Exiger les droits d'administrateur pour les modifications ?
-Eclusa n'accepte alors les modifications que d'un administrateur aux droits élevés. Un programme exécuté sous votre compte ne peut pas les faire, même s'il connaît votre mot de passe, car il ne peut pas obtenir les droits d'administrateur sans l'invite de Windows. Tout bloquer, quitter l'auto-apprentissage et verrouiller restent possibles pour tous. Les comptes de cet ordinateur sans droits d'administrateur utilisent alors « Élever » et les identifiants d'un administrateur pour faire des modifications. Les nouvelles installations démarrent avec cette option activée ; vous pouvez la désactiver plus tard avec « Modifications réservées à l'admin ».</value>
+Sans cette option, seul votre mot de passe protège le pare-feu, et les programmes exécutés sous votre compte peuvent lire ce que vous tapez dans Eclusa depuis la zone de notification. Avec elle, Eclusa n'accepte les modifications que d'un administrateur aux droits élevés : chaque modification affiche d'abord l'invite de Windows, aux administrateurs aussi. Un programme exécuté sous votre compte ne peut pas les faire, même s'il connaît votre mot de passe, car il ne peut pas obtenir les droits d'administrateur sans cette invite. Tout bloquer, quitter l'auto-apprentissage et verrouiller restent possibles pour tous. Les comptes de cet ordinateur sans droits d'administrateur répondent à l'invite avec les identifiants d'un administrateur, ou utilisent d'abord « Élever ». Les nouvelles installations démarrent avec cette option activée ; vous pouvez la désactiver plus tard avec « Modifications réservées à l'admin ».</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Cette version d'Eclusa n'a plus « Désactiver pare-feu », « Autoriser en sortie » ni « Débloquer trafic LAN », qui ouvraient le réseau à tous les programmes. Vos paramètres les utilisaient : Eclusa démarre maintenant en « Protection normale » et le réseau local n'est plus ouvert à tous les programmes. Pour qu'un programme n'utilise que le réseau local, autorisez-le avec « Restreindre au réseau local ».</value>
@@ -558,5 +561,14 @@ Eclusa n'accepte alors les modifications que d'un administrateur aux droits éle
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Le mot de passe peut être changé, mais pas supprimé. Il doit comporter au moins {0} caractères.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Désactiver listes blocages</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Fermez d'abord « Gérer », puis réessayez.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Cette modification nécessite des droits d'administrateur, et « Gérer » a été ouvert sans eux. Fermez « Gérer », rouvrez-le, puis répondez à l'invite de Windows. Les modifications faites ici ne sont pas conservées.</value>
   </data>
 </root>

@@ -357,19 +357,19 @@ namespace Eclusa
             UpdateList();
         }
 
-        private static bool TryGetExistingProcessFolder(ProcessInfo? pi, out string folderPath)
+        // The program's file, shown selected in its folder by "Open folder" (Utils.ShowInFolder).
+        private static bool TryGetExistingProcessFile(ProcessInfo? pi, out string filePath)
         {
-            folderPath = string.Empty;
+            filePath = string.Empty;
             if (pi is null || Utils.IsNullOrEmpty(pi.Path) || string.Equals(pi.Path, "System", StringComparison.OrdinalIgnoreCase))
                 return false;
 
             try
             {
-                string? dir = System.IO.Path.GetDirectoryName(pi.Path);
-                if (string.IsNullOrWhiteSpace(dir) || !System.IO.Directory.Exists(dir))
+                if (!System.IO.File.Exists(pi.Path))
                     return false;
 
-                folderPath = dir!;
+                filePath = pi.Path;
                 return true;
             }
             catch
@@ -397,7 +397,7 @@ namespace Eclusa
             bool singleSelection = list.SelectedItems.Count == 1;
             ProcessInfo? singlePi = singleSelection ? (list.SelectedItems[0].Tag as ProcessInfo) : null;
             mnuCopyPath.Enabled = singleSelection && singlePi is not null && !Utils.IsNullOrEmpty(singlePi.Path);
-            mnuOpenFolder.Enabled = singleSelection && TryGetExistingProcessFolder(singlePi, out _);
+            mnuOpenFolder.Enabled = singleSelection && TryGetExistingProcessFile(singlePi, out _);
         }
 
         private void mnuCloseProcess_Click(object sender, EventArgs e)
@@ -438,7 +438,9 @@ namespace Eclusa
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
             // The password, if the service needs it, is asked when the change starts and sent with it.
-            using ServiceKey? action = Controller.BeginTrayAction();
+            // When changes need an administrator, the elevated tray opens Connections again, where the user picks once more:
+            // what is picked here, without elevation, is not carried over.
+            using ServiceKey? action = Controller.BeginTrayAction(ElevatedAction.Connections);
             if (action is null)
                 return;
 
@@ -472,54 +474,59 @@ namespace Eclusa
 
         private void mnuVirusTotal_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.virustotal.com/latest-scan/{0}";
                 string hash = Hasher.HashFileInUse(((ProcessInfo)li.Tag).Path);
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void mnuFileNameOnTheWeb_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string filename = System.IO.Path.GetFileName(((ProcessInfo)li.Tag).Path);
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(filename));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(filename));
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void mnuRemoteAddressOnTheWeb_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string address = li.SubItems[6].Text;
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(address));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(address));
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void ConnectionsForm_KeyDown(object sender, KeyEventArgs e)
@@ -559,20 +566,14 @@ namespace Eclusa
                 return;
 
             var pi = list.SelectedItems[0].Tag as ProcessInfo;
-            if (!TryGetExistingProcessFolder(pi, out string folderPath))
+            if (!TryGetExistingProcessFile(pi, out string filePath))
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
 
-            try
-            {
-                Utils.StartProcessAndForget(folderPath, string.Empty, false);
-            }
-            catch
-            {
-                MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-            }
+            // The folder opens with the program selected: opening the folder itself could run a program put in its place.
+            Utils.OpenForUserOrSay(this, filePath, select: true);
         }
     }
 }

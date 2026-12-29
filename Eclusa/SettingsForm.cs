@@ -453,12 +453,15 @@ namespace Eclusa
 
             bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(SerializationHelper.Serialize(m_BaselineService), SerializationHelper.Serialize(TmpConfig.Service));
 
-            // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
-            // elevate and retry, instead of closing the form and losing the edits to a generic error.
+            // The service refuses these changes from a non-elevated controller. Manage opens elevated for them, after the
+            // Windows prompt; this one runs without because the prompt was cancelled. Say so now, with the form still open:
+            // the user can undo what the service would refuse and keep the options of this tray and the password, instead
+            // of losing every edit to a generic error. The tray does not elevate while Manage is open (closing it would lose
+            // what was typed here), so the way on is to close Manage and open it again, which shows the prompt.
             // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
             if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
             {
-                MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                MessageBox.Show(this, Resources.Messages.ManageOpenedWithoutAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
 
@@ -645,13 +648,9 @@ namespace Eclusa
             this.Activate();
         }
 
-        private static void OpenProjectHomepage()
+        private void OpenProjectHomepage()
         {
-            try
-            {
-                Utils.StartProcessAndForget(AppPaths.ProjectUrl, string.Empty, false);
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, AppPaths.ProjectUrl);
         }
 
         // The questions and answers installed with Eclusa; the project's page if they are not there (a copy without its files).
@@ -664,11 +663,7 @@ namespace Eclusa
                 return;
             }
 
-            try
-            {
-                Process.Start(new ProcessStartInfo(faq) { UseShellExecute = true })?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, faq);
         }
 
         private void listApplications_DoubleClick(object sender, EventArgs e)
@@ -715,12 +710,7 @@ namespace Eclusa
 
         private void lblLinkLicense_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            try
-            {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf"));
         }
 
         private void btnImport_Click(object sender, EventArgs e)
@@ -873,12 +863,7 @@ namespace Eclusa
 
         private void lblLinkAttributions_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            try
-            {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt"));
         }
 
         private void SettingsForm_KeyDown(object sender, KeyEventArgs e)

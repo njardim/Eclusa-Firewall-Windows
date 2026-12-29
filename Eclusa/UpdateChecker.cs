@@ -209,8 +209,10 @@ namespace Eclusa
 
                         if (hashMatches && IsTrustedInstallerSignature(tmpFilePath))
                         {
+                            // Started directly: through ShellExecute it would be found with the user's file associations
+                            // (HKCU\Software\Classes), which the user's other programs can change, from an elevated process.
                             string msiexecPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe");
-                            Utils.StartProcessAndForget(msiexecPath, $"/i \"{tmpFilePath}\"", false, false);
+                            using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(msiexecPath, $"/i \"{tmpFilePath}\"") { UseShellExecute = false })) { }
                         }
                         else
                         {

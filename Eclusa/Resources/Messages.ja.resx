@@ -400,6 +400,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>この変更には管理者権限が必要です。通知領域のメニューの「権限の昇格」を使用してから、もう一度お試しください。</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa は既に実行中です。アイコンは通知領域の時計の横にあります。管理者が必要な変更は、Eclusa のメニューで選択したときに Windows が確認を求めます。</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>ライト</value>
   </data>
@@ -553,7 +556,7 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>変更に管理者権限を要求しますか？
-Eclusa は昇格した管理者からの変更だけを受け付けるようになります。あなたのアカウントで動くプログラムは、パスワードを知っても変更できません。Windows の確認なしに管理者権限を得られないためです。すべてのブロック、自動学習の終了、ロックは引き続き誰でも行えます。このコンピューターの管理者権限のないアカウントは、「権限の昇格」と管理者の資格情報を使って変更します。新しいインストールではこの設定がオンです。後で「変更に管理者権限を要求」でオフにできます。</value>
+この設定がオフの場合、ファイアウォールを守るのはパスワードだけで、あなたのアカウントで動くプログラムは、通知領域の Eclusa に入力した内容を読み取れます。オンにすると、Eclusa は昇格した管理者からの変更だけを受け付けます。変更のたびに、管理者であっても、まず Windows の確認が表示されます。あなたのアカウントで動くプログラムは、パスワードを知っても変更できません。その確認なしに管理者権限を得られないためです。すべてのブロック、自動学習の終了、ロックは引き続き誰でも行えます。このコンピューターの管理者権限のないアカウントは、確認に管理者の資格情報で応答するか、先に「権限の昇格」を使います。新しいインストールではこの設定がオンです。後で「変更に管理者権限を要求」でオフにできます。</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>このバージョンの Eclusa には、すべてのプログラムにネットワークを開いていた [ファイアウォールを無効化]、[送信を許可]、[LANトラフィックを許可] はもうありません。設定でこれらが使われていたため、Eclusa は [通常] で起動するようになり、ローカル ネットワークもすべてのプログラムには開かれなくなりました。プログラムにローカル ネットワークだけを許可するには、[ローカルネットワークに制限] を付けて許可してください。</value>
@@ -575,5 +578,14 @@ Eclusa は昇格した管理者からの変更だけを受け付けるように�
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>パスワードは変更できますが、削除はできません。{0} 文字以上にしてください。</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>ブロックリストを無効化</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>先に「プロパティ」を閉じてから、もう一度お試しください。</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>この変更には管理者権限が必要ですが、「プロパティ」は管理者権限なしで開かれています。「プロパティ」を閉じてもう一度開き、Windows の確認に応答してください。ここで行った変更は保存されません。</value>
   </data>
 </root>

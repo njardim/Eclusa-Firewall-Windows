@@ -432,6 +432,9 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Az Eclusa már fut: az ikonja az értesítési területen, az óra mellett található. A rendszergazdát igénylő módosítások a Windows engedélyét kérik, amikor kiválasztja őket a menüjében.</value>
+  </data>
   <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
     <value>Az Eclusa jelenleg le van zárva. Oldja fel, és próbálja újra.</value>
   </data>
@@ -555,7 +558,7 @@ Csak akkor kapcsold be, ha használod a WSL 2-t, és megbízol a benne futtatott
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Rendszergazdai jogot kér a módosításokhoz?
-Az Eclusa ezután csak emelt jogú rendszergazdától fogad el módosítást. A fiókjában futó program akkor sem tud módosítani, ha megtudja a jelszavát, mert a Windows kérdése nélkül nem kap rendszergazdai jogot. A teljes tiltás, a Tanuló mód elhagyása és a zárolás mindenki számára elérhető marad. A számítógép rendszergazdai jog nélküli fiókjai ezután a „Rendszergazda mód” ponttal és egy rendszergazda adataival módosíthatnak. Az új telepítések ezzel a beállítással indulnak; később kikapcsolhatja a „Módosítás csak rendszergazdaként” beállítással.</value>
+Kikapcsolva csak a jelszava védi a tűzfalat, és a fiókjában futó programok elolvashatják, amit az értesítési területen az Eclusába gépel. Bekapcsolva az Eclusa csak emelt jogú rendszergazdától fogad el módosítást: minden módosítás előtt megjelenik a Windows kérdése, a rendszergazdáknak is. A fiókjában futó program akkor sem tud módosítani, ha megtudja a jelszavát, mert e kérdés nélkül nem kap rendszergazdai jogot. A teljes tiltás, a Tanuló mód elhagyása és a zárolás mindenki számára elérhető marad. A számítógép rendszergazdai jog nélküli fiókjai a kérdésre egy rendszergazda adataival válaszolnak, vagy előbb a „Rendszergazda mód” pontot használják. Az új telepítések ezzel a beállítással indulnak; később kikapcsolhatja a „Módosítás csak rendszergazdaként” beállítással.</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Az Eclusa ezen verziójában már nincs „Tűzfal letiltása”, „Kimenő forgalom engedélyezése” és „LAN forgalom feloldása”, amelyek minden program számára megnyitották a hálózatot. A beállításai használták ezeket: az Eclusa mostantól „Normál védelem” módban indul, és a helyi hálózat már nincs nyitva minden program számára. Ha egy programnak csak a helyi hálózatot szeretné engedélyezni, engedélyezze a „Korlátozás a helyi hálózatra” beállítással.</value>
@@ -577,5 +580,14 @@ Az Eclusa ezután csak emelt jogú rendszergazdától fogad el módosítást. A 
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>A jelszó módosítható, de nem távolítható el. Legalább {0} karakterből kell állnia.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Blokkoló-lista letiltása</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Előbb zárja be a „Kezelés/beállítás” ablakot, majd próbálja újra.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek, a „Kezelés/beállítás” ablak pedig ezek nélkül nyílt meg. Zárja be a „Kezelés/beállítás” ablakot, nyissa meg újra, majd válaszoljon a Windows kérdésére. Az itt végzett módosítások nem maradnak meg.</value>
   </data>
 </root>
