@@ -451,6 +451,24 @@ namespace Eclusa
             return programs;
         }
 
+        /// <summary>Removes, from every profile, the exceptions that name no program (ExceptionSubject.NamesProgram). Returns them, for the log.</summary>
+        public List<string> RemoveExceptionsWithoutProgram()
+        {
+            var removed = new List<string>();
+            foreach (ServerProfileConfiguration profile in Profiles)
+            {
+                for (int i = profile.AppExceptions.Count - 1; i >= 0; --i)
+                {
+                    FirewallExceptionV3? ex = profile.AppExceptions[i];
+                    if ((ex is not null) && ExceptionSubject.NamesProgram(ex.Subject))
+                        continue;
+                    removed.Add($"{profile.ProfileName}: {ex?.Subject?.SubjectType.ToString() ?? "none"} {ex?.Id}");
+                    profile.AppExceptions.RemoveAt(i);
+                }
+            }
+            return removed;
+        }
+
         // Turns off the retired modes and the retired "Allow local subnet" option (see FirewallModes), whatever wrote this
         // configuration (an older version, an older controller, an imported file): a startup mode Eclusa does not
         // offer becomes Normal, and the option is turned off in every profile. Returns what was turned off, for the log

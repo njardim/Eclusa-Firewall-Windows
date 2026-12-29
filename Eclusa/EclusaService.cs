@@ -214,9 +214,20 @@ namespace Eclusa
                     });
                 }
 
-                // Collect all special exceptions
+                // Collect all special exceptions. Those of them for every program (ICMP) are the only user rules that may
+                // name no program (RuleBuild.Read): their Ids, given here, mark their rules below.
+                var forEveryProgram = new HashSet<Guid>();
                 foreach (string appName in ActiveConfig.Service.ActiveProfile.SpecialExceptions)
-                    userExceptions.AddRange(CollectExceptionsForAppByName(appName));
+                {
+                    foreach (FirewallExceptionV3 special in CollectExceptionsForAppByName(appName))
+                    {
+                        if (special.Id == Guid.Empty)
+                            special.RegenerateId();
+                        if (special.Subject is GlobalSubject)
+                            forEveryProgram.Add(special.Id);
+                        userExceptions.Add(special);
+                    }
+                }
 
                 // Collect all application exceptions
                 userExceptions.AddRange(ActiveConfig.Service.ActiveProfile.AppExceptions);
@@ -226,6 +237,8 @@ namespace Eclusa
                 {
                     if (r.ExceptionId == SELF_UPDATE_RULE_ID)
                         r.LocalUserSid = SelfUpdateRuleSidInstalled;
+                    else if (forEveryProgram.Contains(r.ExceptionId) && Utils.IsNullOrEmpty(r.Application) && Utils.IsNullOrEmpty(r.ServiceName) && Utils.IsNullOrEmpty(r.AppContainerSid))
+                        r.ForEveryProgram = true;
                 }
             }
         }
@@ -1281,9 +1294,7 @@ namespace Eclusa
                 return false;
             foreach (FirewallExceptionV3 ex in exceptions)
             {
-                if ((ex?.Policy is null) || !((ex.Subject is ExecutableSubject) || (ex.Subject is AppContainerSubject)))
-                    return false;
-                if ((ex.Subject is ExecutableSubject exe) && Utils.IsNullOrEmpty(exe.ExecutablePath))
+                if ((ex?.Policy is null) || !ExceptionSubject.NamesProgram(ex.Subject))
                     return false;
             }
             return true;
@@ -1957,7 +1968,7 @@ namespace Eclusa
             return exceptions;
         }
 
-        private static void GetRulesForException(FilterGroup category, FirewallExceptionV3 ex, List<RuleDef> results, ulong permitWeight, ulong blockWeight)
+        internal static void GetRulesForException(FilterGroup category, FirewallExceptionV3 ex, List<RuleDef> results, ulong permitWeight, ulong blockWeight)
         {
             if (ex.Id == Guid.Empty)
             {
@@ -2980,6 +2991,11 @@ namespace Eclusa
                             try
                             {
                                 args.Config.RestoreOmittedExceptions(ActiveConfig.Service);
+                                // An exception for no particular program would apply to every program: it is not kept, whatever
+                                // wrote it (an imported or edited file).
+                                List<string> withoutProgram = args.Config.RemoveExceptionsWithoutProgram();
+                                if (withoutProgram.Count > 0)
+                                    Utils.Log($"Ignored exceptions that name no program: {string.Join(", ", withoutProgram)}.", Utils.LOG_ID_SERVICE);
                                 // Pins are the service's to take: keep only those the current configuration already has.
                                 var currentExceptions = new List<FirewallExceptionV3>();
                                 foreach (var profile in ActiveConfig.Service.Profiles)
@@ -3030,7 +3046,10 @@ namespace Eclusa
                         var args = (PipeMessageAddExceptions)req;
                         if (!IsValidTrayAddition(args.Exceptions))
                         {
-                            Utils.Log("Refused exceptions from the tray that are not for particular programs.", Utils.LOG_ID_SERVICE);
+                            var kinds = new List<string>();
+                            foreach (FirewallExceptionV3? ex in args.Exceptions)
+                                kinds.Add((ex?.Subject is null) ? "none" : ex.Subject.SubjectType + (ExceptionSubject.NamesProgram(ex.Subject) ? string.Empty : " naming no program"));
+                            Utils.Log($"Refused exceptions from the tray that are not for particular programs ({args.Exceptions.Count}: {string.Join(", ", kinds)}).", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
 

@@ -225,6 +225,14 @@ namespace Eclusa
                     c.Install = false;
             }
 
+            // A user exception is for particular programs: one that names none would apply to every program. Only the
+            // service's own special exceptions for every program (ICMP) are marked as such.
+            if ((r.Category == FilterGroup.User) && !r.ForEveryProgram && !RuleDef.NamesProgram(r))
+            {
+                c.Problems.Add("it names no program, so it would apply to every program; it is not installed");
+                c.Install = false;
+            }
+
             // Windows Firewall cannot limit a service's rule to a user, and Eclusa makes none: such a permit could only
             // be copied there wider than it is here.
             if (permit && !Utils.IsNullOrEmpty(r.ServiceName) && !Utils.IsNullOrEmpty(r.LocalUserSid))

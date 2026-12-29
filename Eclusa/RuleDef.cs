@@ -46,6 +46,11 @@ namespace Eclusa
         [JsonIgnore]
         public string? LocalUserSid;
 
+        // Set by the service, only on the rules of the special exceptions from its own database that are for every program
+        // (ICMP): no other user rule may lack a program (RuleBuild.Read). Never read from a file or a message.
+        [JsonIgnore]
+        public bool ForEveryProgram;
+
         public RuleDef()
         { }
 
@@ -70,8 +75,17 @@ namespace Eclusa
                 Category = this.Category,
                 RawSocketPermit = this.RawSocketPermit,
                 LocalUserSid = this.LocalUserSid,
+                ForEveryProgram = this.ForEveryProgram,
             };
             return copy;
+        }
+
+        /// <summary>Whether the rule is for particular programs: a package by its package SID, a service or a program file.</summary>
+        internal static bool NamesProgram(RuleDef r)
+        {
+            if (!Utils.IsNullOrEmpty(r.AppContainerSid))
+                return AppContainerSubject.IsPackageSid(r.AppContainerSid);
+            return ExceptionSubject.IsProgramPath(r.Application) || ExceptionSubject.IsProgramPath(r.ServiceName);
         }
 
         public void SetSubject(ExceptionSubject subject)
