@@ -173,6 +173,16 @@ namespace Eclusa
 
         private static ExitCode StartController(CmdLineArgs opts)
         {
+            bool takingOver = opts.Controller.TakesOver;
+            if (!TrayInstance.Claim(TrayInstance.SessionName, takingOver, takingOver ? TrayInstance.TakeOverWait : TrayInstance.StartWait, out IDisposable? claim))
+            {
+                Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                return ExitCode.AlreadyRunning;
+            }
+            using IDisposable? _ = claim;
+            if (claim is null)
+                Utils.Log("The tray this one takes over from did not close; both run.", Utils.LOG_ID_GUI);
+
             // Start controller application
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);

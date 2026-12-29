@@ -30,7 +30,7 @@ Os testes A23 a A29 foram acrescentados com as correções da segunda revisão, 
 
 **Primeiro arranque e bloqueio por omissão**
 
-- [x] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não".
+- [x] **A1.** Instalar com a conta de administrador. O tabuleiro abre e pede para definir a password, sem UAC e sem "Agora não". Corre um só tabuleiro, embora o instalador e o serviço acabado de arrancar abram cada um o seu.
 - [x] **A2.** Fechar essa janela: aparece a explicação. Fechá-la também: o tabuleiro fecha e `curl.exe https://example.com` continua a falhar. Abrir de novo a Eclusa: volta a pedir a password.
 - [x] **A3.** Uma password com menos de 10 caracteres é recusada; uma com 10 ou mais é aceite.
 - [x] **A4.** Reiniciar. `ipconfig` mostra um endereço válido, nenhum programa sem permissão tem rede, e o `Eclusa.exe` da sessão corre sem elevação (no Gestor de Tarefas, em Detalhes, a coluna "Elevado" diz "Não").

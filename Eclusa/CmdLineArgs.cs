@@ -153,6 +153,12 @@ namespace Eclusa
         /// <summary>What <c>/then</c> asks for; <see cref="ElevatedAction.None"/> when it is missing or unknown.</summary>
         public ElevatedAction ThenAction => ParseAction(Then.Value);
 
+        /// <summary>
+        /// Started to take over from a tray that closes as this one starts: an elevated tray (ElevateFor, always with
+        /// <c>/then</c>), or the tray the service starts after an elevated one gave way (<c>/handback</c>). See TrayInstance.
+        /// </summary>
+        public bool TakesOver => (Then.Value is not null) || HandBack.Value;
+
         internal static ElevatedAction ParseAction(string? value)
         {
             if (Utils.IsNullOrEmpty(value) || (value!.Length > 20))
@@ -173,7 +179,8 @@ namespace Eclusa
         /// </summary>
         internal static string ElevatedCommandLine(ElevatedAction action, string? language = null, Guid told = default)
         {
-            string line = (action == ElevatedAction.None) ? "controller" : "controller /then " + ActionName(action);
+            // Always with /then, "none" included: it says that this tray takes over from the one that starts it.
+            string line = "controller /then " + ActionName(action);
             if (IsLanguageName(language))
                 line += " /language " + language;
             return line + ToldArguments(told);

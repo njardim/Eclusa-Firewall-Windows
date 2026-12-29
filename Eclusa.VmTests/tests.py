@@ -17,6 +17,7 @@ if os.environ.get("PREVIOUS") == "true":
     VERSION = OLD_VERSION
 AUDIT = "{0CCE9226-69AE-11D9-BED3-505054503030}"
 CONFIG = r"C:\ProgramData\Eclusa\config"
+TRAY_CLOSES = 8          # a second tray waits 3 s for the first to close, then closes (TrayInstance.StartWait)
 
 TESTS = []
 
@@ -50,6 +51,10 @@ def a1(s):
     s.check(not s.consent_open(), "setting the first password does not ask for elevation")
     s.check(not s.wait_tray()["elevated"], "the tray that asks for it runs without elevation")
     s.check(not s.there(0, proc="Eclusa", name="Not now"), "there is no 'Not now'")
+    # The installer starts a tray, and so does the service it has just started, in the first minutes after Windows started.
+    time.sleep(TRAY_CLOSES)
+    trays = s.tray_processes()
+    s.check(len(trays) == 1, f"one tray runs: {trays}")
     s.ui("focus", **setup)
     s.vm.screenshot("wizard-end")
     s.keys("%f")

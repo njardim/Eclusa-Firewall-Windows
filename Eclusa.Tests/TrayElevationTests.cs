@@ -42,6 +42,7 @@ namespace Eclusa.Tests
                 Assert.AreEqual("pt-PT", cli.Controller.Language.Value, action.ToString());
                 Assert.IsFalse(cli.Controller.HandBack.Value);
                 Assert.AreEqual(Guid.Empty, cli.Controller.ToldChangeset);
+                Assert.IsTrue(cli.Controller.TakesOver, action.ToString());
             }
 
             var upper = new CmdLineArgs();
@@ -49,7 +50,7 @@ namespace Eclusa.Tests
             Assert.AreEqual(ElevatedAction.Manage, upper.Controller.ThenAction);
             Assert.IsTrue(upper.Controller.Startup.Value);
 
-            Assert.AreEqual("controller", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None));
+            Assert.AreEqual("controller /then none", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None));
             Assert.AreEqual("controller /then window", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window));
             Assert.AreEqual("controller /then window /language zh-Hans", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Window, "zh-Hans"));
 
@@ -133,6 +134,61 @@ namespace Eclusa.Tests
                 Assert.IsFalse(CmdLineArgs.StartsTray(Split(line)), line);
 
             static string[] Split(string line) => line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        // A tray that takes over waits for the one it takes over from; any other leaves the session to the tray that runs.
+        [TestMethod]
+        public void TakeOver_OnlyAnElevatedTrayAndAHandBackTakeOver()
+        {
+            foreach (string line in new[] { "", "controller", "controller /startup", "controller /language pt-PT", "selfhosted" })
+            {
+                var plain = new CmdLineArgs();
+                plain.ParseArgs(line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+                Assert.IsFalse(plain.Controller.TakesOver, line);
+            }
+            foreach (string line in new[] { EclusaDoctor.HandBackArguments(Guid.NewGuid()), "controller /then x" })
+            {
+                var takingOver = new CmdLineArgs();
+                takingOver.ParseArgs(line.Split(' '));
+                Assert.IsTrue(takingOver.Controller.TakesOver, line);
+            }
+        }
+
+        // The installer and the service may start a tray within a few milliseconds of each other: one of them runs.
+        [TestMethod]
+        public void TrayInstance_OneTrayPerSession()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? first));
+            Assert.IsNotNull(first);
+            try
+            {
+                Assert.IsFalse(TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(300), out IDisposable? second), "a second tray closes");
+                Assert.IsNull(second);
+                Assert.IsTrue(TrayInstance.Claim(name, true, TimeSpan.FromMilliseconds(300), out IDisposable? stuck), "one taking over runs anyway");
+                Assert.IsNull(stuck);
+            }
+            finally
+            {
+                first!.Dispose();
+            }
+            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? next), "once the tray has gone");
+            next!.Dispose();
+        }
+
+        // An elevated tray starts before the tray that started it has closed, and takes the session once it has.
+        [TestMethod]
+        public void TrayInstance_ATrayTakingOverWaitsForTheOneThatCloses()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? closing));
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            System.Threading.Tasks.Task closes = System.Threading.Tasks.Task.Run(() => { System.Threading.Thread.Sleep(400); closing!.Dispose(); });
+            Assert.IsTrue(TrayInstance.Claim(name, true, TimeSpan.FromSeconds(10), out IDisposable? taking));
+            closes.Wait();
+            Assert.IsNotNull(taking, "it holds the session");
+            Assert.IsTrue(watch.ElapsedMilliseconds >= 300, $"it waited: {watch.ElapsedMilliseconds} ms");
+            taking!.Dispose();
         }
 
         // The language goes on the elevated tray's command line: nothing in it may take the line apart.
