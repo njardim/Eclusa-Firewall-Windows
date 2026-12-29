@@ -2432,7 +2432,8 @@ namespace Eclusa
 
         // The newest signed serial accepted for each update module (database, hosts list): installed, waiting, or found
         // already in place. Only SYSTEM and administrators can write the file. Without it (first install, or a fresh
-        // install, which empties ProgramData) the first successful check sets it.
+        // install, which empties ProgramData) the first successful check sets it; until then, and whenever it is older,
+        // the serial this build shipped is the floor (ModuleSerials.FloorOf).
         internal static string ModuleSerialsPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "module-serials");
         private Dictionary<string, DateTime>? ModuleFloors_;
         private Dictionary<string, DateTime> ModuleFloors
@@ -2622,7 +2623,7 @@ namespace Eclusa
             if (ModuleSerials.Evaluate(module, floor, installedHash, pendingHash) != ModuleSerials.Offer.Older)
                 return true;
             string newest = floor.HasValue ? ModuleSerials.Format(floor.Value) : "none";
-            Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): it is older than the newest already accepted ({newest}).", Utils.LOG_ID_SERVICE);
+            Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): it is older than the newest already accepted or installed with Eclusa ({newest}).", Utils.LOG_ID_SERVICE);
             return false;
         }
 

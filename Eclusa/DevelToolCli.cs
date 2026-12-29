@@ -90,12 +90,8 @@ namespace Eclusa
             }
             else
             {
-                if (!long.TryParse(epoch!.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)
-                    || (seconds > 253402300799))   // 9999-12-31T23:59:59Z
-                {
-                    throw new ArgumentException($"{MODULE_SERIAL_EPOCH_ENV_VAR} must be a Unix time in seconds.", nameof(epoch));
-                }
-                serial = DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime;
+                serial = ModuleSerials.ParseEpoch(epoch)
+                    ?? throw new ArgumentException($"{MODULE_SERIAL_EPOCH_ENV_VAR} must be a Unix time in seconds.", nameof(epoch));
             }
             if (serial > utcNow.AddHours(1))
                 throw new ArgumentException($"The module serial {ModuleSerials.Format(serial)} is in the future; clients would refuse every update until then.", nameof(epoch));

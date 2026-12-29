@@ -103,14 +103,48 @@ namespace Eclusa.Tests
             Assert.AreEqual(2, read.Count);
             Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_DATABASE], read["database"], "Component names are not case-sensitive.");
             Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_HOSTS], read[UpdateDescriptor.MODULE_NAME_HOSTS]);
-            Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_HOSTS], ModuleSerials.FloorOf(read, "HOSTSFILE"));
-            Assert.IsNull(ModuleSerials.FloorOf(read, "Eclusa_x64"));
-            Assert.IsNull(ModuleSerials.FloorOf(read, null));
+            Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_HOSTS], ModuleSerials.FloorOf(read, "HOSTSFILE", null));
+            Assert.IsNull(ModuleSerials.FloorOf(read, "Eclusa_x64", null));
+            Assert.IsNull(ModuleSerials.FloorOf(read, null, null));
 
             Dictionary<string, DateTime> partial = ModuleSerials.ParseFile("garbage\r\nDatabase\tnot-a-time\r\nHostsFile\t2026-12-07T00:00:00Z\r\n\tx\r\n");
             Assert.AreEqual(1, partial.Count);
             Assert.AreEqual(Utc("2026-12-07T00:00:00Z"), partial[UpdateDescriptor.MODULE_NAME_HOSTS]);
             Assert.AreEqual(0, ModuleSerials.ParseFile(string.Empty).Count);
+        }
+
+        // A fresh install starts with no accepted serials, and an upgrade keeps the old ones: the database and hosts list
+        // the installer just put in place are as old as its commit, and nothing older may replace them.
+        [TestMethod]
+        public void FloorOf_IsNeverBelowWhatThisBuildShipped()
+        {
+            DateTime shipped = Utc("2026-12-29T21:05:41Z");
+            var none = new Dictionary<string, DateTime>();
+            Assert.AreEqual(shipped, ModuleSerials.FloorOf(none, UpdateDescriptor.MODULE_NAME_DATABASE, shipped), "Fresh install: the shipped serial.");
+            Assert.AreEqual(shipped, ModuleSerials.FloorOf(none, "hostsfile", shipped));
+            Assert.IsNull(ModuleSerials.FloorOf(none, "Eclusa_x64", shipped), "The installers have their own version check.");
+            Assert.IsNull(ModuleSerials.FloorOf(none, null, shipped));
+            Assert.IsNull(ModuleSerials.FloorOf(none, UpdateDescriptor.MODULE_NAME_DATABASE, null), "A build without it sets no floor.");
+
+            var older = new Dictionary<string, DateTime> { [UpdateDescriptor.MODULE_NAME_DATABASE] = Utc("2026-12-07T00:00:00Z") };
+            Assert.AreEqual(shipped, ModuleSerials.FloorOf(older, UpdateDescriptor.MODULE_NAME_DATABASE, shipped), "Upgrade: the newer of the two.");
+            var newer = new Dictionary<string, DateTime> { [UpdateDescriptor.MODULE_NAME_DATABASE] = Utc("2027-01-15T00:00:00Z") };
+            Assert.AreEqual(Utc("2027-01-15T00:00:00Z"), ModuleSerials.FloorOf(newer, UpdateDescriptor.MODULE_NAME_DATABASE, shipped));
+
+            // What a fresh install of the newer release does with the older Latest: refused; its own: accepted.
+            Assert.AreEqual(ModuleSerials.Offer.Older, ModuleSerials.Evaluate(Module("2026-12-07T00:00:00Z", OFFERED),
+                ModuleSerials.FloorOf(none, UpdateDescriptor.MODULE_NAME_DATABASE, shipped), INSTALLED, null));
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2026-12-29T21:05:41Z", OFFERED),
+                ModuleSerials.FloorOf(none, UpdateDescriptor.MODULE_NAME_DATABASE, shipped), INSTALLED, null));
+        }
+
+        [TestMethod]
+        public void ParseEpoch_OnlyUnixSeconds()
+        {
+            Assert.AreEqual(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), ModuleSerials.ParseEpoch("1767225600"));
+            Assert.AreEqual(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), ModuleSerials.ParseEpoch(" 1767225600\n"));
+            foreach (string? bad in new[] { null, "", " ", "abc", "-1", "+1767225600", "1767225600.5", "99999999999999999999", "253402300800" })
+                Assert.IsNull(ModuleSerials.ParseEpoch(bad), bad ?? "null");
         }
 
         [TestMethod]

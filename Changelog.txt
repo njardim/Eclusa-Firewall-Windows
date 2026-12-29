@@ -15,5 +15,5 @@ Eclusa Firewall Changelog
 - AutoLearn's Allow stores what the service itself grants for the prompt it showed, never what the tray sends, and an Allow that asks for more is refused
 - The service dates exceptions by its own clock and never lets one program's exception remove another's through its Id; a temporary exception lasts exactly what was chosen
 - The settings are kept in two copies, encrypted, and can be exported to a file and imported again. Import first says what the file allows and what it turns off, and asks
-- Updates are signed and checked before they are installed; they can be automatic or by hand. An update never takes the profile database or the hosts list back to an older one
+- Updates are signed and checked before they are installed; they can be automatic or by hand. An update never takes the profile database or the hosts list back to an older one, not even right after a fresh install
 - Light and dark themes, 18 languages, for Windows 10 (21H2 or newer) and Windows 11 on x64, x86 and ARM64

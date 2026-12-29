@@ -726,4 +726,15 @@
       <_Parameter2>$(UpdatePublicKeyBase64)</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
+  <!-- Unix time (seconds) of the commit this build comes from: the serial that update.json gives the database and hosts
+       list this build ships (ECLUSA_MODULE_SERIAL_EPOCH). Supplied by CI and build.ps1 through /p:ModuleSerialEpoch=...
+       and read back by ModuleSerials as the floor below which no database or hosts list update is accepted, so that a
+       fresh install or an installer upgrade never takes an older one. Pass it to every MSBuild invocation that builds
+       this project, as for UpdatePublicKeyBase64. -->
+  <ItemGroup Condition=" '$(ModuleSerialEpoch)' != '' ">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Eclusa.ModuleSerialEpoch</_Parameter1>
+      <_Parameter2>$(ModuleSerialEpoch)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

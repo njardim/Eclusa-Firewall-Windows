@@ -108,6 +108,14 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:UPDATE_PUBLIC_KEY_BASE64)) {
             $keyArgs += "/p:UpdatePublicKeyBase64=$($env:UPDATE_PUBLIC_KEY_BASE64)"
           }
+          # The serial update.json gives the database and hosts list this build ships (the sign job reads the same
+          # commit time): embedded so that a fresh install or an upgrade never accepts older ones.
+          $commitTime = "$(git log -1 --format=%ct HEAD)".Trim()
+          if ($commitTime -notmatch '^[0-9]{9,11}$') { throw "Could not read the commit's time: '$commitTime'." }
+          if ([long]$commitTime -gt [DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds()) {
+            throw "The commit's time ($commitTime) is in the future: the build would refuse every database update until then."
+          }
+          $keyArgs += "/p:ModuleSerialEpoch=$commitTime"
           msbuild Eclusa/Eclusa.csproj "/p:Configuration=$($env:BUILD_CONFIG)" /p:Platform=AnyCPU /p:RestorePackages=false @keyArgs
           if ($LASTEXITCODE -ne 0) { throw "MSBuild Eclusa.csproj failed." }
           msbuild Eclusa.Tests/Eclusa.Tests.csproj "/p:Configuration=$($env:BUILD_CONFIG)" /p:Platform=AnyCPU /p:RestorePackages=false @keyArgs

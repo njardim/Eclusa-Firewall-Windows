@@ -234,6 +234,28 @@ if ($UpdatePublicKeyBase64.Length -gt 0) {
     $KeyArg = ' /p:UpdatePublicKeyBase64=' + $UpdatePublicKeyBase64
 }
 
+# The database and hosts list carry a signed serial that clients never let go backwards: the release commit's
+# time (as in the GitHub workflow), not the build time, so that rebuilding an old commit gives an old serial.
+# ECLUSA_MODULE_SERIAL_EPOCH, if set, wins. The same value is embedded in Eclusa.exe (/p:ModuleSerialEpoch), so
+# that a fresh install or an upgrade never accepts a database or hosts list older than the ones it ships.
+$ModuleSerialEpoch = "$env:ECLUSA_MODULE_SERIAL_EPOCH".Trim()
+if ($ModuleSerialEpoch.Length -eq 0) {
+    try { $ModuleSerialEpoch = "$(& git -C $ScriptDir log -1 --format=%ct 2>$null)".Trim() } catch { $ModuleSerialEpoch = '' }
+}
+if ($ModuleSerialEpoch -match '^[0-9]{9,11}$') {
+    if ([long]$ModuleSerialEpoch -gt [DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds()) {
+        [Console]::Error.WriteLine("The module serial ($ModuleSerialEpoch) is in the future: the build would refuse every database update until then.")
+        exit 1
+    }
+    $KeyArg += ' /p:ModuleSerialEpoch=' + $ModuleSerialEpoch
+} else {
+    if ($ModuleSerialEpoch.Length -gt 0) {
+        [Console]::Error.WriteLine("ECLUSA_MODULE_SERIAL_EPOCH must be a Unix time in seconds: '$ModuleSerialEpoch'.")
+        exit 1
+    }
+    Write-Warning 'No git commit time: the database and hosts list serial is the build time, and Eclusa.exe sets no floor for them.'
+}
+
 # ---------------------------------------------------------------------------
 # Step 1: Compile the application and execute unit tests (AnyCPU, Release).
 # ---------------------------------------------------------------------------
@@ -408,19 +430,11 @@ if (-not $SkipUpdate) {
         $SignKeyArg = (' /sign-key-file "{0}"' -f $SignKeyFile)
     }
 
-    # The database and hosts list carry a signed serial that clients never let go backwards: the release commit's
-    # time (as in the GitHub workflow), not the build time, so that rebuilding an old commit gives an old serial.
-    # Set for the update-creator call only.
+    # The serial resolved before the build ($ModuleSerialEpoch), set for the update-creator call only.
     $PrevSerialEpoch = $env:ECLUSA_MODULE_SERIAL_EPOCH
     try {
-        if ([string]::IsNullOrWhiteSpace($PrevSerialEpoch)) {
-            $CommitTime = ''
-            try { $CommitTime = "$(& git -C $ScriptDir log -1 --format=%ct 2>$null)".Trim() } catch { $CommitTime = '' }
-            if ($CommitTime -match '^[0-9]{9,11}$') {
-                $env:ECLUSA_MODULE_SERIAL_EPOCH = $CommitTime
-            } else {
-                Write-Warning 'No git commit time: the database and hosts list serial is the build time.'
-            }
+        if ($ModuleSerialEpoch -match '^[0-9]{9,11}$') {
+            $env:ECLUSA_MODULE_SERIAL_EPOCH = $ModuleSerialEpoch
         }
         Invoke-Tool ('"{0}" update-creator /base-url "{1}" /project-dir "{2}" /output-folder "{3}"{4}' -f $EclusaExe, $UpdateUrl, $MsiProjectDir, $UpdateOutput, $SignKeyArg)
     }

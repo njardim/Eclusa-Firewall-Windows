@@ -14,7 +14,8 @@ namespace Eclusa.Tests
     [TestClass]
     public class ReleaseWorkflowTests
     {
-        private static readonly Regex AnySecret = new(@"\$\{\{\s*secrets\.", RegexOptions.IgnoreCase);
+        // Any expression that names the secrets context: secrets.X, secrets['X'], toJSON(secrets), format('{0}', secrets.X).
+        private static readonly Regex AnySecret = new(@"\$\{\{(?:(?!\}\}).)*?\bsecrets\b", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         private const string TAG_PUSH = "github.event_name == 'push'";
         private const string TAG_REF = "startsWith(github.ref, 'refs/tags/v')";
         private const string PUBLIC_KEY_FILE = ".github/update-public-key.txt";
@@ -75,6 +76,16 @@ namespace Eclusa.Tests
                 StringAssert.DoesNotMatch(job.Value, new Regex(@"secrets:\s*inherit"), job.Key);
             }
             Assert.IsTrue(AnySecret.IsMatch(jobs["sign"]), "The sign job is where the signing key is read.");
+
+            foreach (string expression in new[] { "${{ toJSON(secrets) }}", "${{ secrets['X'] }}", "${{format('{0}', secrets.X)}}", "${{ SECRETS.X }}" })
+                Assert.IsTrue(AnySecret.IsMatch(expression), expression);
+            Assert.IsFalse(AnySecret.IsMatch("${{ github.sha }} secrets"), "Only inside an expression.");
+
+            foreach (string other in Directory.GetFiles(Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!)
+                .Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase)))
+            {
+                Assert.IsFalse(AnySecret.IsMatch(WithoutCommentLines(File.ReadAllText(other))), $"{Path.GetFileName(other)} must not read a secret.");
+            }
         }
 
         [TestMethod]
@@ -124,6 +135,20 @@ namespace Eclusa.Tests
             Assert.IsFalse(AnySecret.IsMatch(publish));
             StringAssert.DoesNotMatch(publish, new Regex(@"^    environment:", RegexOptions.Multiline));
             StringAssert.Contains(publish, "--verify-tag", "Publishing must never create a tag of its own.");
+        }
+
+        // The serial the sign job gives the database and hosts list is embedded in every build of the same commit, as the
+        // floor below which the installed Eclusa accepts neither (ModuleSerials.FloorOf).
+        [TestMethod]
+        public void BuildJob_EmbedsTheCommitTimeAsTheShippedSerial()
+        {
+            string build = JobBlocks(Workflow())["build"];
+            StringAssert.Contains(build, "git log -1 --format=%ct HEAD");
+            StringAssert.Contains(build, "$keyArgs += \"/p:ModuleSerialEpoch=$commitTime\"");
+            Assert.AreEqual(2, Regex.Matches(build, @"^[ \t]*msbuild Eclusa(\.Tests)?/Eclusa(\.Tests)?\.csproj .*@keyArgs[ \t]*$", RegexOptions.Multiline).Count,
+                "Both builds: Eclusa.Tests rebuilds Eclusa.exe, which would lose the serial.");
+            StringAssert.Contains(ReadRepositoryText("build.ps1"), "$KeyArg += ' /p:ModuleSerialEpoch=' + $ModuleSerialEpoch");
+            StringAssert.Contains(ReadRepositoryText("Eclusa", "Eclusa.csproj"), "<_Parameter1>Eclusa.ModuleSerialEpoch</_Parameter1>");
         }
 
         [TestMethod]
