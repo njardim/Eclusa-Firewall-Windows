@@ -1206,7 +1206,7 @@ namespace Eclusa.Tests
             Assert.AreEqual(1, parsed.Exceptions.Count);
             Assert.AreEqual(app, ((ExecutableSubject)parsed.Exceptions[0].Subject).ExecutablePath);
             Assert.AreEqual("key", parsed.Authorization);
-            Assert.IsNull(parsed.CreateResponse(Guid.Empty, Guid.Empty).Authorization);
+            Assert.IsNull(parsed.CreateResponse(parsed.Exceptions, Guid.Empty, Guid.Empty).Authorization);
 
             // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
             var modeResp = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(
@@ -1241,6 +1241,9 @@ namespace Eclusa.Tests
             Assert.IsTrue(EclusaServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.BlockAll));
         }
 
+        // A package SID (7 sub-authorities): S-1-15-2-1, "ALL APPLICATION PACKAGES", names no program (N-2).
+        private const string PackageSid = "S-1-15-2-2551677095-2355617680-2852706747-2516014405-3166108815-1532911458-1281476458";
+
         [TestMethod]
         public void WindowsFirewall_InboundRulesMirrorOnlyWhatEclusaLetsProgramsReceive()
         {
@@ -1253,7 +1256,7 @@ namespace Eclusa.Tests
                 new(id, FilterGroup.User, "TCP/UDP Listen Ports", new ServiceSubject(svchost, "TermService"), RuleAction.Allow, RuleDirection.In, Protocol.TcpUdp, 1) { LocalPorts = "3389" },
                 new(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "139, 445" },
                 new(id, FilterGroup.User, "ICMP", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.ICMPv4, 1) { IcmpTypesAndCodes = "8:*" },
-                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject(PackageSid, "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
                 new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
                 // Outbound only, or blocked: nothing to receive.
                 new(id, FilterGroup.User, "TCP/UDP Outbound Ports", new ExecutableSubject(@"C:\Apps\Client.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1),
@@ -1268,7 +1271,7 @@ namespace Eclusa.Tests
                 new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
                 new("System", null, null, (int)Protocol.TCP, "139,445", null),
                 new(server, null, null, (int)Protocol.ICMPv4, null, null, null, "8:*"),
-                new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
+                new(null, null, PackageSid, (int)Protocol.TCP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectInboundAllows(rules);
@@ -1294,7 +1297,7 @@ namespace Eclusa.Tests
             Assert.AreEqual(name, WindowsFirewall.InboundRuleName(tcp with { }, false));
             Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(udp, false));
             Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(tcp, true));
-            var packageTcp = new InboundAllow(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null);
+            var packageTcp = new InboundAllow(null, null, PackageSid, (int)Protocol.TCP, null, null);
             Assert.AreNotEqual(WindowsFirewall.InboundRuleName(packageTcp, false), WindowsFirewall.InboundRuleName(packageTcp with { Protocol = (int)Protocol.UDP }, false), "No program path: the other fields still tell rules apart.");
             Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES), false));
         }
@@ -1311,7 +1314,7 @@ namespace Eclusa.Tests
                 new(id, FilterGroup.User, "Full access", new ExecutableSubject(client), RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1),
                 new(id, FilterGroup.User, "DNS", new ServiceSubject(svchost, "Dnscache"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1) { RemotePorts = "53" },
                 new(id, FilterGroup.User, "Web", new ExecutableSubject(browser), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "80, 443", LocalPorts = "1234" },
-                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.Out, Protocol.UDP, 1) { RemotePorts = "*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject(PackageSid, "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.Out, Protocol.UDP, 1) { RemotePorts = "*" },
                 new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
                 // Inbound only, or blocked: nothing to send.
                 new(id, FilterGroup.User, "Listen", new ExecutableSubject(@"C:\Apps\Server.exe"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "8080" },
@@ -1325,7 +1328,7 @@ namespace Eclusa.Tests
                 new(svchost, "Dnscache", null, (int)Protocol.TCP, "53", null),
                 new(svchost, "Dnscache", null, (int)Protocol.UDP, "53", null),
                 new(browser, null, null, (int)Protocol.TCP, "80,443", null),
-                new(null, null, "S-1-15-2-1", (int)Protocol.UDP, null, null),
+                new(null, null, PackageSid, (int)Protocol.UDP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectOutboundAllows(rules);

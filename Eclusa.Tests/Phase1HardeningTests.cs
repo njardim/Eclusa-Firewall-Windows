@@ -124,7 +124,8 @@ namespace Eclusa.Tests
             Assert.IsNull(WindowsFirewall.MirrorIcmpTypes("300"), "Not a type: every type.");
 
             var id = Guid.NewGuid();
-            var icmp = new RuleDef(id, FilterGroup.User, "ICMP", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.In, Protocol.ICMPv6, 1) { IcmpTypesAndCodes = "1,2,3,4" };
+            // For every program, as the service marks the rules of its special ICMP exceptions (N-2: no other user rule may lack a program).
+            var icmp = new RuleDef(id, FilterGroup.User, "ICMP", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.In, Protocol.ICMPv6, 1) { IcmpTypesAndCodes = "1,2,3,4", ForEveryProgram = true };
             var allows = WindowsFirewall.CollectInboundAllows(new[] { icmp });
             Assert.AreEqual(4, allows.Count);
             foreach (InboundAllow allow in allows)
