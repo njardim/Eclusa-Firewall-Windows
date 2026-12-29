@@ -10,6 +10,7 @@ Eclusa Firewall Changelog
 - After too many wrong passwords in a row the service waits before checking another, and says for how long. Wrong passwords from programs without elevation never hold back the password in Eclusa started as administrator
 - Manage groups its options by what they do: interface, AutoLearn, settings protection and network protection in General; backup, updates, information and help in Maintenance
 - Windows Firewall works as a second barrier with the same rules, and traffic stays blocked when the service is stopped or has failed, during startup and during upgrades
+- A rule that cannot be read as written is logged: a permission is then not installed, a block covers more rather than less, and a profile database update with such a rule is not used
 - The settings are kept in two copies, encrypted, and can be exported to a file and imported again
 - Updates are signed and checked before they are installed; they can be automatic or by hand. An update never takes the profile database or the hosts list back to an older one
 - Light and dark themes, 18 languages, for Windows 10 (21H2 or newer) and Windows 11 on x64, x86 and ARM64

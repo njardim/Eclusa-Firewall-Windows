@@ -193,6 +193,9 @@ namespace Eclusa
             {
                 if ((r.Action != RuleAction.Allow) || ((r.Direction & direction) == 0))
                     continue;
+                // A permit Eclusa does not install is not copied either: the two barriers allow the same (RuleBuild.Read).
+                if (!RuleBuild.Read(r).Install)
+                    continue;
 
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;

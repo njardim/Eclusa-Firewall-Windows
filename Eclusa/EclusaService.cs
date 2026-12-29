@@ -230,6 +230,19 @@ namespace Eclusa
             }
         }
 
+        // Rule problems (RuleBuild.Read, and filters that could not be built), each logged once while the service runs.
+        private readonly RuleProblemLog RuleProblems = new();
+
+        private void ReportRuleProblem(RuleDef r, string problem)
+        {
+            string subject = !Utils.IsNullOrEmpty(r.Application) ? r.Application
+                : !Utils.IsNullOrEmpty(r.ServiceName) ? $"service {r.ServiceName}"
+                : !Utils.IsNullOrEmpty(r.AppContainerSid) ? $"package {r.AppContainerSid}"
+                : "every program";
+            foreach (string line in RuleProblems.ToLog($"Rule '{r.Name}' of exception {r.ExceptionId} ({r.Category}, {r.Action}, {subject}): {problem}."))
+                Utils.Log(line, Utils.LOG_ID_SERVICE);
+        }
+
         private void InstallRules(List<RuleDef> rules, bool startNewWfpTransaction, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
             using var timer = new HierarchicalStopwatch("InstallRules()");
@@ -259,11 +272,13 @@ namespace Eclusa
                     {
                         throw;
                     }
-                    catch
+                    catch (Exception e)
                     {
-                        // One malformed exception (for example one for an application that has since been
-                        // uninstalled) must not stop the others from being applied. Not logged: it repeats on
-                        // every rebuild and would push useful entries out of the size-capped log.
+                        // One exception that cannot be built (for example one for an application that has since been
+                        // uninstalled) must not stop the others from being applied. Logged once while the service runs
+                        // (RuleProblems): it repeats on every rebuild. The default block still covers what it would have
+                        // allowed; a block that failed leaves that program to the other rules.
+                        ReportRuleProblem(r, $"could not be built ({e.GetType().Name}: {e.Message}); it is missing on some or all layers");
                     }
                 }
                 trx?.Commit();
@@ -1416,7 +1431,9 @@ namespace Eclusa
             }
         }
 
-        private void ConstructFilter(RuleDef r, LayerKeyEnum layer, Dictionary<ulong, FilterGroup> fltCatTrx)
+        // One filter of a rule at one layer, from what RuleBuild.Read made of its strings. icmp: at an ICMP error layer, the
+        // ICMP types and codes of this filter (null: no ICMP condition).
+        private void ConstructFilter(RuleDef r, RuleConditions c, LayerKeyEnum layer, IcmpGroup? icmp, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
             // Local helper methods
 
@@ -1438,25 +1455,6 @@ namespace Eclusa
                 }
                 return false;
             }
-            (ushort, ushort) parseUInt16Range(ReadOnlySpan<char> str)
-            {
-                if (-1 != str.IndexOf('-'))
-                {
-                    ReadOnlySpan<char> min, max;
-                    using (var enumerator = str.Split('-'))
-                    {
-                        enumerator.MoveNext(); min = enumerator.Current;
-                        enumerator.MoveNext(); max = enumerator.Current;
-                    }
-                    return (min.DecimalToUInt16(), max.DecimalToUInt16());
-                }
-                else
-                {
-                    var port = str.DecimalToUInt16();
-                    return (port, port);
-                }
-            }
-
             // ---------------------------------------
 
             using var conditions = new FilterConditionList();
@@ -1505,97 +1503,70 @@ namespace Eclusa
                 conditions.Add(new UserIdFilterCondition(r.LocalUserSid, RemoteOrLocal.Local));
             }
 
-            // Remote IP address
-            if (!Utils.IsNullOrEmpty(r.RemoteAddresses))
+            // Remote IP address. An item that gives no address for this layer (another IP version, or a keyword that has
+            // no address yet) adds nothing; a rule left with none for this layer has no filter here.
+            if (c.RemoteAddresses is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.RemoteAddresses.Equals("*"));
-
                 bool validAddressFound = false;
-                foreach (var ipStr in r.RemoteAddresses.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                foreach (AddressItem item in c.RemoteAddresses)
                 {
-                    try
+                    if (item.Mask is IpAddrMask mask)
+                        validAddressFound |= addIpFilterCondition(mask, RemoteOrLocal.Remote, conditions);
+                    else if (item.Keyword == RuleDef.LOCALSUBNET_ID)
                     {
-                        if (ipStr.Equals(RuleDef.LOCALSUBNET_ID, StringComparison.Ordinal))
-                        {
-                            foreach (var filter in LocalSubnetFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else if (ipStr.Equals("DefaultGateway", StringComparison.Ordinal))
-                        {
-                            foreach (var filter in GatewayFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else if (ipStr.Equals("DNS", StringComparison.Ordinal))
-                        {
-                            foreach (var filter in DnsFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else
-                        {
-                            validAddressFound |= addIpFilterCondition(IpAddrMask.Parse(ipStr), RemoteOrLocal.Remote, conditions);
-                        }
+                        foreach (var filter in LocalSubnetFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
                     }
-                    catch
+                    else if (item.Keyword == "DefaultGateway")
                     {
-                        // Ignore failed IP condition and process next one
+                        foreach (var filter in GatewayFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
+                    }
+                    else if (item.Keyword == "DNS")
+                    {
+                        foreach (var filter in DnsFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
                     }
                 }
 
                 if (!validAddressFound)
-                {
-                    // Break. We don't want to add this filter to this layer.
                     return;
-                }
             }
 
             // Local IP address
-            if (!Utils.IsNullOrEmpty(r.LocalAddresses))
+            if (c.LocalAddresses is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.LocalAddresses.Equals("*"));
-
                 bool validLocalAddressFound = false;
-                foreach (var ipStr in r.LocalAddresses.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                foreach (AddressItem item in c.LocalAddresses)
                 {
-                    try
+                    if (item.Mask is IpAddrMask mask)
+                        validLocalAddressFound |= addIpFilterCondition(mask, RemoteOrLocal.Local, conditions);
+                    else if (item.Keyword == RuleDef.LOCALSUBNET_ID)
                     {
-                        if (ipStr.Equals(RuleDef.LOCALSUBNET_ID, StringComparison.Ordinal))
-                        {
-                            foreach (var addr in LocalSubnetAddreses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else if (ipStr.Equals("DefaultGateway", StringComparison.Ordinal))
-                        {
-                            foreach (var addr in GatewayAddresses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else if (ipStr.Equals("DNS", StringComparison.Ordinal))
-                        {
-                            foreach (var addr in DnsAddresses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else
-                        {
-                            validLocalAddressFound |= addIpFilterCondition(IpAddrMask.Parse(ipStr), RemoteOrLocal.Local, conditions);
-                        }
+                        foreach (var addr in LocalSubnetAddreses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
                     }
-                    catch
+                    else if (item.Keyword == "DefaultGateway")
                     {
-                        // Ignore failed IP condition and process next one
+                        foreach (var addr in GatewayAddresses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
+                    }
+                    else if (item.Keyword == "DNS")
+                    {
+                        foreach (var addr in DnsAddresses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
                     }
                 }
 
                 if (!validLocalAddressFound)
-                {
-                    // Break. We don't want to add this filter to this layer.
                     return;
-                }
             }
 
             // We never want to affect loopback traffic
             conditions.Add(new FlagsFilterCondition(ConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK, FieldMatchType.FWP_MATCH_FLAGS_NONE_SET));
 
             // Protocol
-            if (r.Protocol != Protocol.Any)
+            if ((r.Protocol != Protocol.Any) && !c.AnyProtocol)
             {
                 if (LayerIsAleAuthConnect(layer) || LayerIsAleAuthRecvAccept(layer))
                 {
@@ -1610,57 +1581,37 @@ namespace Eclusa
             }
 
             // Ports
-            if (!Utils.IsNullOrEmpty(r.LocalPorts))
+            if (c.LocalPorts is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.LocalPorts.Equals("*"));
-                foreach (var p in r.LocalPorts.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
-                {
-                    (var minPort, var maxPort) = parseUInt16Range(p);
+                foreach ((ushort minPort, ushort maxPort) in c.LocalPorts)
                     conditions.Add(new PortFilterCondition(minPort, maxPort, RemoteOrLocal.Local));
-                }
             }
-            if (!Utils.IsNullOrEmpty(r.RemotePorts))
+            if (c.RemotePorts is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.RemotePorts.Equals("*"));
-                foreach (var p in r.RemotePorts.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
-                {
-                    (var minPort, var maxPort) = parseUInt16Range(p);
+                foreach ((ushort minPort, ushort maxPort) in c.RemotePorts)
                     conditions.Add(new PortFilterCondition(minPort, maxPort, RemoteOrLocal.Remote));
-                }
             }
 
-            // ICMP
-            if (!Utils.IsNullOrEmpty(r.IcmpTypesAndCodes))
+            // ICMP. At the ICMP error layers a filter matches one group's types and codes (conditions on one key are ORed,
+            // on different keys ANDed), so that a type is never matched with another type's code. The ALE layers cannot
+            // match the code.
+            if (LayerIsIcmpError(layer))
             {
-                System.Diagnostics.Debug.Assert(!r.IcmpTypesAndCodes.Equals("*"));
-                foreach (var e in r.IcmpTypesAndCodes.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                if (icmp is not null)
                 {
-                    using var tc = e.Split(':');
-                    tc.MoveNext(); var icmpType = tc.Current;
-
-                    if (LayerIsIcmpError(layer))
+                    foreach (byte type in icmp.Types)
+                        conditions.Add(new IcmpErrorTypeFilterCondition(type));
+                    if (icmp.Codes is not null)
                     {
-                        // ICMP Type
-                        if ((icmpType.Length != 0) && icmpType.TryDecimalToUInt16(out ushort icmpTypeVal))
-                            conditions.Add(new IcmpErrorTypeFilterCondition(icmpTypeVal));
-
-                        // ICMP Code
-                        if (tc.MoveNext())
-                        {
-                            var icmpCode = tc.Current;
-                            if ((icmpCode.Length != 0) && !icmpCode.Equals("*", StringComparison.Ordinal) && icmpCode.TryDecimalToUInt16(out ushort icmpCodeVal))
-                                conditions.Add(new IcmpErrorCodeFilterCondition(icmpCodeVal));
-                        }
-                    }
-                    else
-                    {
-                        // ICMP Type - note different condition key
-                        if ((icmpType.Length != 0) && icmpType.TryDecimalToUInt16(out ushort icmpTypeVal))
-                            conditions.Add(new IcmpTypeFilterCondition(icmpTypeVal));
-
-                        // Matching on ICMP Code not possible
+                        foreach (byte code in icmp.Codes)
+                            conditions.Add(new IcmpErrorCodeFilterCondition(code));
                     }
                 }
+            }
+            else if (c.IcmpTypes is not null)
+            {
+                foreach (byte type in c.IcmpTypes)
+                    conditions.Add(new IcmpTypeFilterCondition(type));
             }
 
             // Create and install filter
@@ -1934,25 +1885,39 @@ namespace Eclusa
             // Also, relevant info:
             // https://networkengineering.stackexchange.com/questions/58903/how-to-handle-icmp-in-ipv6-or-icmpv6-in-ipv4
 
+            RuleConditions c = RuleBuild.Read(r);
+            foreach (string problem in c.Problems)
+                ReportRuleProblem(r, problem);
+            if (!c.Install)
+                return;
+
+            Protocol protocol = c.AnyProtocol ? Protocol.Any : r.Protocol;
+            IReadOnlyList<IcmpGroup?> icmpFilters = RuleBuild.IcmpErrorLayerFilters(c);
+            void AtIcmpErrorLayer(LayerKeyEnum layer)
+            {
+                foreach (IcmpGroup? g in icmpFilters)
+                    ConstructFilter(r, c, layer, g, fltCatTrx);
+            }
+
             if ((r.Direction & RuleDirection.Out) != 0)
             {
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, fltCatTrx);
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, null, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4, null, fltCatTrx);
 
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv6))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6, fltCatTrx);
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv4))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4, fltCatTrx);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv6))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv4))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4);
             }
             if ((r.Direction & RuleDirection.In) != 0)
             {
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, fltCatTrx);
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, null, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4, null, fltCatTrx);
 
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv6))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V6, fltCatTrx);
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv4))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V4, fltCatTrx);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv6))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V6);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv4))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V4);
             }
 
             if (r.RawSocketPermit)
@@ -2669,6 +2634,11 @@ namespace Eclusa
 
             // Signed and hashed by the update descriptor; it must also load, or it is not used at all.
             DatabaseClasses.AppDatabase candidate = SerializationHelper.Deserialize(bytes, new DatabaseClasses.AppDatabase());
+            if (RefusesDatabase(candidate))
+            {
+                DeletePendingDatabase();
+                return;
+            }
             List<string> changed = ChangedDatabaseEntries(GlobalInstances.AppDatabase, candidate, DatabaseEntriesInUse());
             if (changed.Count == 0)
             {
@@ -2689,6 +2659,17 @@ namespace Eclusa
             Utils.Log($"A database update changes special exceptions in use ({string.Join(", ", changed)}); it waits until it is applied in Manage.", Utils.LOG_ID_SERVICE);
             VisibleState.PendingDatabaseChanges = changed;
             GlobalInstances.ServerChangeset = Guid.NewGuid();
+        }
+
+        // A database with a rule that cannot be read as written is not used, even signed: one of its blocks would cover more
+        // than it says (a blocklist every port), one of its permits would be missing.
+        private static bool RefusesDatabase(DatabaseClasses.AppDatabase candidate)
+        {
+            string? problem = RuleBuild.FirstProblem(candidate);
+            if (problem is null)
+                return false;
+            Utils.Log($"The database update is not used: {problem}.", Utils.LOG_ID_SERVICE);
+            return true;
         }
 
         private void InstallDatabase(byte[] bytes)
@@ -2754,6 +2735,11 @@ namespace Eclusa
             catch (Exception e)
             {
                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                DeletePendingDatabase();
+                return !apply;
+            }
+            if (RefusesDatabase(candidate))
+            {
                 DeletePendingDatabase();
                 return !apply;
             }
