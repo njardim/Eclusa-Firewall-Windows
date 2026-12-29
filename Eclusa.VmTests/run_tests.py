@@ -190,7 +190,8 @@ def main():
         # A5#2 and A5#2.2: the first and the second try of A5 in round 2.
         labels = [f"{t[0]}#{{}}" + (f".{n}" if (n := [c[0] for c in chain[:i + 1]].count(t[0])) > 1 else "") for i, t in enumerate(chain)]
         longest = 0
-        for round_ in range(2, options.repeat + 2):
+        # A part that never reached the state the chain starts from (a subset of tests) has no rounds to run.
+        for round_ in range(2, (options.repeat + 2) if chain[0][2] in states else 2):
             if options.minutes and (time.time() - began + longest) / 60 > options.minutes:
                 print(f"\nNo more rounds: round {round_} would end after {options.minutes:.0f} min.", flush=True)
                 break
