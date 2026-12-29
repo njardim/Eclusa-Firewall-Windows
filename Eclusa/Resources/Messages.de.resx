@@ -573,4 +573,19 @@ Ohne diese Option schützt allein Ihr Passwort die Firewall, und Programme, die 
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Ohne Administratorrechte wurden zu viele falsche Passwörter hintereinander eingegeben. {0} lang wird das Passwort nur in Eclusa mit Administratorrechten geprüft: Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Diese Datei ändert, was Eclusa erlaubt. Importieren?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Sie erlaubt:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Sie schaltet aus:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignoriert diese Ausnahmen, die kein Programm nennen und für alle Programme gelten würden:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>Und {0} weitere: siehe Details.</value>
+  </data>
 </root>

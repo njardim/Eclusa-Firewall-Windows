@@ -594,4 +594,19 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>管理者権限なしで誤ったパスワードが連続して入力されました。{0} の間、パスワードは管理者として実行中の Eclusa でのみ確認されます。通知領域のメニューの「権限の昇格」を使用してください。</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>このファイルは Eclusa が許可する内容を変更します。インポートしますか？</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>許可するもの：</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>オフにするもの：</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa は、プログラムを指定せずすべてのプログラムに適用されてしまう次の例外を無視します：</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>ほか {0} 件：詳細を参照してください。</value>
+  </data>
 </root>

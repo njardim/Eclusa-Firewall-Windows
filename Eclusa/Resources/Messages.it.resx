@@ -575,4 +575,19 @@ Senza questa opzione, solo la tua password protegge il firewall, e i programmi e
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Sono state inserite troppe password errate di seguito senza diritti di amministratore. Per {0}, la password viene verificata solo in Eclusa con privilegi elevati: usa "Eleva" nel menu dell'area di notifica.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Questo file cambia ciò che Eclusa consente. Importarlo?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Consente:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Disattiva:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignora queste eccezioni, che non indicano alcun programma e varrebbero per tutti i programmi:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>E altre {0}: vedere i dettagli.</value>
+  </data>
 </root>

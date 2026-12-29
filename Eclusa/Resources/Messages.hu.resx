@@ -596,4 +596,19 @@ Kikapcsolva csak a jelszava védi a tűzfalat, és a fiókjában futó programok
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Rendszergazdai jogok nélkül túl sok hibás jelszót adtak meg egymás után. A következő {0} során a jelszót csak a rendszergazdaként futó Eclusa ellenőrzi: használja az értesítési terület menüjének „Rendszergazda mód” pontját.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Ez a fájl megváltoztatja, mit enged az Eclusa. Importálja?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Engedélyezi:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Kikapcsolja:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Az Eclusa figyelmen kívül hagyja ezeket a kivételeket, amelyek nem neveznek meg programot, így minden programra vonatkoznának:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>És még {0}: lásd a részleteket.</value>
+  </data>
 </root>

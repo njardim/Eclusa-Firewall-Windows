@@ -576,4 +576,19 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>在没有管理员权限的情况下连续输入了太多错误的密码。在 {0} 内，只有以管理员身份运行的 Eclusa 会验证密码：请使用通知区域菜单中的“提升”。</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>此文件会更改 Eclusa 允许的内容。是否导入？</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>允许：</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>关闭：</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa 将忽略以下例外，因为它们未指定程序，会应用于所有程序：</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>另有 {0} 项：请查看详细信息。</value>
+  </data>
 </root>

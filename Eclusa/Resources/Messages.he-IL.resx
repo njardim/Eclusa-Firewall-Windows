@@ -595,4 +595,19 @@ Eclusa מקבל שינויים רק אחרי שהוגדרה סיסמה, כדי �
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>הוזנו יותר מדי סיסמאות שגויות ברצף ללא הרשאות מנהל. במשך {0} הסיסמה נבדקת רק ב-Eclusa שפועלת כמנהל: יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>קובץ זה משנה את מה ש-Eclusa מתירה. לייבא אותו?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>הוא מתיר:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>הוא מכבה:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa מתעלמת מהחריגים האלה, שאינם מציינים תוכנית ויחולו על כל התוכניות:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>ועוד {0}: יש לעיין בפרטים.</value>
+  </data>
 </root>

@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
+using System.Text;
 using System.IO;
 using System.Windows.Forms;
 
@@ -718,10 +719,10 @@ namespace Eclusa
             ofd.Filter = string.Format(CultureInfo.CurrentCulture, "{0} (*.eclusa)|*.eclusa|{1} (*)|*", Resources.Messages.EclusaSettingsFileFilter, Resources.Messages.AllFilesFileFilter);
             if (ofd.ShowDialog(this) == DialogResult.OK)
             {
+                ConfigContainer imported;
                 try
                 {
-                    TmpConfig = ConfigContainer.Import(ofd.FileName);
-                    TmpConfig.Service.Revision = m_BaselineService.Revision;    // it replaces the settings this window opened with
+                    imported = ConfigContainer.Import(ofd.FileName);
                 }
                 catch
                 {
@@ -730,9 +731,119 @@ namespace Eclusa
                     return;
                 }
 
+                // The file replaces every setting at once, without the confirmations Manage asks for when the same changes
+                // are made by hand: say what it opens and what it turns off, compared with what the service enforces now.
+                if (!ConfirmImport(ConfigImportReview.Of(m_BaselineService, imported.Service)))
+                    return;
+
+                TmpConfig = imported;
+                TmpConfig.Service.Revision = m_BaselineService.Revision;    // it replaces the settings this window opened with
                 InitSettingsUI();
                 MessageBox.Show(this, Resources.Messages.ConfigurationHasBeenImported, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        // At most this many entries in the dialog itself; the others are under its details.
+        private const int IMPORT_REVIEW_SHOWN = 15;
+
+        private bool ConfirmImport(ConfigImportReview review)
+        {
+            if (review.IsEmpty)
+                return true;
+
+            var shown = new StringBuilder();
+            var details = new StringBuilder();
+            int listed = 0, hidden = 0;
+            void Entry(string text)
+            {
+                if (listed < IMPORT_REVIEW_SHOWN)
+                {
+                    shown.Append("\u2022 ").AppendLine(text);
+                    ++listed;
+                }
+                else
+                {
+                    details.Append("\u2022 ").AppendLine(text);
+                    ++hidden;
+                }
+            }
+            void Heading(string text)
+            {
+                if (shown.Length > 0)
+                    shown.AppendLine();
+                shown.AppendLine(text);
+            }
+
+            if ((review.SpecialsOn.Count > 0) || (review.NewAllows.Count > 0))
+            {
+                Heading(Resources.Messages.ImportReviewOpens);
+                foreach (string id in review.SpecialsOn)
+                {
+                    DatabaseClasses.Application? app = GlobalInstances.AppDatabase.GetApplicationByName(id);
+                    string name = string.IsNullOrEmpty(app?.LocalizedName) ? id.Replace('_', ' ') : app!.LocalizedName;
+                    Entry(name);
+                    string? warning = string.Equals(id, "BITS", StringComparison.OrdinalIgnoreCase) ? Resources.Messages.BitsSpecialExceptionWarning
+                        : string.Equals(id, EclusaServer.IP_FORWARDING_EXCEPTION, StringComparison.OrdinalIgnoreCase) ? Resources.Messages.ForwardingSpecialExceptionWarning
+                        : string.Equals(id, EclusaServer.WSL_EXCEPTION, StringComparison.OrdinalIgnoreCase) ? Resources.Messages.WslSpecialExceptionWarning
+                        : null;
+                    if (warning is not null)
+                    {
+                        Utils.SplitFirstLine(warning, out _, out string why);
+                        details.AppendLine(name + ": " + why.Trim()).AppendLine();
+                    }
+                }
+                foreach (FirewallExceptionV3 ex in review.NewAllows)
+                    Entry(ex.Subject.ToString());
+                if (review.CodeRunners.Count > 0)
+                {
+                    Utils.SplitFirstLine(string.Format(CultureInfo.CurrentCulture, Resources.Messages.CodeRunnerExceptionWarning, string.Join(", ", review.CodeRunners)), out string first, out string rest);
+                    shown.AppendLine().AppendLine(first);
+                    details.AppendLine(rest.Trim()).AppendLine();
+                }
+            }
+
+            if (review.TurnedOff != ImportTurnsOff.None)
+            {
+                Heading(Resources.Messages.ImportReviewTurnsOff);
+                foreach ((ImportTurnsOff flag, CheckBox box) in new (ImportTurnsOff, CheckBox)[]
+                {
+                    (ImportTurnsOff.RequireAdminForChanges, chkRequireAdminForChanges),
+                    (ImportTurnsOff.AutoLearnPasswordEveryAllow, chkAutoLearnPasswordEveryAllow),
+                    (ImportTurnsOff.BootTimeFiltering, chkBootTimeBlock),
+                    (ImportTurnsOff.LockHostsFile, chkLockHostsFile),
+                    (ImportTurnsOff.PortBlocklist, chkBlockMalwarePorts),
+                    (ImportTurnsOff.HostsBlocklist, chkHostsBlocklist),
+                    (ImportTurnsOff.DisplayOffBlock, chkDisplayOffBlock),
+                    (ImportTurnsOff.AutoUpdateCheck, chkAutoUpdateCheck),
+                })
+                {
+                    if ((review.TurnedOff & flag) != 0)
+                        Entry(box.Text.Replace("&&", "\u0001").Replace("&", string.Empty).Replace("\u0001", "&"));
+                }
+            }
+
+            if (review.WithoutProgram.Count > 0)
+            {
+                Heading(Resources.Messages.ImportReviewIgnored);
+                foreach (FirewallExceptionV3 ex in review.WithoutProgram)
+                    Entry((ex?.Subject is AppContainerSubject package) ? package.DisplayName : (ex?.Subject?.SubjectType.ToString() ?? "?"));
+            }
+
+            if (hidden > 0)
+                shown.AppendLine().Append(string.Format(CultureInfo.CurrentCulture, Resources.Messages.ImportReviewMore, hidden));
+
+            var dialog = new TaskDialog
+            {
+                WindowTitle = Resources.Messages.Eclusa,
+                MainInstruction = Resources.Messages.ImportReviewTitle,
+                Content = shown.ToString().TrimEnd(),
+                ExpandedInformation = (details.Length > 0) ? details.ToString().TrimEnd() : null,
+                MainIcon = TaskDialogIcon.Warning,
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = (int)DialogResult.No,
+                AllowDialogCancellation = true,
+            };
+            return dialog.Show(this) == (int)DialogResult.Yes;
         }
 
         private void btnExport_Click(object sender, EventArgs e)

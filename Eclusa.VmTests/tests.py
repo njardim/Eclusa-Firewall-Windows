@@ -1,9 +1,11 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
 import base64
+import json
 import os
 import re
 import socket
 import time
+import uuid
 
 from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
@@ -1203,6 +1205,37 @@ def a40(s):
     s.check("handed over" not in log and "handing over" not in log, "the service's log has nothing to say about it")
     found = icons(s)
     s.check(len(found) == 1, f"one icon: the trays that went took theirs with them ({found})")
+
+
+@test("A42", "importar: a revisão diz o que o ficheiro abre, e uma exceção de pacote sem SID não abre nada", "allowed")
+def a42(s):
+    # An exported file with two exceptions added by hand: delta, and an app package without a package SID, which earlier
+    # versions installed as a permission for every program.
+    crafted = r"C:\Users\Public\crafted.eclusa"
+    s.export_settings(EXPORTED)
+    config = json.loads(base64.b64decode(s.ps(rf"[Convert]::ToBase64String([IO.File]::ReadAllBytes('{EXPORTED}'))")).decode("utf-8-sig"))
+    service = config["Service"]
+    profile = next(p for p in service["Profiles"] if p["ProfileName"] == service["ActiveProfileName"])
+    store = {"SubjectType": 4, "DisplayName": "Store for everyone", "Publisher": "x", "PublisherId": "x"}
+    for subject in ({"SubjectType": 2, "ExecutablePath": rf"{APPS}\delta.exe"}, store):
+        profile["AppExceptions"].append({"Id": str(uuid.uuid4()), "Subject": subject, "Policy": {"PolicyType": 2}})
+    data = base64.b64encode(json.dumps(config).encode("utf-8")).decode()
+    s.ps(rf"[IO.File]::WriteAllBytes('{crafted}', [Convert]::FromBase64String('{data}'))")
+    before = s.exceptions()
+
+    review = s.import_settings(crafted, answer="No")
+    s.check("delta.exe" in review and "Store for everyone" in review, f"the review names what the file allows and what Eclusa ignores: {review[:400]!r}")
+    s.check(not s.there(3, proc="Eclusa", name="configuration file has been successfully"), "No imports nothing")
+    s.check(s.listed() == before, "Manage still lists its own exceptions")
+    s.close_manage()
+
+    s.import_settings(crafted)
+    s.expect_network("delta", "allowed by the imported file")
+    s.expect_curl_blocked("the package exception without a SID opens nothing")
+    s.expect_blocked("epsilon", "the package exception without a SID opens nothing")
+    s.check("store for everyone" not in s.exceptions(), "the service did not keep it")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 200 -ErrorAction SilentlyContinue; exit 0")
+    s.check("Ignored exceptions that name no program" in log, "the service logs what it ignored")
 
 
 @test("A41", "palavras-passe erradas sem elevação não travam a password dada na Eclusa elevada", "allowed")

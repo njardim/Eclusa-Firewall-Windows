@@ -639,4 +639,19 @@ Without this, your password alone protects the firewall, and programs running as
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Too many wrong passwords in a row were given without administrator rights. For {0}, the password is checked only in an elevated Eclusa: use "Elevate" in the tray menu.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>This file changes what Eclusa allows. Import it?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>It allows:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>It turns off:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignores these exceptions, which name no program and would apply to every program:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>And {0} more: see the details.</value>
+  </data>
 </root>

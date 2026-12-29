@@ -577,4 +577,19 @@ Bez tej opcji zaporę chroni tylko Twoje hasło, a programy działające na Twoi
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Bez uprawnień administratora podano zbyt wiele błędnych haseł z rzędu. Przez {0} hasło jest sprawdzane tylko w Eclusa z podniesionymi uprawnieniami: użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Ten plik zmienia to, na co Eclusa zezwala. Zaimportować go?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Zezwala na:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Wyłącza:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignoruje te wyjątki, które nie wskazują żadnego programu i dotyczyłyby wszystkich programów:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>I {0} więcej: zobacz szczegóły.</value>
+  </data>
 </root>

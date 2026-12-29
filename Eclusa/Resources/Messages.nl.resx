@@ -579,4 +579,19 @@ Zonder deze optie beschermt alleen uw wachtwoord de firewall, en programma's die
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Er zijn zonder beheerdersrechten te veel verkeerde wachtwoorden achter elkaar opgegeven. Gedurende {0} wordt het wachtwoord alleen gecontroleerd in Eclusa met verhoogde rechten: gebruik 'Rechten verhogen' in het menu van het systeemvak.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Dit bestand wijzigt wat Eclusa toestaat. Importeren?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Het staat toe:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Het schakelt uit:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa negeert deze uitzonderingen, die geen programma noemen en voor alle programma's zouden gelden:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>En nog {0}: zie de details.</value>
+  </data>
 </root>

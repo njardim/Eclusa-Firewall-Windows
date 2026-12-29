@@ -368,6 +368,51 @@ namespace Eclusa.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Eclusa ignores these exceptions, which name no program and would apply to every program:.
+        /// </summary>
+        internal static string ImportReviewIgnored {
+            get {
+                return ResourceManager.GetString("ImportReviewIgnored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to And {0} more: see the details..
+        /// </summary>
+        internal static string ImportReviewMore {
+            get {
+                return ResourceManager.GetString("ImportReviewMore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It allows:.
+        /// </summary>
+        internal static string ImportReviewOpens {
+            get {
+                return ResourceManager.GetString("ImportReviewOpens", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file changes what Eclusa allows. Import it?.
+        /// </summary>
+        internal static string ImportReviewTitle {
+            get {
+                return ResourceManager.GetString("ImportReviewTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It turns off:.
+        /// </summary>
+        internal static string ImportReviewTurnsOff {
+            get {
+                return ResourceManager.GetString("ImportReviewTurnsOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Lock.
         /// </summary>
         internal static string Lock {

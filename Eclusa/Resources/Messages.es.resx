@@ -574,4 +574,19 @@ Sin esta opción, solo su contraseña protege el cortafuegos, y los programas qu
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Se introdujeron demasiadas contraseñas incorrectas seguidas sin derechos de administrador. Durante {0}, la contraseña solo se comprueba en Eclusa con privilegios elevados: use «Elevar privilegios» en el menú del área de notificación.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Este archivo cambia lo que Eclusa permite. ¿Importarlo?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Permite:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Desactiva:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignora estas excepciones, que no indican ningún programa y se aplicarían a todos los programas:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>Y {0} más: consulte los detalles.</value>
+  </data>
 </root>

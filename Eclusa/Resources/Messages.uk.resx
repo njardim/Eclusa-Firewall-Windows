@@ -597,4 +597,19 @@ Eclusa приймає зміни лише після встановлення п
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Без прав адміністратора введено забагато неправильних паролів поспіль. Протягом {0} пароль перевіряється лише в Eclusa з підвищеними правами: виберіть «Підвищити права» в меню області сповіщень.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Цей файл змінює те, що дозволяє Eclusa. Імпортувати його?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Дозволяє:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Вимикає:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ігнорує ці винятки: вони не вказують програму й діяли б для всіх програм:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>І ще {0}: див. подробиці.</value>
+  </data>
 </root>

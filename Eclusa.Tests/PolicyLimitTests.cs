@@ -266,6 +266,68 @@ namespace Eclusa.Tests
             StringAssert.Contains(refusal, "queued");
         }
 
+        // ---- Import: what the file opens and what it turns off ----
+
+        private static ServerConfiguration Settings()
+        {
+            var config = new ServerConfiguration { ActiveProfileName = "Default" };
+            config.RequireAdminForChanges = true;
+            config.AutoLearnPasswordEveryAllow = true;
+            config.EnableBootTimeFiltering = true;
+            config.LockHostsFile = true;
+            config.AutoUpdateCheck = true;
+            config.Blocklists.EnableBlocklists = true;
+            config.Blocklists.EnablePortBlocklist = true;
+            config.Blocklists.EnableHostsBlocklist = true;
+            config.ActiveProfile.DisplayOffBlock = true;
+            config.ActiveProfile.SpecialExceptions.Add(EclusaServer.FILTERED_ICMP_EXCEPTION);
+            config.ActiveProfile.AppExceptions.Add(For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443", AllowedRemoteUdpConnectPorts = "443" }));
+            config.ActiveProfile.AppExceptions.Add(For(@"C:\Apps\Bad.exe", HardBlockPolicy.Instance));
+            return config;
+        }
+
+        [TestMethod]
+        public void ImportReview_SaysWhatTheFileOpensAndTurnsOff()
+        {
+            ServerConfiguration current = Settings();
+            Assert.IsTrue(ConfigImportReview.Of(current, Settings()).IsEmpty, "the same settings: nothing to say");
+
+            ServerConfiguration imported = Settings();
+            imported.ActiveProfile.SpecialExceptions.Add("BITS");
+            imported.ActiveProfile.SpecialExceptions.Add(EclusaServer.WSL_EXCEPTION);
+            imported.ActiveProfile.SpecialExceptions.Add(EclusaServer.FILTERED_ICMP_EXCEPTION.ToUpperInvariant());
+            imported.ActiveProfile.AppExceptions.Add(For(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", TcpUdpPolicy.OutboundOnly()));
+            imported.ActiveProfile.AppExceptions.Add(For(@"C:\Apps\Bad.exe", new UnrestrictedPolicy()));      // the block goes
+            imported.ActiveProfile.AppExceptions.Add(For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443" }));   // already granted
+            imported.ActiveProfile.AppExceptions.Add(For(APP, new TcpUdpPolicy { AllowedLocalTcpListenerPorts = "*" }));    // more than granted
+            imported.ActiveProfile.AppExceptions.Add(new FirewallExceptionV3(new AppContainerSubject(null!, "Store", "x", "x"), new UnrestrictedPolicy()));
+            imported.RequireAdminForChanges = false;
+            imported.Blocklists.EnableBlocklists = false;
+            imported.ActiveProfile.DisplayOffBlock = false;
+            imported.AutoUpdateCheck = false;
+
+            ConfigImportReview review = ConfigImportReview.Of(current, imported);
+            CollectionAssert.AreEqual(new[] { "BITS", EclusaServer.WSL_EXCEPTION }, review.SpecialsOn, "what was on already is not listed, whatever its case");
+            CollectionAssert.AreEqual(new[] { "powershell.exe", "Bad.exe", "Client.exe" }, review.NewAllows.ConvertAll(ex => ex.Subject.ToString()));
+            Assert.AreEqual(TcpUdpPolicy.OutboundOnly().AllowedRemoteTcpConnectPorts, ((TcpUdpPolicy)review.NewAllows[0].Policy).AllowedRemoteTcpConnectPorts);
+            CollectionAssert.AreEqual(new[] { "powershell.exe" }, review.CodeRunners);
+            Assert.AreEqual(1, review.WithoutProgram.Count);
+            Assert.AreEqual(ImportTurnsOff.RequireAdminForChanges | ImportTurnsOff.PortBlocklist | ImportTurnsOff.HostsBlocklist | ImportTurnsOff.DisplayOffBlock | ImportTurnsOff.AutoUpdateCheck, review.TurnedOff);
+
+            // Turning protections on is not news; a temporary exception or a wildcard pattern is not what a permanent exception grants.
+            ServerConfiguration stricter = Settings();
+            current.RequireAdminForChanges = false;
+            current.LockHostsFile = false;
+            Assert.IsTrue(ConfigImportReview.Of(current, stricter).IsEmpty);
+            FirewallExceptionV3 wildcard = For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443" });
+            wildcard.WildcardPattern = @"C:\Apps\*\Client.exe";
+            stricter.ActiveProfile.AppExceptions.Add(wildcard);
+            Assert.AreEqual(1, ConfigImportReview.Of(current, stricter).NewAllows.Count);
+            ServerConfiguration temporary = Settings();
+            temporary.ActiveProfile.AppExceptions[0].Timer = AppExceptionTimer.For_1_Hour;
+            Assert.AreEqual(1, ConfigImportReview.Of(temporary, Settings()).NewAllows.Count, "a temporary exception ends: the import would keep it for good");
+        }
+
         [TestMethod]
         public void SavedSettings_DropExceptionsThatNameNoProgram()
         {

@@ -575,4 +575,19 @@ WSL 2 има собствено специално изключение. Вкл�
   <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
     <value>Без администраторски права са въведени твърде много грешни пароли подред. В продължение на {0} паролата се проверява само в Eclusa с повишени права: използвайте „Повиши“ в менюто в областта за уведомяване.</value>
   </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Този файл променя какво разрешава Eclusa. Да бъде ли импортиран?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Разрешава:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Изключва:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa пренебрегва тези изключения, които не посочват програма и биха се отнасяли за всички програми:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>И още {0}: вижте подробностите.</value>
+  </data>
 </root>
