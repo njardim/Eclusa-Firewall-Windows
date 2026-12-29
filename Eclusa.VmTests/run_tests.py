@@ -62,10 +62,30 @@ EVIDENCE = r"""
     '## Eclusa processes'
     Get-CimInstance Win32_Process -Filter "Name='Eclusa.exe'" | % { "$($_.ProcessId) session $($_.SessionId) started $($_.CreationDate.ToString('HH:mm:ss.fff')) parent $($_.ParentProcessId): $($_.CommandLine)" }
     Get-ChildItem C:\ProgramData\Eclusa\logs\*, C:\Users\*\AppData\Roaming\Eclusa\logs\* -ErrorAction SilentlyContinue | % { '## ' + $_.FullName; Get-Content $_.FullName -Tail 60 }
+    '## the password: when it was written, and the failed tries'
+    Get-ChildItem C:\ProgramData\Eclusa\pwd* -ErrorAction SilentlyContinue | % { "$($_.Name) written $($_.LastWriteTime.ToString('HH:mm:ss.fff')), $($_.Length) bytes" }
+    Get-Content C:\ProgramData\Eclusa\pwd.attempts -ErrorAction SilentlyContinue
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
     '## errors in the logs of Windows'
     Get-WinEvent -FilterHashtable @{ LogName = 'Application', 'System'; Level = 1, 2; StartTime = $boot } -MaxEvents 15 -ErrorAction SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss.fff')) $($_.ProviderName) $($_.Id) $($_.Message)" }
     exit 0"""
+
+
+def outline(windows):
+    """One line for each element of the window dump that shows something: a notice's text, a dialog's buttons."""
+    lines = []
+    def walk(e, depth):
+        if not isinstance(e, dict):
+            return
+        text = (e.get("name") or "").replace("\n", " ")[:150]
+        if depth == 0 or text or e.get("value"):
+            value = f" = {e['value']!r}"[:80] if e.get("value") else ""
+            lines.append(f"{'  ' * depth}{e.get('type')} {text!r}{value} [{e.get('class')}] pid {e.get('pid')}")
+        for child in e.get("children", []):
+            walk(child, depth + 1)
+    for w in windows or []:
+        walk(w, 0)
+    return lines
 
 
 def main():
@@ -140,7 +160,9 @@ def main():
                         (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
                         # Also in the job's log, which can be read where the evidence cannot be downloaded.
                         print(f"    --- evidence of {name}", *("    " + line for line in log.splitlines()[:200]), sep="\n", flush=True)
-                        (results / f"{name}-windows.json").write_text(json.dumps(s.ui("dump", 60), indent=1), encoding="utf-8")
+                        windows = s.ui("dump", 60)
+                        (results / f"{name}-windows.json").write_text(json.dumps(windows, indent=1), encoding="utf-8")
+                        print("    --- windows on the screen", *("    " + line for line in outline(windows)[:120]), sep="\n", flush=True)
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
             outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
