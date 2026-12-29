@@ -104,10 +104,15 @@ def password_trail(s):
     """What the service and the tray logged about setting the password: whether the new one from A3's Manage was taken.
     Asked only after A4's restart, so that A3's snapshot is taken when it always was."""
     return s.ps(r"""
+        # Each entry of a log follows a line with its time.
+        function Lines($path, $pattern) {
+            Select-String -Path $path -Pattern $pattern -Context 1,0 -ErrorAction SilentlyContinue | % { "$($_.Context.PreContext -replace '-------', '' -replace '^ +| +$', '') $($_.Line)" }
+        }
         $set = @(Select-String -Path C:\ProgramData\Eclusa\logs\service.log -SimpleMatch 'The password was set.' -ErrorAction SilentlyContinue).Count
-        $other = Select-String -Path C:\ProgramData\Eclusa\logs\service.log -Pattern 'password was (not set|refused)|SET_PASSPHRASE|UNLOCK' -ErrorAction SilentlyContinue | % { $_.Line }
-        $tray = Select-String -Path C:\Users\*\AppData\Roaming\Eclusa\logs\gui.log -SimpleMatch 'New password from Manage' -ErrorAction SilentlyContinue | % { $_.Line }
-        (@("the service set it $set times") + $other + $tray) -join ' | '
+        $service = Lines C:\ProgramData\Eclusa\logs\service.log 'password was|SET_PASSPHRASE|UNLOCK'
+        # The tray logs to ProgramData when it runs elevated (as Manage does in A3), to the user's profile otherwise.
+        $tray = Lines @('C:\ProgramData\Eclusa\logs\gui.log', 'C:\Users\*\AppData\Roaming\Eclusa\logs\gui.log') 'New password from Manage'
+        (@("the service set it $set times") + $service + $tray) -join ' | '
         exit 0""", check=False).strip()
 
 

@@ -205,7 +205,8 @@ jobs:
           TESTS: ${{ steps.pick.outputs.tests }}
           REPEAT: ${{ inputs.repeat }}
         run: |
-          python3 -u Eclusa.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS" --repeat "${REPEAT:-0}"
+          # Rounds stop in time for the job's timeout (120 min with repeat): setup before the tests takes about 10 min.
+          python3 -u Eclusa.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS" --repeat "${REPEAT:-0}" --minutes 100
 
       - name: Upload the evidence
         if: always() && steps.pick.outputs.tests != ''

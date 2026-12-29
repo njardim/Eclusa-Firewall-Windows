@@ -94,6 +94,7 @@ def main():
     parser.add_argument("--only", default="", help="names of tests, separated by spaces; what they start from runs too")
     parser.add_argument("--repeat", type=int, default=0, help="then run REPEAT more times the tests of --chain, each time from the start")
     parser.add_argument("--chain", default="A3 A4 A5 A5", help="tests that follow each other, the first from a state already reached")
+    parser.add_argument("--minutes", type=float, default=0, help="start no round that would end after this many minutes from the start")
     options = parser.parse_args()
     results = Path(options.results)
     work = results.parent / "run"
@@ -186,12 +187,20 @@ def main():
         # would start from an older one. The same test twice from one state (A5 A5) are two tries of it.
         by_name = {t[0].upper(): t for t in tests.TESTS}
         chain = [by_name[n.upper()] for n in options.chain.split()]
+        # A5#2 and A5#2.2: the first and the second try of A5 in round 2.
+        labels = [f"{t[0]}#{{}}" + (f".{n}" if (n := [c[0] for c in chain[:i + 1]].count(t[0])) > 1 else "") for i, t in enumerate(chain)]
+        longest = 0
         for round_ in range(2, options.repeat + 2):
+            if options.minutes and (time.time() - began + longest) / 60 > options.minutes:
+                print(f"\nNo more rounds: round {round_} would end after {options.minutes:.0f} min.", flush=True)
+                break
+            started = time.time()
             for i, (name, title, start, saves, function) in enumerate(chain):
-                if run(name, title, start, saves, function, f"{name}#{round_}") != "passed" and saves and any(t[2] == saves for t in chain[i + 1:]):
-                    for later in chain[i + 1:]:
-                        outcome.append({"test": f"{later[0]}#{round_}", "title": later[1], "result": "not run", "problem": f"{name}#{round_} did not pass", "seconds": 0})
+                if run(name, title, start, saves, function, labels[i].format(round_)) != "passed" and saves and any(t[2] == saves for t in chain[i + 1:]):
+                    for j, later in enumerate(chain[i + 1:], i + 1):
+                        outcome.append({"test": labels[j].format(round_), "title": later[1], "result": "not run", "problem": f"{labels[i].format(round_)} did not pass", "seconds": 0})
                     break
+            longest = max(longest, time.time() - started)
     finally:
         vm.kill()
 
