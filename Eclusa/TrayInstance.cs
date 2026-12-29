@@ -46,6 +46,12 @@ namespace Eclusa
         /// <remarks>
         /// The wait is measured on a clock the system time does not move: trays start just after Windows does, when its
         /// time is often set.
+        /// <para>
+        /// A tray still waiting here counts as a tray to the others. So while a program holds the name, two trays that start
+        /// within <see cref="StartWait"/> of each other both close: the installer's and the service's in the first minutes
+        /// after Windows starts (the service starts one a minute after the logon), or two starts from the Start menu (the
+        /// next one runs).
+        /// </para>
         /// </remarks>
         internal static Outcome Claim(string name, bool takingOver, TimeSpan wait, Func<bool> anotherTrayRuns, out IDisposable? held)
         {

@@ -181,9 +181,21 @@ namespace Eclusa
                 () => EclusaDoctor.OtherTrayStarted(session) is not null, out IDisposable? claim);
             if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
             {
-                Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
-                TellAlreadyRunning(session);
-                return ExitCode.AlreadyRunning;
+                if (!TellAlreadyRunning(session, opts))
+                {
+                    Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                    return ExitCode.AlreadyRunning;
+                }
+                // While the message was open, this process counted as the session's tray: if the tray that ran has gone in
+                // the meantime (an elevated one that gave way), the service started none, and this one becomes it.
+                claimed = TrayInstance.Claim(TrayInstance.SessionName, false, TrayInstance.StartWait,
+                    () => EclusaDoctor.OtherTrayStarted(session) is not null, out claim);
+                if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
+                {
+                    Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                    return ExitCode.AlreadyRunning;
+                }
+                Utils.Log("The tray that ran in this session has gone while this one said so; this one runs.", Utils.LOG_ID_GUI);
             }
             using IDisposable? _ = claim;
             if (claimed == TrayInstance.Outcome.Late)
@@ -213,28 +225,33 @@ namespace Eclusa
         /// <summary>
         /// A person who starts Eclusa while its tray runs, from the Start menu or "as administrator", is told where it is and
         /// how changes get elevated. Not the installer and the service, which may start a tray a moment after the other: only
-        /// when the tray that runs started <see cref="AutomaticStartsApart"/> or more before this one.
+        /// when the tray that runs started <see cref="AutomaticStartsApart"/> or more before this one, and never for the tray
+        /// the service starts after a hand-back. True when the message was shown, once the person has closed it.
         /// </summary>
-        private static void TellAlreadyRunning(uint session)
+        private static bool TellAlreadyRunning(uint session, CmdLineArgs opts)
         {
             try
             {
+                if (opts.Controller.HandBack.Value)
+                    return false;
                 DateTime? other = EclusaDoctor.OtherTrayStarted(session);
                 DateTime self;
                 using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
                     self = me.StartTime.ToUniversalTime();
                 if ((other is null) || (self - other.Value < AutomaticStartsApart))
-                    return;
+                    return false;
 
                 string language = ControllerSettings.Load().Language;
                 if (!language.Equals("auto", StringComparison.OrdinalIgnoreCase))
                     Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo(language);
                 System.Windows.Forms.Application.EnableVisualStyles();
                 Utils.ShowMessageBox(Resources.Messages.EclusaAlreadyRuns, Resources.Messages.Eclusa, TaskDialogCommonButtons.Ok, TaskDialogIcon.Information);
+                return true;
             }
             catch (Exception e)
             {
                 Utils.LogException(e, Utils.LOG_ID_GUI);
+                return false;
             }
         }
 

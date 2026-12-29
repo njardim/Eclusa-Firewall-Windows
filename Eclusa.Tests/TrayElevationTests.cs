@@ -136,17 +136,19 @@ namespace Eclusa.Tests
             static string[] Split(string line) => line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
-        // A tray that takes over waits for the one it takes over from; any other leaves the session to the tray that runs.
+        // A tray that takes over waits for the one it takes over from; any other leaves the session to the tray that runs. The
+        // service starts the hand-back tray once the elevated one has exited, and again later if none runs: by then a person
+        // may have started one, which it must not run beside.
         [TestMethod]
-        public void TakeOver_OnlyAnElevatedTrayAndAHandBackTakeOver()
+        public void TakeOver_OnlyAnElevatedTrayTakesOver()
         {
-            foreach (string line in new[] { "", "controller", "controller /startup", "controller /language pt-PT", "selfhosted" })
+            foreach (string line in new[] { "", "controller", "controller /startup", "controller /language pt-PT", "selfhosted", EclusaDoctor.HandBackArguments(Guid.NewGuid()) })
             {
                 var plain = new CmdLineArgs();
                 plain.ParseArgs(line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
                 Assert.IsFalse(plain.Controller.TakesOver, line);
             }
-            foreach (string line in new[] { EclusaDoctor.HandBackArguments(Guid.NewGuid()), "controller /then x" })
+            foreach (string line in new[] { "controller /then x", ControllerCliArgs.ElevatedCommandLine(ElevatedAction.None) })
             {
                 var takingOver = new CmdLineArgs();
                 takingOver.ParseArgs(line.Split(' '));

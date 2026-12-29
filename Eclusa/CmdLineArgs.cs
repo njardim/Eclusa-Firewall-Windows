@@ -155,9 +155,10 @@ namespace Eclusa
 
         /// <summary>
         /// Started to take over from a tray that closes as this one starts: an elevated tray (ElevateFor, always with
-        /// <c>/then</c>), or the tray the service starts after an elevated one gave way (<c>/handback</c>). See TrayInstance.
+        /// <c>/then</c>). See TrayInstance. Not the tray the service starts after an elevated one gave way
+        /// (<c>/handback</c>): the service starts it once that tray has exited, and it too gives way to a tray that runs.
         /// </summary>
-        public bool TakesOver => (Then.Value is not null) || HandBack.Value;
+        public bool TakesOver => Then.Value is not null;
 
         internal static ElevatedAction ParseAction(string? value)
         {
