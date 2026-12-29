@@ -491,30 +491,6 @@ namespace Eclusa
             return string.Equals(System.IO.Path.GetFileName(GetPathOfProcess(pid)), "ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>The window that has the keyboard, for a log: its class and the name of its program.</summary>
-        internal static string DescribeForegroundWindow() => DescribeWindow(SafeNativeMethods.GetForegroundWindow());
-
-        internal static IntPtr ForegroundWindow() => SafeNativeMethods.GetForegroundWindow();
-
-        /// <summary>A window, for a log: its class and the name of its program.</summary>
-        internal static string DescribeWindow(IntPtr front)
-        {
-            try
-            {
-                if (front == IntPtr.Zero)
-                    return "no window";
-                var name = new System.Text.StringBuilder(256);
-                _ = SafeNativeMethods.GetClassName(front, name, name.Capacity);
-                _ = SafeNativeMethods.GetWindowThreadProcessId(front, out uint pid);
-                string program = System.IO.Path.GetFileName(GetPathOfProcess(pid));
-                return $"{name} of {(string.IsNullOrEmpty(program) ? "process " + pid.ToString(CultureInfo.InvariantCulture) : program)}";
-            }
-            catch (Exception e)
-            {
-                return $"a window that could not be described ({e.GetType().Name})";
-            }
-        }
-
         /// <summary>Whether a notification of Windows, of any program, or the notification center is on screen.</summary>
         internal static bool IsNotificationOnScreen()
         {

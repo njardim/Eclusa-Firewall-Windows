@@ -96,24 +96,21 @@ def a3(s):
     s.ui("click", id="chkChangePassword", **s.MANAGE)
     s.type_into(PASSWORD, id="txtPassword", **s.MANAGE)
     s.type_into(PASSWORD, id="txtPasswordAgain", **s.MANAGE)
+    written = password_written(s)
     s.apply_manage("Dez-101010")
     s.check(s.ui("gone", 15, **s.MANAGE), "Manage closes")
+    # The tray sends the new password once Manage has closed, and the service takes seconds to check the old one and store
+    # it. A snapshot pauses Windows: taken before then, it holds the change half done, and A4 restarts Windows soon after
+    # loading it, which can end the change and leave the old password to every test that follows.
+    end = time.time() + 60
+    while ((now := password_written(s)) in ("", written)) and (time.time() < end):
+        time.sleep(1)
+    s.check(bool(written) and (now not in ("", written)), "the service stores the new password")
 
 
-def password_trail(s):
-    """What the service and the tray logged about setting the password: whether the new one from A3's Manage was taken.
-    Asked only after A4's restart, so that A3's snapshot is taken when it always was."""
-    return s.ps(r"""
-        # Each entry of a log follows a line with its time.
-        function Lines($path, $pattern) {
-            Select-String -Path $path -Pattern $pattern -Context 1,0 -ErrorAction SilentlyContinue | % { "$($_.Context.PreContext -replace '-------', '' -replace '^ +| +$', '') $($_.Line)" }
-        }
-        $set = @(Select-String -Path C:\ProgramData\Eclusa\logs\service.log -SimpleMatch 'The password was set.' -ErrorAction SilentlyContinue).Count
-        $service = Lines C:\ProgramData\Eclusa\logs\service.log 'password was|SET_PASSPHRASE|UNLOCK'
-        # The tray logs to ProgramData when it runs elevated (as Manage does in A3), to the user's profile otherwise.
-        $tray = Lines @('C:\ProgramData\Eclusa\logs\gui.log', 'C:\Users\*\AppData\Roaming\Eclusa\logs\gui.log') 'New password from Manage'
-        (@("the service set it $set times") + $service + $tray) -join ' | '
-        exit 0""", check=False).strip()
+def password_written(s):
+    """When the service last wrote its password file, which it writes anew for each password it sets; empty if unknown."""
+    return s.ps(r"(Get-Item -LiteralPath C:\ProgramData\Eclusa\pwd -Force -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks; exit 0", check=False).strip()
 
 
 @test("A4", "reinício: há endereço IP e nada sem permissão tem rede", "installed", "ready")
@@ -124,7 +121,6 @@ def a4(s):
         $a = New-ScheduledTaskAction -Execute '{APPS}\watcher.exe' -Argument "watch C:\vmtest\out\boot.log $ip 443"
         Register-ScheduledTask boot-watch -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -User SYSTEM -RunLevel Highest | Out-Null""")
     restart(s)
-    s.note(f"the password after the restart: {password_trail(s)}")
     s.ps("Unregister-ScheduledTask boot-watch -Confirm:$false; Get-Process watcher -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
     tries = s.ps(r"Get-Content C:\vmtest\out\boot.log").splitlines()
     through = [t for t in tries if t.endswith(" ok")]
