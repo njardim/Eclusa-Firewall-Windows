@@ -449,16 +449,22 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void SelfUpdateRule_OnlyWithAutomaticChecksOrForTenMinutesAfterAManualCheck()
+        public void SelfUpdateRule_ServiceOnlyExceptDuringAManualCheck()
         {
             var now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
             Assert.AreEqual(TimeSpan.FromMinutes(10), EclusaServer.SelfUpdateWindow, "The tooltip in Manage says 10 minutes.");
+            const string system = EclusaServer.LOCAL_SYSTEM_SID, admins = EclusaServer.ADMINISTRATORS_GROUP_SID;
 
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(true, DateTime.MinValue, now), "Automatic checks on: the rule stays.");
-            Assert.IsFalse(EclusaServer.SelfUpdateRuleWanted(false, DateTime.MinValue, now), "Automatic checks off: Eclusa gets no network of its own.");
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(false, now + EclusaServer.SelfUpdateWindow, now), "A manual check opens it.");
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(false, now.AddSeconds(1), now));
-            Assert.IsFalse(EclusaServer.SelfUpdateRuleWanted(false, now, now), "And it closes when the window ends.");
+            Assert.AreEqual(system, EclusaServer.SelfUpdateRuleSid(false, true, DateTime.MinValue, now), "Automatic checks on: the service alone, never an elevated tray.");
+            Assert.IsNull(EclusaServer.SelfUpdateRuleSid(false, false, DateTime.MinValue, now), "Automatic checks off: Eclusa gets no network of its own.");
+            foreach (bool auto in new[] { true, false })
+            {
+                Assert.AreEqual(admins, EclusaServer.SelfUpdateRuleSid(false, auto, now + EclusaServer.SelfUpdateWindow, now), "A manual check opens it to elevated Eclusa processes.");
+                Assert.AreEqual(admins, EclusaServer.SelfUpdateRuleSid(false, auto, now.AddSeconds(1), now));
+                Assert.AreEqual(auto ? system : null, EclusaServer.SelfUpdateRuleSid(false, auto, now, now), "And it closes when the window ends.");
+                foreach (DateTime until in new[] { DateTime.MinValue, now, now.AddSeconds(1), now + EclusaServer.SelfUpdateWindow })
+                    Assert.IsNull(EclusaServer.SelfUpdateRuleSid(true, auto, until, now), "Block all: no rule at all.");
+            }
         }
 
         [TestMethod]

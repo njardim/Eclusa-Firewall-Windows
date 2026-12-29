@@ -1711,24 +1711,41 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void SelfUpdateRule_MatchesOnlyTheAdministratorsGroupAndSurvivesRuleCopies()
+        public void SelfUpdateRule_TokenConditionsSurviveRuleCopies()
         {
             // BUILTIN\Administrators: enabled for LocalSystem and elevated administrators, deny-only or absent otherwise.
             Assert.AreEqual("S-1-5-32-544", EclusaServer.ADMINISTRATORS_GROUP_SID);
             Assert.AreEqual(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null).Value,
                 EclusaServer.ADMINISTRATORS_GROUP_SID);
+            // NT AUTHORITY\SYSTEM: the service's token, which no process in a user's session has.
+            Assert.AreEqual(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null).Value,
+                EclusaServer.LOCAL_SYSTEM_SID);
 
-            var rule = new RuleDef(EclusaServer.SELF_UPDATE_RULE_ID, FilterGroup.User, "TCP/UDP Outbound Ports",
-                new ExecutableSubject(@"C:\Program Files\Eclusa\Eclusa.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 0)
+            foreach (string sid in new[] { EclusaServer.LOCAL_SYSTEM_SID, EclusaServer.ADMINISTRATORS_GROUP_SID })
             {
-                RemotePorts = "443",
-                LocalUserSid = EclusaServer.ADMINISTRATORS_GROUP_SID
-            };
-            Assert.AreEqual(EclusaServer.ADMINISTRATORS_GROUP_SID, rule.ShallowCopy().LocalUserSid);
+                var rule = new RuleDef(EclusaServer.SELF_UPDATE_RULE_ID, FilterGroup.User, "TCP/UDP Outbound Ports",
+                    new ExecutableSubject(@"C:\Program Files\Eclusa\Eclusa.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 0)
+                {
+                    RemotePorts = "443",
+                    LocalUserSid = sid
+                };
+                Assert.AreEqual(sid, rule.ShallowCopy().LocalUserSid);
 
-            // The WFP condition the rule becomes: the process token must hold the group (FWPM_CONDITION_ALE_USER_ID).
-            using var condition = new Eclusa.Windows.WFP.UserIdFilterCondition(EclusaServer.ADMINISTRATORS_GROUP_SID, Eclusa.Windows.WFP.RemoteOrLocal.Local);
-            Assert.AreEqual(Eclusa.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+                // The WFP condition the rule becomes: the process token must hold the SID (FWPM_CONDITION_ALE_USER_ID).
+                using var condition = new Eclusa.Windows.WFP.UserIdFilterCondition(sid, Eclusa.Windows.WFP.RemoteOrLocal.Local);
+                Assert.AreEqual(Eclusa.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+            }
+        }
+
+        [TestMethod]
+        public void SelfUpdateRule_AnElevatedAdministratorIsNotTheService()
+        {
+            // The token of an elevated administrator: the kind of token an elevated tray or updater has.
+            if (!Utils.RunningAsAdmin())
+                Assert.Inconclusive("Needs an elevated administrator, as on the CI runner.");
+            var me = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent());
+            Assert.IsTrue(me.IsInRole(new System.Security.Principal.SecurityIdentifier(EclusaServer.ADMINISTRATORS_GROUP_SID)), "The old condition matched this process.");
+            Assert.IsFalse(me.IsInRole(new System.Security.Principal.SecurityIdentifier(EclusaServer.LOCAL_SYSTEM_SID)), "The service-only condition does not.");
         }
         [TestMethod]
         public void ForwardedTraffic_IsBlockedUnlessASpecialExceptionAllowsItAndBlockAllAlwaysBlocksIt()

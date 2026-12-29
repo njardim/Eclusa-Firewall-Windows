@@ -35,18 +35,7 @@ namespace Eclusa
             if (!Utils.RunningAsAdmin())
                 throw new InsufficientPrivilegesException("Administrative privileges required.");
 
-            // With automatic update checks off, the service does not let Eclusa reach the update server. An update
-            // check the user started opens that rule for a few minutes. If the service cannot be asked, the check below
-            // fails as before and says so.
-            try
-            {
-                GlobalInstances.InitClient();
-                GlobalInstances.Controller.OpenSelfUpdateWindow();
-            }
-            catch (Exception e)
-            {
-                Utils.LogException(e, Utils.LOG_ID_GUI);
-            }
+            OpenUpdateWindow();
 
             var updater = new Updater();
             var descriptor = new UpdateDescriptor();
@@ -131,6 +120,24 @@ namespace Eclusa
             }
         }
 
+        // Eclusa's own HTTPS rule lets only the service through, and nothing while automatic checks are off: an
+        // update check the user started asks the service to open it to elevated Eclusa processes for a few minutes.
+        // If the service cannot be asked, the connection is blocked, and the check or the download says so.
+        private static void OpenUpdateWindow()
+        {
+            try
+            {
+                GlobalInstances.InitClient();
+                MessageType answer = GlobalInstances.Controller.OpenSelfUpdateWindow();
+                if (answer != MessageType.SELF_UPDATE_WINDOW)
+                    Utils.Log($"The service did not open Eclusa's update connection: {answer}.", Utils.LOG_ID_GUI);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+            }
+        }
+
         private void DownloadUpdate(UpdateModule mainModule)
         {
             ErrorMsg = string.Empty;
@@ -159,6 +166,8 @@ namespace Eclusa
                 return;
             }
 
+            // The user may answer "download?" well after the check, when its window has closed.
+            OpenUpdateWindow();
             using var cts = new CancellationTokenSource();
             var downloadTask = Task.Run(() =>
             {

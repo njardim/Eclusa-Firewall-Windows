@@ -128,8 +128,9 @@ namespace Eclusa
             return Endpoint.QueueMessage(PipeMessageApplyDatabaseUpdate.CreateRequest(authorization)).Response.Type;
         }
 
-        // Asks the service to allow Eclusa's own HTTPS to the update server for a few minutes, for an update check
-        // the user started while automatic update checks are off. Only an elevated Eclusa is answered.
+        // Asks the service to let elevated Eclusa processes reach HTTPS for a few minutes, for an update check the
+        // user started: otherwise Eclusa's own update rule lets only the service through, and nothing while automatic
+        // update checks are off. Only an elevated Eclusa is answered.
         public MessageType OpenSelfUpdateWindow()
         {
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)).Response.Type;

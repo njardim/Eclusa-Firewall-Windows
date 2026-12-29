@@ -43,8 +43,8 @@ namespace Eclusa
         AUTOLEARN_ALLOW = 2064,
         // Applies the downloaded database that waits because it changes special exceptions in use (needs the password).
         APPLY_DATABASE_UPDATE = 2065,
-        // An administrator's manual update check: opens Eclusa's own HTTPS rule for a few minutes when automatic
-        // checks are off (administrators only).
+        // An administrator's manual update check: opens Eclusa's own HTTPS rule to elevated Eclusa processes for a
+        // few minutes; otherwise it lets only the service through (administrators only).
         SELF_UPDATE_WINDOW = 2066,
         // An administrator's reset of a forgotten password: sets a new one without the current one (administrators only).
         RESET_PASSPHRASE = 2067,

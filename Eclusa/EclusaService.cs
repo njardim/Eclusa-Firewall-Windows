@@ -38,6 +38,8 @@ namespace Eclusa
         // BUILTIN\Administrators: enabled in LocalSystem's token and in elevated administrator tokens, deny-only in the
         // filtered token UAC gives a non-elevated administrator, and absent for standard users.
         internal const string ADMINISTRATORS_GROUP_SID = "S-1-5-32-544";
+        // NT AUTHORITY\SYSTEM, the user of LocalSystem's token: no process in a user's session has it, elevated or not.
+        internal const string LOCAL_SYSTEM_SID = "S-1-5-18";
 
         private readonly struct InstalledWfpFilter
         {
@@ -168,6 +170,9 @@ namespace Eclusa
             // the service does not know, such as Unknown, blocks too.
             rules.Add(new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock));
 
+            // Before the Block all branch, so that MINUTE_TIMER compares with what is installed in every mode.
+            SelfUpdateRuleSidInstalled = SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow);
+
             if (!FirewallModeBlockAll)
             {
                 // Do we want to block known malware ports?
@@ -186,18 +191,16 @@ namespace Eclusa
                     }
                 }
 
-                // Eclusa's own update connection (update descriptor, database, hosts list, installer). It only
-                // matches Eclusa.exe processes whose token holds the Administrators group enabled: the service
-                // (LocalSystem), an elevated "Eclusa.exe update", and a tray while the user has it elevated, with the
-                // Windows prompt, for a change (EclusaController.ElevateFor). The tray the service starts runs without
-                // elevation (see SessionProcess), so code injected into it (for example through the CLR's
-                // APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
-                // It exists only while automatic update checks are on, or for a few minutes after an administrator's
-                // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off Eclusa makes no connection
-                // of its own.
+                // Eclusa's own update connection (update descriptor, database, hosts list, installer), limited by the
+                // process token (SelfUpdateRuleSid): to the service alone while automatic update checks are on, and for
+                // 10 minutes after an administrator's manual check (SELF_UPDATE_WINDOW) to every Eclusa.exe whose token
+                // holds the Administrators group enabled: the elevated "Eclusa.exe update", the service, and a tray the
+                // user has elevated for a change at that moment. The tray the service starts runs without elevation
+                // (see SessionProcess), so code injected into it (for example through the CLR's APPDOMAIN_MANAGER_* or
+                // COR_PROFILER environment variables) never gets this exception. With automatic checks off and no
+                // window open, Eclusa makes no connection of its own.
                 var userExceptions = new List<FirewallExceptionV3>();
-                SelfUpdateRuleInstalled = SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow);
-                if (SelfUpdateRuleInstalled)
+                if (SelfUpdateRuleSidInstalled is not null)
                 {
                     userExceptions.Add(new(
                         new ExecutableSubject(ProcessManager.ExecutablePath),
@@ -222,7 +225,7 @@ namespace Eclusa
                 foreach (RuleDef r in rules)
                 {
                     if (r.ExceptionId == SELF_UPDATE_RULE_ID)
-                        r.LocalUserSid = ADMINISTRATORS_GROUP_SID;
+                        r.LocalUserSid = SelfUpdateRuleSidInstalled;
                 }
             }
         }
@@ -786,15 +789,23 @@ namespace Eclusa
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
-        // Eclusa's own HTTPS rule: while automatic update checks are on, or until a manual check's window closes.
-        internal static bool SelfUpdateRuleWanted(bool autoUpdateCheck, DateTime windowUntilUtc, DateTime nowUtc)
+        /// <summary>
+        /// Whose token Eclusa's own HTTPS rule matches, or null for no rule: none in Block all; administrators (which
+        /// includes the service, whose LocalSystem token holds the group enabled, so its own download is not cut off)
+        /// until a manual check's window closes; otherwise the service alone, while automatic update checks are on.
+        /// </summary>
+        internal static string? SelfUpdateRuleSid(bool blockAll, bool autoUpdateCheck, DateTime windowUntilUtc, DateTime nowUtc)
         {
-            return autoUpdateCheck || (nowUtc < windowUntilUtc);
+            if (blockAll)
+                return null;
+            if (nowUtc < windowUntilUtc)
+                return ADMINISTRATORS_GROUP_SID;
+            return autoUpdateCheck ? LOCAL_SYSTEM_SID : null;
         }
 
         internal static readonly TimeSpan SelfUpdateWindow = TimeSpan.FromMinutes(10);
         private DateTime SelfUpdateWindowUntil = DateTime.MinValue;
-        private bool SelfUpdateRuleInstalled;
+        private string? SelfUpdateRuleSidInstalled;
 
         private enum LayerKeyEnum
         {
@@ -3318,13 +3329,12 @@ namespace Eclusa
                             return PipeMessageError.Instance;
 
                         var args = (PipeMessageSimple)req;
-                        bool wasWanted = SelfUpdateRuleInstalled;
                         SelfUpdateWindowUntil = DateTime.UtcNow + SelfUpdateWindow;
-                        if (!wasWanted)
-                        {
-                            Utils.Log($"Eclusa's own update connection is allowed for {SelfUpdateWindow.TotalMinutes} minutes for a manual update check.", Utils.LOG_ID_SERVICE);
+                        // Logged every time: for these minutes any elevated Eclusa.exe, in any session, may reach HTTPS.
+                        Utils.Log($"Eclusa's own update connection is open to elevated Eclusa processes for {SelfUpdateWindow.TotalMinutes} minutes, for a manual update check by process {request.CallerProcessId?.ToString(CultureInfo.InvariantCulture) ?? "?"} in session {request.CallerSessionId?.ToString(CultureInfo.InvariantCulture) ?? "?"}.", Utils.LOG_ID_SERVICE);
+                        // Installed before the answer, in WFP and in Windows Firewall, so the updater can connect once answered.
+                        if (SelfUpdateRuleSidInstalled != SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
                             InstallFirewallRules();
-                        }
                         return args.CreateResponse();
                     }
                 case MessageType.MINUTE_TIMER:
@@ -3360,7 +3370,7 @@ namespace Eclusa
                         }
 
                         // A manual update check's window for Eclusa's own connection has closed.
-                        if (SelfUpdateRuleInstalled != SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
+                        if (SelfUpdateRuleSidInstalled != SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
                             rule_reload_needed = true;
 
                         // A pinned file that changed (or changed back) without the folder watcher noticing.

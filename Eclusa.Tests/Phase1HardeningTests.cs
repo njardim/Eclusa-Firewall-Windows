@@ -176,6 +176,18 @@ namespace Eclusa.Tests
             Assert.AreEqual("\u0000", WindowsFirewall.AllowedSidsOf("D:(D;;CC;;;WD)"), "A deny entry is something Eclusa never sets.");
             Assert.AreEqual("\u0000", WindowsFirewall.AllowedSidsOf("garbage"));
             Assert.IsNull(WindowsFirewall.MirrorLocalUser("not a sid"), "A SID that does not parse: every process (broader).");
+
+            // The service-only limit of the same rule, outside a manual check's window.
+            const string system = "S-1-5-18";
+            var serviceOnly = new RuleDef(id, FilterGroup.User, "Update", new ExecutableSubject(@"C:\Program Files\Eclusa\Eclusa.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "443", LocalUserSid = system };
+            CollectionAssert.AreEqual(
+                new[] { new OutboundAllow(@"C:\Program Files\Eclusa\Eclusa.exe", null, null, (int)Protocol.TCP, "443", null, null, null, system) },
+                new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { serviceOnly })));
+            Assert.AreEqual("D:(A;;CC;;;S-1-5-18)", WindowsFirewall.LocalUserSddl(system));
+            Assert.AreEqual(system, WindowsFirewall.AllowedSidsOf("D:(A;;CC;;;SY)"), "Windows Firewall may give it back as SY: not a changed rule.");
+            var admin = new OutboundAllow(@"C:\Program Files\Eclusa\Eclusa.exe", null, null, (int)Protocol.TCP, "443", null, null, null, admins);
+            Assert.AreNotEqual(WindowsFirewall.OutboundRuleName(admin), WindowsFirewall.OutboundRuleName(admin with { LocalUserSid = system }),
+                "Opening and closing the window replaces the mirror rule.");
         }
 
         [TestMethod]

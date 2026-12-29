@@ -1382,6 +1382,78 @@ def a38(s):
     s.check(wait_icon(s, "Normal", 60), "and Normal again once the service is back")
 
 
+def update_rule_users(s):
+    """Whose token Eclusa's own update rule asks for: (Windows Firewall, WFP), as the SDDL texts each one holds."""
+    mirror = s.ps(r"""
+        @(Get-NetFirewallRule -Group Eclusa -Direction Outbound | Get-NetFirewallSecurityFilter |
+            ? { $_.LocalUser -and $_.LocalUser -ne 'Any' } | % LocalUser | Sort-Object -Unique) -join ' '""")
+    wfp = s.ps(r"""
+        netsh wfp show filters file=C:\vmtest\out\wfp.xml | Out-Null
+        [xml]$x = Get-Content C:\vmtest\out\wfp.xml
+        @($x.SelectNodes('//item[filterKey]') | ? { $_.providerKey -match '9c4f72e1-5b8a-4d3e-8f19-3a7c6e2d9b45' } |
+            % { $_.SelectNodes('.//item[fieldKey="FWPM_CONDITION_ALE_USER_ID"]') } | % { $_.conditionValue.InnerText } |
+            Sort-Object -Unique) -join ' '""")
+    return mirror, wfp
+
+
+def only(sddls, *sids):
+    """Every token limit found allows exactly one of these SIDs (as a SID or its SDDL alias)."""
+    found = re.findall(r"\(A;;CC;;;([^)]+)\)", sddls)
+    return bool(found) and all(sid in sids for sid in found)
+
+
+SYSTEM_ONLY, ADMINISTRATORS = ("SY", "S-1-5-18"), ("BA", "S-1-5-32-544")
+
+
+def update_connections(s, since, pid=None):
+    """Eclusa.exe's connections to port 443 that WFP let through and blocked since `since`, from Windows' audit."""
+    lines = s.ps(rf"""
+        Get-WinEvent -FilterHashtable @{{ LogName = 'Security'; Id = 5156, 5157; StartTime = [datetime]'{since}' }} -ErrorAction SilentlyContinue |
+            ? {{ $_.Message -match '\\eclusa\.exe' -and $_.Message -match 'Destination Port:\s+443\b' }} |
+            % {{ "$($_.Id) $([regex]::Match($_.Message, 'Process ID:\s+(\d+)').Groups[1].Value)" }}; exit 0""").split()
+    events = list(zip(lines[::2], lines[1::2]))
+    mine = [(id, p) for id, p in events if (pid is None) or (p == str(pid))]
+    return [p for id, p in mine if id == "5156"], [p for id, p in mine if id == "5157"]
+
+
+@test("A43", "a ligação da Eclusa às atualizações só serve o serviço, e um administrador só durante 10 minutos depois de procurar atualizações", "allowed")
+def a43(s):
+    # Windows' audit of WFP connections, allowed and blocked, shows whose connections pass.
+    s.ps(f"auditpol /set /subcategory:'{AUDIT}' /success:enable /failure:enable | Out-Null")
+    mirror, wfp = update_rule_users(s)
+    s.check(only(mirror, *SYSTEM_ONLY), f"with automatic checks on, the rule in Windows Firewall is for the service alone ({mirror or 'none'})")
+    s.check(only(wfp, *SYSTEM_ONLY), f"and so is the WFP filter ({wfp or 'none'})")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -ErrorAction SilentlyContinue; exit 0")
+    refused = [line for line in log.splitlines() if "Eclusa.exe" in line and re.search(r"refused part of the rule|rejected the", line)]
+    s.check(not refused, f"Windows Firewall took the rule as it is ({refused or 'nothing refused'})")
+
+    # The service's own check: it is due (no release has ever been read), and runs within a minute or two of a start.
+    since = s.ps("Get-Date -Format o")
+    s.ps(f"Stop-Process -Id {s.service_pid()} -Force")
+    s.check(s.wait_service() and s.service_pid(), "the service comes back")
+    service, end = s.service_pid(), time.time() + 180
+    while time.time() < end:
+        passed, blocked = update_connections(s, since, service)
+        if passed or blocked:
+            break
+        time.sleep(10)
+    s.check(passed and not blocked, f"the service's update check reaches the server ({len(passed)} through, {len(blocked)} blocked)")
+
+    # An administrator's manual check opens it to elevated Eclusa processes, and says who asked.
+    since = s.ps("Get-Date -Format o")
+    updater = int(s.ps(r"(Start-Process 'C:\Program Files\Eclusa\Eclusa.exe' -ArgumentList 'update' -PassThru).Id", "ana-high"))
+    time.sleep(20)
+    session = s.ps(f"(Get-Process -Id {updater} -ErrorAction SilentlyContinue).SessionId; exit 0")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 20 -ErrorAction SilentlyContinue; exit 0")
+    s.check(f"for a manual update check by process {updater} in session {session}" in log, f"the service logs the opening, with the process and session (updater {updater}, session {session})")
+    mirror, wfp = update_rule_users(s)
+    s.check(only(mirror, *ADMINISTRATORS) and only(wfp, *ADMINISTRATORS), f"for now it is for elevated Eclusa processes ({mirror or 'none'}; {wfp or 'none'})")
+    passed, blocked = update_connections(s, since, updater)
+    s.check(passed and not blocked, f"the elevated updater reaches the server ({len(passed)} through, {len(blocked)} blocked)")
+    s.vm.screenshot("manual-check")
+    s.ps(f"Stop-Process -Id {updater} -Force -ErrorAction SilentlyContinue; exit 0")
+
+
 @test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")
 def a33(s):
     s.check(bool(icons(s)), "the icon is there")
