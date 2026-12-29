@@ -69,7 +69,10 @@ namespace Eclusa
             {
                 if ((ex?.Policy is null) || (ex.Policy is HardBlockPolicy) || !ExceptionSubject.NamesProgram(ex.Subject))
                     continue;
-                if (!now.AppExceptions.Exists(had => Covers(had, ex)))
+                // A program blocked now, even for an hour, that the file no longer blocks for good: whatever it already
+                // allows, the import opens it.
+                bool unblocks = now.AppExceptions.Exists(had => Blocks(had, ex.Subject, false)) && !then.AppExceptions.Exists(b => Blocks(b, ex.Subject, true));
+                if (unblocks || !now.AppExceptions.Exists(had => Covers(had, ex)))
                     review.NewAllows.Add(ex);
             }
             review.CodeRunners.AddRange(CodeRunnerPrograms.FindAllowed(review.NewAllows));
@@ -95,9 +98,17 @@ namespace Eclusa
             return review;
         }
 
+        private static bool Blocks(FirewallExceptionV3? ex, ExceptionSubject subject, bool forGood)
+        {
+            return (ex?.Policy is HardBlockPolicy) && (ex.Subject is not null) && ex.Subject.Equals(subject)
+                && (!forGood || (ex.Timer == AppExceptionTimer.Permanent));
+        }
+
         // Whether an exception the user has now already grants what the imported one does: the same program, permanent,
         // allowing (a block is not kept by Import, and HardBlockPolicy absorbs everything), with the same wildcard
-        // pattern, not giving up a pin to the exact file, and a policy that absorbs the imported one.
+        // pattern, not giving up a pin to the exact file, bound to the same file (the service pins an exception that
+        // arrives with another pin, or none, to the file at its path now, which may be the one the current pin keeps
+        // out), and a policy that absorbs the imported one.
         private static bool Covers(FirewallExceptionV3 had, FirewallExceptionV3 imported)
         {
             return (had?.Policy is not null) && (had.Subject is not null)
@@ -106,7 +117,27 @@ namespace Eclusa
                 && had.Subject.Equals(imported.Subject)
                 && string.Equals(had.WildcardPattern ?? string.Empty, imported.WildcardPattern ?? string.Empty, StringComparison.OrdinalIgnoreCase)
                 && (!had.PinExactFile || imported.PinExactFile)
+                && ((had.Pin is null) || had.Pin.IsSameAs(imported.Pin))
                 && had.Policy.Absorbs(imported.Policy);
+        }
+
+        /// <summary>
+        /// How the review names an exception's program: the full path (two programs may share a file name), a service by
+        /// its name and path, a package by its name and SID, and the wildcard pattern an exception also covers.
+        /// </summary>
+        internal static string Describe(FirewallExceptionV3? ex)
+        {
+            string text = ex?.Subject switch
+            {
+                ServiceSubject service => string.IsNullOrEmpty(service.ExecutablePath) ? service.ServiceName : $"{service.ServiceName} ({service.ExecutablePath})",
+                ExecutableSubject exe => exe.ExecutablePath,
+                AppContainerSubject package => string.IsNullOrEmpty(package.Sid) ? (package.DisplayName ?? string.Empty) : $"{package.DisplayName} ({package.Sid})",
+                null => "?",
+                ExceptionSubject other => other.SubjectType.ToString(),
+            };
+            if (!string.IsNullOrEmpty(ex?.WildcardPattern))
+                text += " \u2192 " + ex!.WildcardPattern;
+            return text;
         }
     }
 }

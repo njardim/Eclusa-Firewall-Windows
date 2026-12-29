@@ -1141,25 +1141,37 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session or
-        /// in session 0 (services), and for another user's session only with a view key, the one given against the
-        /// password to look at Connections. An unknown session, of the caller or of the process, tells nothing (unlike
-        /// AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
+        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session, for
+        /// a service (session 0, running as SYSTEM, LocalService, NetworkService or a service's own account), and otherwise
+        /// only with a view key, the one given against the password to look at Connections. Session 0 also runs other
+        /// users' programs (a scheduled task, an SSH or remote PowerShell session): those need the key. An unknown session
+        /// or user tells nothing (unlike AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
         /// </summary>
-        internal static bool MayRevealProcessPath(uint? callerSessionId, uint? processSessionId, bool hasViewKey)
+        internal static bool MayRevealProcessPath(uint? callerSessionId, uint? processSessionId, string? processUserSid, bool hasViewKey)
         {
-            return (callerSessionId is uint caller) && (processSessionId is uint owner) && ((owner == 0) || (owner == caller) || hasViewKey);
+            if ((callerSessionId is not uint caller) || (processSessionId is not uint owner))
+                return false;
+            if (hasViewKey)
+                return true;
+            return (owner == 0) ? IsServiceAccount(processUserSid) : (owner == caller);
+        }
+
+        internal static bool IsServiceAccount(string? sid)
+        {
+            return (sid is not null)
+                && ((sid == "S-1-5-18") || (sid == "S-1-5-19") || (sid == "S-1-5-20")
+                    || sid.StartsWith("S-1-5-80-", StringComparison.OrdinalIgnoreCase));
         }
 
         // A refusal gets the same answer as a process that is gone, so it does not tell whether another session runs that
-        // process id. The key is checked only when another session is involved.
+        // process id. The key is checked only when it is needed.
         internal static PipeMessage AnswerGetProcessPath(PipeMessageGetProcessPath args, uint? callerSessionId,
-            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId)> lookUp)
+            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId, string? UserSid)> lookUp)
         {
-            var (path, session) = lookUp(args.Pid);
+            var (path, session, user) = lookUp(args.Pid);
             if (string.IsNullOrEmpty(path))
                 return PipeMessageError.Instance;
-            if (!MayRevealProcessPath(callerSessionId, session, false) && !MayRevealProcessPath(callerSessionId, session, isViewKey(args.Authorization)))
+            if (!MayRevealProcessPath(callerSessionId, session, user, false) && !MayRevealProcessPath(callerSessionId, session, user, isViewKey(args.Authorization)))
                 return PipeMessageError.Instance;
             return args.CreateResponse(path);
         }
@@ -2699,11 +2711,9 @@ namespace Eclusa
 
             // Signed and hashed by the update descriptor; it must also load, or it is not used at all.
             DatabaseClasses.AppDatabase candidate = SerializationHelper.Deserialize(bytes, new DatabaseClasses.AppDatabase());
+            // A refused database leaves alone any other one already waiting for the user: that one was accepted on its own.
             if (RefusesDatabase(candidate))
-            {
-                DeletePendingDatabase();
                 return;
-            }
             List<string> changed = ChangedDatabaseEntries(GlobalInstances.AppDatabase, candidate, DatabaseEntriesInUse());
             if (changed.Count == 0)
             {
@@ -3332,7 +3342,7 @@ namespace Eclusa
                         // Not logged when refused: Connections asks once per unknown process on every refresh.
                         return AnswerGetProcessPath((PipeMessageGetProcessPath)req, request.CallerSessionId,
                             key => ViewKeys.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow),
-                            Utils.GetPathAndSessionOfProcess);
+                            Utils.GetPathSessionAndUserOfProcess);
                     }
                 case MessageType.SET_PASSPHRASE:
                     {

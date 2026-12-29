@@ -92,18 +92,23 @@ namespace Eclusa
             var procCache = new Dictionary<uint, string>();
             var servicePids = new ServicePidMap();
 
+            (List<TcpRow> Tcp, List<UdpRow> Udp) ReadTables()
+            {
+                var tcp = new List<TcpRow>();
+                foreach (TcpRow tcpRow in NetStat.GetTcpRows())
+                {
+                    if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
+                      || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
+                    {
+                        tcp.Add(tcpRow);
+                    }
+                }
+                return (tcp, chkShowListen.Checked ? new List<UdpRow>(NetStat.GetUdpRows()) : new List<UdpRow>());
+            }
+
             // Retrieve IP tables while waiting for log entries
             DateTime now = DateTime.Now;
-            var tcpRows = new List<TcpRow>();
-            foreach (TcpRow tcpRow in NetStat.GetTcpRows())
-            {
-                if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
-                  || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
-                {
-                    tcpRows.Add(tcpRow);
-                }
-            }
-            var udpRows = chkShowListen.Checked ? new List<UdpRow>(NetStat.GetUdpRows()) : new List<UdpRow>();
+            var (tcpRows, udpRows) = ReadTables();
 
             // Finished reading tables, continues with log processing
             var fwLog = Eclusa.Controller.EndReadFwLog(fwLogRequest.Response, out bool refused);
@@ -120,6 +125,12 @@ namespace Eclusa
                 View.Dispose();
                 View = renewed;
                 fwLog = Eclusa.Controller.EndReadFwLog(GlobalInstances.Controller.BeginReadFwLog(View.Value).Response, out _);
+
+                // Read again: the password prompt can stay open for minutes, and a process id read before it may belong to
+                // another program by now.
+                now = DateTime.Now;
+                servicePids = new ServicePidMap();
+                (tcpRows, udpRows) = ReadTables();
             }
 
             // Named only now, with a key the service still takes.

@@ -85,6 +85,8 @@ namespace Eclusa
         {
             if (!Utils.IsNullOrEmpty(r.AppContainerSid))
                 return AppContainerSubject.IsPackageSid(r.AppContainerSid);
+            if (!ExceptionSubject.IsNoneOrProgramPath(r.Application) || !ExceptionSubject.IsNoneOrProgramPath(r.ServiceName))
+                return false;   // "*" or blanks: installed as written, they would name no file or no service
             return ExceptionSubject.IsProgramPath(r.Application) || ExceptionSubject.IsProgramPath(r.ServiceName);
         }
 

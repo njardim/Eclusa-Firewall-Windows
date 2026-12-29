@@ -64,13 +64,13 @@ namespace Eclusa
                 if (entry.Length == 0)
                     continue;
                 string[] ends = entry.Split('-');
-                if ((ends.Length > 2) || !TryPort(ends[0], out ushort min))
+                if ((ends.Length > 2) || !TryPort(ends[0].Trim(), out ushort min))
                 {
                     bad = entry;
                     return false;
                 }
                 ushort max = min;
-                if ((ends.Length == 2) && !TryPort(ends[1], out max))
+                if ((ends.Length == 2) && !TryPort(ends[1].Trim(), out max))
                 {
                     bad = entry;
                     return false;

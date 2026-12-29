@@ -253,8 +253,23 @@ namespace Eclusa.Windows
         /// </summary>
         public static string GetProcessPathAndSession(uint processId, out uint? sessionId)
         {
+            return GetProcessPathAndSession(processId, out sessionId, out _, false);
+        }
+
+        /// <summary>
+        /// The path and session of a process and the SID of the user it runs as (null if the token cannot be read), all
+        /// read through one handle, so that a process id reused meanwhile cannot mix two processes.
+        /// </summary>
+        public static string GetProcessPathAndSession(uint processId, out uint? sessionId, out string? userSid)
+        {
+            return GetProcessPathAndSession(processId, out sessionId, out userSid, true);
+        }
+
+        private static string GetProcessPathAndSession(uint processId, out uint? sessionId, out string? userSid, bool readUser)
+        {
             const int ProcessSessionInformation = 24;       // PROCESS_SESSION_INFORMATION: one ULONG
             sessionId = null;
+            userSid = null;
             using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);
             if (hProcess.IsInvalid)
                 return string.Empty;
@@ -264,8 +279,26 @@ namespace Eclusa.Windows
                 if (NativeMethods.NtQueryInformationProcess(hProcess, ProcessSessionInformation, (IntPtr)(&session), sizeof(uint), out _) == 0)
                     sessionId = session;
             }
+            if (readUser)
+                userSid = GetTokenUserSid(hProcess);
             StringBuilder? buffer = null;
             return GetProcessPath(hProcess, ref buffer);
+        }
+
+        private static string? GetTokenUserSid(SafeObjectHandle hProcess)
+        {
+            if (!NativeMethods.OpenProcessToken(hProcess, TokenAccessLevels.TokenQuery, out SafeObjectHandle hToken))
+                return null;
+            using (hToken)
+            {
+                // TOKEN_USER: a SID_AND_ATTRIBUTES whose SID follows it in the same buffer (a SID is at most 68 bytes).
+                const int hTokenInfoMemSize = 256;
+                using var hTokenInfo = new HeapSafeHandle(hTokenInfoMemSize);
+                if (!NativeMethods.GetTokenInformation(hToken, TokenInformationClass.TokenUser, hTokenInfo, hTokenInfoMemSize, out _))
+                    return null;
+                IntPtr sid = Marshal.ReadIntPtr(hTokenInfo.DangerousGetHandle());
+                return (sid == IntPtr.Zero) ? null : SafeSidHandle.ToStringSid(sid);
+            }
         }
 
         public static string GetProcessPath(uint processId, ref StringBuilder? buffer)

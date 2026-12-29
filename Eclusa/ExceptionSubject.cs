@@ -69,7 +69,9 @@ namespace Eclusa
         {
             return subject switch
             {
-                ServiceSubject service => !string.IsNullOrWhiteSpace(service.ServiceName) && IsProgramPath(service.ExecutablePath),
+                // The service's SID scopes it: a service whose image path cannot be read (the Services list gives it an
+                // empty path) still names one program. A path that is there must name a file.
+                ServiceSubject service => IsProgramPath(service.ServiceName) && IsNoneOrProgramPath(service.ExecutablePath),
                 ExecutableSubject exe => IsProgramPath(exe.ExecutablePath),
                 AppContainerSubject package => AppContainerSubject.IsPackageSid(package.Sid),
                 _ => false,
@@ -79,6 +81,11 @@ namespace Eclusa
         internal static bool IsProgramPath(string? path)
         {
             return !string.IsNullOrWhiteSpace(path) && (path!.Trim() != "*");
+        }
+
+        internal static bool IsNoneOrProgramPath(string? path)
+        {
+            return string.IsNullOrEmpty(path) || IsProgramPath(path);
         }
 
         public abstract bool Equals(ExceptionSubject other);

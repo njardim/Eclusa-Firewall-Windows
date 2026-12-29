@@ -876,16 +876,19 @@ def a34(s):
 def a15(s):
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
 
-    def delta_listed():
+    def set_box(box, on, what):
         # The window may still be opening: a click that lands beside the box leaves it as it was.
         for attempt in (1, 2, 3):
-            if s.ui("find", id="chkShowBlocked", **window)["checked"]:
+            if s.ui("find", id=box, **window)["checked"] == on:
                 break
             if attempt > 1:
-                s.note(f"'Show blocked apps' is still off after click {attempt - 1}")
-            s.ui("click", id="chkShowBlocked", **window)
+                s.note(f"'{what}' is still {'off' if on else 'on'} after click {attempt - 1}")
+            s.ui("click", id=box, **window)
             time.sleep(1)
-        s.check(s.ui("find", id="chkShowBlocked", **window)["checked"], "'Show blocked apps' is on")
+        s.check(s.ui("find", id=box, **window)["checked"] == on, f"'{what}' is {'on' if on else 'off'}")
+
+    def delta_listed():
+        set_box("chkShowBlocked", True, "Show blocked apps")
         s.check(s.connects("delta") == "denied", "delta is blocked")
         began = time.time()
         while not s.there(4, name=r"^delta\.exe", **window):
@@ -918,10 +921,10 @@ def a15(s):
     s.ui("find", 15, **window)
     s.check(not s.consent_open(), "looking needs no elevation")
     # Services, in session 0, are still named for the tray without elevation, through the service.
-    s.ui("click", id="chkShowListen", **window)
+    set_box("chkShowListen", True, "Show listening ports")
     s.ui("click", id="btnRefresh", **window)
     s.check(bool(s.there(15, name=r"^(lsass|wininit|services)\.exe", **window)), "a service that listens is listed by its name")
-    s.ui("click", id="chkShowListen", **window)
+    set_box("chkShowListen", False, "Show listening ports")
     delta_listed()
     s.vm.screenshot("connections")
     unblock_delta()

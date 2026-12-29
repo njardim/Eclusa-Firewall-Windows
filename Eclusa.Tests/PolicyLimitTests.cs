@@ -45,6 +45,9 @@ namespace Eclusa.Tests
                 new AppContainerSubject("S-1-0-0", "Microsoft Store", "x", "x"),
                 new AppContainerSubject("S-1-15-2-1", "ALL APPLICATION PACKAGES", "x", "x"),
                 new ServiceSubject("  ", "Dnscache"),
+                new ServiceSubject("*", "Dnscache"),
+                new ServiceSubject(@"C:\Windows\System32\svchost.exe", "*"),
+                new ServiceSubject(@"C:\Windows\System32\svchost.exe", "  "),
                 new ExecutableSubject("*"),
                 new ExecutableSubject("  "),
                 GlobalSubject.Instance,
@@ -58,6 +61,8 @@ namespace Eclusa.Tests
             Assert.IsTrue(EclusaServer.IsValidTrayAddition(new List<FirewallExceptionV3> { new(new AppContainerSubject(PACKAGE, "App", "x", "x"), policy) }));
             Assert.IsTrue(EclusaServer.IsValidTrayAddition(new List<FirewallExceptionV3> { new(new ExecutableSubject(@"C:\Apps\a.exe"), policy) }));
             Assert.IsTrue(EclusaServer.IsValidTrayAddition(new List<FirewallExceptionV3> { new(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "Dnscache"), policy) }));
+            Assert.IsTrue(EclusaServer.IsValidTrayAddition(new List<FirewallExceptionV3> { new(new ServiceSubject("", "Dnscache"), policy) }),
+                "A service whose image path the Services list could not read: its SID still scopes it.");
 
             // What a program that took the tray's key could send: a package exception with no SID at all.
             string json = "{\"Type\":" + (int)MessageType.ADD_EXCEPTIONS + ",\"Exceptions\":[{\"Subject\":{\"SubjectType\":4,\"DisplayName\":\"Microsoft Store\",\"Publisher\":\"x\",\"PublisherId\":\"x\"},\"Policy\":{\"PolicyType\":2}}],\"Authorization\":\"k\"}";
@@ -109,6 +114,8 @@ namespace Eclusa.Tests
             Assert.IsTrue(RuleBuild.Read(program[0]).Install);
             Assert.AreEqual(1, WindowsFirewall.CollectInboundAllows(program).Count);
             Assert.IsTrue(RuleBuild.Read(UserRules(new AppContainerSubject(PACKAGE, "App", "x", "x"), new UnrestrictedPolicy())[0]).Install);
+            Assert.IsTrue(RuleBuild.Read(UserRules(new ServiceSubject("", "Dnscache"), new UnrestrictedPolicy())[0]).Install, "the service SID scopes it");
+            Assert.IsFalse(RuleBuild.Read(UserRules(new ServiceSubject("*", "Dnscache"), new UnrestrictedPolicy())[0]).Install, "'*' names no file");
             Assert.IsTrue(RuleBuild.Read(new RuleDef(Guid.NewGuid(), FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, 1)).Install);
             Assert.IsTrue(RuleBuild.Read(new RuleDef(Guid.NewGuid(), FilterGroup.Blocklist, "Malware ports", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.TcpUdp, 1)).Install);
 
@@ -359,6 +366,53 @@ namespace Eclusa.Tests
             ServerConfiguration temporary = Settings();
             temporary.ActiveProfile.AppExceptions[0].Timer = AppExceptionTimer.For_1_Hour;
             Assert.AreEqual(1, ConfigImportReview.Of(temporary, Settings()).NewAllows.Count, "a temporary exception ends: the import would keep it for good");
+        }
+
+        // A program the user's allow does not reach today, because a block (even for an hour) or a pin to another file
+        // keeps it out, is opened by an import that lifts the block or brings the same allow without that pin.
+        [TestMethod]
+        public void ImportReview_AllowThatIsHeldBackNowIsNew()
+        {
+            ServerConfiguration blocked = Settings();
+            FirewallExceptionV3 forAnHour = For(APP, HardBlockPolicy.Instance);
+            forAnHour.Timer = AppExceptionTimer.For_1_Hour;
+            blocked.ActiveProfile.AppExceptions.Add(forAnHour);
+            CollectionAssert.AreEqual(new[] { APP }, ConfigImportReview.Of(blocked, Settings()).NewAllows.ConvertAll(ConfigImportReview.Describe),
+                "allowed and blocked now; allowed only after the import");
+
+            ServerConfiguration keepsBlock = Settings();
+            keepsBlock.ActiveProfile.AppExceptions.Add(For(APP, HardBlockPolicy.Instance));
+            Assert.AreEqual(0, ConfigImportReview.Of(blocked, keepsBlock).NewAllows.Count, "the file blocks it for good: still blocked");
+            ServerConfiguration blocksForAnHour = Settings();
+            FirewallExceptionV3 alsoForAnHour = For(APP, HardBlockPolicy.Instance);
+            alsoForAnHour.Timer = AppExceptionTimer.For_1_Hour;
+            blocksForAnHour.ActiveProfile.AppExceptions.Add(alsoForAnHour);
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, blocksForAnHour).NewAllows.Count, "a temporary block in the file ends");
+
+            var pin = new ExecutablePin { Path = APP, Sha256 = new string('a', 64) };
+            ServerConfiguration pinned = Settings();
+            pinned.ActiveProfile.AppExceptions[0].Pin = pin;
+            Assert.AreEqual(1, ConfigImportReview.Of(pinned, Settings()).NewAllows.Count, "without the pin, the service pins it to the file there now");
+            ServerConfiguration samePin = Settings();
+            samePin.ActiveProfile.AppExceptions[0].Pin = new ExecutablePin { Path = APP, Sha256 = new string('a', 64) };
+            Assert.IsTrue(ConfigImportReview.Of(pinned, samePin).IsEmpty, "an export imported again keeps its pins");
+            samePin.ActiveProfile.AppExceptions[0].Pin!.Sha256 = new string('b', 64);
+            Assert.AreEqual(1, ConfigImportReview.Of(pinned, samePin).NewAllows.Count, "another file");
+        }
+
+        [TestMethod]
+        public void ImportReview_NamesProgramsInFull()
+        {
+            Assert.AreEqual(APP, ConfigImportReview.Describe(For(APP, new UnrestrictedPolicy())));
+            FirewallExceptionV3 wildcard = For(APP, new UnrestrictedPolicy());
+            wildcard.WildcardPattern = @"C:\Apps\*\Client.exe";
+            Assert.AreEqual(APP + " \u2192 " + @"C:\Apps\*\Client.exe", ConfigImportReview.Describe(wildcard));
+            Assert.AreEqual(@"Dnscache (C:\Windows\System32\svchost.exe)", ConfigImportReview.Describe(new(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "Dnscache"), new UnrestrictedPolicy())));
+            Assert.AreEqual("Dnscache", ConfigImportReview.Describe(new(new ServiceSubject("", "Dnscache"), new UnrestrictedPolicy())));
+            Assert.AreEqual($"App ({PACKAGE})", ConfigImportReview.Describe(new(new AppContainerSubject(PACKAGE, "App", "x", "x"), new UnrestrictedPolicy())));
+            Assert.AreEqual("Store", ConfigImportReview.Describe(new(new AppContainerSubject(null!, "Store", "x", "x"), new UnrestrictedPolicy())));
+            Assert.AreEqual("Global", ConfigImportReview.Describe(new(GlobalSubject.Instance, new UnrestrictedPolicy())));
+            Assert.AreEqual("?", ConfigImportReview.Describe(null));
         }
 
         [TestMethod]

@@ -11,38 +11,61 @@ namespace Eclusa.Tests
     [TestClass]
     public class ProcessPathAccessTests
     {
+        private const string LOCAL_SERVICE = "S-1-5-19";
+        private const string USER_A = "S-1-5-21-1004336348-1177238915-682003330-1001";
+        private const string USER_B = "S-1-5-21-1004336348-1177238915-682003330-1002";
+
         [TestMethod]
-        public void MayRevealProcessPath_OwnSessionAndSessionZero()
+        public void MayRevealProcessPath_OwnSessionAndServices()
         {
-            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 1, false));
-            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 0, false), "Services, in session 0.");
-            Assert.IsTrue(EclusaServer.MayRevealProcessPath(0, 0, false));
+            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 1, USER_A, false));
+            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 1, null, false), "Own session: the user does not matter.");
+            foreach (string service in new[] { "S-1-5-18", "S-1-5-19", "S-1-5-20", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" })
+            {
+                Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 0, service, false), service);
+                Assert.IsTrue(EclusaServer.IsServiceAccount(service), service);
+            }
+            Assert.IsTrue(EclusaServer.MayRevealProcessPath(0, 0, "S-1-5-18", false));
+        }
+
+        // A scheduled task, an SSH session or a remote PowerShell session runs another user's programs in session 0.
+        [TestMethod]
+        public void MayRevealProcessPath_AnotherUsersProgramInSessionZeroNeedsTheKey()
+        {
+            foreach (string? user in new[] { USER_B, null, "", "S-1-5-32-544", "S-1-5-82-1", "S-1-5-180", "s-1-5-18 " })
+            {
+                Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, 0, user, false), $"'{user}'");
+                Assert.IsFalse(EclusaServer.MayRevealProcessPath(0, 0, user, false), $"'{user}', asked from session 0");
+                Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 0, user, true), $"'{user}' with the key");
+            }
         }
 
         [TestMethod]
         public void MayRevealProcessPath_AnotherSessionOnlyWithTheViewKey()
         {
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, 2, false));
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(2, 1, false));
-            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 2, true));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, 2, USER_B, false));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(2, 1, USER_A, false));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, 2, "S-1-5-18", false), "SYSTEM in another user's session is that session's.");
+            Assert.IsTrue(EclusaServer.MayRevealProcessPath(1, 2, USER_B, true));
         }
 
         [TestMethod]
         public void MayRevealProcessPath_UnknownSessionRevealsNothing()
         {
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, 1, true));
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, null, true));
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, 0, false));
-            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, null, true));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, 1, USER_A, true));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(1, null, USER_A, true));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, 0, "S-1-5-18", false));
+            Assert.IsFalse(EclusaServer.MayRevealProcessPath(null, null, null, true));
         }
 
-        private static (string, uint?) LookUp(uint pid) => pid switch
+        private static (string, uint?, string?) LookUp(uint pid) => pid switch
         {
-            7 => (@"C:\Users\a\mine.exe", 1u),
-            8 => (@"C:\Users\b\theirs.exe", 2u),
-            9 => (@"C:\Windows\System32\svchost.exe", 0u),
-            10 => (@"C:\Somewhere\unknown.exe", null),
-            _ => (string.Empty, null),
+            7 => (@"C:\Users\a\mine.exe", 1u, USER_A),
+            8 => (@"C:\Users\b\theirs.exe", 2u, USER_B),
+            9 => (@"C:\Windows\System32\svchost.exe", 0u, LOCAL_SERVICE),
+            10 => (@"C:\Somewhere\unknown.exe", null, null),
+            11 => (@"C:\Users\b\task.exe", 0u, USER_B),
+            _ => (string.Empty, null, null),
         };
 
         [TestMethod]
@@ -80,6 +103,13 @@ namespace Eclusa.Tests
             Assert.AreSame(PipeMessageError.Instance, gone);
             Assert.AreSame(gone, refused);
             Assert.AreEqual(Encoding.UTF8.GetString(SerializationHelper.Serialize<PipeMessage>(gone)), Encoding.UTF8.GetString(SerializationHelper.Serialize<PipeMessage>(refused)));
+        }
+
+        [TestMethod]
+        public void AnswerGetProcessPath_AnotherUsersTaskInSessionZeroNeedsTheKey()
+        {
+            Assert.AreSame(PipeMessageError.Instance, EclusaServer.AnswerGetProcessPath(PipeMessageGetProcessPath.CreateRequest(11), 1, key => key == "k", LookUp));
+            Assert.AreEqual(@"C:\Users\b\task.exe", ((PipeMessageGetProcessPath)EclusaServer.AnswerGetProcessPath(PipeMessageGetProcessPath.CreateRequest(11, "k"), 1, key => key == "k", LookUp)).Path);
         }
 
         [TestMethod]
@@ -133,6 +163,22 @@ namespace Eclusa.Tests
         {
             Assert.AreEqual(("System", (uint?)0u), Utils.GetPathAndSessionOfProcess(0));
             Assert.AreEqual(("System", (uint?)0u), Utils.GetPathAndSessionOfProcess(4));
+            Assert.AreEqual(("System", (uint?)0u, (string?)"S-1-5-18"), Utils.GetPathSessionAndUserOfProcess(4));
+        }
+
+        [TestMethod]
+        public void GetProcessPathAndSession_UserOfThisProcess()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+                Assert.Inconclusive("Windows only.");
+            using Process me = Process.GetCurrentProcess();
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            string path = ProcessManager.GetProcessPathAndSession((uint)me.Id, out uint? session, out string? user);
+            Assert.AreEqual(me.MainModule!.FileName, path, ignoreCase: true);
+            Assert.AreEqual((uint)me.SessionId, session);
+            Assert.AreEqual(identity.User!.Value, user, "The token's user, read through the same handle.");
+            Assert.AreEqual(string.Empty, ProcessManager.GetProcessPathAndSession(0xFFFFFFFC, out _, out string? none));
+            Assert.IsNull(none);
         }
     }
 }

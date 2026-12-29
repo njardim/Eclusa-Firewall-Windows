@@ -751,27 +751,45 @@ namespace Eclusa
             if (review.IsEmpty)
                 return true;
 
+            // The first IMPORT_REVIEW_SHOWN entries go in the dialog, the rest in its details; each part names the
+            // section of its entries, so that no heading stands without entries and no entry without its heading.
             var shown = new StringBuilder();
-            var details = new StringBuilder();
+            var overflow = new StringBuilder();
+            var details = new StringBuilder();      // what the warnings say in full
             int listed = 0, hidden = 0;
+            string heading = string.Empty;
+            bool headingShown = false, headingHidden = false;
+            void Heading(string text)
+            {
+                heading = text;
+                headingShown = headingHidden = false;
+            }
             void Entry(string text)
             {
                 if (listed < IMPORT_REVIEW_SHOWN)
                 {
+                    if (!headingShown)
+                    {
+                        if (shown.Length > 0)
+                            shown.AppendLine();
+                        shown.AppendLine(heading);
+                        headingShown = true;
+                    }
                     shown.Append("\u2022 ").AppendLine(text);
                     ++listed;
                 }
                 else
                 {
-                    details.Append("\u2022 ").AppendLine(text);
+                    if (!headingHidden)
+                    {
+                        if (overflow.Length > 0)
+                            overflow.AppendLine();
+                        overflow.AppendLine(heading);
+                        headingHidden = true;
+                    }
+                    overflow.Append("\u2022 ").AppendLine(text);
                     ++hidden;
                 }
-            }
-            void Heading(string text)
-            {
-                if (shown.Length > 0)
-                    shown.AppendLine();
-                shown.AppendLine(text);
             }
 
             if ((review.SpecialsOn.Count > 0) || (review.NewAllows.Count > 0))
@@ -793,7 +811,7 @@ namespace Eclusa
                     }
                 }
                 foreach (FirewallExceptionV3 ex in review.NewAllows)
-                    Entry(ex.Subject.ToString());
+                    Entry(ConfigImportReview.Describe(ex));
                 if (review.CodeRunners.Count > 0)
                 {
                     Utils.SplitFirstLine(string.Format(CultureInfo.CurrentCulture, Resources.Messages.CodeRunnerExceptionWarning, string.Join(", ", review.CodeRunners)), out string first, out string rest);
@@ -826,11 +844,16 @@ namespace Eclusa
             {
                 Heading(Resources.Messages.ImportReviewIgnored);
                 foreach (FirewallExceptionV3 ex in review.WithoutProgram)
-                    Entry((ex?.Subject is AppContainerSubject package) ? package.DisplayName : (ex?.Subject?.SubjectType.ToString() ?? "?"));
+                    Entry(ConfigImportReview.Describe(ex));
             }
 
             if (hidden > 0)
+            {
                 shown.AppendLine().Append(string.Format(CultureInfo.CurrentCulture, Resources.Messages.ImportReviewMore, hidden));
+                if (details.Length > 0)
+                    overflow.AppendLine();
+                details.Insert(0, overflow.ToString());
+            }
 
             var dialog = new TaskDialog
             {
