@@ -24,7 +24,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25).
   INSTALLERS: |-
-    new 52457030273 Eclusa-1.3.0-VS2026-20261229-5984e1c-Packages
+    new 52459089268 Eclusa-1.3.0-VS2026-20261229-8da6111-Packages
     old 51582498762 Eclusa-1.2.1-VS2026-20261224-3dfa25e-Packages
   PREVIOUS: ${{ inputs.previous }}
 
