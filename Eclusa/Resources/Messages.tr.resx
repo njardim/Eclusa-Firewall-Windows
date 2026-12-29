@@ -365,6 +365,9 @@ Kipi değiştirmeden önce bunları incelemek istiyor musunuz?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Bu değişiklik yönetici hakları gerektirir. Bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanıp yeniden deneyin.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa zaten çalışıyor: simgesi bildirim alanında, saatin yanındadır. Yönetici gerektiren değişiklikler, Eclusa menüsünden seçtiğinizde Windows'tan izin ister.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Açık</value>
   </data>

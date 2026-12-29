@@ -362,6 +362,9 @@ Chcete je před změnou režimu zkontrolovat?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Tato změna vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa už běží: její ikona je v oznamovací oblasti vedle hodin. Změny, které vyžadují správce, požádají Windows o souhlas, když je zvolíte v její nabídce.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Světlý</value>
   </data>

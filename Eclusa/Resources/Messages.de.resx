@@ -400,6 +400,9 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Für diese Änderung sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa wird bereits ausgeführt: Das Symbol befindet sich im Infobereich neben der Uhr. Änderungen, die Administratorrechte erfordern, fragen Windows, wenn Sie sie im Menü von Eclusa auswählen.</value>
+  </data>
   <data name="Stop" xml:space="preserve">
     <value>Stopp</value>
   </data>

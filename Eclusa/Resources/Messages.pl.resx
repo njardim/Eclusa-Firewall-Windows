@@ -368,6 +368,9 @@ Czy chcesz je przejrzeć przed zmianą trybu?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa już działa: jej ikona znajduje się w obszarze powiadomień, obok zegara. Zmiany wymagające administratora proszą system Windows o zgodę, gdy wybierzesz je w jej menu.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Jasny</value>
   </data>

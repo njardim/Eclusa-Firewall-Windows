@@ -159,21 +159,65 @@ namespace Eclusa.Tests
         public void TrayInstance_OneTrayPerSession()
         {
             string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
-            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? first));
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? first));
             Assert.IsNotNull(first);
             try
             {
-                Assert.IsFalse(TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(300), out IDisposable? second), "a second tray closes");
+                Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns, TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(300), () => true, out IDisposable? second), "a second tray closes");
                 Assert.IsNull(second);
-                Assert.IsTrue(TrayInstance.Claim(name, true, TimeSpan.FromMilliseconds(300), out IDisposable? stuck), "one taking over runs anyway");
-                Assert.IsNull(stuck);
             }
             finally
             {
                 first!.Dispose();
             }
-            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? next), "once the tray has gone");
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? next), "once the tray has gone");
             next!.Dispose();
+        }
+
+        // A tray taking over whose predecessor does not close runs anyway, and takes the session once that one has gone: a
+        // tray started after that still finds the session claimed.
+        [TestMethod]
+        public void TrayInstance_ATrayTakingOverThatRunsWithoutTheClaimTakesItLater()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? stuck));
+            IDisposable? taking = null;
+            try
+            {
+                Assert.AreEqual(TrayInstance.Outcome.Late, TrayInstance.Claim(name, true, TimeSpan.FromMilliseconds(300), () => true, out taking), "one taking over runs anyway");
+                Assert.IsInstanceOfType(taking, typeof(TrayInstance.LateClaim));
+                Assert.IsFalse(((TrayInstance.LateClaim)taking!).Held, "not while the other tray holds it");
+            }
+            finally
+            {
+                stuck!.Dispose();
+            }
+            Assert.IsTrue(WaitFor(() => ((TrayInstance.LateClaim)taking!).Held, TimeSpan.FromSeconds(10)), "taken once the other tray has gone");
+            Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns, TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(200), () => true, out _), "a tray started then closes");
+            taking!.Dispose();
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? next), "given back when that tray exits");
+            next!.Dispose();
+        }
+
+        // A program that takes the name, or keeps it open after the tray has gone, does not leave the session without a tray.
+        [TestMethod]
+        public void TrayInstance_ANameHeldByWhatIsNotATrayDoesNotStopTheTray()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            using (var squatter = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.ManualReset, name))
+            {
+                // Windows keeps one namespace for every kind of object (Late); Mono, where these tests also run, does not.
+                Assert.AreNotEqual(TrayInstance.Outcome.AnotherTrayRuns, TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(200), () => false, out IDisposable? held), "another kind of object");
+                Assert.IsNotNull(held);
+                held!.Dispose();
+            }
+            using (var squatter = new System.Threading.Mutex(false, name))
+            {
+                bool asked = false;
+                Assert.AreEqual(TrayInstance.Outcome.Late, TrayInstance.Claim(name, false, TimeSpan.FromMilliseconds(200), () => { asked = true; return false; }, out IDisposable? held), "a mutex of the same name");
+                Assert.IsTrue(asked, "whether a tray runs is looked at");
+                held!.Dispose();
+            }
         }
 
         // An elevated tray starts before the tray that started it has closed, and takes the session once it has.
@@ -181,14 +225,26 @@ namespace Eclusa.Tests
         public void TrayInstance_ATrayTakingOverWaitsForTheOneThatCloses()
         {
             string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
-            Assert.IsTrue(TrayInstance.Claim(name, false, TimeSpan.Zero, out IDisposable? closing));
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? closing));
             var watch = System.Diagnostics.Stopwatch.StartNew();
             System.Threading.Tasks.Task closes = System.Threading.Tasks.Task.Run(() => { System.Threading.Thread.Sleep(400); closing!.Dispose(); });
-            Assert.IsTrue(TrayInstance.Claim(name, true, TimeSpan.FromSeconds(10), out IDisposable? taking));
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, true, TimeSpan.FromSeconds(10), () => true, out IDisposable? taking));
             closes.Wait();
             Assert.IsNotNull(taking, "it holds the session");
             Assert.IsTrue(watch.ElapsedMilliseconds >= 300, $"it waited: {watch.ElapsedMilliseconds} ms");
             taking!.Dispose();
+        }
+
+        private static bool WaitFor(Func<bool> condition, TimeSpan timeout)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!condition())
+            {
+                if (watch.Elapsed > timeout)
+                    return false;
+                System.Threading.Thread.Sleep(50);
+            }
+            return true;
         }
 
         // The language goes on the elevated tray's command line: nothing in it may take the line apart.

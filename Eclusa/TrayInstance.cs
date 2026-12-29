@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
@@ -20,32 +21,52 @@ namespace Eclusa
         /// <summary>How long any other tray waits for one that is closing.</summary>
         internal static readonly TimeSpan StartWait = TimeSpan.FromSeconds(3);
 
+        /// <summary>How often a tray that runs without the claim tries to take it.</summary>
+        internal static readonly TimeSpan LateClaimEvery = TimeSpan.FromMilliseconds(500);
+
+        internal enum Outcome
+        {
+            /// <summary>This tray holds the session.</summary>
+            Claimed,
+            /// <summary>This tray runs, and takes the session as soon as the name is free.</summary>
+            Late,
+            /// <summary>Another tray runs in this session: this one closes.</summary>
+            AnotherTrayRuns,
+        }
+
         /// <summary>
-        /// Claims the session for this tray. Returns false when another tray has it and this one is to close.
+        /// Claims the session for this tray, waiting up to <paramref name="wait"/> for a tray that is closing.
         /// <paramref name="takingOver"/>: started to take over from a tray that closes as it does (an elevated tray started
-        /// for a change, or the tray the service starts after an elevated one gave way). It waits longer for that tray to go,
-        /// and then runs anyway: two trays rather than a change the user confirmed lost. <paramref name="held"/> is the
-        /// claim, kept until the tray exits; null when the tray runs without one.
+        /// for a change, or the tray the service starts after an elevated one gave way); it runs in any case, two trays
+        /// rather than a change the user confirmed lost. Any other tray closes only when <paramref name="anotherTrayRuns"/>
+        /// says that the name is held by a tray: a program that took the name, or that holds it open after the tray has
+        /// gone, leaves the session without a tray otherwise. <paramref name="held"/> is the claim, kept until the tray
+        /// exits; null only with <see cref="Outcome.AnotherTrayRuns"/>.
         /// </summary>
         /// <remarks>
-        /// A program of the user can take the name first, and then the trays the installer, the service or the Start menu
-        /// start close at once: the firewall keeps blocking, and such a program could as well end the tray itself.
+        /// The wait is measured on a clock the system time does not move: trays start just after Windows does, when its
+        /// time is often set.
         /// </remarks>
-        internal static bool Claim(string name, bool takingOver, TimeSpan wait, out IDisposable? held)
+        internal static Outcome Claim(string name, bool takingOver, TimeSpan wait, Func<bool> anotherTrayRuns, out IDisposable? held)
         {
-            DateTime end = DateTime.UtcNow + wait;
+            var clock = Stopwatch.StartNew();
             while (true)
             {
                 held = TryCreate(name);
                 if (held is not null)
-                    return true;
-                if (DateTime.UtcNow >= end)
-                    return takingOver;
+                    return Outcome.Claimed;
+                if (clock.Elapsed >= wait)
+                    break;
                 Thread.Sleep(100);
             }
+
+            if (!takingOver && anotherTrayRuns())
+                return Outcome.AnotherTrayRuns;
+            held = new LateClaim(name, LateClaimEvery);
+            return Outcome.Late;
         }
 
-        private static Mutex? TryCreate(string name)
+        internal static Mutex? TryCreate(string name)
         {
             try
             {
@@ -59,6 +80,56 @@ namespace Eclusa
             catch (IOException) { }                         // the name is taken by another kind of object
             catch (WaitHandleCannotBeOpenedException) { }
             return null;
+        }
+
+        /// <summary>
+        /// The claim of a tray that runs without it: taken once the name is free, so that a tray started after the one in
+        /// its way has gone still finds the session claimed.
+        /// </summary>
+        internal sealed class LateClaim : IDisposable
+        {
+            private readonly object _sync = new();
+            private readonly string _name;
+            private Timer? _timer;
+            private Mutex? _mutex;
+            private bool _disposed;
+
+            internal LateClaim(string name, TimeSpan every)
+            {
+                _name = name;
+                _timer = new Timer(_ => TryNow(), null, every, every);
+            }
+
+            internal bool Held
+            {
+                get { lock (_sync) return _mutex is not null; }
+            }
+
+            private void TryNow()
+            {
+                lock (_sync)
+                {
+                    if (_disposed || (_mutex is not null))
+                        return;
+                    _mutex = TryCreate(_name);
+                    if (_mutex is null)
+                        return;
+                    _timer?.Dispose();
+                    _timer = null;
+                }
+            }
+
+            public void Dispose()
+            {
+                lock (_sync)
+                {
+                    _disposed = true;
+                    _timer?.Dispose();
+                    _timer = null;
+                    _mutex?.Dispose();
+                    _mutex = null;
+                }
+            }
         }
     }
 }

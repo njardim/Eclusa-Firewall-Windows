@@ -1,5 +1,6 @@
 using Eclusa.Utilities;
 using Eclusa.Windows;
+using Microsoft.Samples.TaskDialog;
 using System;
 using System.IO;
 using System.Net;
@@ -174,14 +175,23 @@ namespace Eclusa
         private static ExitCode StartController(CmdLineArgs opts)
         {
             bool takingOver = opts.Controller.TakesOver;
-            if (!TrayInstance.Claim(TrayInstance.SessionName, takingOver, takingOver ? TrayInstance.TakeOverWait : TrayInstance.StartWait, out IDisposable? claim))
+            uint session = CurrentSession();
+            TrayInstance.Outcome claimed = TrayInstance.Claim(TrayInstance.SessionName, takingOver,
+                takingOver ? TrayInstance.TakeOverWait : TrayInstance.StartWait,
+                () => EclusaDoctor.OtherTrayStarted(session) is not null, out IDisposable? claim);
+            if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
             {
                 Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                TellAlreadyRunning(session);
                 return ExitCode.AlreadyRunning;
             }
             using IDisposable? _ = claim;
-            if (claim is null)
-                Utils.Log("The tray this one takes over from did not close; both run.", Utils.LOG_ID_GUI);
+            if (claimed == TrayInstance.Outcome.Late)
+            {
+                Utils.Log(takingOver
+                    ? "The tray this one takes over from did not close; both run until it does."
+                    : "The tray's name in this session is held, but no tray runs; this one runs, and takes the name once it is free.", Utils.LOG_ID_GUI);
+            }
 
             // Start controller application
             System.Windows.Forms.Application.EnableVisualStyles();
@@ -193,6 +203,42 @@ namespace Eclusa
             } while (RestartOnQuit);
             return ExitCode.Success;
         }
+
+        private static uint CurrentSession()
+        {
+            using System.Diagnostics.Process self = System.Diagnostics.Process.GetCurrentProcess();
+            return (uint)self.SessionId;
+        }
+
+        /// <summary>
+        /// A person who starts Eclusa while its tray runs, from the Start menu or "as administrator", is told where it is and
+        /// how changes get elevated. Not the installer and the service, which may start a tray a moment after the other: only
+        /// when the tray that runs started <see cref="AutomaticStartsApart"/> or more before this one.
+        /// </summary>
+        private static void TellAlreadyRunning(uint session)
+        {
+            try
+            {
+                DateTime? other = EclusaDoctor.OtherTrayStarted(session);
+                DateTime self;
+                using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
+                    self = me.StartTime.ToUniversalTime();
+                if ((other is null) || (self - other.Value < AutomaticStartsApart))
+                    return;
+
+                string language = ControllerSettings.Load().Language;
+                if (!language.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                    Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo(language);
+                System.Windows.Forms.Application.EnableVisualStyles();
+                Utils.ShowMessageBox(Resources.Messages.EclusaAlreadyRuns, Resources.Messages.Eclusa, TaskDialogCommonButtons.Ok, TaskDialogIcon.Information);
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+            }
+        }
+
+        private static readonly TimeSpan AutomaticStartsApart = TimeSpan.FromSeconds(10);
 
         /// <summary>
         /// Der Haupteinstiegspunkt für die Anwendung.

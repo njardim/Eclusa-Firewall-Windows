@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Configuration.Install;
 using System.Diagnostics;
 using System.Linq;
@@ -375,6 +376,10 @@ namespace Eclusa
                 }
                 string arguments = HandBackArguments(told);
                 EnsureControllerRunning(sessionId, null, logContext, arguments);
+                // A tray started from the Start menu just before the hand-over counts as the session's tray here, and then
+                // closes, because the elevated one still held the session: looked at again once such a tray has gone.
+                await Task.Delay(TrayInstance.StartWait + TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                EnsureControllerRunning(sessionId, $"The tray was not running {(TrayInstance.StartWait + TimeSpan.FromSeconds(2)).TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, arguments);
                 await Task.Delay(ControllerStartAllowance).ConfigureAwait(false);
                 EnsureControllerRunning(sessionId, $"The tray was not running {ControllerStartAllowance.TotalSeconds} seconds after an elevated tray in session {sessionId} handed over; starting it.", logContext, arguments);
             });
@@ -444,6 +449,42 @@ namespace Eclusa
         {
             Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
             try { return processes.Any(p => (p.SessionId == sessionId) && IsTray((uint)p.Id)); }
+            finally
+            {
+                foreach (Process p in processes)
+                    p.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// When the oldest tray in session <paramref name="sessionId"/> other than this process started (UTC); null when none
+        /// runs. A tray whose start cannot be read counts as one that has run for long.
+        /// </summary>
+        internal static DateTime? OtherTrayStarted(uint sessionId)
+        {
+            int self;
+            using (Process me = Process.GetCurrentProcess())
+                self = me.Id;
+            Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
+            try
+            {
+                DateTime? oldest = null;
+                foreach (Process p in processes)
+                {
+                    try
+                    {
+                        if ((p.Id == self) || (p.SessionId != sessionId) || !IsTray((uint)p.Id))
+                            continue;
+                        DateTime started;
+                        try { started = p.StartTime.ToUniversalTime(); }
+                        catch (Exception e) when (e is Win32Exception or NotSupportedException) { started = DateTime.MinValue; }
+                        if ((oldest is null) || (started < oldest.Value))
+                            oldest = started;
+                    }
+                    catch (InvalidOperationException) { }   // it has exited
+                }
+                return oldest;
+            }
             finally
             {
                 foreach (Process p in processes)

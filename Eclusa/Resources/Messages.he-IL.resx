@@ -398,6 +398,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>שינוי זה דורש הרשאות מנהל. יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות ולנסות שוב.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa כבר פועלת: הסמל שלה נמצא באזור ההודעות, ליד השעון. שינויים שדורשים מנהל מבקשים אישור מ-Windows כשבוחרים בהם בתפריט שלה.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>בהיר</value>
   </data>

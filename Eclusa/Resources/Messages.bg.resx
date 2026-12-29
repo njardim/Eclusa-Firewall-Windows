@@ -378,6 +378,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Тази промяна изисква администраторски права. Използвайте „Повиши“ в менюто в областта за уведомяване и опитайте отново.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa вече работи: иконата ѝ е в областта за уведомяване, до часовника. Промените, които изискват администратор, искат разрешение от Windows, когато ги изберете в менюто ѝ.</value>
+  </data>
   <data name="FirewallModeLearn" xml:space="preserve">
     <value>Авто-обучение</value>
   </data>

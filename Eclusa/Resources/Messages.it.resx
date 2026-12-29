@@ -384,6 +384,9 @@ Vuoi esaminarle prima di cambiare modalità?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Questa modifica richiede i diritti di amministratore. Usa "Eleva" nel menu dell'area di notifica, quindi riprova.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa è già in esecuzione: la sua icona si trova nell'area di notifica, accanto all'orologio. Le modifiche che richiedono un amministratore chiedono l'autorizzazione a Windows quando le scegli nel suo menu.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Chiaro</value>
   </data>

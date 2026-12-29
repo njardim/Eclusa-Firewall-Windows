@@ -95,6 +95,9 @@ O servidor poderá estar indisponível ou certifique-se de que a Eclusa tem aces
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Esta alteração requer direitos de administrador. Use "Elevar privilégios" no menu da área de notificação e tente novamente.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>A Eclusa já está a ser executada: o ícone está na área de notificação, junto ao relógio. As alterações que exigem um administrador pedem autorização ao Windows quando as escolhe no respetivo menu.</value>
+  </data>
   <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
     <value>Tem a certeza de que pretende remover todas as exceções da firewall?</value>
   </data>

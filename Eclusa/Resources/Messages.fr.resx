@@ -389,6 +389,9 @@ Voulez-vous les examiner avant de changer de mode ?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Cette modification nécessite des droits d'administrateur. Utilisez « Élever » dans le menu de la zone de notification, puis réessayez.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa est déjà en cours d'exécution : son icône se trouve dans la zone de notification, près de l'horloge. Les modifications qui nécessitent un administrateur demandent l'autorisation de Windows lorsque vous les choisissez dans son menu.</value>
+  </data>
   <data name="UpdateInstallError" xml:space="preserve">
     <value>Un problème a empêché l'installation de la mise à jour. Réessayez plus tard.</value>
   </data>

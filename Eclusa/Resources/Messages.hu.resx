@@ -432,6 +432,9 @@ Szeretné áttekinteni őket a módváltás előtt?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ehhez a módosításhoz rendszergazdai jogok szükségesek. Használja az értesítési terület menüjének „Rendszergazda mód” pontját, majd próbálja újra.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Az Eclusa már fut: az ikonja az értesítési területen, az óra mellett található. A rendszergazdát igénylő módosítások a Windows engedélyét kérik, amikor kiválasztja őket a menüjében.</value>
+  </data>
   <data name="EclusaIsCurrentlyLocked" xml:space="preserve">
     <value>Az Eclusa jelenleg le van zárva. Oldja fel, és próbálja újra.</value>
   </data>

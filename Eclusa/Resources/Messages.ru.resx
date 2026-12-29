@@ -366,6 +366,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Для этого изменения нужны права администратора. Выберите «Повышение привилегий» в меню области уведомлений и повторите попытку.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa уже запущена: её значок находится в области уведомлений, рядом с часами. Изменения, требующие прав администратора, запрашивают разрешение Windows, когда вы выбираете их в её меню.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Светлая</value>
   </data>

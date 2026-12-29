@@ -403,6 +403,9 @@
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Для цієї зміни потрібні права адміністратора. Виберіть «Підвищити права» в меню області сповіщень і спробуйте ще раз.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa вже працює: її значок в області сповіщень, біля годинника. Зміни, що потребують прав адміністратора, запитують дозвіл Windows, коли ви вибираєте їх у її меню.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Світла</value>
   </data>
