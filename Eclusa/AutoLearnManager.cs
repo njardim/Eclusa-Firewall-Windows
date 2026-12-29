@@ -2,49 +2,36 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
-using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
 {
-    [DataContract(Namespace = "Eclusa")]
     public sealed class AutoLearnCandidate : ISerializable<AutoLearnCandidate>
     {
-        [DataMember]
         public string AppPath { get; set; } = string.Empty;
 
-        [DataMember]
         public uint ProcessId { get; set; }
 
-        [DataMember]
         public Protocol Protocol { get; set; } = Protocol.Any;
 
-        [DataMember]
         public RuleDirection Direction { get; set; } = RuleDirection.Out;
 
-        [DataMember]
         public string RemoteIp { get; set; } = string.Empty;
 
-        [DataMember]
         public int RemotePort { get; set; }
 
-        [DataMember]
         public string LocalIp { get; set; } = string.Empty;
 
-        [DataMember]
         public int LocalPort { get; set; }
 
-        [DataMember]
         public bool IsListen { get; set; }
 
-        [DataMember]
         public DateTime Timestamp { get; set; }
 
         // The application already has an exception, and this asks whether it may also accept connections from other
         // computers (Settings > General, "AutoLearn: also ask about incoming connections"). Otherwise this is the
         // first prompt for an application without an exception.
-        [DataMember]
         public bool IsInboundRequest { get; set; }
 
         // AutoLearn asks once per application and session, and once more for an inbound request.

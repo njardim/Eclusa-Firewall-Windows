@@ -16,7 +16,6 @@ namespace Eclusa.Windows
     public enum PathFormat
     {
         NativeNt,
-        Volume,
         Win32
     }
 
@@ -428,20 +427,12 @@ namespace Eclusa.Windows
                 {
                     case PathFormat.NativeNt:
                         return SpanUtils.Concat(dc[cacheIdx].Device.AsSpan(), trailing);
-                    case PathFormat.Volume:
-                        if (dc[cacheIdx].Volumes.Count > 0)
-                            return SpanUtils.Concat(dc[cacheIdx].Volumes[0].AsSpan(), trailing);
-                        else
-                            throw new NotSupportedException();
                     default:
                         throw new NotSupportedException();
                 }
             }
             else if (ret.StartsWith("Volume{".AsSpan(), StringComparison.OrdinalIgnoreCase))
             {   // Volume GUID path, like \\?\Volume{26a21bda-a627-11d7-9931-806e6f6e6963}\Windows\explorer.exe
-
-                if (target == PathFormat.Volume)
-                    return path.ToString();
 
                 ret = SpanUtils.Concat(@"\\?\".AsSpan(), ret).AsSpan();
                 foreach (var cacheEntry in Cache)
@@ -481,11 +472,6 @@ namespace Eclusa.Windows
                         var trailing = ret.Slice(cacheEntry.Device.Length);
                         switch (target)
                         {
-                            case PathFormat.Volume:
-                                if (cacheEntry.Volumes.Count > 0)
-                                    return SpanUtils.Concat(cacheEntry.Volumes[0].AsSpan(), trailing);
-                                else
-                                    throw new NotSupportedException();
                             case PathFormat.Win32:
                                 if (cacheEntry.Drives.Count > 0)
                                     return SpanUtils.Concat(cacheEntry.Drives[0].AsSpan(), trailing);

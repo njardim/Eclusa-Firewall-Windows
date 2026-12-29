@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace Eclusa
 {
@@ -27,12 +26,6 @@ namespace Eclusa
         {
             using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read, share);
             return HashStream(fs);
-        }
-
-        public static string HashString(string text)
-        {
-            using SHA256Cng hasher = new();
-            return Utils.HexEncode(hasher.ComputeHash(Encoding.UTF8.GetBytes(text)));
         }
 
         public static string HashFileSha1(string filePath)

@@ -368,6 +368,9 @@ Czy chcesz je przejrzeć przed zmianą trybu?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Ta zmiana wymaga uprawnień administratora. Użyj opcji „Podnieś uprawnienia do administratora” w menu obszaru powiadomień i spróbuj ponownie.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa już działa: jej ikona znajduje się w obszarze powiadomień, obok zegara. Zmiany wymagające administratora proszą system Windows o zgodę, gdy wybierzesz je w jej menu.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Jasny</value>
   </data>
@@ -536,7 +539,7 @@ Włącz to tylko wtedy, gdy używasz WSL 2 i ufasz programom, które w nim uruch
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Wymagać uprawnień administratora do zmian?
-Eclusa będzie przyjmowała zmiany tylko od administratora z podniesionymi uprawnieniami. Program działający na Twoim koncie nie wprowadzi ich, nawet jeśli pozna Twoje hasło, bo bez monitu systemu Windows nie uzyska uprawnień administratora. Blokowanie wszystkiego, wyjście z trybu uczenia i zablokowanie pozostają dostępne dla wszystkich. Konta na tym komputerze bez uprawnień administratora będą używać opcji „Podnieś uprawnienia do administratora” i danych logowania administratora. Nowe instalacje zaczynają z włączoną opcją; możesz ją później wyłączyć opcją „Zmiany tylko przez administratora”.</value>
+Bez tej opcji zaporę chroni tylko Twoje hasło, a programy działające na Twoim koncie mogą odczytać to, co wpisujesz w Eclusie w obszarze powiadomień. Gdy jest włączona, Eclusa przyjmuje zmiany tylko od administratora z podniesionymi uprawnieniami: każda zmiana najpierw wyświetla monit systemu Windows, także administratorom. Program działający na Twoim koncie nie wprowadzi ich, nawet jeśli pozna Twoje hasło, bo bez tego monitu nie uzyska uprawnień administratora. Blokowanie wszystkiego, wyjście z trybu uczenia i zablokowanie pozostają dostępne dla wszystkich. Konta na tym komputerze bez uprawnień administratora odpowiadają na monit danymi logowania administratora albo najpierw używają opcji „Podnieś uprawnienia do administratora”. Nowe instalacje zaczynają z włączoną opcją; możesz ją później wyłączyć opcją „Zmiany tylko przez administratora”.</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Ta wersja Eclusa nie ma już opcji „Wyłącz zaporę”, „Tylko wychodzące” ani „Odblokuj ruch w sieci LAN”, które otwierały sieć dla wszystkich programów. Twoje ustawienia ich używały: Eclusa uruchamia się teraz w trybie „Normalny”, a sieć lokalna nie jest już otwarta dla wszystkich programów. Aby pozwolić programowi korzystać tylko z sieci lokalnej, zezwól na nią z opcją „Reguła aktywna w sieci lokalnej”.</value>
@@ -558,5 +561,14 @@ Eclusa będzie przyjmowała zmiany tylko od administratora z podniesionymi upraw
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Hasło można zmienić, ale nie usunąć. Musi mieć co najmniej {0} znaków.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Wyłącz listę blokowania</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Najpierw zamknij okno „Opcje”, a potem spróbuj ponownie.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Ta zmiana wymaga uprawnień administratora, a okno „Opcje” zostało otwarte bez nich. Zamknij okno „Opcje”, otwórz je ponownie i odpowiedz na monit systemu Windows. Zmiany wprowadzone tutaj nie zostaną zachowane.</value>
   </data>
 </root>

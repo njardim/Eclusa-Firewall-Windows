@@ -1,5 +1,6 @@
 using Eclusa.Utilities;
 using Eclusa.Windows;
+using Microsoft.Samples.TaskDialog;
 using System;
 using System.IO;
 using System.Net;
@@ -49,6 +50,8 @@ namespace Eclusa
                     return PasswordSetup.RunCommand(cliArgs.SetPassword.Language.Value);
                 case StartupCommand.ResetPassword:
                     return PasswordSetup.RunResetCommand(cliArgs.SetPassword.Language.Value);
+                case StartupCommand.OpenWebPage:
+                    return OpenWebPage(cliArgs.OpenWebPage.Url.Value);
                 case StartupCommand.SelfHosted:
                     using (var srv = new EclusaService())
                     {
@@ -127,13 +130,15 @@ namespace Eclusa
 
         private static ExitCode StartService(EclusaService tw)
         {
+#if DEBUG
+            // A Debug build runs the service as an ordinary process. A Release build runs it only under the service control
+            // manager, which starts it once; a mutex, which any program can create first, would only let others stop it.
             using var SingleInstanceMutex = new Mutex(true, @"Global\EclusaService", out bool mutexok);
             if (!mutexok)
             {
                 return ExitCode.AlreadyRunning;
             }
 
-#if DEBUG
             if (!Utils.RunningAsAdmin())
             {
                 Console.Error.WriteLine($"Error: {new InsufficientPrivilegesException().Message}");
@@ -148,8 +153,60 @@ namespace Eclusa
             return ExitCode.Success;
         }
 
+        // A web page, opened as a double click on a link would: started by the service as the user, without elevation, for an
+        // elevated tray (OpenForUserTarget). Only https, as the service checked already.
+        private static ExitCode OpenWebPage(string? url)
+        {
+            string? page = OpenForUserTarget.WebPage(url);
+            if (page is null)
+                return ExitCode.BadArgs;
+            try
+            {
+                using System.Diagnostics.Process? _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true });
+                return ExitCode.Success;
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+                return ExitCode.GenericError;
+            }
+        }
+
         private static ExitCode StartController(CmdLineArgs opts)
         {
+            bool takingOver = opts.Controller.TakesOver;
+            uint session = CurrentSession();
+            Func<bool> anotherTrayRuns = () => EclusaDoctor.OtherTrayStarted(session) is not null;
+            Func<bool> trayTakingOverRuns = () => EclusaDoctor.TrayTakingOverRuns(session);
+            TrayInstance.Outcome claimed = TrayInstance.Claim(TrayInstance.SessionName, takingOver,
+                takingOver ? TrayInstance.TakeOverWait : TrayInstance.StartWait, anotherTrayRuns, out IDisposable? claim, trayTakingOverRuns);
+            if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
+            {
+                if (!TellAlreadyRunning(session, opts))
+                {
+                    Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                    return ExitCode.AlreadyRunning;
+                }
+                // While the message was open, this process counted as the session's tray: if the tray that ran has gone in
+                // the meantime (an elevated one that gave way), the service started none, and this one becomes it. The name
+                // decides between it and another start that said so too, which counts as a tray as much as this one; not
+                // the presence of either. An elevated tray started for a change, which may not have the name yet, wins.
+                claimed = TrayInstance.Claim(TrayInstance.SessionName, false, TrayInstance.StartWait, anotherTrayRuns, out claim, trayTakingOverRuns);
+                if (claimed == TrayInstance.Outcome.AnotherTrayRuns)
+                {
+                    Utils.Log("Another tray runs in this session; this one closes.", Utils.LOG_ID_GUI);
+                    return ExitCode.AlreadyRunning;
+                }
+                Utils.Log("The tray that ran in this session has gone while this one said so; this one runs.", Utils.LOG_ID_GUI);
+            }
+            using IDisposable? _ = claim;
+            if (claimed == TrayInstance.Outcome.Late)
+            {
+                Utils.Log(takingOver
+                    ? "The tray this one takes over from did not close; both run until it does."
+                    : "The tray's name in this session is held, but no tray runs; this one runs, and takes the name once it is free.", Utils.LOG_ID_GUI);
+            }
+
             // Start controller application
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
@@ -160,6 +217,49 @@ namespace Eclusa
             } while (RestartOnQuit);
             return ExitCode.Success;
         }
+
+        private static uint CurrentSession()
+        {
+            using System.Diagnostics.Process self = System.Diagnostics.Process.GetCurrentProcess();
+            return (uint)self.SessionId;
+        }
+
+        /// <summary>
+        /// A person who starts Eclusa while its tray runs, from the Start menu or "as administrator", is told where it is and
+        /// how changes get elevated. Not the installer and the service, which may start a tray a moment after the other: only
+        /// when the tray that runs started <see cref="AutomaticStartsApart"/> or more before this one, and never for the tray
+        /// the service starts after a hand-back. True when the message was shown, once the person has closed it.
+        /// </summary>
+        private static bool TellAlreadyRunning(uint session, CmdLineArgs opts)
+        {
+            try
+            {
+                if (opts.Controller.HandBack.Value)
+                    return false;
+                DateTime? other = EclusaDoctor.OtherTrayStarted(session);
+                DateTime self;
+                using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
+                    self = me.StartTime.ToUniversalTime();
+                // Unknown when another account's tray started (the installer's, run with an administrator's credentials, may be
+                // one): said nothing about, rather than a message to a start that may not be a person's.
+                if ((other is null) || (other.Value == DateTime.MinValue) || (self - other.Value < AutomaticStartsApart))
+                    return false;
+
+                string language = ControllerSettings.Load().Language;
+                if (!language.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                    Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo(language);
+                System.Windows.Forms.Application.EnableVisualStyles();
+                Utils.ShowMessageBox(Resources.Messages.EclusaAlreadyRuns, Resources.Messages.Eclusa, TaskDialogCommonButtons.Ok, TaskDialogIcon.Information);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_GUI);
+                return false;
+            }
+        }
+
+        private static readonly TimeSpan AutomaticStartsApart = TimeSpan.FromSeconds(10);
 
         /// <summary>
         /// Der Haupteinstiegspunkt für die Anwendung.
@@ -239,6 +339,7 @@ namespace Eclusa
                 case StartupCommand.Update:
                 case StartupCommand.SetPassword:
                 case StartupCommand.ResetPassword:
+                case StartupCommand.OpenWebPage:
                     AppDomain.CurrentDomain.UnhandledException += UnhandledException_Gui;
                     break;
                 case StartupCommand.SelfHosted:

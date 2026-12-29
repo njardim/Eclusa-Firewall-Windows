@@ -11,88 +11,61 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
 {
-    [DataContract(Namespace = "http://schemas.datacontract.org/2004/07/PKSoft")]
     public sealed class ControllerSettings : ISerializable<ControllerSettings>, IJsonOnDeserialized
     {
         // UI Customization
-        [DataMember(EmitDefaultValue = false)]
         public string Language = "auto";
-        [DataMember(EmitDefaultValue = false)]
         public string UiTheme = "auto";
 
         // Connections window
-        [DataMember(EmitDefaultValue = false)]
         public System.Windows.Forms.FormWindowState ConnFormWindowState = System.Windows.Forms.FormWindowState.Normal;
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Point ConnFormWindowLoc = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Size ConnFormWindowSize = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, int> ConnFormColumnWidths = new();
-        [DataMember(EmitDefaultValue = false)]
         public bool ConnFormShowConnections = true;
-        [DataMember(EmitDefaultValue = false)]
         public bool ConnFormShowOpenPorts = false;
-        [DataMember(EmitDefaultValue = false)]
         public bool ConnFormShowBlocked = false;
 
         // Processes window
-        [DataMember(EmitDefaultValue = false)]
         public System.Windows.Forms.FormWindowState ProcessesFormWindowState = System.Windows.Forms.FormWindowState.Normal;
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Point ProcessesFormWindowLoc = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Size ProcessesFormWindowSize = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, int> ProcessesFormColumnWidths = new();
 
         // Services window
-        [DataMember(EmitDefaultValue = false)]
         public System.Windows.Forms.FormWindowState ServicesFormWindowState = System.Windows.Forms.FormWindowState.Normal;
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Point ServicesFormWindowLoc = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Size ServicesFormWindowSize = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, int> ServicesFormColumnWidths = new();
 
         // UwpPackages window
-        [DataMember(EmitDefaultValue = false)]
         public System.Windows.Forms.FormWindowState UwpPackagesFormWindowState = System.Windows.Forms.FormWindowState.Normal;
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Point UwpPackagesFormWindowLoc = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Size UwpPackagesFormWindowSize = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, int> UwpPackagesFormColumnWidths = new();
 
         // Manage window
-        [DataMember(EmitDefaultValue = false)]
         public bool AskForExceptionDetails = false;
-        [DataMember(EmitDefaultValue = false)]
         public int SettingsTabIndex;
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Point SettingsFormWindowLoc = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public System.Drawing.Size SettingsFormWindowSize = new(0, 0);
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, int> SettingsFormAppListColumnWidths = new();
 
         // Hotkeys
-        [DataMember(EmitDefaultValue = false)]
         public bool EnableGlobalHotkeys = true;
 
         // Whether Manage already offered this user to turn on "Require admin rights for changes" (an installation from
         // before it was on by default). Asked once; not an option the user edits.
-        [DataMember(EmitDefaultValue = false)]
         public bool RequireAdminOffered = false;
 
+        // Whether that offer was made again since this user's tray runs without elevation (an administrator who said no
+        // while it ran elevated, where the password was out of reach of the user's other programs). Not edited by the user.
+        public bool RequireAdminOfferedWithoutElevation = false;
+
         // Position and size of the windows without dedicated fields above, keyed by window (see WindowPlacement).
-        [DataMember(EmitDefaultValue = false)]
         public Dictionary<string, SavedWindowPlacement> WindowPlacements = new();
 
         // Dots per inch of the screen the sizes and column widths above belong to; 0 if unknown (saved by 1.0.0).
-        [DataMember(EmitDefaultValue = false)]
         public int LayoutDpi;
 
         /// <summary>
@@ -234,6 +207,9 @@ namespace Eclusa
         private static readonly object _SyncRoot = new();
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
+        // The cooldown whose refusals were logged: once each, since a flood of them would push every other entry out of
+        // the service's log.
+        private static DateTime _CooldownLogged = DateTime.MinValue;
         private static string? _RateLimitLoadedFrom;
 
         internal static int FailedAttempts
@@ -387,7 +363,7 @@ namespace Eclusa
                     using (var pwdStream = FilesystemProtection.CreateProtectedFile(fileUpdater.TemporaryFilePath, FileShare.None, UserAccess.None, System.Security.AccessControl.FileSystemRights.WriteData))
                     {
                         using var pwdTextStream = new StreamWriter(pwdStream, Encoding.UTF8);
-                        pwdTextStream.Write(hasher.ToString(Pbkdf2.StorageFormat.Tw370));
+                        pwdTextStream.Write(hasher.ToStorageString());
                     }
                     fileUpdater.Commit();
                 }
@@ -432,76 +408,55 @@ namespace Eclusa
             EnsureRateLimitLoadedLocked();
             if (IsInCooldownLocked())
             {
+                if (_CooldownLogged != _CooldownUntilUtc)
+                {
+                    _CooldownLogged = _CooldownUntilUtc;
+                    LogRefusal("too many wrong passwords just before, so none is checked until the wait is over");
+                }
                 return false;
             }
 
             if (password is null)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal("none was given");
                 return false;
             }
 
             try
             {
                 var storedHash = File.ReadAllText(PasswordFilePath, Encoding.UTF8).Trim();
-                bool hashNeedsUpgrade = false;
-                bool isPreHashedFormat = false;
-                Pbkdf2 hasher;
-
-                if (storedHash.StartsWith("Rfc2898-TWv370;", StringComparison.Ordinal))
-                {
-                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw370);
-                }
-                else if (storedHash.StartsWith("Rfc2898-TWv352;", StringComparison.Ordinal))
-                {
-                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Tw352);
-                    hashNeedsUpgrade = true;
-                    isPreHashedFormat = true;
-                }
-                else
-                {
-                    hasher = Pbkdf2.Parse(storedHash, Pbkdf2.StorageFormat.Legacy);
-                    hashNeedsUpgrade = true;
-                    isPreHashedFormat = true;
-                }
-
-                bool matched;
-                if (!isPreHashedFormat)
-                {
-                    matched = hasher.IsHashOf(password);
-                }
-                else
-                {
-                    // Pre-3.7.0 clients pre-hashed the user's passphrase with unsalted SHA-256 hex before PBKDF2.
-                    string legacyClientSha256 = Hasher.HashString(password);
-                    matched = hasher.IsHashOf(legacyClientSha256);
-                }
-
-                if (!matched)
+                Pbkdf2 hasher = Pbkdf2.Parse(storedHash);
+                if (!hasher.IsHashOf(password))
                 {
                     RegisterFailedAttemptLocked();
+                    LogRefusal("it is not the password");
                     return false;
                 }
 
                 SetRateLimitLocked(0, DateTime.MinValue);
 
-                // Upgrade stored hash to Tw370 (or newer parameters) automatically upon a successful check
-                hashNeedsUpgrade = hashNeedsUpgrade ||
-                    (PBKDF2_ITERATIONS != hasher.Iterations) ||
-                    (PBKDF2_ALGO != hasher.Algorithm);
-
-                if (hashNeedsUpgrade)
+                // Stored with other parameters: stored again with the current ones, now that the password is known.
+                if ((PBKDF2_ITERATIONS != hasher.Iterations) || (PBKDF2_ALGO != hasher.Algorithm))
                 {
                     try { SetPass(password); } catch { }
                 }
 
                 return true;
             }
-            catch
+            catch (Exception e)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal($"it could not be checked ({e.GetType().Name}: {e.Message})");
                 return false;
             }
+        }
+
+        // Each refusal is logged with its reason (never anything about the password itself): a refused password the user
+        // typed correctly would otherwise leave no trace.
+        private static void LogRefusal(string why)
+        {
+            Utils.Log($"A password was refused: {why}. Failed tries in a row: {_FailedAttempts}.", Utils.LOG_ID_SERVICE);
         }
 
         internal static bool HasPassword
@@ -598,12 +553,9 @@ namespace Eclusa
         }
     }
 
-    [DataContract(Namespace = "http://schemas.datacontract.org/2004/07/PKSoft")]
     public sealed class ConfigContainer : ISerializable<ConfigContainer>
     {
-        [DataMember(EmitDefaultValue = false)]
         public ServerConfiguration Service;
-        [DataMember(EmitDefaultValue = false)]
         public ControllerSettings Controller;
 
         public ConfigContainer()

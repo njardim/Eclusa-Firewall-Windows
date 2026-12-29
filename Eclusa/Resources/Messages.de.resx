@@ -400,6 +400,9 @@ Möchten Sie sie vor dem Moduswechsel prüfen?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Für diese Änderung sind Administratorrechte erforderlich. Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs und versuchen Sie es erneut.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa wird bereits ausgeführt: Das Symbol befindet sich im Infobereich neben der Uhr. Änderungen, die Administratorrechte erfordern, fragen Windows, wenn Sie sie im Menü von Eclusa auswählen.</value>
+  </data>
   <data name="Stop" xml:space="preserve">
     <value>Stopp</value>
   </data>
@@ -532,7 +535,7 @@ Schalten Sie dies nur ein, wenn Sie WSL 2 verwenden und den Programmen vertrauen
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Administratorrechte für Änderungen verlangen?
-Eclusa nimmt Änderungen dann nur noch von einem Administrator mit erhöhten Rechten an. Ein Programm, das unter Ihrem Konto läuft, kann sie nicht vornehmen, selbst wenn es Ihr Passwort kennt, denn ohne die Windows-Abfrage erhält es keine Administratorrechte. Alles blockieren, den Lernmodus verlassen und Sperren bleiben für alle möglich. Konten ohne Administratorrechte auf diesem Computer verwenden dann „Als Administrator ausführen“ und die Anmeldedaten eines Administrators, um Änderungen vorzunehmen. Neue Installationen beginnen mit dieser Option; Sie können sie später mit „Änderungen nur als Administrator“ ausschalten.</value>
+Ohne diese Option schützt allein Ihr Passwort die Firewall, und Programme, die unter Ihrem Konto laufen, können mitlesen, was Sie in Eclusa im Infobereich eingeben. Mit ihr nimmt Eclusa Änderungen nur noch von einem Administrator mit erhöhten Rechten an: Jede Änderung zeigt zuerst die Windows-Abfrage, auch Administratoren. Ein Programm, das unter Ihrem Konto läuft, kann sie nicht vornehmen, selbst wenn es Ihr Passwort kennt, denn ohne diese Abfrage erhält es keine Administratorrechte. Alles blockieren, den Lernmodus verlassen und Sperren bleiben für alle möglich. Konten ohne Administratorrechte auf diesem Computer beantworten die Abfrage mit den Anmeldedaten eines Administrators oder verwenden zuerst „Als Administrator ausführen“. Neue Installationen beginnen mit dieser Option; Sie können sie später mit „Änderungen nur als Administrator“ ausschalten.</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Diese Eclusa-Version hat „Firewall deaktivieren“, „Erlaube ausgehende Verbindungen“ und „Datenverkehr im LAN zulassen“ nicht mehr, die das Netzwerk für alle Programme öffneten. Ihre Einstellungen nutzten sie: Eclusa startet jetzt mit „Normale Sicherheit“, und das lokale Netzwerk ist nicht mehr für alle Programme offen. Um einem Programm nur das lokale Netzwerk zu erlauben, erlauben Sie es mit „Beschränke auf lokales Netzwerk“.</value>
@@ -554,5 +557,14 @@ Eclusa nimmt Änderungen dann nur noch von einem Administrator mit erhöhten Rec
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Das Passwort kann geändert, aber nicht entfernt werden. Es muss mindestens {0} Zeichen lang sein.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Deaktivieren der Blocklist</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Schließen Sie zuerst „Verwalten“ und versuchen Sie es dann erneut.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Für diese Änderung sind Administratorrechte erforderlich, und „Verwalten“ wurde ohne sie geöffnet. Schließen Sie „Verwalten“, öffnen Sie es erneut und beantworten Sie dann die Windows-Abfrage. Die hier vorgenommenen Änderungen werden nicht übernommen.</value>
   </data>
 </root>

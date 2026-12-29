@@ -1,23 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
-using System.Runtime.Serialization;
 using System.Windows.Forms;
 
 namespace Eclusa
 {
     /// <summary>Saved position, size and maximized state of a window, in screen pixels.</summary>
-    [DataContract(Namespace = "http://schemas.datacontract.org/2004/07/PKSoft")]
     public sealed class SavedWindowPlacement
     {
-        [DataMember]
         public int X;
-        [DataMember]
         public int Y;
-        [DataMember]
         public int Width;
-        [DataMember]
         public int Height;
-        [DataMember(EmitDefaultValue = false)]
         public bool Maximized;
     }
 
@@ -37,6 +31,39 @@ namespace Eclusa
 
             form.Load += (_, _) => Restore(form, key);
             form.FormClosing += (_, _) => Store(form, key);
+        }
+
+        /// <summary>
+        /// Puts a window with a list back where it was, for the windows that have their own fields in
+        /// <see cref="ControllerSettings"/>. Location and size are saved together: a saved size means that the location is
+        /// valid too (X may be 0 or negative).
+        /// </summary>
+        internal static void RestoreList(Form form, ListView list, FormWindowState state, Size size, Point location, Dictionary<string, int> columnWidths)
+        {
+            if (size.Width != 0)
+            {
+                form.Size = size;
+                form.Location = location;
+            }
+            Utils.FixupFormPosition(form);
+            form.WindowState = Utils.RestorableWindowState(state);
+
+            foreach (ColumnHeader col in list.Columns)
+            {
+                if (columnWidths.TryGetValue((string)col.Tag, out int width))
+                    col.Width = width;
+            }
+        }
+
+        /// <summary>What <see cref="RestoreList"/> needs the next time; the widths go to <paramref name="columnWidths"/>.</summary>
+        internal static (FormWindowState State, Size Size, Point Location) OfList(Form form, ListView list, Dictionary<string, int> columnWidths)
+        {
+            columnWidths.Clear();
+            foreach (ColumnHeader col in list.Columns)
+                columnWidths.Add((string)col.Tag, col.Width);
+
+            Rectangle bounds = (form.WindowState == FormWindowState.Normal) ? form.Bounds : form.RestoreBounds;
+            return (form.WindowState, bounds.Size, bounds.Location);
         }
 
         internal static bool IsResizable(Form form)

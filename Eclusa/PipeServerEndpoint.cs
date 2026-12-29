@@ -84,7 +84,7 @@ namespace Eclusa
             // Explicitly grant FullControl (including CreateNewInstance) only to SYSTEM and Administrators,
             // while granting INTERACTIVE logons only ReadWrite (which excludes CreateNewInstance).
             // INTERACTIVE (S-1-5-4) is present in console and Remote Desktop logon tokens, which is where the
-            // tray controller runs (its logon task uses TASK_LOGON_INTERACTIVE_TOKEN). It is deliberately NOT
+            // tray controller runs. It is deliberately NOT
             // AuthenticatedUsers: service accounts, batch/scheduled-task logons and network logons (e.g. SSH)
             // have no business talking to the firewall service.
             var systemSid = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
@@ -96,13 +96,12 @@ namespace Eclusa
             ps.AddAccessRule(new PipeAccessRule(adminsSid, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
             ps.AddAccessRule(new PipeAccessRule(interactiveSid, PipeAccessRights.ReadWrite, System.Security.AccessControl.AccessControlType.Allow));
 
-            // Keep a spare server instance alive across iterations so the pipe name is never vacated
-            // between requests (eliminating any Named Pipe squatting/hijacking window).
+            // Keep a spare server instance alive across iterations, so that a client always finds the pipe. Who may create
+            // the pipe at all is up to its name (see Controller.ServicePipeName).
             NamedPipeServerStream? nextServer = null;
+            bool creationFailureLogged = false;
             try
             {
-                nextServer = CreateServerInstance(ps);
-
                 while (m_Run)
                 {
                     NamedPipeServerStream? pipeServer = null;
@@ -139,13 +138,16 @@ namespace Eclusa
                         var resp = m_RcvCallback(req, callerIsAdmin, callerSessionId, callerProcessId);
                         SerializationHelper.SerializeToPipe(pipeServer, resp);
                     }
-                    catch
+                    catch (Exception e)
                     {
-                        if (m_Run && (nextServer is null))
+                        // Without its pipe the service keeps filtering, but nobody can talk to it: it tries until it can.
+                        bool creationFailed = pipeServer is null;
+                        if (creationFailed && !creationFailureLogged)
                         {
-                            try { nextServer = CreateServerInstance(ps); } catch { }
+                            creationFailureLogged = true;
+                            Utils.LogException(e, Utils.LOG_ID_SERVICE);
                         }
-                        Thread.Sleep(50);
+                        Thread.Sleep(creationFailed ? 1000 : 50);
                     }
                     finally
                     {

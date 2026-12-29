@@ -14,6 +14,10 @@ on:
         description: 'Test the previous version instead: a test written for a fix has to fail there'
         type: boolean
         default: false
+      repeat:
+        description: 'Then run A3 A4 A5 A5 this many more times in each part, each time anew: to catch a rare failure'
+        type: number
+        default: 0
 
 permissions:
   contents: read
@@ -24,7 +28,7 @@ env:
 
   # File name, build.yml run and artifact: the version under test, the one it is upgraded from (A21a, A25).
   INSTALLERS: |-
-    new 51630378394 Eclusa-1.3.0-VS2026-20261224-b2fb9ef-Packages
+    new 52563758979 Eclusa-1.3.0-VS2026-20261229-752682b-Packages
     old 51582498762 Eclusa-1.2.1-VS2026-20261224-3dfa25e-Packages
   PREVIOUS: ${{ inputs.previous }}
 
@@ -124,20 +128,20 @@ jobs:
       matrix:
         include:
           - part: allowing
-            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24
+            tests: A1 A2 A3 A4 A5 A6 A7 A5-A7b A8 A9 A10 A11 A12 A23 A24 A40
           - part: autolearn
             tests: A13 A14 A28
           - part: prompts
             tests: A30 A32 A15 A35
           - part: password
-            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33
+            tests: A16 A17 A18 A19 A20 A29 A27 A31 A33 A36 A38
           - part: looks
             tests: B5 A34
           - part: installer
-            tests: A26 A22 A21a A21b A25
+            tests: A39 A26 A22 A37 A21a A21b A25
     name: vm (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: ${{ inputs.repeat > 0 && 120 || 80 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -199,8 +203,10 @@ jobs:
         if: steps.pick.outputs.tests != ''
         env:
           TESTS: ${{ steps.pick.outputs.tests }}
+          REPEAT: ${{ inputs.repeat }}
         run: |
-          python3 -u Eclusa.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS"
+          # Rounds stop in time for the job's timeout (120 min with repeat): setup before the tests takes about 10 min.
+          python3 -u Eclusa.VmTests/run_tests.py "$RUNNER_TEMP/windows.qcow2" "$RUNNER_TEMP/agent" "$RUNNER_TEMP/programs" "$RUNNER_TEMP/msi" "$RUNNER_TEMP/results" --only "$TESTS" --repeat "${REPEAT:-0}" --minutes 100
 
       - name: Upload the evidence
         if: always() && steps.pick.outputs.tests != ''

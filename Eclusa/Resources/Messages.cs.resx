@@ -362,6 +362,9 @@ Chcete je před změnou režimu zkontrolovat?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Tato změna vyžaduje práva správce. Použijte „Povýšit“ v nabídce v oznamovací oblasti a zkuste to znovu.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa už běží: její ikona je v oznamovací oblasti vedle hodin. Změny, které vyžadují správce, požádají Windows o souhlas, když je zvolíte v její nabídce.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Světlý</value>
   </data>
@@ -533,7 +536,7 @@ Zapněte to, jen pokud WSL 2 používáte a důvěřujete programům, které v n
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Vyžadovat pro změny práva správce?
-Eclusa pak přijímá změny jen od správce se zvýšenými oprávněními. Program spuštěný pod vaším účtem je provést nemůže, ani když zjistí vaše heslo, protože bez výzvy systému Windows nezíská práva správce. Zablokování všeho, ukončení režimu Autotrénink a uzamčení zůstávají dostupné všem. Účty na tomto počítači bez práv správce pak ke změnám použijí „Povýšit“ a přihlašovací údaje správce. Nové instalace začínají se zapnutou volbou; později ji můžete vypnout volbou „Změny vyžadují práva správce“.</value>
+Bez této volby chrání firewall jen vaše heslo a programy spuštěné pod vaším účtem mohou číst, co zadáváte do Eclusy v oznamovací oblasti. Se zapnutou volbou Eclusa přijímá změny jen od správce se zvýšenými oprávněními: každá změna nejprve zobrazí výzvu systému Windows, i správcům. Program spuštěný pod vaším účtem je provést nemůže, ani když zjistí vaše heslo, protože bez této výzvy nezíská práva správce. Zablokování všeho, ukončení režimu Autotrénink a uzamčení zůstávají dostupné všem. Účty na tomto počítači bez práv správce na výzvu odpovědí přihlašovacími údaji správce, nebo nejprve použijí „Povýšit“. Nové instalace začínají se zapnutou volbou; později ji můžete vypnout volbou „Změny vyžadují práva správce“.</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Tato verze Eclusy už nemá „Vypnout firewall“, „Povolit odchozí“ ani „Odblokovat LAN komunikaci“, které otevíraly síť všem programům. Vaše nastavení je používalo: Eclusa nyní startuje v režimu „Normální ochrana“ a místní síť už není otevřená všem programům. Chcete-li programu povolit jen místní síť, povolte ho s volbou „Omezit na lokální síť“.</value>
@@ -555,5 +558,14 @@ Eclusa pak přijímá změny jen od správce se zvýšenými oprávněními. Pro
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Heslo lze změnit, ale ne odebrat. Musí mít alespoň {0} znaků.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Zakázat bloklisty</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Nejprve zavřete okno „Spravovat“ a zkuste to znovu.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Tato změna vyžaduje práva správce a okno „Spravovat“ bylo otevřeno bez nich. Zavřete okno „Spravovat“, otevřete ho znovu a odpovězte na výzvu systému Windows. Změny provedené zde se neuloží.</value>
   </data>
 </root>

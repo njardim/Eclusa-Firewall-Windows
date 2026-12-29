@@ -192,7 +192,7 @@ namespace Eclusa.Tests
             Assert.IsFalse(PasswordLock.IsAllowedWithoutPassword(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
             Assert.IsFalse(PasswordLock.IsAllowedWhileLocked(MessageType.ADD_EXCEPTIONS, FirewallMode.Normal, null, true));
 
-            var sent = (PipeMessageAddExceptions)SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageAddExceptions.CreateRequest(new List<FirewallExceptionV3> { app }, "k")), PipeMessageComError.Instance);
+            var sent = (PipeMessageAddExceptions)SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(PipeMessageAddExceptions.CreateRequest(new List<FirewallExceptionV3> { app }, "k", setInForm: true)), PipeMessageComError.Instance);
             Assert.AreEqual("k", sent.Authorization);
             Assert.AreEqual(app.Subject, sent.Exceptions[0].Subject);
         }

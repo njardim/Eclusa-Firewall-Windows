@@ -178,7 +178,7 @@ namespace Eclusa
             if (!Utils.ConfirmCodeRunnerExceptions(list, this))
                 return;
 
-            TmpConfig.Service.ActiveProfile.AddExceptions(list);
+            TmpConfig.Service.ActiveProfile.AddExceptions(list, ExceptionAddMode.Allow);
             RebuildExceptionsList();
         }
 
@@ -384,7 +384,7 @@ namespace Eclusa
                 default:
                     throw new NotImplementedException();
             }
-            li.SubItems.Add(ex.CreationDate.ToString("yyyy/MM/dd HH:mm"));
+            li.SubItems.Add(ex.CreationDate.ToLocalTime().ToString("yyyy/MM/dd HH:mm"));
 
             if (ex.Policy.PolicyType == PolicyType.HardBlock)
             {
@@ -453,12 +453,15 @@ namespace Eclusa
 
             bool serviceChanged = !System.Linq.Enumerable.SequenceEqual(SerializationHelper.Serialize(m_BaselineService), SerializationHelper.Serialize(TmpConfig.Service));
 
-            // The service refuses these changes from a non-elevated controller. Say so now, while the user can still
-            // elevate and retry, instead of closing the form and losing the edits to a generic error.
+            // The service refuses these changes from a non-elevated controller. Manage opens elevated for them, after the
+            // Windows prompt; this one runs without because the prompt was cancelled. Say so now, with the form still open:
+            // the user can undo what the service would refuse and keep the options of this tray and the password, instead
+            // of losing every edit to a generic error. The tray does not elevate while Manage is open (closing it would lose
+            // what was typed here), so the way on is to close Manage and open it again, which shows the prompt.
             // While the option is on, every change needs an administrator, turning it off included. Turning it on does not.
             if (!Utils.RunningAsAdmin() && m_OriginalRequireAdminForChanges && serviceChanged)
             {
-                MessageBox.Show(this, Resources.Messages.ChangesRequireAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                MessageBox.Show(this, Resources.Messages.ManageOpenedWithoutAdministrator, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
 
@@ -605,8 +608,9 @@ namespace Eclusa
                 {
                     // Remove old rule
                     TmpConfig.Service.ActiveProfile.AppExceptions.Remove(oldEx);
-                    // Add new rule
-                    TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
+                    // Add new rule. Others that this program has are in the list too, each with what it allows: they stay.
+                    // Those of a program chosen now instead of the old one were not shown in the form.
+                    AddExceptionsFromForm(f.ExceptionSettings, oldEx.Subject);
                     RebuildExceptionsList();
                 }
             }
@@ -619,9 +623,18 @@ namespace Eclusa
             using var f = new ApplicationExceptionForm(FirewallExceptionV3.Default);
             if (Utils.ShowModalOver(f, this) == DialogResult.OK)
             {
-                TmpConfig.Service.ActiveProfile.AddExceptions(f.ExceptionSettings);
+                AddExceptionsFromForm(f.ExceptionSettings, null);
                 RebuildExceptionsList();
             }
+        }
+
+        // modifiedSubject: whose exception the form showed, null for a new one.
+        private void AddExceptionsFromForm(List<FirewallExceptionV3> exceptions, ExceptionSubject? modifiedSubject)
+        {
+            ExceptionAddMode mode = ExceptionAddMode.Allow;     // several, from the database: the form did not show them
+            if (exceptions.Count == 1)
+                mode = (modifiedSubject is not null) && exceptions[0].Subject.Equals(modifiedSubject) ? ExceptionAddMode.Extend : ExceptionAddMode.Replace;
+            TmpConfig.Service.ActiveProfile.AddExceptions(exceptions, mode);
         }
 
         private void chkEnablePassword_CheckedChanged(object sender, EventArgs e)
@@ -635,13 +648,9 @@ namespace Eclusa
             this.Activate();
         }
 
-        private static void OpenProjectHomepage()
+        private void OpenProjectHomepage()
         {
-            try
-            {
-                Utils.StartProcessAndForget(AppPaths.ProjectUrl, string.Empty, false);
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, AppPaths.ProjectUrl);
         }
 
         // The questions and answers installed with Eclusa; the project's page if they are not there (a copy without its files).
@@ -654,11 +663,7 @@ namespace Eclusa
                 return;
             }
 
-            try
-            {
-                Process.Start(new ProcessStartInfo(faq) { UseShellExecute = true })?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, faq);
         }
 
         private void listApplications_DoubleClick(object sender, EventArgs e)
@@ -705,12 +710,7 @@ namespace Eclusa
 
         private void lblLinkLicense_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            try
-            {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "License.rtf"));
         }
 
         private void btnImport_Click(object sender, EventArgs e)
@@ -851,12 +851,7 @@ namespace Eclusa
 
         private void listApplications_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)listApplications.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column, IconList);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            listApplications.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(listApplications, e.Column, IconList);
             RebuildExceptionsList();
         }
 
@@ -868,12 +863,7 @@ namespace Eclusa
 
         private void lblLinkAttributions_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            try
-            {
-                var psi = new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt")) { UseShellExecute = true };
-                Process.Start(psi)?.Dispose();
-            }
-            catch { }
+            Utils.OpenForUserOrSay(this, Path.Combine(Path.GetDirectoryName(AppPaths.ExecutablePath), "doc", "Attributions.txt"));
         }
 
         private void SettingsForm_KeyDown(object sender, KeyEventArgs e)

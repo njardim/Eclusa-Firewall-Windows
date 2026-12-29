@@ -2,7 +2,6 @@
   "Name": "Edge_traversal",
   "Components": [],
   "Flags": {
-    "UI:SPECIAL": null,
-    "SERVICE:FLAG": null
+    "UI:SPECIAL": null
   }
 }

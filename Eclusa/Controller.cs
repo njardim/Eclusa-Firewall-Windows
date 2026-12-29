@@ -6,11 +6,20 @@ namespace Eclusa
 {
     public sealed class Controller
     {
+        // Windows lets only administrators and the system create a pipe whose name starts with this prefix; anyone the pipe
+        // itself allows can connect to it. So no other program can stand in for the service, which would give it the
+        // password, nor take the name first and keep the service from starting.
+        internal const string ServicePipeName = @"ProtectedPrefix\Administrators\EclusaController";
+
         private readonly PipeClientEndpoint Endpoint;
 
-        public Controller(string serverEndpoint)
+        public Controller() :
+            this(ServicePipeName)
+        { }
+
+        internal Controller(string pipeName)
         {
-            Endpoint = new PipeClientEndpoint(serverEndpoint);
+            Endpoint = new PipeClientEndpoint(pipeName);
         }
 
         public MessageType GetServerConfig(out ServerConfiguration? serverConfig, out ServerState? serverState, ref Guid clientChangeset, string? autoLearnKey = null)
@@ -51,9 +60,9 @@ namespace Eclusa
             return ((resp?.Config is null) || resp.Config.ExceptionsOmitted) ? null : resp.Config;
         }
 
-        public PipeMessage AddExceptions(List<FirewallExceptionV3> exceptions, string? actionKey)
+        public PipeMessage AddExceptions(List<FirewallExceptionV3> exceptions, string? actionKey, bool setInForm)
         {
-            return Endpoint.QueueMessage(PipeMessageAddExceptions.CreateRequest(exceptions, actionKey)).Response;
+            return Endpoint.QueueMessage(PipeMessageAddExceptions.CreateRequest(exceptions, actionKey, setInForm)).Response;
         }
 
         public void ReleaseKey(string key)
@@ -124,6 +133,20 @@ namespace Eclusa
         public MessageType OpenSelfUpdateWindow()
         {
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)).Response.Type;
+        }
+
+        // An elevated tray hands over to one without elevation, which the service starts in this session once this process
+        // has exited, telling it the changeset whose notices this one had shown. Only an elevated Eclusa is answered.
+        public MessageType StartTrayAfterExit(Guid told)
+        {
+            return Endpoint.QueueMessage(new PipeMessageStartTrayAfterExit(told)).Response.Type;
+        }
+
+        // Has the service open a web page or a document as the user of this session, without elevation, or show a file selected
+        // in its folder. Only an elevated Eclusa is answered, and only for what OpenForUserTarget accepts.
+        public MessageType OpenForUser(string target, bool select = false)
+        {
+            return Endpoint.QueueMessage(new PipeMessageOpenForUser(target, select)).Response.Type;
         }
 
         public MessageType RequestServerStop()

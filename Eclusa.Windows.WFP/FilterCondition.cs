@@ -124,11 +124,6 @@ namespace Eclusa.Windows.WFP
             _nativeStruct = new Interop.FWPM_FILTER_CONDITION0();
         }
 
-        internal FilterCondition(Interop.FWPM_FILTER_CONDITION0 cond0)
-        {
-            _nativeStruct = cond0;
-        }
-
         public FilterCondition(Guid fieldKey, FieldMatchType matchType, Interop.FWP_CONDITION_VALUE0 conditionValue)
         {
             _nativeStruct.fieldKey = fieldKey;
@@ -162,9 +157,6 @@ namespace Eclusa.Windows.WFP
 
     public sealed class IpFilterCondition : FilterCondition
     {
-        private static readonly byte[] MaskByteBitsLookup = new byte[]
-        { 0x00, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF };
-
         private SafeHGlobalHandle? nativeMem;
 
         public IpFilterCondition(IPAddress addr, byte subnetLen, RemoteOrLocal peer)
@@ -190,15 +182,7 @@ namespace Eclusa.Windows.WFP
                     }
                     else
                     {
-                        // Convert CIDR subnet length to byte array
-                        uint maskBits = 0;
-                        int prefix = subnetLen;
-                        for (int i = 0; i < 4; ++i)
-                        {
-                            int s = (prefix < 8) ? prefix : 8;
-                            maskBits = (maskBits << 8) | MaskByteBitsLookup[s];
-                            prefix -= s;
-                        }
+                        uint maskBits = (subnetLen == 0) ? 0u : (uint.MaxValue << (32 - subnetLen));    // shifting by 32 shifts by 0
                         Array.Reverse(addressBytes);
 
                         var addrAndMask4 = new Interop.FWP_V4_ADDR_AND_MASK { addr = BitConverter.ToUInt32(addressBytes, 0), mask = maskBits };
@@ -522,17 +506,6 @@ namespace Eclusa.Windows.WFP
 
         private static string GetServiceSidFromName(string serviceName)
         {
-#if false
-            /*
-             * This piece of code is the "standard" solution, but it only
-             * allows retrieval of service SIDs for already installed services.
-             * Also, it is about 8x slower.
-             */
-            NTAccount f = new NTAccount(@"NT SERVICE\" + serviceName);
-            SecurityIdentifier sid = (SecurityIdentifier)f.Translate(typeof(SecurityIdentifier));
-            return sid.ToString();
-#endif
-
             // For the steps of converting a service name to a service SID, see:
             // https://pcsxcetrasupport3.wordpress.com/2013/09/08/how-do-you-get-a-service-sid-from-a-service-name/
 
@@ -596,14 +569,6 @@ namespace Eclusa.Windows.WFP
         }
 
         private SafeHandle sidNativeMem;
-
-        public PackageIdFilterCondition(IntPtr sid)
-        {
-            if (!VersionInfo.Win8OrNewer)
-                throw new NotSupportedException("FWPM_CONDITION_ALE_PACKAGE_ID requires Windows 8 or newer.");
-
-            Init(PInvokeHelper.CopyNativeSid(sid));
-        }
 
         public PackageIdFilterCondition(string sid)
         {

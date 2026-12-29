@@ -40,6 +40,111 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void ANoticeThatAClickActsOnMayStayOnScreenForAWhileAfterItEndedHere()
+        {
+            var now = System.TimeSpan.Zero;
+            var queue = new BalloonQueue(_ => { }, () => 5, () => now);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "nothing was shown");
+
+            queue.Add(Notice("rules changed", () => { }));
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "while on screen it is busy, which says more");
+            for (int i = 0; queue.IsBusy; ++i)      // on screen while the user is there: no longer counted after 5 + 30 s
+            {
+                Assert.IsTrue(i < 40);
+                now += System.TimeSpan.FromSeconds(1);
+                queue.Tick(notificationOnScreen: true, userIsActive: true);
+            }
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "Windows may still show it");
+            now += BalloonQueue.ClickableMayLinger - System.TimeSpan.FromSeconds(1);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now += System.TimeSpan.FromSeconds(1);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "only for a while");
+
+            // One that a click does nothing on leaves it as it was; a click on the screen or in the notification center ends it.
+            queue.Add(Notice("password needed", () => { }));
+            queue.Closed();
+            queue.Tick(notificationOnScreen: false, userIsActive: true);
+            queue.Closed();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            queue.Add(Notice("settings updated"));
+            queue.Tick(notificationOnScreen: false, userIsActive: true);
+            queue.Closed();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "it may be on screen still, beside the newer one");
+            queue.EndByClick();
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "clicked: Windows took it away");
+
+            queue.Add(Notice("rules changed", () => { }));
+            queue.EndByClick();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen);
+        }
+
+        [TestMethod]
+        public void OnlyANoticeThatAClickActsOnIsTakenToStayAndANotificationKeepingTheKeyboardKeepsItLonger()
+        {
+            var now = System.TimeSpan.Zero;
+            var queue = new BalloonQueue(_ => { }, () => 5, () => now);
+            void EndOnScreen()
+            {
+                queue.Tick(notificationOnScreen: true, userIsActive: true);
+                queue.Closed();
+            }
+
+            queue.Add(Notice("settings updated"));
+            EndOnScreen();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "a click does nothing on it");
+
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now += System.TimeSpan.FromMinutes(1);
+            queue.Add(Notice("settings updated"));
+            EndOnScreen();
+            now += System.TimeSpan.FromSeconds(61);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "the newer one, which a click does nothing on, does not count it again");
+
+            // While a notification keeps the keyboard, the while counts again from then, up to its limit.
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            System.TimeSpan ended = now;
+            now += System.TimeSpan.FromSeconds(110);
+            queue.NotificationKeepsKeyboard();
+            now = ended + System.TimeSpan.FromSeconds(229);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now = ended + System.TimeSpan.FromSeconds(231);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "2 minutes after it was last seen keeping the keyboard");
+            queue.NotificationKeepsKeyboard();
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "once it has run out, a notification with the keyboard does not bring it back");
+
+            // Also while a newer one waits behind it on screen.
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            ended = now;
+            queue.Add(Notice("settings updated"));
+            now += System.TimeSpan.FromSeconds(100);
+            Assert.IsTrue(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "busy, which says more");
+            Assert.IsTrue(queue.ClickableMayStay);
+            queue.NotificationKeepsKeyboard();
+            now += System.TimeSpan.FromSeconds(50);
+            EndOnScreen();
+            now = ended + System.TimeSpan.FromSeconds(210);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen, "counted from when the keyboard was last seen kept");
+
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            ended = now;
+            while (now - ended < BalloonQueue.ClickableMayLingerAtMost)
+            {
+                Assert.IsTrue(queue.ClickableMayBeOnScreen);
+                queue.NotificationKeepsKeyboard();
+                now += System.TimeSpan.FromMinutes(1);
+            }
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "not for longer than its limit");
+        }
+
+        [TestMethod]
         public void AClickIsForTheNoticeOnScreenNotForTheOneThatWaits()
         {
             var clicked = new List<string>();
@@ -134,6 +239,59 @@ namespace Eclusa.Tests
                 Assert.IsFalse(queue.IsBusy);
             }
         }
+
+        // A notice of the service that was never on screen is only in the notification center, which goes with this tray's
+        // icon: the tray that takes over has to show it again. The tray's own confirmations are not handed over.
+        [TestMethod]
+        public void AServiceNoticeNeverOnScreenIsRemembered()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 300);
+            queue.Add(Notice("confirmation"));
+            for (int second = 0; second < 7; ++second)
+                queue.Tick(false, false);
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.MissedServiceNotice, "a confirmation of the tray");
+            Assert.IsFalse(queue.HasServiceNotice);
+
+            queue.Add(ServiceNotice("seen"));
+            Assert.IsTrue(queue.HasServiceNotice, "on screen");
+            queue.Add(Notice("confirmation"));
+            queue.Tick(true, true);
+            queue.Tick(false, true);
+            Assert.IsFalse(queue.MissedServiceNotice, "it was on screen");
+            Assert.IsFalse(queue.HasServiceNotice, "only a confirmation waits");
+            queue.ShowNext();
+            Assert.IsFalse(queue.HasServiceNotice, "a confirmation is on screen");
+            queue.End();
+
+            queue.Add(ServiceNotice("missed"));
+            for (int second = 0; second < 7; ++second)
+                queue.Tick(false, false);
+            Assert.IsTrue(queue.MissedServiceNotice);
+        }
+
+        // Windows may close a notice that never came on screen; within the first second its word is about the one before.
+        [TestMethod]
+        public void AServiceNoticeWindowsClosedUnseenIsRemembered()
+        {
+            var queue = new BalloonQueue(_ => { }, () => 300);
+            queue.Add(ServiceNotice("notice"));
+            queue.Closed();
+            Assert.IsTrue(queue.IsBusy, "the word was about the one before");
+            queue.Tick(false, false);
+            queue.Closed();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsTrue(queue.MissedServiceNotice);
+
+            var seen = new BalloonQueue(_ => { }, () => 300);
+            seen.Add(ServiceNotice("notice"));
+            seen.Tick(true, false);
+            seen.Closed();
+            seen.Closed();      // Windows often says so twice
+            Assert.IsFalse(seen.MissedServiceNotice);
+        }
+
+        private static Balloon ServiceNotice(string text) => new(text, ToolTipIcon.Info, 5000, FromService: true);
 
         [TestMethod]
         public void ANoticeThatNeverSeemsToGoDoesNotHoldBackTheNextOneForEver()

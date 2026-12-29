@@ -185,7 +185,7 @@ namespace VmTests
                 case "gone": return Ui.WaitGone(r, timeout);
                 case "click": Ui.Click(Ui.Find(r, timeout), Bool(r, "double"), Bool(r, "right"), Bool(r, "mouse")); return null;
                 case "clickat": Ui.ClickAt(Int(r, "x", 0), Int(r, "y", 0)); return null;
-                case "type": Ui.SetText(Ui.Find(r, timeout), Str(r, "text")); return null;
+                case "type": return Ui.SetText(Ui.Find(r, timeout), Str(r, "text"));
                 case "keys": Keyboard.Press(Str(r, "text")); return null;
                 case "focus": Ui.Activate(Ui.Find(r, timeout)); return null;
                 case "tree": return Ui.Tree(Ui.Find(r, timeout), Int(r, "depth", 6));
@@ -447,11 +447,32 @@ namespace VmTests
             Thread.Sleep(120);
         }
 
-        internal static void SetText(AutomationElement e, string text)
+        /// <summary>Types the text into the element and says where the keyboard was meanwhile: the keys go wherever it is.
+        /// The window in front and the one with the focus are noted before and after the click and after any character
+        /// that changed them; at the end, how many characters the box holds and where its caret is.</summary>
+        internal static string SetText(AutomationElement e, string text)
         {
+            var trace = new StringBuilder();
+            IntPtr box = new IntPtr(e.Current.NativeWindowHandle);
+            void Note(string what) => trace.Append(DateTime.Now.ToString("HH:mm:ss.fff")).Append(' ').Append(what).Append("; ");
+            Note("before the click: " + Native.KeyboardAt(box, false));
             Click(e, false, false);
+            Note("after the click: " + Native.KeyboardAt(box, false) + Native.KeysHeld());
             Keyboard.Press("^a{DEL}");
-            Keyboard.Type(text);
+            string last = Native.KeyboardAt(box, false);
+            Note("emptied: " + last);
+            // One character at a time, 5 ms apart, with a look at the keyboard after each.
+            for (int i = 0; i < text.Length; ++i)
+            {
+                Native.SendKey(0, text[i], 4 /* KEYEVENTF_UNICODE */);
+                Native.SendKey(0, text[i], 4 | 2);
+                Thread.Sleep(5);
+                string now = Native.KeyboardAt(box, false);
+                if (now != last) { Note($"after character {i + 1}: {now}"); last = now; }
+            }
+            Thread.Sleep(80);
+            Note($"the box holds {Native.TextLength(box)} of {text.Length} characters; {Native.KeyboardAt(box, true)}");
+            return trace.ToString();
         }
 
         // Windows 11 hides new icons in an overflow area, so the click on the icon is replaced by the message Windows would
@@ -492,17 +513,6 @@ namespace VmTests
     static class Keyboard
     {
         static readonly Dictionary<string, byte> Named = new Dictionary<string, byte> { ["ENTER"] = 0x0D, ["ESC"] = 0x1B, ["DEL"] = 0x2E, ["TAB"] = 0x09, ["F4"] = 0x73, ["DOWN"] = 0x28 };
-
-        internal static void Type(string text)
-        {
-            foreach (char c in text)
-            {
-                Native.SendKey(0, c, 4 /* KEYEVENTF_UNICODE */);
-                Native.SendKey(0, c, 4 | 2);
-                Thread.Sleep(5);
-            }
-            Thread.Sleep(80);
-        }
 
         // SendKeys' notation: ^ Ctrl, + Shift, % Alt before a key; {NAME} for keys without a character.
         internal static void Press(string keys)
@@ -632,5 +642,49 @@ namespace VmTests
         [DllImport("user32.dll")] internal static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
         [DllImport("user32.dll")] internal static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
         [DllImport("user32.dll", SetLastError = true)] internal static extern bool LockWorkStation();
+
+        [StructLayout(LayoutKind.Sequential)] internal struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct GUITHREADINFO { public int cbSize, flags; public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret; public RECT rcCaret; }
+        [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
+        static string ClassOf(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return "none";
+            var name = new StringBuilder(256);
+            GetClassName(hwnd, name, name.Capacity);
+            // WindowsForms10.EDIT.app.0.xxxx: only the kind of window says something.
+            string[] parts = name.ToString().Split('.');
+            return parts.Length > 2 && parts[0] == "WindowsForms10" ? "WinForms " + parts[1] : name.ToString();
+        }
+
+        /// <summary>The window in front (class, process) and the one with the focus in its thread ("the box" when it is
+        /// the given one); with the caret's position when it is in the box.</summary>
+        internal static string KeyboardAt(IntPtr box, bool caret)
+        {
+            IntPtr front = GetForegroundWindow();
+            GetWindowThreadProcessId(front, out int pid);
+            var info = new GUITHREADINFO { cbSize = Marshal.SizeOf(typeof(GUITHREADINFO)) };
+            string focus = !GetGUIThreadInfo(0, ref info) ? "unknown" : (box != IntPtr.Zero && info.hwndFocus == box) ? "the box" : ClassOf(info.hwndFocus);
+            string at = caret && box != IntPtr.Zero && info.hwndCaret == box ? $", caret at x {info.rcCaret.Left}" : "";
+            return $"front {ClassOf(front)} of {pid}, focus {focus}{at}";
+        }
+
+        internal static string KeysHeld()
+        {
+            var held = new[] { (0x10, "Shift"), (0x11, "Ctrl"), (0x12, "Alt"), (0x5B, "Win"), (0x5C, "Win") }
+                .Where(k => (GetAsyncKeyState(k.Item1) & 0x8000) != 0).Select(k => k.Item2).Distinct().ToList();
+            return held.Count == 0 ? "" : ", keys held: " + string.Join(" ", held);
+        }
+
+        /// <summary>WM_GETTEXTLENGTH; -1 if the window did not answer.</summary>
+        internal static int TextLength(IntPtr box)
+        {
+            if (box == IntPtr.Zero) return -1;
+            return SendMessageTimeout(box, 0x000E /* WM_GETTEXTLENGTH */, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 1000, out IntPtr length) == IntPtr.Zero
+                ? -1 : length.ToInt32();
+        }
     }
 }

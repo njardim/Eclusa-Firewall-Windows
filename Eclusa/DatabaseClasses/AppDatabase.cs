@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Runtime.Serialization;
 using System.Globalization;
 using Microsoft.Samples.TaskDialog;
 using System.Text.Json.Serialization;
@@ -8,10 +7,8 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa.DatabaseClasses
 {
-    [DataContract(Namespace = "Eclusa")]
     class AppDatabase : ISerializable<AppDatabase>
     {
-        [DataMember(Name = "KnownApplications")]
         private readonly List<Application> _KnownApplications;
 
         public static string DBPath

@@ -94,22 +94,10 @@ namespace Eclusa
             // Retrieve IP tables while waiting for log entries
 
             DateTime now = DateTime.Now;
-            TcpTable tcpTable = NetStat.GetExtendedTcp4Table(false);
-            foreach (TcpRow tcpRow in tcpTable)
+            foreach (TcpRow tcpRow in NetStat.GetTcpRows())
             {
                 if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
                   || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
-                {
-                    var path = GetPathFromPidCached(procCache, tcpRow.ProcessId);
-                    var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "TCP", tcpRow.LocalEndPoint, tcpRow.RemoteEndPoint, tcpRow.State.ToString(), now, RuleDirection.Invalid, packageList);
-                }
-            }
-            tcpTable = NetStat.GetExtendedTcp6Table(false);
-            foreach (TcpRow tcpRow in tcpTable)
-            {
-                if ((chkShowListen.Checked && (tcpRow.State == TcpState.Listen))
-                 || (chkShowActive.Checked && (tcpRow.State != TcpState.Listen)))
                 {
                     var path = GetPathFromPidCached(procCache, tcpRow.ProcessId);
                     var pi = ProcessInfo.Create(tcpRow.ProcessId, path, packageList, servicePids);
@@ -120,15 +108,7 @@ namespace Eclusa
             if (chkShowListen.Checked)
             {
                 var dummyEP = new IPEndPoint(0, 0);
-                var udpTable = NetStat.GetExtendedUdp4Table(false);
-                foreach (UdpRow udpRow in udpTable)
-                {
-                    var path = GetPathFromPidCached(procCache, udpRow.ProcessId);
-                    var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
-                    ConstructListItem(itemColl, pi, "UDP", udpRow.LocalEndPoint, dummyEP, "Listen", now, RuleDirection.Invalid, packageList);
-                }
-                udpTable = NetStat.GetExtendedUdp6Table(false);
-                foreach (UdpRow udpRow in udpTable)
+                foreach (UdpRow udpRow in NetStat.GetUdpRows())
                 {
                     var path = GetPathFromPidCached(procCache, udpRow.ProcessId);
                     var pi = ProcessInfo.Create(udpRow.ProcessId, path, packageList, servicePids);
@@ -326,12 +306,7 @@ namespace Eclusa
 
         private void list_ColumnClick(object sender, ColumnClickEventArgs e)
         {
-            var oldSorter = (ListViewItemComparer)list.ListViewItemSorter;
-            var newSorter = new ListViewItemComparer(e.Column);
-            if ((oldSorter != null) && (oldSorter.Column == newSorter.Column))
-                newSorter.Ascending = !oldSorter.Ascending;
-
-            list.ListViewItemSorter = newSorter;
+            ListViewItemComparer.SortBy(list, e.Column);
         }
 
         private void btnRefresh_Click(object sender, EventArgs e)
@@ -357,25 +332,11 @@ namespace Eclusa
         private void ConnectionsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             View.Dispose();
-            ActiveConfig.Controller.ConnFormWindowState = this.WindowState;
-            if (this.WindowState == FormWindowState.Normal)
-            {
-                ActiveConfig.Controller.ConnFormWindowSize = this.Size;
-                ActiveConfig.Controller.ConnFormWindowLoc = this.Location;
-            }
-            else
-            {
-                ActiveConfig.Controller.ConnFormWindowSize = this.RestoreBounds.Size;
-                ActiveConfig.Controller.ConnFormWindowLoc = this.RestoreBounds.Location;
-            }
-
-            ActiveConfig.Controller.ConnFormShowConnections = this.chkShowActive.Checked;
-            ActiveConfig.Controller.ConnFormShowOpenPorts = this.chkShowListen.Checked;
-            ActiveConfig.Controller.ConnFormShowBlocked = this.chkShowBlocked.Checked;
-
-            ActiveConfig.Controller.ConnFormColumnWidths.Clear();
-            foreach (ColumnHeader col in list.Columns)
-                ActiveConfig.Controller.ConnFormColumnWidths.Add((string)col.Tag, col.Width);
+            ControllerSettings settings = ActiveConfig.Controller;
+            (settings.ConnFormWindowState, settings.ConnFormWindowSize, settings.ConnFormWindowLoc) = WindowPlacement.OfList(this, list, settings.ConnFormColumnWidths);
+            settings.ConnFormShowConnections = this.chkShowActive.Checked;
+            settings.ConnFormShowOpenPorts = this.chkShowListen.Checked;
+            settings.ConnFormShowBlocked = this.chkShowBlocked.Checked;
 
             ActiveConfig.Controller.Save();
             IconScanner.Dispose();
@@ -386,41 +347,29 @@ namespace Eclusa
             Utils.SetDoubleBuffering(list, true);
             list.ListViewItemSorter = new ListViewItemComparer(9, null, false);
 
-            // Location and size are saved together; a saved size means the location is valid too (X may be 0 or negative).
-            if (ActiveConfig.Controller.ConnFormWindowSize.Width != 0)
-            {
-                this.Size = ActiveConfig.Controller.ConnFormWindowSize;
-                this.Location = ActiveConfig.Controller.ConnFormWindowLoc;
-            }
-            Utils.FixupFormPosition(this);
-            this.WindowState = Utils.RestorableWindowState(ActiveConfig.Controller.ConnFormWindowState);
-            this.chkShowActive.Checked = ActiveConfig.Controller.ConnFormShowConnections;
-            this.chkShowListen.Checked = ActiveConfig.Controller.ConnFormShowOpenPorts;
-            this.chkShowBlocked.Checked = ActiveConfig.Controller.ConnFormShowBlocked;
-
-            foreach (ColumnHeader col in list.Columns)
-            {
-                if (ActiveConfig.Controller.ConnFormColumnWidths.TryGetValue((string)col.Tag, out int width))
-                    col.Width = width;
-            }
+            ControllerSettings settings = ActiveConfig.Controller;
+            WindowPlacement.RestoreList(this, list, settings.ConnFormWindowState, settings.ConnFormWindowSize, settings.ConnFormWindowLoc, settings.ConnFormColumnWidths);
+            this.chkShowActive.Checked = settings.ConnFormShowConnections;
+            this.chkShowListen.Checked = settings.ConnFormShowOpenPorts;
+            this.chkShowBlocked.Checked = settings.ConnFormShowBlocked;
 
             EnableListUpdate = true;
             UpdateList();
         }
 
-        private static bool TryGetExistingProcessFolder(ProcessInfo? pi, out string folderPath)
+        // The program's file, shown selected in its folder by "Open folder" (Utils.ShowInFolder).
+        private static bool TryGetExistingProcessFile(ProcessInfo? pi, out string filePath)
         {
-            folderPath = string.Empty;
+            filePath = string.Empty;
             if (pi is null || Utils.IsNullOrEmpty(pi.Path) || string.Equals(pi.Path, "System", StringComparison.OrdinalIgnoreCase))
                 return false;
 
             try
             {
-                string? dir = System.IO.Path.GetDirectoryName(pi.Path);
-                if (string.IsNullOrWhiteSpace(dir) || !System.IO.Directory.Exists(dir))
+                if (!System.IO.File.Exists(pi.Path))
                     return false;
 
-                folderPath = dir!;
+                filePath = pi.Path;
                 return true;
             }
             catch
@@ -448,7 +397,7 @@ namespace Eclusa
             bool singleSelection = list.SelectedItems.Count == 1;
             ProcessInfo? singlePi = singleSelection ? (list.SelectedItems[0].Tag as ProcessInfo) : null;
             mnuCopyPath.Enabled = singleSelection && singlePi is not null && !Utils.IsNullOrEmpty(singlePi.Path);
-            mnuOpenFolder.Enabled = singleSelection && TryGetExistingProcessFolder(singlePi, out _);
+            mnuOpenFolder.Enabled = singleSelection && TryGetExistingProcessFile(singlePi, out _);
         }
 
         private void mnuCloseProcess_Click(object sender, EventArgs e)
@@ -489,7 +438,9 @@ namespace Eclusa
         private void mnuUnblock_Click(object sender, EventArgs e)
         {
             // The password, if the service needs it, is asked when the change starts and sent with it.
-            using ServiceKey? action = Controller.BeginTrayAction();
+            // When changes need an administrator, the elevated tray opens Connections again, where the user picks once more:
+            // what is picked here, without elevation, is not carried over.
+            using ServiceKey? action = Controller.BeginTrayAction(ElevatedAction.Connections);
             if (action is null)
                 return;
 
@@ -523,54 +474,59 @@ namespace Eclusa
 
         private void mnuVirusTotal_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.virustotal.com/latest-scan/{0}";
                 string hash = Hasher.HashFileInUse(((ProcessInfo)li.Tag).Path);
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, hash);
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void mnuFileNameOnTheWeb_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string filename = System.IO.Path.GetFileName(((ProcessInfo)li.Tag).Path);
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(filename));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(filename));
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void mnuRemoteAddressOnTheWeb_Click(object sender, EventArgs e)
         {
+            string url;
             try
             {
                 ListViewItem li = list.SelectedItems[0];
 
                 const string urlTemplate = @"https://www.google.com/search?q={0}";
                 string address = li.SubItems[6].Text;
-                string url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(address));
-                Utils.StartProcessAndForget(url, string.Empty, false);
+                url = string.Format(CultureInfo.InvariantCulture, urlTemplate, Uri.EscapeDataString(address));
             }
             catch
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return;
             }
+            Utils.OpenForUserOrSay(this, url);
         }
 
         private void ConnectionsForm_KeyDown(object sender, KeyEventArgs e)
@@ -610,20 +566,14 @@ namespace Eclusa
                 return;
 
             var pi = list.SelectedItems[0].Tag as ProcessInfo;
-            if (!TryGetExistingProcessFolder(pi, out string folderPath))
+            if (!TryGetExistingProcessFile(pi, out string filePath))
             {
                 MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                 return;
             }
 
-            try
-            {
-                Utils.StartProcessAndForget(folderPath, string.Empty, false);
-            }
-            catch
-            {
-                MessageBox.Show(this, Resources.Messages.CannotGetPathOfProcess, Resources.Messages.Eclusa, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-            }
+            // The folder opens with the program selected: opening the folder itself could run a program put in its place.
+            Utils.OpenForUserOrSay(this, filePath, select: true);
         }
     }
 }

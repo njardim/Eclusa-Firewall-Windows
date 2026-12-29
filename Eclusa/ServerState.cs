@@ -3,27 +3,21 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using System.Runtime.Serialization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Eclusa
 {
-    [DataContract(Namespace = "Eclusa")]
     public class UpdateModule
     {
-        [DataMember, AllowNull]
+        [AllowNull]
         public string Component;
-        [DataMember]
         public string? ComponentVersion;
-        [DataMember]
         public string? DownloadHash;
-        [DataMember]
         public string? UpdateURL;
     }
 
-    [DataContract(Namespace = "Eclusa")]
     public class UpdateDescriptor : ISerializable<UpdateDescriptor>
     {
         private const int P256_COORD_BYTES = 32;
@@ -43,11 +37,8 @@ namespace Eclusa
         public const string MODULE_NAME_HOSTS = "HostsFile";
         public const string MODULE_NAME_DATABASE = "Database";
 
-        [DataMember]
         public string MagicWord = EXPECTED_MAGIC_WORD;
-        [DataMember]
         public UpdateModule[] Modules = Array.Empty<UpdateModule>();
-        [DataMember(EmitDefaultValue = false)]
         public string? Signature;
 
         public JsonTypeInfo<UpdateDescriptor> GetJsonTypeInfo()

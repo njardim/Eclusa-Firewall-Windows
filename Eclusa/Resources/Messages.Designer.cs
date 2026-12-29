@@ -421,6 +421,15 @@ namespace Eclusa.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Eclusa is already running: its icon is in the notification area, next to the clock. Changes that need an administrator ask Windows when you choose them in its menu..
+        /// </summary>
+        internal static string EclusaAlreadyRuns {
+            get {
+                return ResourceManager.GetString("EclusaAlreadyRuns", resourceCulture);
+            }
+        }
+        
         
         /// <summary>
         ///   Looks up a localized string similar to Password fields do not match. Please verify your input..
@@ -1330,6 +1339,33 @@ namespace Eclusa.Resources {
         internal static string FwProblemRulesRejected {
             get {
                 return ResourceManager.GetString("FwProblemRulesRejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable blocklists.
+        /// </summary>
+        internal static string DisableBlocklists {
+            get {
+                return ResourceManager.GetString("DisableBlocklists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Manage first, then try again..
+        /// </summary>
+        internal static string CloseManageFirst {
+            get {
+                return ResourceManager.GetString("CloseManageFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This change requires administrator rights, and Manage was opened without them. Close Manage and open it again, then answer the Windows prompt. The changes made here are not kept..
+        /// </summary>
+        internal static string ManageOpenedWithoutAdministrator {
+            get {
+                return ResourceManager.GetString("ManageOpenedWithoutAdministrator", resourceCulture);
             }
         }
     }

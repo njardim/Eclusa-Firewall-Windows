@@ -62,40 +62,6 @@ namespace Eclusa.Windows.WFP
             this.Weight = weight;
         }
 
-        internal Filter(in Interop.FWPM_FILTER0_NoStrings filt0, bool getConditions)
-            : this(new FilterConditionList())
-        {
-            _nativeStruct = filt0;
-
-            if (_nativeStruct.providerKey != IntPtr.Zero)
-                ProviderKey = PInvokeHelper.PtrToStructure<Guid>(_nativeStruct.providerKey);
-
-            if (_nativeStruct.weight.value.uint64 != IntPtr.Zero)
-                Weight = PInvokeHelper.PtrToStructure<ulong>(_nativeStruct.weight.value.uint64);
-
-            if (_nativeStruct.displayData.name != IntPtr.Zero)
-                DisplayName = Marshal.PtrToStringUni(_nativeStruct.displayData.name);
-            else
-                // A filter name is required so we should never get here in theory,
-                // but just in case we do at least turn it into a non-null.
-                DisplayName = string.Empty;
-
-            if (_nativeStruct.displayData.description != IntPtr.Zero)
-                DisplayDescription = Marshal.PtrToStringUni(_nativeStruct.displayData.description);
-
-            if (getConditions)
-            {
-                int condSize = Marshal.SizeOf<Interop.FWPM_FILTER_CONDITION0>();
-                _conditions.Capacity = (int)_nativeStruct.numFilterConditions;
-                for (int i = 0; i < (int)_nativeStruct.numFilterConditions; ++i)
-                {
-                    var ptr = new IntPtr(_nativeStruct.filterConditions.ToInt64() + i * condSize);
-                    var cond = new FilterCondition(PInvokeHelper.PtrToStructure<Interop.FWPM_FILTER_CONDITION0>(ptr));
-                    _conditions.Add(cond);
-                }
-            }
-        }
-
         public Interop.FWPM_FILTER0_NoStrings Prepare()
         {
             SynchronizeDisplayData();

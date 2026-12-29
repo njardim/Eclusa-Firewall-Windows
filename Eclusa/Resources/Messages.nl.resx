@@ -343,6 +343,9 @@ Wilt u ze beoordelen voordat u van modus wisselt?</value>
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Voor deze wijziging zijn beheerdersrechten nodig. Gebruik 'Rechten verhogen' in het menu van het systeemvak en probeer het opnieuw.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa wordt al uitgevoerd: het pictogram staat in het systeemvak, naast de klok. Wijzigingen waarvoor een beheerder nodig is, vragen Windows om toestemming wanneer u ze in het menu van Eclusa kiest.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Licht</value>
   </data>
@@ -538,7 +541,7 @@ Schakel dit alleen in als u WSL 2 gebruikt en de programma's vertrouwt die u eri
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Beheerdersrechten vereisen voor wijzigingen?
-Eclusa aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rechten. Een programma dat onder uw account draait, kan ze niet doen, ook niet als het uw wachtwoord kent, omdat het zonder de Windows-vraag geen beheerdersrechten krijgt. Alles blokkeren, Auto leren verlaten en vergrendelen blijven voor iedereen mogelijk. Accounts op deze computer zonder beheerdersrechten gebruiken dan 'Rechten verhogen' en de gegevens van een beheerder om wijzigingen te doen. Nieuwe installaties starten met deze optie aan; u kunt ze later uitzetten met 'Wijzigingen alleen als beheerder'.</value>
+Zonder deze optie beschermt alleen uw wachtwoord de firewall, en programma's die onder uw account draaien, kunnen lezen wat u in Eclusa in het systeemvak typt. Met deze optie aanvaardt Eclusa alleen wijzigingen van een beheerder met verhoogde rechten: elke wijziging toont eerst de Windows-vraag, ook aan beheerders. Een programma dat onder uw account draait, kan ze niet doen, ook niet als het uw wachtwoord kent, omdat het zonder die Windows-vraag geen beheerdersrechten krijgt. Alles blokkeren, Auto leren verlaten en vergrendelen blijven voor iedereen mogelijk. Accounts op deze computer zonder beheerdersrechten beantwoorden de vraag met de gegevens van een beheerder, of gebruiken eerst 'Rechten verhogen'. Nieuwe installaties starten met deze optie aan; u kunt ze later uitzetten met 'Wijzigingen alleen als beheerder'.</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Deze versie van Eclusa heeft geen "Firewall uitzetten", "Sta uitgaand toe" of "Deblokkeer LAN verkeer" meer, die het netwerk voor alle programma's openden. Uw instellingen gebruikten ze: Eclusa start nu in "Normale beveiliging" en het lokale netwerk staat niet meer open voor alle programma's. Om een programma alleen het lokale netwerk te laten gebruiken, staat u het toe met "Beperk tot LAN".</value>
@@ -560,5 +563,14 @@ Eclusa aanvaardt dan alleen wijzigingen van een beheerder met verhoogde rechten.
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>Het wachtwoord kan worden gewijzigd, maar niet verwijderd. Het moet minstens {0} tekens bevatten.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Uitzetten blocklists</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Sluit eerst 'Beheer' en probeer het opnieuw.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Voor deze wijziging zijn beheerdersrechten nodig, en 'Beheer' is zonder die rechten geopend. Sluit 'Beheer', open het opnieuw en beantwoord de Windows-vraag. De wijzigingen die u hier hebt gemaakt, worden niet bewaard.</value>
   </data>
 </root>

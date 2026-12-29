@@ -380,6 +380,9 @@ El ejecutable seleccionado puede formar parte de {0}, que también usa los progr
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>Este cambio requiere derechos de administrador. Use «Elevar privilegios» en el menú del área de notificación e inténtelo de nuevo.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa ya se está ejecutando: su icono está en el área de notificación, junto al reloj. Los cambios que requieren un administrador piden permiso a Windows cuando los elige en su menú.</value>
+  </data>
   <data name="UiThemeLight" xml:space="preserve">
     <value>Claro</value>
   </data>
@@ -533,7 +536,7 @@ Actívelo solo si usa WSL 2 y confía en los programas que ejecuta en él.</valu
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>¿Exigir derechos de administrador para los cambios?
-Eclusa aceptará cambios solo de un administrador con privilegios elevados. Un programa que se ejecute con su cuenta no podrá hacerlos, aunque descubra su contraseña, porque no puede obtener derechos de administrador sin el aviso de Windows. Bloquear todo, salir de Auto aprendizaje y bloquear Eclusa siguen disponibles para todos. Las cuentas de este equipo sin derechos de administrador usarán «Elevar privilegios» y las credenciales de un administrador para hacer cambios. Las instalaciones nuevas empiezan con esta opción activada; puede desactivarla más tarde con «Cambios solo como administrador».</value>
+Sin esta opción, solo su contraseña protege el cortafuegos, y los programas que se ejecutan con su cuenta pueden leer lo que escribe en Eclusa desde el área de notificación. Con ella, Eclusa acepta cambios solo de un administrador con privilegios elevados: cada cambio muestra primero el aviso de Windows, también a los administradores. Un programa que se ejecute con su cuenta no podrá hacerlos, aunque descubra su contraseña, porque no puede obtener derechos de administrador sin ese aviso. Bloquear todo, salir de Auto aprendizaje y bloquear Eclusa siguen disponibles para todos. Las cuentas de este equipo sin derechos de administrador responden al aviso con las credenciales de un administrador o usan antes «Elevar privilegios». Las instalaciones nuevas empiezan con esta opción activada; puede desactivarla más tarde con «Cambios solo como administrador».</value>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>Esta versión de Eclusa ya no tiene «Desactivar cortafuegos», «Permitir tráfico saliente» ni «Desbloquear tráfico de red local», que abrían la red a todos los programas. Su configuración los usaba: Eclusa ahora se inicia en «Protección normal» y la red local ya no está abierta a todos los programas. Para que un programa use solo la red local, permítalo con «Restringir a red local».</value>
@@ -555,5 +558,14 @@ Eclusa aceptará cambios solo de un administrador con privilegios elevados. Un p
   </data>
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>La contraseña se puede cambiar, pero no quitar. Debe tener al menos {0} caracteres.</value>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Deshabilitar lista de bloqueos malware</value>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Cierre primero «Configurar» e inténtelo de nuevo.</value>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>Este cambio requiere derechos de administrador, y «Configurar» se abrió sin ellos. Cierre «Configurar», ábralo de nuevo y responda al aviso de Windows. Los cambios hechos aquí no se guardan.</value>
   </data>
 </root>

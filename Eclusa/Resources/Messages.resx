@@ -159,6 +159,9 @@ The server might be down, or please make sure that Eclusa has been granted inter
   <data name="ChangesRequireAdministrator" xml:space="preserve">
     <value>This change requires administrator rights. Use "Elevate" in the tray menu, then try again.</value>
   </data>
+  <data name="EclusaAlreadyRuns" xml:space="preserve">
+    <value>Eclusa is already running: its icon is in the notification area, next to the clock. Changes that need an administrator ask Windows when you choose them in its menu.</value>
+  </data>
   <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
     <value>Are you sure you want to remove all firewall exceptions?</value>
   </data>
@@ -587,8 +590,8 @@ Turn this on only if you use WSL 2 and trust the programs you run in it.</value>
   </data>
   <data name="RequireAdminOfferPrompt" xml:space="preserve">
     <value>Require administrator rights for changes?
-Eclusa then accepts changes only from an elevated administrator. A program running as you cannot make them, even if it learns your password, because it cannot get administrator rights without the Windows prompt. Blocking everything, leaving AutoLearn and locking stay open to everyone. Accounts on this computer without administrator rights then use "Elevate" and an administrator's credentials to make changes. New installations start with this on; you can turn it off later with "Require admin rights for changes".</value>
-    <comment>Asked once when Manage opens, on an installation where 'Require admin rights for changes' is off. First line is the title. Quote the Elevate menu item and the checkbox label exactly as the UI shows them.</comment>
+Without this, your password alone protects the firewall, and programs running as you can read what you type into Eclusa's tray. With it, Eclusa accepts changes only from an elevated administrator: each change first shows the Windows prompt, to administrators too. A program running as you cannot make them, even if it learns your password, because it cannot get administrator rights without that prompt. Blocking everything, leaving AutoLearn and locking stay open to everyone. Accounts on this computer without administrator rights answer the prompt with an administrator's credentials, or use "Elevate" first. New installations start with this on; you can turn it off later with "Require admin rights for changes".</value>
+    <comment>Asked once when Manage opens, on an installation where 'Require admin rights for changes' is off. First line is the title. Quote the Elevate menu item and the checkbox label exactly as the UI shows them. The text must say that each change then shows the Windows prompt (UAC), to administrators too.</comment>
   </data>
   <data name="RetiredModesNotice" xml:space="preserve">
     <value>This version of Eclusa no longer has "Disable firewall", "Allow outgoing" or "Unblock LAN traffic", which opened the network to every program. Your settings used them: Eclusa now starts in "Normal protection", and the local network is no longer open to every program. To let a program use only the local network, allow it with "Restrict to local network".</value>
@@ -617,5 +620,17 @@ Eclusa then accepts changes only from an elevated administrator. A program runni
   <data name="PasswordPolicyNote" xml:space="preserve">
     <value>The password can be changed but not removed. It must have at least {0} characters.</value>
     <comment>Note in Manage &gt; General &gt; Settings protection (small area, about 100 characters). {0} is the minimum length.</comment>
+  </data>
+  <data name="DisableBlocklists" xml:space="preserve">
+    <value>Disable blocklists</value>
+    <comment>Title suffix of the password prompt of an elevated tray started to turn the blocklists off: the opposite of the tray menu item 'Enable blocklists' (mnuEnableHostsBlocklist), worded like it.</comment>
+  </data>
+  <data name="CloseManageFirst" xml:space="preserve">
+    <value>Close Manage first, then try again.</value>
+    <comment>Tray notice: the user chose Elevate, or a change that needs it, while Manage is open in a tray without elevation. Quote the Manage menu item exactly as the UI shows it.</comment>
+  </data>
+  <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
+    <value>This change requires administrator rights, and Manage was opened without them. Close Manage and open it again, then answer the Windows prompt. The changes made here are not kept.</value>
+    <comment>Shown on OK in a Manage opened without elevation (the Windows prompt was cancelled) when service settings were changed and 'Require admin rights for changes' is on. Quote the Manage menu item exactly as the UI shows it.</comment>
   </data>
 </root>

@@ -27,6 +27,8 @@ namespace Eclusa
                 MessageType.MODE_SWITCH => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageModeSwitch>(ref reader, SourceGenerationContext.Default.PipeMessageModeSwitch),
                 MessageType.SET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageSetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageSetPassword),
                 MessageType.RELEASE_KEY => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageReleaseKey>(ref reader, SourceGenerationContext.Default.PipeMessageReleaseKey),
+                MessageType.START_TRAY_AFTER_EXIT => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageStartTrayAfterExit>(ref reader, SourceGenerationContext.Default.PipeMessageStartTrayAfterExit),
+                MessageType.OPEN_FOR_USER => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageOpenForUser>(ref reader, SourceGenerationContext.Default.PipeMessageOpenForUser),
                 MessageType.ADD_EXCEPTIONS => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageAddExceptions>(ref reader, SourceGenerationContext.Default.PipeMessageAddExceptions),
                 MessageType.RESET_PASSPHRASE => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageResetPassword>(ref reader, SourceGenerationContext.Default.PipeMessageResetPassword),
                 MessageType.AUTOLEARN_ALLOW => (PipeMessage?)JsonSerializer.Deserialize<PipeMessageAutoLearnAllow>(ref reader, SourceGenerationContext.Default.PipeMessageAutoLearnAllow),
@@ -73,6 +75,10 @@ namespace Eclusa
                     JsonSerializer.Serialize<PipeMessageSetPassword>(writer, typedVal, SourceGenerationContext.Default.PipeMessageSetPassword); break;
                 case PipeMessageReleaseKey typedVal:
                     JsonSerializer.Serialize<PipeMessageReleaseKey>(writer, typedVal, SourceGenerationContext.Default.PipeMessageReleaseKey); break;
+                case PipeMessageStartTrayAfterExit typedVal:
+                    JsonSerializer.Serialize<PipeMessageStartTrayAfterExit>(writer, typedVal, SourceGenerationContext.Default.PipeMessageStartTrayAfterExit); break;
+                case PipeMessageOpenForUser typedVal:
+                    JsonSerializer.Serialize<PipeMessageOpenForUser>(writer, typedVal, SourceGenerationContext.Default.PipeMessageOpenForUser); break;
                 case PipeMessageAddExceptions typedVal:
                     JsonSerializer.Serialize<PipeMessageAddExceptions>(writer, typedVal, SourceGenerationContext.Default.PipeMessageAddExceptions); break;
                 case PipeMessageResetPassword typedVal:
@@ -395,6 +401,36 @@ namespace Eclusa
         }
     }
 
+    // An elevated tray hands over to one without elevation (see EclusaController.HandBackIfIdle): the changeset whose notices
+    // it had shown, passed on to the tray the service starts, or Guid.Empty. Empty in the response.
+    public record PipeMessageStartTrayAfterExit : PipeMessage
+    {
+        public Guid Told { get; }
+
+        [JsonConstructor]
+        public PipeMessageStartTrayAfterExit(Guid told) :
+            base(MessageType.START_TRAY_AFTER_EXIT)
+        {
+            Told = told;
+        }
+    }
+
+    // A web page or a document for the service to open as the user without elevation, or a file to show selected in its
+    // folder (see OpenForUserTarget).
+    public record PipeMessageOpenForUser : PipeMessage
+    {
+        public string? Target { get; }
+        public bool Select { get; }
+
+        [JsonConstructor]
+        public PipeMessageOpenForUser(string? target, bool select = false) :
+            base(MessageType.OPEN_FOR_USER)
+        {
+            Target = target;
+            Select = select;
+        }
+    }
+
     public record PipeMessageAddExceptions : PipeMessage
     {
         // Only what the user just chose: the controller never sends the whole configuration for a tray action.
@@ -403,15 +439,19 @@ namespace Eclusa
         // The one-use key of this action. Never in responses.
         public string? Authorization { get; }
 
+        // The user set the exception in its form, so it takes the place of those the program has (ExceptionAddMode.Replace).
+        public bool SetInForm { get; }
+
         [JsonConstructor]
-        public PipeMessageAddExceptions(List<FirewallExceptionV3> exceptions, string? authorization = null) :
+        public PipeMessageAddExceptions(List<FirewallExceptionV3> exceptions, string? authorization = null, bool setInForm = false) :
             base(MessageType.ADD_EXCEPTIONS)
         {
             Exceptions = exceptions;
             Authorization = authorization;
+            SetInForm = setInForm;
         }
 
-        public static PipeMessageAddExceptions CreateRequest(List<FirewallExceptionV3> exceptions, string? key) => new(exceptions, key);
+        public static PipeMessageAddExceptions CreateRequest(List<FirewallExceptionV3> exceptions, string? key, bool setInForm) => new(exceptions, key, setInForm);
         public static PipeMessageAddExceptions CreateResponse() => new(new List<FirewallExceptionV3>());
     }
 
@@ -632,13 +672,15 @@ namespace Eclusa
         public UpdateDescriptor Descriptor { get; }
         public byte[]? HostsFile { get; }       // null: up to date, or not downloaded
         public byte[]? DatabaseFile { get; }    // null: up to date, or not downloaded
+        public bool Complete { get; }           // false: something could not be downloaded
 
-        public PipeMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile) :
+        public PipeMessageUpdateDownloaded(UpdateDescriptor descriptor, byte[]? hostsFile, byte[]? databaseFile, bool complete) :
             base(MessageType.UPDATE_DOWNLOADED)
         {
             Descriptor = descriptor;
             HostsFile = hostsFile;
             DatabaseFile = databaseFile;
+            Complete = complete;
         }
     }
 

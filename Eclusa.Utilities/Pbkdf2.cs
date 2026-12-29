@@ -12,16 +12,11 @@ namespace Eclusa.Utilities
         private const int MAX_STORAGE_CHARS = 512;
         private const int MIN_SALT_LENGTH = 8;
 
-        public enum StorageFormat
-        {
-            Legacy, // TODO: Deprecated in Eclusa v3.5.2, possibly remove support in a future version
-            Tw352,
-            Tw370
-        }
+        // Tag of the only stored format: PBKDF2 directly over the password.
+        private const string FORMAT_TAG = "Rfc2898-TWv370";
 
         public enum HashFunction
         {
-            SHA_1,
             SHA_256,
             SHA_512
         }
@@ -67,7 +62,6 @@ namespace Eclusa.Utilities
         {
             return algo switch
             {
-                HashFunction.SHA_1 => "SHA-1",
                 HashFunction.SHA_256 => "SHA-256",
                 HashFunction.SHA_512 => "SHA-512",
                 _ => throw new ArgumentException("Invalid hash function.", nameof(algo))
@@ -78,7 +72,6 @@ namespace Eclusa.Utilities
         {
             return algo switch
             {
-                "SHA-1" => HashFunction.SHA_1,
                 "SHA-256" => HashFunction.SHA_256,
                 "SHA-512" => HashFunction.SHA_512,
                 _ => throw new ArgumentException("Invalid hash function.", nameof(algo))
@@ -89,61 +82,14 @@ namespace Eclusa.Utilities
         {
             return algo switch
             {
-                HashFunction.SHA_1 => 16,  // This is 16 (instead of 20) on purpose for compatibiltty with older Eclusa versions that used 16
                 HashFunction.SHA_256 => 32,
                 HashFunction.SHA_512 => 64,
                 _ => throw new ArgumentException("Invalid hash function.", nameof(algo))
             };
         }
 
-        public static Pbkdf2 Parse_LegacyFormat(string storedHash)
-        {
-            // Format: Rfc2898;salt;iterations;numHashBytes;hash
-
-            try
-            {
-                // SHA-1 implicit
-                var algo = HashFunction.SHA_1;
-
-                // Validate total length
-                if (string.IsNullOrEmpty(storedHash) || (storedHash.Length > MAX_STORAGE_CHARS))
-                    throw new FormatException();
-
-                // Validate number of fields
-                var parts = storedHash.Split(';');
-                if (parts.Length != 5)
-                    throw new FormatException();
-
-                // Validate format tag
-                var format = parts[0];
-                if (format != "Rfc2898")
-                    throw new FormatException();
-
-                // Validate salt
-                var salt = Encoding.UTF8.GetBytes(parts[1]); // in legacy format salt is guaranteed to be only alphanumeric characters
-
-                // Validate iterations
-                var iterations = int.Parse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture);
-
-                // Validate numHashBytes
-                var expectedHashBytes = int.Parse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture);
-                if (expectedHashBytes != GetExpectedNumHashBytes(algo))
-                    throw new FormatException();
-
-                // Validate hash length matches expected numBytes
-                var hashBytes = Convert.FromBase64String(parts[4]);
-                if (hashBytes.Length != expectedHashBytes)
-                    throw new FormatException();
-
-                return new Pbkdf2(algo, iterations, salt, hashBytes);
-            }
-            catch (Exception inner)
-            {
-                throw new FormatException("Invalid password hash.", inner);
-            }
-        }
-
-        private static Pbkdf2 ParseVersionedFormat(string storedHash, string expectedTag)
+        /// <summary>Format: Rfc2898-TWv370;algorithm;salt;iterations;hash</summary>
+        public static Pbkdf2 Parse(string storedHash)
         {
             try
             {
@@ -158,7 +104,7 @@ namespace Eclusa.Utilities
 
                 // Validate format tag
                 var format = parts[0];
-                if (!string.Equals(format, expectedTag, StringComparison.Ordinal))
+                if (!string.Equals(format, FORMAT_TAG, StringComparison.Ordinal))
                     throw new FormatException();
 
                 // Validate algorithm
@@ -183,34 +129,10 @@ namespace Eclusa.Utilities
             }
         }
 
-        public static Pbkdf2 Parse_Tw352Format(string storedHash)
-        {
-            // Format: Rfc2898-TWv352;algo;salt;iterations;hash
-            return ParseVersionedFormat(storedHash, "Rfc2898-TWv352");
-        }
-
-        public static Pbkdf2 Parse_Tw370Format(string storedHash)
-        {
-            // Format: Rfc2898-TWv370;algo;salt;iterations;hash (PBKDF2 directly over user passphrase)
-            return ParseVersionedFormat(storedHash, "Rfc2898-TWv370");
-        }
-
-        public static Pbkdf2 Parse(string storedHash, StorageFormat format)
-        {
-            return format switch
-            {
-                StorageFormat.Legacy => Parse_LegacyFormat(storedHash),
-                StorageFormat.Tw352 => Parse_Tw352Format(storedHash),
-                StorageFormat.Tw370 => Parse_Tw370Format(storedHash),
-                _ => throw new ArgumentException("Invalid hash storage format.", nameof(format))
-            };
-        }
-
         public byte[] GetHash(string clearText)
         {
             var algo = Algorithm switch
             {
-                HashFunction.SHA_1 => HashAlgorithmName.SHA1,
                 HashFunction.SHA_256 => HashAlgorithmName.SHA256,
                 HashFunction.SHA_512 => HashAlgorithmName.SHA512,
                 _ => throw new InvalidOperationException("Invalid algorithm.")
@@ -253,33 +175,17 @@ namespace Eclusa.Utilities
             }
         }
 
-        public string ToString(StorageFormat format)
+        public string ToStorageString()
         {
             if (Hash is null)
                 throw new InvalidOperationException("Hash has not yet been calculated.");
 
-            if ((format == StorageFormat.Legacy) && (Algorithm != HashFunction.SHA_1))
-                throw new InvalidOperationException("Legacy format only supports SHA-1.");
-
-            string stored = format switch
-            {
-                StorageFormat.Legacy => string.Format(CultureInfo.InvariantCulture, "Rfc2898;{0};{1};{2};{3}",
-                    Encoding.UTF8.GetString(Salt),  // in legacy format salt is guaranteed to be only alphanumeric characters
-                    Iterations,
-                    Hash.Length,
-                    Convert.ToBase64String(Hash)),
-                StorageFormat.Tw352 => string.Format(CultureInfo.InvariantCulture, "Rfc2898-TWv352;{0};{1};{2};{3}",
-                    Algo2Str(Algorithm),
-                    Convert.ToBase64String(Salt),
-                    Iterations,
-                    Convert.ToBase64String(Hash)),
-                StorageFormat.Tw370 => string.Format(CultureInfo.InvariantCulture, "Rfc2898-TWv370;{0};{1};{2};{3}",
-                    Algo2Str(Algorithm),
-                    Convert.ToBase64String(Salt),
-                    Iterations,
-                    Convert.ToBase64String(Hash)),
-                _ => throw new ArgumentException("Invalid hash storage format.", nameof(format))
-            };
+            string stored = string.Format(CultureInfo.InvariantCulture, "{0};{1};{2};{3};{4}",
+                FORMAT_TAG,
+                Algo2Str(Algorithm),
+                Convert.ToBase64String(Salt),
+                Iterations,
+                Convert.ToBase64String(Hash));
 
             if (stored.Length > MAX_STORAGE_CHARS)
                 throw new ArgumentException("Salt too long.");
