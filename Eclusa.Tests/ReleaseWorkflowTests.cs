@@ -127,6 +127,27 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void SignJob_SerialIsTheTaggedCommitsTime()
+        {
+            string sign = JobBlocks(Workflow())["sign"];
+            int commitTime = sign.IndexOf("git log -1 --format=%ct", StringComparison.Ordinal);
+            int setSerial = sign.IndexOf("$env:ECLUSA_MODULE_SERIAL_EPOCH = ", StringComparison.Ordinal);
+            int creator = sign.IndexOf("'update-creator'", StringComparison.Ordinal);
+            Assert.IsTrue((commitTime >= 0) && (commitTime < setSerial) && (setSerial < creator),
+                "update.json's database and hosts list serial must be the tagged commit's time, not the build time.");
+        }
+
+        [TestMethod]
+        public void PublishJob_LatestIsTheHighestVersionAndSuffixesArePrereleases()
+        {
+            string publish = JobBlocks(Workflow())["publish"];
+            StringAssert.Contains(publish, "\"--latest=$latest\"", "Latest must be chosen, not left to the newest release.");
+            StringAssert.Contains(publish, "'--prerelease'");
+            StringAssert.Contains(publish, "$tag.Contains('-')");
+            StringAssert.Contains(publish, "-lt $was", "A release whose database or hosts list is older than Latest's must fail.");
+        }
+
+        [TestMethod]
         public void BuildJob_EmbedsTheCommittedPublicKeyAndNeverSigns()
         {
             string build = JobBlocks(Workflow())["build"];

@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Resources;
 using System.Text;
@@ -70,6 +71,36 @@ namespace Eclusa
         // --- Update Creator & ECDSA Key Generator ---
 
         public const string UPDATE_SIGNING_KEY_ENV_VAR = "ECLUSA_UPDATE_SIGNING_KEY";
+
+        // Unix time (seconds) of the release commit, set by the workflow and build.ps1 for the update-creator call only.
+        // It becomes the signed serial of the database and hosts list modules, which clients never let go backwards.
+        public const string MODULE_SERIAL_EPOCH_ENV_VAR = "ECLUSA_MODULE_SERIAL_EPOCH";
+
+        /// <summary>
+        /// The serial of this build's database and hosts list: the release commit's time, or now (to the second) when
+        /// none is given. A serial in the future would hold every client's floor there, so more than an hour ahead is
+        /// refused.
+        /// </summary>
+        internal static DateTime ModuleSerialTime(string? epoch, DateTime utcNow)
+        {
+            DateTime serial;
+            if (string.IsNullOrWhiteSpace(epoch))
+            {
+                serial = new DateTime(utcNow.Ticks - (utcNow.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+            }
+            else
+            {
+                if (!long.TryParse(epoch!.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)
+                    || (seconds > 253402300799))   // 9999-12-31T23:59:59Z
+                {
+                    throw new ArgumentException($"{MODULE_SERIAL_EPOCH_ENV_VAR} must be a Unix time in seconds.", nameof(epoch));
+                }
+                serial = DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime;
+            }
+            if (serial > utcNow.AddHours(1))
+                throw new ArgumentException($"The module serial {ModuleSerials.Format(serial)} is in the future; clients would refuse every update until then.", nameof(epoch));
+            return serial;
+        }
 
         // Key files hold bare Base64. Encoding.UTF8 would prepend a byte order mark, which survives being uploaded
         // as-is into a CI secret and is not removed by String.Trim(), so Convert.FromBase64String then rejects the key.
@@ -156,7 +187,7 @@ namespace Eclusa
                 throw new DirectoryNotFoundException($"Output folder not found: {outputFolder}");
 
             var version_info = (FileVersionInfo.GetVersionInfo(assemblyPath).ProductVersion ?? string.Empty).Trim();
-            var timestamp = DateTime.UtcNow.ToString("O");
+            var timestamp = ModuleSerials.Format(ModuleSerialTime(Environment.GetEnvironmentVariable(MODULE_SERIAL_EPOCH_ENV_VAR), DateTime.UtcNow));
             var update = new UpdateDescriptor
             {
                 Modules = new UpdateModule[5]

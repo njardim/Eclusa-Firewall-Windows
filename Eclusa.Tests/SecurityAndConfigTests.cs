@@ -476,9 +476,11 @@ namespace Eclusa.Tests
             Directory.CreateDirectory(outputDir);
 
             string? prevEnvKey = Environment.GetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR);
+            string? prevSerialEpoch = Environment.GetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR);
             try
             {
                 Environment.SetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR, null);
+                Environment.SetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR, "1767225600");   // the release commit's time
 
                 File.WriteAllText(Path.Combine(releaseBinDir, "Eclusa_x86.msi"), "dummy-x86-msi-payload", Encoding.UTF8);
                 File.WriteAllText(Path.Combine(releaseBinDir, "Eclusa_x64.msi"), "dummy-x64-msi-payload", Encoding.UTF8);
@@ -513,6 +515,11 @@ namespace Eclusa.Tests
                 Assert.IsNotNull(validated.GetModule("Eclusa_arm64"));
                 Assert.IsNotNull(validated.GetModule("Database"));
                 Assert.IsNotNull(validated.GetModule("HostsFile"));
+                // The database and hosts list carry the commit's time as their signed serial; the installers keep the version.
+                Assert.AreEqual("2026-01-01T00:00:00Z", validated.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE)?.ComponentVersion);
+                Assert.AreEqual("2026-01-01T00:00:00Z", validated.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS)?.ComponentVersion);
+                string productVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(progFilesDir, "Eclusa.exe")).ProductVersion!.Trim();
+                Assert.AreEqual(productVersion, validated.GetModule("Eclusa_x86")?.ComponentVersion);
 
                 var template = SerializationHelper.Deserialize(File.ReadAllBytes(templateJsonPath), new UpdateDescriptor());
                 Assert.IsNull(template.Signature);
@@ -521,6 +528,7 @@ namespace Eclusa.Tests
             finally
             {
                 Environment.SetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR, prevEnvKey);
+                Environment.SetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR, prevSerialEpoch);
                 try { Directory.Delete(tempDir, recursive: true); } catch { }
             }
         }

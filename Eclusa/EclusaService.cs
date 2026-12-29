@@ -2353,6 +2353,63 @@ namespace Eclusa
 
         private Stopwatch? SinceUpdateTry;
 
+        // The newest signed serial accepted for each update module (database, hosts list): installed, waiting, or found
+        // already in place. Only SYSTEM and administrators can write the file. Without it (first install, or a fresh
+        // install, which empties ProgramData) the first successful check sets it.
+        internal static string ModuleSerialsPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "module-serials");
+        private Dictionary<string, DateTime>? ModuleFloors_;
+        private Dictionary<string, DateTime> ModuleFloors
+        {
+            get
+            {
+                if (ModuleFloors_ is null)
+                {
+                    try
+                    {
+                        ModuleFloors_ = File.Exists(ModuleSerialsPath)
+                            ? ModuleSerials.ParseFile(File.ReadAllText(ModuleSerialsPath, Encoding.UTF8))
+                            : new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                    }
+                    catch (Exception e)
+                    {
+                        Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                        ModuleFloors_ = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                    }
+                }
+                return ModuleFloors_;
+            }
+        }
+
+        // Service thread only.
+        private void RaiseModuleFloor(UpdateModule module)
+        {
+            if ((module.Component is null) || !ModuleSerials.TryParse(module.ComponentVersion, out DateTime serial))
+                return;
+            serial = new DateTime(serial.Ticks - (serial.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);   // as the file keeps it
+            if (ModuleFloors.TryGetValue(module.Component, out DateTime floor) && (floor >= serial))
+                return;
+
+            var raised = new Dictionary<string, DateTime>(ModuleFloors, StringComparer.OrdinalIgnoreCase) { [module.Component] = serial };
+            ModuleFloors_ = raised;
+            try
+            {
+                using (var afu = new AtomicFileUpdater(ModuleSerialsPath))
+                {
+                    File.WriteAllText(afu.TemporaryFilePath, ModuleSerials.FormatFile(raised), new UTF8Encoding(false));
+                    afu.Commit();
+                }
+#if !DEBUG
+                FilesystemProtection.EnsureFile(ModuleSerialsPath, UserAccess.ReadOnly);
+#endif
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+        }
+
+        private static string? HashIfPresent(string path)
+        {
+            return File.Exists(path) ? Hasher.HashFile(path) : null;
+        }
+
         /// <summary>
         /// Every 2 days. A check that failed, because there was no network yet or the server was down, is tried again after an
         /// hour: it must not cost the next 2 days without updates.
@@ -2375,6 +2432,7 @@ namespace Eclusa
                 return;
 
             CancellationToken cancel = UpdateDownloadCancel.Token;
+            var floors = new Dictionary<string, DateTime>(ModuleFloors, StringComparer.OrdinalIgnoreCase);
             UpdateDownload = Task.Run(() =>
             {
                 // If the check fails (for whatever reason, no internet, server down etc.), do it silently: it is tried again
@@ -2389,9 +2447,10 @@ namespace Eclusa
                 byte[]? hosts = null;
                 try
                 {
+                    // An older module is not downloaded; InstallDownloadedUpdate logs the refusal.
                     var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
                     if ((hostsUpdate is not null)
-                        && !string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
+                        && (ModuleSerials.Evaluate(hostsUpdate, ModuleSerials.FloorOf(floors, hostsUpdate.Component), HostsFileManager.GetCustomHostsHash(), null) == ModuleSerials.Offer.New))
                     {
                         hosts = DownloadCompressedUpdate(hostsUpdate, cancel);
                     }
@@ -2402,13 +2461,11 @@ namespace Eclusa
                 try
                 {
                     var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
-                    if (databaseUpdate is not null)
+                    if ((databaseUpdate is not null)
+                        && (ModuleSerials.Evaluate(databaseUpdate, ModuleSerials.FloorOf(floors, databaseUpdate.Component),
+                            HashIfPresent(DatabaseClasses.AppDatabase.DBPath), HashIfPresent(PendingDatabasePath)) == ModuleSerials.Offer.New))
                     {
-                        bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
-                        bool isPending = File.Exists(PendingDatabasePath)
-                            && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
-                        if (!isCurrent && !isPending)
-                            database = DownloadCompressedUpdate(databaseUpdate, cancel);
+                        database = DownloadCompressedUpdate(databaseUpdate, cancel);
                     }
                 }
                 catch (Exception e) { complete = false; LogUpdateFailure(e, cancel); }
@@ -2440,20 +2497,56 @@ namespace Eclusa
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
 #if !DEBUG  // don't install anything during debug
+            // Checked again here, against the floor as it is now: this is the check that counts. The floor rises only
+            // when the module's file is in place (installed or waiting), so a module that was refused or failed to
+            // install never raises it.
+            UpdateModule? hostsModule = update.Descriptor.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
             try
             {
-                if (update.HostsFile is not null)
-                    HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+                if ((hostsModule is not null) && AcceptsModule(hostsModule, HostsFileManager.GetCustomHostsHash(), null))
+                {
+                    if (update.HostsFile is not null)
+                        HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+                    if (ModuleSerials.Evaluate(hostsModule, null, HostsFileManager.GetCustomHostsHash(), null) == ModuleSerials.Offer.UpToDate)
+                        RaiseModuleFloor(hostsModule);
+                }
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 
+            UpdateModule? databaseModule = update.Descriptor.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
             try
             {
-                if (update.DatabaseFile is not null)
-                    DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+                if ((databaseModule is not null)
+                    && AcceptsModule(databaseModule, HashIfPresent(DatabaseClasses.AppDatabase.DBPath), HashIfPresent(PendingDatabasePath)))
+                {
+                    if (update.DatabaseFile is not null)
+                        DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+
+                    string? installed = HashIfPresent(DatabaseClasses.AppDatabase.DBPath);
+                    string? pending = HashIfPresent(PendingDatabasePath);
+                    if (ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(ModuleFloors, databaseModule.Component), installed, pending))
+                    {
+                        Utils.Log($"The waiting database update is older than the installed database ({databaseModule.ComponentVersion}); it is dropped.", Utils.LOG_ID_SERVICE);
+                        DeletePendingDatabase();
+                        pending = null;
+                    }
+                    if (ModuleSerials.Evaluate(databaseModule, null, installed, pending) == ModuleSerials.Offer.UpToDate)
+                        RaiseModuleFloor(databaseModule);
+                }
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 #endif
+        }
+
+        // Service thread: false, logged, for a module older than the newest accepted (or with no readable serial).
+        private bool AcceptsModule(UpdateModule module, string? installedHash, string? pendingHash)
+        {
+            DateTime? floor = ModuleSerials.FloorOf(ModuleFloors, module.Component);
+            if (ModuleSerials.Evaluate(module, floor, installedHash, pendingHash) != ModuleSerials.Offer.Older)
+                return true;
+            string newest = floor.HasValue ? ModuleSerials.Format(floor.Value) : "none";
+            Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): it is older than the newest already accepted ({newest}).", Utils.LOG_ID_SERVICE);
+            return false;
         }
 
         // The decompressed module, or null if it is not the file the signed descriptor names.

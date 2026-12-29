@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace Eclusa.Tests
+{
+    // N-6: the database and hosts list modules of update.json carry a signed serial, and the service refuses one older than
+    // the newest it accepted, however validly signed.
+    [TestClass]
+    public class ModuleSerialTests
+    {
+        private const string INSTALLED = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        private const string PENDING = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        private const string OFFERED = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+
+        private static DateTime Utc(string s)
+        {
+            Assert.IsTrue(ModuleSerials.TryParse(s, out DateTime utc), s);
+            return utc;
+        }
+
+        private static UpdateModule Module(string? serial, string hash) => new()
+        {
+            Component = UpdateDescriptor.MODULE_NAME_DATABASE,
+            ComponentVersion = serial,
+            DownloadHash = hash,
+            UpdateURL = "https://github.com/njardim/Eclusa-Firewall-Windows/releases/download/v1.0.0/database.def"
+        };
+
+        [TestMethod]
+        public void TryParse_AcceptsOnlyUtcSerials()
+        {
+            Assert.AreEqual(new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc), Utc("2026-12-07T00:00:00Z"));
+            DateTime withFraction = Utc("2026-12-29T21:05:41.1234567Z");
+            Assert.AreEqual(new DateTime(2026, 12, 29, 21, 5, 41, DateTimeKind.Utc).AddTicks(1234567), withFraction);
+            Assert.AreEqual(DateTimeKind.Utc, withFraction.Kind);
+
+            foreach (string? bad in new[] { null, "", "1.0.0", "2026-12-07T00:00:00", "2026-12-07T00:00:00+01:00", "2026-12-07 00:00:00Z", "07/12/2026" })
+                Assert.IsFalse(ModuleSerials.TryParse(bad, out _), bad ?? "null");
+
+            Assert.AreEqual("2026-12-07T00:00:00Z", ModuleSerials.Format(Utc("2026-12-07T00:00:00Z")));
+        }
+
+        [TestMethod]
+        public void Evaluate_OlderSignedModuleIsRefused()
+        {
+            DateTime floor = Utc("2026-12-29T00:00:00Z");
+            Assert.AreEqual(ModuleSerials.Offer.Older, ModuleSerials.Evaluate(Module("2026-12-28T23:59:59Z", OFFERED), floor, INSTALLED, PENDING));
+            Assert.AreEqual(ModuleSerials.Offer.Older, ModuleSerials.Evaluate(Module("2026-12-28T23:59:59Z", OFFERED), floor, INSTALLED, null));
+        }
+
+        [TestMethod]
+        public void Evaluate_EqualNewerOrNoFloorIsNew()
+        {
+            DateTime floor = Utc("2026-12-29T00:00:00Z");
+            // Equal: after an installer upgrade the latest descriptor's database must still be accepted.
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2026-12-29T00:00:00Z", OFFERED), floor, INSTALLED, null));
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2026-12-29T00:00:01Z", OFFERED), floor, INSTALLED, PENDING));
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2020-01-01T00:00:00Z", OFFERED), null, INSTALLED, null), "First check: no floor yet.");
+        }
+
+        [TestMethod]
+        public void Evaluate_UnreadableSerialIsRefusedEvenWithoutFloor()
+        {
+            foreach (string? serial in new[] { "1.0.0", null, "" })
+                Assert.AreEqual(ModuleSerials.Offer.Older, ModuleSerials.Evaluate(Module(serial, OFFERED), null, INSTALLED, null), serial ?? "null");
+        }
+
+        [TestMethod]
+        public void Evaluate_SameContentIsUpToDate()
+        {
+            DateTime floor = Utc("2026-12-29T00:00:00Z");
+            Assert.AreEqual(ModuleSerials.Offer.UpToDate, ModuleSerials.Evaluate(Module("2026-01-01T00:00:00Z", INSTALLED.ToUpperInvariant()), floor, INSTALLED, null));
+            Assert.AreEqual(ModuleSerials.Offer.UpToDate, ModuleSerials.Evaluate(Module("2026-01-01T00:00:00Z", PENDING), floor, INSTALLED, PENDING));
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2026-12-30T00:00:00Z", ""), floor, INSTALLED, ""), "An empty hash names no file.");
+            Assert.AreEqual(ModuleSerials.Offer.New, ModuleSerials.Evaluate(Module("2026-12-30T00:00:00Z", OFFERED), floor, null, null), "No database installed.");
+        }
+
+        [TestMethod]
+        public void SupersedesPending_NewerPendingIsKept()
+        {
+            // The floor rose to the waiting database's serial when it was stored.
+            DateTime pendingSerial = Utc("2026-12-29T00:00:00Z");
+            Assert.IsFalse(ModuleSerials.SupersedesPending(Module("2026-12-28T00:00:00Z", INSTALLED), pendingSerial, INSTALLED, PENDING),
+                "An older descriptor naming the installed database must not drop a newer waiting one.");
+            Assert.IsTrue(ModuleSerials.SupersedesPending(Module("2026-12-29T00:00:00Z", INSTALLED), pendingSerial, INSTALLED, PENDING));
+            Assert.IsTrue(ModuleSerials.SupersedesPending(Module("2026-12-30T00:00:00Z", INSTALLED), pendingSerial, INSTALLED, PENDING));
+            Assert.IsFalse(ModuleSerials.SupersedesPending(Module("2026-12-30T00:00:00Z", INSTALLED), pendingSerial, INSTALLED, null), "Nothing waits.");
+            Assert.IsFalse(ModuleSerials.SupersedesPending(Module("2026-12-30T00:00:00Z", PENDING), pendingSerial, INSTALLED, PENDING), "It names the waiting one.");
+            Assert.IsFalse(ModuleSerials.SupersedesPending(Module("2026-12-30T00:00:00Z", OFFERED), pendingSerial, INSTALLED, PENDING), "It names neither.");
+            Assert.IsFalse(ModuleSerials.SupersedesPending(Module("1.0.0", INSTALLED), null, INSTALLED, PENDING), "No readable serial.");
+        }
+
+        [TestMethod]
+        public void SerialsFile_RoundTrip()
+        {
+            var floors = new Dictionary<string, DateTime>
+            {
+                [UpdateDescriptor.MODULE_NAME_HOSTS] = Utc("2026-12-07T00:00:00Z"),
+                [UpdateDescriptor.MODULE_NAME_DATABASE] = Utc("2026-12-29T21:05:41Z"),
+            };
+            Dictionary<string, DateTime> read = ModuleSerials.ParseFile(ModuleSerials.FormatFile(floors));
+            Assert.AreEqual(2, read.Count);
+            Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_DATABASE], read["database"], "Component names are not case-sensitive.");
+            Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_HOSTS], read[UpdateDescriptor.MODULE_NAME_HOSTS]);
+            Assert.AreEqual(floors[UpdateDescriptor.MODULE_NAME_HOSTS], ModuleSerials.FloorOf(read, "HOSTSFILE"));
+            Assert.IsNull(ModuleSerials.FloorOf(read, "Eclusa_x64"));
+            Assert.IsNull(ModuleSerials.FloorOf(read, null));
+
+            Dictionary<string, DateTime> partial = ModuleSerials.ParseFile("garbage\r\nDatabase\tnot-a-time\r\nHostsFile\t2026-12-07T00:00:00Z\r\n\tx\r\n");
+            Assert.AreEqual(1, partial.Count);
+            Assert.AreEqual(Utc("2026-12-07T00:00:00Z"), partial[UpdateDescriptor.MODULE_NAME_HOSTS]);
+            Assert.AreEqual(0, ModuleSerials.ParseFile(string.Empty).Count);
+        }
+
+        [TestMethod]
+        public void ModuleSerialTime_FromReleaseCommitTime()
+        {
+            var now = new DateTime(2026, 12, 29, 21, 5, 41, 987, DateTimeKind.Utc);
+            Assert.AreEqual(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), DevelToolCli.ModuleSerialTime("1767225600", now));
+            Assert.AreEqual(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), DevelToolCli.ModuleSerialTime(" 1767225600\n", now));
+            Assert.AreEqual(new DateTime(2026, 12, 29, 21, 5, 41, DateTimeKind.Utc), DevelToolCli.ModuleSerialTime(null, now), "No commit time: now, to the second.");
+            Assert.AreEqual(new DateTime(2026, 12, 29, 21, 5, 41, DateTimeKind.Utc), DevelToolCli.ModuleSerialTime("", now));
+
+            foreach (string bad in new[] { "abc", "-1", "+1767225600", "1767225600.5", "99999999999999999999" })
+                Assert.ThrowsExactly<ArgumentException>(() => DevelToolCli.ModuleSerialTime(bad, now), bad);
+
+            long inTwoHours = new DateTimeOffset(now.AddHours(2)).ToUnixTimeSeconds();
+            Assert.ThrowsExactly<ArgumentException>(() => DevelToolCli.ModuleSerialTime(inTwoHours.ToString(), now), "A future serial would hold every client's floor there.");
+            long inHalfAnHour = new DateTimeOffset(now.AddMinutes(30)).ToUnixTimeSeconds();
+            Assert.AreEqual(inHalfAnHour, new DateTimeOffset(DevelToolCli.ModuleSerialTime(inHalfAnHour.ToString(), now)).ToUnixTimeSeconds(), "Clock skew within an hour is accepted.");
+        }
+    }
+}

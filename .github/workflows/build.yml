@@ -452,12 +452,23 @@ jobs:
           Copy-Item 'MsiSetup/Sources/CommonAppData/Eclusa/hosts.custom' "$portableStage/" -Force
           Compress-Archive -Path "$portableStage/*" -DestinationPath (Join-Path $outDir "Eclusa-$tag-Portable.zip") -Force
 
+          # The database and hosts list carry a signed serial that clients never let go backwards: the tagged
+          # commit's time, so that re-running an old tag, or tagging an old commit, gives an old serial.
+          $commitTime = "$(git log -1 --format=%ct HEAD)".Trim()
+          if ($commitTime -notmatch '^[0-9]{9,11}$') { throw "Could not read the tagged commit's time: '$commitTime'." }
+
           # The MSIs are published once, under the fixed Eclusa_<arch>.msi names that update.json references
           # (copied from the updater stage below); versioned duplicates would only double the release size.
           $releaseBaseUrl = "https://github.com/$repo/releases/download/$tag/"
-          $updProc = Start-Process -FilePath 'MsiSetup/Sources/ProgramFiles/Eclusa/Eclusa.exe' -NoNewWindow -Wait -PassThru -ArgumentList @(
-            'update-creator', '/base-url', $releaseBaseUrl, '/project-dir', 'MsiSetup', '/output-folder', $updateStage
-          )
+          $env:ECLUSA_MODULE_SERIAL_EPOCH = $commitTime
+          try {
+            $updProc = Start-Process -FilePath 'MsiSetup/Sources/ProgramFiles/Eclusa/Eclusa.exe' -NoNewWindow -Wait -PassThru -ArgumentList @(
+              'update-creator', '/base-url', $releaseBaseUrl, '/project-dir', 'MsiSetup', '/output-folder', $updateStage
+            )
+          }
+          finally {
+            Remove-Item Env:ECLUSA_MODULE_SERIAL_EPOCH -ErrorAction SilentlyContinue
+          }
           if ($updProc.ExitCode -ne 0) { throw "update-creator failed with exit code $($updProc.ExitCode)" }
 
           $updateJsonPath = Join-Path $updateStage 'update.json'
@@ -529,11 +540,59 @@ jobs:
             throw "No release assets found in release-assets."
           }
 
+          # Clients take update.json from the release marked Latest. Latest is the highest vX.Y[.Z] published, never
+          # simply the newest: a maintenance release of an older line must not take it. A tag with a suffix
+          # (v1.2.0-rc1) is a prerelease and is never served.
+          function Get-TagVersion([string]$t) {
+            if ($t -notmatch '^v([0-9]+)\.([0-9]+)(?:\.([0-9]+))?$') { return $null }
+            $patch = if ($Matches.ContainsKey(3)) { [int]$Matches[3] } else { 0 }
+            return [version]::new([int]$Matches[1], [int]$Matches[2], $patch)
+          }
+          $isPrerelease = $tag.Contains('-')
+          $latest = 'false'
+          if (-not $isPrerelease) {
+            $mine = Get-TagVersion $tag
+            if (-not $mine) { throw "Cannot read a version from tag '$tag'." }
+            $published = @(gh api "repos/$repo/releases?per_page=100" --paginate --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+            if ($LASTEXITCODE -ne 0) { throw "Could not list the published releases." }
+            $atLeastMine = @($published | Where-Object { $_ -ne $tag } | ForEach-Object { Get-TagVersion $_ } | Where-Object { $_ -and ($_ -ge $mine) })
+            if ($atLeastMine.Count -eq 0) { $latest = 'true' }
+          }
+          Write-Host "Prerelease: $isPrerelease. Latest: $latest."
+
+          # Clients refuse a database or hosts list older than the one they took. Fail here, not in every client.
+          function Get-ModuleSerial($descriptor, [string]$component) {
+            $m = @($descriptor.Modules | Where-Object { $_.Component -eq $component }) | Select-Object -First 1
+            if (-not $m) { return $null }
+            $v = $m.ComponentVersion
+            if ($v -is [DateTime]) { return $v.ToUniversalTime() }
+            return [DateTime]::Parse([string]$v, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal')
+          }
+          if ($latest -eq 'true') {
+            $current = "$(gh api "repos/$repo/releases/latest" --jq '.tag_name' 2>$null)".Trim()
+            if (($LASTEXITCODE -eq 0) -and $current -and ($current -ne $tag)) {
+              $currentDir = Join-Path $env:RUNNER_TEMP 'current-latest'
+              New-Item -ItemType Directory -Path $currentDir -Force | Out-Null
+              gh release download $current --repo $repo --pattern update.json --dir $currentDir --clobber
+              if ($LASTEXITCODE -ne 0) { throw "Could not download update.json of the current Latest release $current." }
+              $currentDescriptor = Get-Content -LiteralPath (Join-Path $currentDir 'update.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+              foreach ($component in @('Database', 'HostsFile')) {
+                $was = Get-ModuleSerial $currentDescriptor $component
+                $now = Get-ModuleSerial $updDescriptor $component
+                if ($was -and ((-not $now) -or ($now -lt $was))) {
+                  throw "The $component serial of $tag ($now) is older than that of $current ($was); clients would refuse it."
+                }
+              }
+            }
+          }
+
           gh release view $tag --repo $repo *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag @assets --clobber --repo $repo
+            if (($LASTEXITCODE -eq 0) -and ($latest -eq 'true')) { gh release edit $tag --latest --repo $repo }
           } else {
             # --verify-tag: never create a tag here; the release must be for the tag that was pushed and signed.
-            gh release create $tag @assets --title "Eclusa Firewall $tag" --generate-notes --verify-tag --repo $repo
+            $kind = if ($isPrerelease) { @('--prerelease') } else { @() }
+            gh release create $tag @assets --title "Eclusa Firewall $tag" --generate-notes --verify-tag "--latest=$latest" @kind --repo $repo
           }
           if ($LASTEXITCODE -ne 0) { throw "Failed to publish GitHub Release for $tag" }

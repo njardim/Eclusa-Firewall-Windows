@@ -408,7 +408,25 @@ if (-not $SkipUpdate) {
         $SignKeyArg = (' /sign-key-file "{0}"' -f $SignKeyFile)
     }
 
-    Invoke-Tool ('"{0}" update-creator /base-url "{1}" /project-dir "{2}" /output-folder "{3}"{4}' -f $EclusaExe, $UpdateUrl, $MsiProjectDir, $UpdateOutput, $SignKeyArg)
+    # The database and hosts list carry a signed serial that clients never let go backwards: the release commit's
+    # time (as in the GitHub workflow), not the build time, so that rebuilding an old commit gives an old serial.
+    # Set for the update-creator call only.
+    $PrevSerialEpoch = $env:ECLUSA_MODULE_SERIAL_EPOCH
+    try {
+        if ([string]::IsNullOrWhiteSpace($PrevSerialEpoch)) {
+            $CommitTime = ''
+            try { $CommitTime = "$(& git -C $ScriptDir log -1 --format=%ct 2>$null)".Trim() } catch { $CommitTime = '' }
+            if ($CommitTime -match '^[0-9]{9,11}$') {
+                $env:ECLUSA_MODULE_SERIAL_EPOCH = $CommitTime
+            } else {
+                Write-Warning 'No git commit time: the database and hosts list serial is the build time.'
+            }
+        }
+        Invoke-Tool ('"{0}" update-creator /base-url "{1}" /project-dir "{2}" /output-folder "{3}"{4}' -f $EclusaExe, $UpdateUrl, $MsiProjectDir, $UpdateOutput, $SignKeyArg)
+    }
+    finally {
+        $env:ECLUSA_MODULE_SERIAL_EPOCH = $PrevSerialEpoch
+    }
 }
 
 Write-Host '== Build completed successfully. ==' -ForegroundColor Green
