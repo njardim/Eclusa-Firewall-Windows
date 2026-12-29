@@ -553,10 +553,11 @@ namespace Eclusa
             return new PipeMessageAutoLearnAllow(appPath, isInboundRequest, exceptions, authorization);
         }
 
-        // The exceptions go back as the service stored them, pinned to the file it checked.
-        public PipeMessageAutoLearnAllow CreateResponse(Guid revisionBefore, Guid revisionAfter)
+        // The exceptions go back as the service stored them (its own grant, pinned to the file it checked), never as
+        // the request had them.
+        public PipeMessageAutoLearnAllow CreateResponse(List<FirewallExceptionV3> stored, Guid revisionBefore, Guid revisionAfter)
         {
-            return new PipeMessageAutoLearnAllow(AppPath, IsInboundRequest, Exceptions, null, revisionBefore, revisionAfter);
+            return new PipeMessageAutoLearnAllow(AppPath, IsInboundRequest, stored, null, revisionBefore, revisionAfter);
         }
     }
 

@@ -154,7 +154,7 @@ namespace Eclusa.Tests
             exception.Pin = new ExecutablePin { Path = @"C:\Users\x\tool.exe", Sha256 = "AB" };
             Guid before = Guid.NewGuid(), after = Guid.NewGuid();
             var response = (PipeMessageAutoLearnAllow)SerializationHelper.Deserialize<PipeMessage>(
-                SerializationHelper.Serialize<PipeMessage>(request.CreateResponse(before, after)), PipeMessageComError.Instance);
+                SerializationHelper.Serialize<PipeMessage>(request.CreateResponse(new List<FirewallExceptionV3> { exception }, before, after)), PipeMessageComError.Instance);
             Assert.AreEqual(before, response.RevisionBefore);
             Assert.AreEqual(after, response.RevisionAfter);
             Assert.AreEqual("AB", response.Exceptions[0].Pin!.Sha256);

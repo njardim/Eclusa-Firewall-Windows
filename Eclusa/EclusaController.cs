@@ -2283,36 +2283,11 @@ namespace Eclusa
             return false;
         }
 
-        // Whether an inbound request can still be offered: the application's exceptions must all be TCP/UDP ones (the
-        // kind this prompt extends) and must not already open listening on every port. Explicit blocks, unrestricted
-        // and custom-rule exceptions are left as the user made them. localNetworkOnly: whether any of them is limited
-        // to the local network, which the new rule keeps (see AutoLearnSessionQueue.CreateInboundPolicy).
+        // Whether an inbound request can still be offered (AutoLearnSessionQueue.CanOfferInbound), with the exceptions as
+        // this controller last read them.
         private static bool CanOfferInbound(string appPath, out bool localNetworkOnly)
         {
-            localNetworkOnly = false;
-            if (Utils.IsNullOrEmpty(appPath))
-                return false;
-
-            bool found = false;
-            List<FirewallExceptionV3> appExceptions = ActiveConfig.Service.ActiveProfile.AppExceptions;
-            for (int i = 0; i < appExceptions.Count; ++i)
-            {
-                if (!((appExceptions[i].Subject is ExecutableSubject exeSubj)
-                    && string.Equals(exeSubj.ExecutablePath, appPath, StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
-                if (appExceptions[i].Policy is not TcpUdpPolicy tcpUdp)
-                    return false;
-                if ((tcpUdp.AllowedLocalTcpListenerPorts == "*") && (tcpUdp.AllowedLocalUdpListenerPorts == "*"))
-                    return false;
-
-                found = true;
-                localNetworkOnly |= tcpUdp.LocalNetworkOnly;
-            }
-
-            return found;
+            return AutoLearnSessionQueue.CanOfferInbound(appPath, ActiveConfig.Service.ActiveProfile.AppExceptions, out localNetworkOnly);
         }
 
         // Whether a prompt is still worth showing, given the exceptions as they are now.
@@ -2654,9 +2629,8 @@ namespace Eclusa
 
             // Allow opens only the process the prompt was about. For an application the database knows, that
             // executable gets the rule its profile defines for it; the profile's other programs (updaters, helpers)
-            // stay blocked until they ask and are allowed themselves. The service refuses anything wider.
-            var subj = new ExecutableSubject(candidate.AppPath);
-            List<FirewallExceptionV3> exceptions;
+            // stay blocked until they ask and are allowed themselves. The service builds the same grant itself
+            // (AutoLearnSessionQueue.BuildGrant), stores that, and refuses a request that asks for more.
             if (candidate.IsInboundRequest)
             {
                 // The application keeps its exception; Allow adds listening, which merges into it (same subject). Without
@@ -2667,24 +2641,11 @@ namespace Eclusa
                         return;
                     LoadSettingsFromServer();
                 }
-                if (!CanOfferInbound(candidate.AppPath, out bool localNetworkOnly))
-                    return;
-                exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly)) };
             }
-            else
-            {
-                exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _).FindAll(ex =>
-                    (ex.Subject is ExecutableSubject exe) && string.Equals(exe.ExecutablePath, candidate.AppPath, StringComparison.OrdinalIgnoreCase));
-                if (exceptions.Count == 0)
-                {
-                    // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
-                    exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
-                }
-            }
-
-            // AutoLearn exceptions are permanent; the service accepts no other kind here.
-            for (int i = 0; i < exceptions.Count; ++i)
-                exceptions[i].Timer = AppExceptionTimer.Permanent;
+            List<FirewallExceptionV3>? exceptions = AutoLearnSessionQueue.BuildGrant(candidate, ActiveConfig.Service.ActiveProfile.AppExceptions,
+                subj => GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _));
+            if (exceptions is null)
+                return;
             _clientAutoLearnSeen.Add(candidate.PromptKey);
 
             PipeMessage resp;

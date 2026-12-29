@@ -150,6 +150,122 @@ namespace Eclusa.Tests
             Assert.AreEqual(2, global, "Filtered ICMP traffic and Local machine pingable");
         }
 
+        // ---- AutoLearn: the service stores its own grant ----
+
+        private const string APP = @"C:\Apps\Client.exe";
+        private const string UPDATER = @"C:\Apps\Updater.exe";
+
+        private static List<FirewallExceptionV3> UnknownToTheDatabase(ExecutableSubject s) => new DatabaseClasses.AppDatabase().GetExceptionsForApp(s, false, out _);
+
+        private static PipeMessageAutoLearnAllow Asking(bool inbound, params FirewallExceptionV3[] exs) =>
+            PipeMessageAutoLearnAllow.CreateRequest(APP, inbound, new List<FirewallExceptionV3>(exs), "key");
+
+        private static FirewallExceptionV3 For(string path, ExceptionPolicy policy) => new(new ExecutableSubject(path), policy);
+
+        private static string Json(ExceptionPolicy p) => Encoding.UTF8.GetString(SerializationHelper.Serialize(p));
+
+        [TestMethod]
+        public void AutoLearnGrant_IsWhatThePromptAllowsWhateverTheTraySends()
+        {
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            var outbound = new AutoLearnCandidate { AppPath = APP, Direction = RuleDirection.Out };
+            Assert.IsTrue(queue.TryEnqueue(outbound));
+            var none = new List<FirewallExceptionV3>();
+
+            // An application the database does not know: connect out on every port, nothing else (AppDatabase's own answer).
+            List<FirewallExceptionV3> grant = AutoLearnSessionQueue.BuildGrant(outbound, none, UnknownToTheDatabase)!;
+            Assert.AreEqual(1, grant.Count);
+            Assert.AreEqual(Json(TcpUdpPolicy.OutboundOnly()), Json(grant[0].Policy));
+            Assert.AreEqual(AppExceptionTimer.Permanent, grant[0].Timer);
+            Assert.IsNull(grant[0].WildcardPattern);
+            Assert.IsFalse(grant[0].PinExactFile);
+
+            // The controller asks for exactly that: accepted as it is.
+            List<FirewallExceptionV3>? stored = EclusaServer.AutoLearnGrantFor(Asking(false, AutoLearnSessionQueue.BuildGrant(outbound, none, UnknownToTheDatabase)!.ToArray()),
+                queue, none, UnknownToTheDatabase, out string? refusal, out bool differs);
+            Assert.IsNotNull(stored, refusal);
+            Assert.IsFalse(differs);
+
+            // Asking for more is refused, with the reason.
+            FirewallExceptionV3 wildcard = For(APP, TcpUdpPolicy.OutboundOnly());
+            wildcard.WildcardPattern = @"C:\Apps\*\Client.exe";
+            FirewallExceptionV3 pinned = For(APP, TcpUdpPolicy.OutboundOnly());
+            pinned.PinExactFile = true;
+            FirewallExceptionV3 temporary = For(APP, TcpUdpPolicy.OutboundOnly());
+            temporary.Timer = AppExceptionTimer.For_1_Hour;
+            foreach (FirewallExceptionV3[] wider in new[]
+            {
+                new[] { For(APP, new UnrestrictedPolicy()) },
+                new[] { For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "*", AllowedRemoteUdpConnectPorts = "*", AllowedLocalTcpListenerPorts = "*" }) },
+                new[] { For(APP, new RuleListPolicy { Rules = new List<RuleDef> { new() { Name = "all", Action = RuleAction.Allow, Protocol = Protocol.Any, Direction = RuleDirection.InOut } } }) },
+                new[] { For(UPDATER, TcpUdpPolicy.OutboundOnly()) },
+                new[] { For(APP, TcpUdpPolicy.OutboundOnly()), For(APP, TcpUdpPolicy.OutboundOnly()) },
+                new[] { wildcard }, new[] { pinned }, new[] { temporary },
+                Array.Empty<FirewallExceptionV3>(),
+            })
+            {
+                Assert.IsNull(EclusaServer.AutoLearnGrantFor(Asking(false, wider), queue, none, UnknownToTheDatabase, out refusal, out _), refusal ?? "accepted");
+                Assert.IsFalse(string.IsNullOrEmpty(refusal));
+            }
+
+            // Asking for less, or for what an older database gave, stores the grant: never what was sent.
+            stored = EclusaServer.AutoLearnGrantFor(Asking(false, For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443" })), queue, none, UnknownToTheDatabase, out refusal, out differs);
+            Assert.IsNotNull(stored, refusal);
+            Assert.IsTrue(differs);
+            Assert.AreEqual(Json(TcpUdpPolicy.OutboundOnly()), Json(stored![0].Policy));
+
+            // A known application: only that executable's component, never the updater's.
+            List<FirewallExceptionV3> Known(ExecutableSubject s) => new() { new(s, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "80,443" }), For(UPDATER, TcpUdpPolicy.OutboundOnly()) };
+            grant = AutoLearnSessionQueue.BuildGrant(outbound, none, Known)!;
+            Assert.AreEqual(1, grant.Count);
+            Assert.AreEqual(APP, ((ExecutableSubject)grant[0].Subject).ExecutablePath);
+            Assert.AreEqual("80,443", ((TcpUdpPolicy)grant[0].Policy).AllowedRemoteTcpConnectPorts);
+            Assert.IsNull(EclusaServer.AutoLearnGrantFor(Asking(false, For(APP, TcpUdpPolicy.OutboundOnly())), queue, none, Known, out refusal, out _), "every port where the database gives two");
+
+            // A known application without a component for that program: what the blocked attempt needed.
+            List<FirewallExceptionV3> OtherOnly(ExecutableSubject s) => new() { For(UPDATER, TcpUdpPolicy.OutboundOnly()) };
+            Assert.IsNull(((TcpUdpPolicy)AutoLearnSessionQueue.BuildGrant(outbound, none, OtherOnly)![0].Policy).AllowedLocalTcpListenerPorts);
+            var listened = new AutoLearnCandidate { AppPath = APP, IsListen = true, Direction = RuleDirection.In };
+            Assert.AreEqual("*", ((TcpUdpPolicy)AutoLearnSessionQueue.BuildGrant(listened, none, OtherOnly)![0].Policy).AllowedLocalTcpListenerPorts);
+        }
+
+        [TestMethod]
+        public void AutoLearnGrant_InboundOnlyExtendsTcpUdpExceptions()
+        {
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            var inbound = new AutoLearnCandidate { AppPath = APP, IsListen = true, Direction = RuleDirection.In, IsInboundRequest = true };
+            Assert.IsTrue(queue.TryEnqueue(inbound));
+
+            var local = new List<FirewallExceptionV3> { For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443", LocalNetworkOnly = true }) };
+            List<FirewallExceptionV3> grant = AutoLearnSessionQueue.BuildGrant(inbound, local, UnknownToTheDatabase)!;
+            Assert.AreEqual(Json(AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: true)), Json(grant[0].Policy), "stays on the local network");
+            Assert.IsNotNull(EclusaServer.AutoLearnGrantFor(Asking(true, AutoLearnSessionQueue.BuildGrant(inbound, local, UnknownToTheDatabase)!.ToArray()), queue, local, UnknownToTheDatabase, out string? refusal, out _), refusal);
+            Assert.IsNull(EclusaServer.AutoLearnGrantFor(Asking(true, For(APP, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly: false))), queue, local, UnknownToTheDatabase, out refusal, out _),
+                "the internet where the exception is local");
+
+            foreach (ExceptionPolicy existing in new ExceptionPolicy[]
+            {
+                new UnrestrictedPolicy(), HardBlockPolicy.Instance,
+                new RuleListPolicy { Rules = new List<RuleDef>() },
+                new TcpUdpPolicy { AllowedLocalTcpListenerPorts = "*", AllowedLocalUdpListenerPorts = "*" },
+            })
+            {
+                var exs = new List<FirewallExceptionV3> { For(APP, existing) };
+                Assert.IsNull(AutoLearnSessionQueue.BuildGrant(inbound, exs, UnknownToTheDatabase), existing.PolicyType.ToString());
+                Assert.IsNull(EclusaServer.AutoLearnGrantFor(Asking(true, For(APP, AutoLearnSessionQueue.CreateInboundPolicy(false))), queue, exs, UnknownToTheDatabase, out refusal, out _));
+                StringAssert.Contains(refusal, "inbound");
+            }
+            Assert.IsNull(AutoLearnSessionQueue.BuildGrant(inbound, new List<FirewallExceptionV3>(), UnknownToTheDatabase), "no exception to extend");
+
+            Assert.AreSame(inbound, queue.FindQueued(inbound.PromptKey));
+            queue.SetActive(false);
+            Assert.IsNull(queue.FindQueued(inbound.PromptKey));
+            Assert.IsNull(EclusaServer.AutoLearnGrantFor(Asking(true, grant.ToArray()), queue, local, UnknownToTheDatabase, out refusal, out _));
+            StringAssert.Contains(refusal, "queued");
+        }
+
         [TestMethod]
         public void SavedSettings_DropExceptionsThatNameNoProgram()
         {

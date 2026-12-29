@@ -1243,6 +1243,42 @@ namespace Eclusa
             return true;
         }
 
+        /// <summary>
+        /// What an AutoLearn Allow that passed <see cref="IsValidAutoLearnAllow"/> stores: the service's own grant for the
+        /// prompt it queued (AutoLearnSessionQueue.BuildGrant), never the exceptions the controller sent. Null, with the
+        /// reason, when the prompt can no longer be granted (an inbound request for an application whose exceptions
+        /// changed) or the request asks for more than the grant (AutoLearnSessionQueue.AsksForMore). differs: the request
+        /// asks for no more but is not the grant, as with a controller that has not read a database update yet.
+        /// </summary>
+        internal static List<FirewallExceptionV3>? AutoLearnGrantFor(PipeMessageAutoLearnAllow msg, AutoLearnSessionQueue queue, IReadOnlyList<FirewallExceptionV3> appExceptions,
+            Func<ExecutableSubject, List<FirewallExceptionV3>> fromDatabase, out string? refusal, out bool differs)
+        {
+            differs = false;
+            AutoLearnCandidate? queued = queue.FindQueued(AutoLearnCandidate.MakePromptKey(msg.AppPath, msg.IsInboundRequest));
+            if (queued is null)
+            {
+                refusal = "no such prompt was queued in this AutoLearn session";
+                return null;
+            }
+            List<FirewallExceptionV3>? grant = AutoLearnSessionQueue.BuildGrant(queued, appExceptions, fromDatabase);
+            if (grant is null)
+            {
+                refusal = "the application's exceptions no longer allow an inbound request";
+                return null;
+            }
+            refusal = AutoLearnSessionQueue.AsksForMore(msg.Exceptions, grant);
+            if (refusal is not null)
+                return null;
+
+            differs = (msg.Exceptions.Count != grant.Count);
+            for (int i = 0; !differs && (i < grant.Count); ++i)
+            {
+                differs = !msg.Exceptions[i].Subject.Equals(grant[i].Subject)
+                    || !SerializationHelper.Serialize(msg.Exceptions[i].Policy).SequenceEqual(SerializationHelper.Serialize(grant[i].Policy));
+            }
+            return grant;
+        }
+
         // AutoLearn keys (see CallerKeys): issued to the controller process that gives the password when it enters
         // AutoLearn or confirms the password during it; revoked when AutoLearn ends, on Lock, when the password changes,
         // CallerKeys.Lifetime after they were issued (use does not extend it), and when the session they were issued
@@ -3096,14 +3132,22 @@ namespace Eclusa
                             return PipeMessageError.Instance;
                         }
 
+                        // What is stored is the service's own grant for the prompt it queued: the controller only asks.
+                        List<FirewallExceptionV3>? grant = AutoLearnGrantFor(args, AutoLearnQueue, ActiveConfig.Service.ActiveProfile.AppExceptions,
+                            subj => GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _), out string? refusal, out bool differs);
+                        if (grant is null)
+                        {
+                            Utils.Log($"Refused an AutoLearn Allow for {args.AppPath}: {refusal}.", Utils.LOG_ID_SERVICE);
+                            return PipeMessageError.Instance;
+                        }
+                        if (differs)
+                            Utils.Log($"An AutoLearn Allow for {args.AppPath} asked for less than, or other than, what its prompt allows; the service stored what its prompt allows.", Utils.LOG_ID_SERVICE);
+
                         Guid revisionBefore = ActiveConfig.Service.Revision;
                         try
                         {
-                            // The service pins the file itself when it installs the rules.
-                            foreach (var ex in args.Exceptions)
-                                ex.Pin = null;
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
-                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ActiveProfile.AddExceptions(grant);
                             CommitServerConfig(changed);
                             InstallFirewallRules();
                         }
@@ -3113,7 +3157,8 @@ namespace Eclusa
                             return PipeMessageError.Instance;
                         }
 
-                        return args.CreateResponse(revisionBefore, ActiveConfig.Service.Revision);
+                        // The exceptions go back as the service stored them, so that an open Manage adds the same.
+                        return args.CreateResponse(grant, revisionBefore, ActiveConfig.Service.Revision);
                     }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
