@@ -80,6 +80,56 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void OnlyANoticeThatAClickActsOnIsTakenToStayAndANotificationKeepingTheKeyboardKeepsItLonger()
+        {
+            var now = System.TimeSpan.Zero;
+            var queue = new BalloonQueue(_ => { }, () => 5, () => now);
+            void EndOnScreen()
+            {
+                queue.Tick(notificationOnScreen: true, userIsActive: true);
+                queue.Closed();
+            }
+
+            queue.Add(Notice("settings updated"));
+            EndOnScreen();
+            Assert.IsFalse(queue.IsBusy);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "a click does nothing on it");
+
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now += System.TimeSpan.FromMinutes(1);
+            queue.Add(Notice("settings updated"));
+            EndOnScreen();
+            now += System.TimeSpan.FromSeconds(61);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "the newer one, which a click does nothing on, does not count it again");
+
+            // While a notification keeps the keyboard, the while counts again from then, up to its limit.
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            System.TimeSpan ended = now;
+            now += System.TimeSpan.FromSeconds(110);
+            queue.NotificationKeepsKeyboard();
+            now = ended + System.TimeSpan.FromSeconds(229);
+            Assert.IsTrue(queue.ClickableMayBeOnScreen);
+            now = ended + System.TimeSpan.FromSeconds(231);
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "2 minutes after it was last seen keeping the keyboard");
+            queue.NotificationKeepsKeyboard();
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "once it has run out, a notification with the keyboard does not bring it back");
+
+            queue.Add(Notice("password needed", () => { }));
+            EndOnScreen();
+            ended = now;
+            while (now - ended < BalloonQueue.ClickableMayLingerAtMost)
+            {
+                Assert.IsTrue(queue.ClickableMayBeOnScreen);
+                queue.NotificationKeepsKeyboard();
+                now += System.TimeSpan.FromMinutes(1);
+            }
+            Assert.IsFalse(queue.ClickableMayBeOnScreen, "not for longer than its limit");
+        }
+
+        [TestMethod]
         public void AClickIsForTheNoticeOnScreenNotForTheOneThatWaits()
         {
             var clicked = new List<string>();

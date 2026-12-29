@@ -1990,8 +1990,9 @@ namespace Eclusa
         /// after a balloon of its own that a click acts on (BalloonQueue.ClickableMayBeOnScreen): Windows may leave that balloon
         /// on screen after this tray has counted it gone (a notification that took the keyboard stays), and also after this tray
         /// has exited, when a click on it reaches nobody and the next tray's balloons wait behind it. Any notification counts,
-        /// as which one it is cannot be told; the while is short, so that another program's notification, which may stay until
-        /// the user acts, does not keep this tray elevated. Another tray in the session does not
+        /// as which one it is cannot be told; the while is short, and longer only while a notification keeps the keyboard, so
+        /// that another program's notification, which may stay until the user acts, does not keep this tray elevated for
+        /// long. Another tray in the session does not
         /// hold it: the service then starts none. The service
         /// starts the other one when this one has exited, so that the two never run at once. It decides whether there is one
         /// to give way to: there is, unless the session's own user runs every program elevated (UAC off, or the built-in
@@ -1999,6 +2000,8 @@ namespace Eclusa
         /// </summary>
         private void HandBackIfIdle()
         {
+            if (Balloons.ClickableMayBeOnScreen && Utils.NotificationHasKeyboard())
+                Balloons.NotificationKeepsKeyboard();
             bool idle = IsIdleForHandBack(
                 Tray.Visible,
                 FirewallState.Mode != FirewallMode.Unknown,

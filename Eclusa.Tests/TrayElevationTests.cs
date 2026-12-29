@@ -176,6 +176,20 @@ namespace Eclusa.Tests
             next!.Dispose();
         }
 
+        // The tray that held the name lets go of it only once it has started the elevated tray that takes over from it: a
+        // tray that gets the name before that one does leaves it to it.
+        [TestMethod]
+        public void TrayInstance_ATrayThatGetsTheNameWhileOneTakesOverGivesItWay()
+        {
+            string name = @"Local\EclusaTrayTest." + Guid.NewGuid().ToString("N");
+            Assert.AreEqual(TrayInstance.Outcome.AnotherTrayRuns, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? started, () => true));
+            Assert.IsNull(started);
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, true, TimeSpan.Zero, () => true, out IDisposable? taking, () => true), "the name was left free for it");
+            taking!.Dispose();
+            Assert.AreEqual(TrayInstance.Outcome.Claimed, TrayInstance.Claim(name, false, TimeSpan.Zero, () => true, out IDisposable? next, () => false), "none takes over");
+            next!.Dispose();
+        }
+
         // A tray taking over whose predecessor does not close runs anyway, and takes the session once that one has gone: a
         // tray started after that still finds the session claimed.
         [TestMethod]

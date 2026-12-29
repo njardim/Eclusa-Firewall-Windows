@@ -44,8 +44,9 @@ namespace Eclusa
         /// only when <paramref name="anotherTrayRuns"/> says that the name is held by a tray: a program that took the name,
         /// or that holds it open after the tray has gone, leaves the session without a tray otherwise. Such a tray then runs
         /// without the claim and takes it later (<see cref="LateClaim"/>); a tray that gets the name while one does gives way
-        /// to it. <paramref name="held"/> is the claim, kept until the tray exits; null only with
-        /// <see cref="Outcome.AnotherTrayRuns"/>.
+        /// to it, and so does one that gets it while <paramref name="trayTakingOverRuns"/>: the tray that held it lets go only
+        /// after it has started the one that takes over from it. <paramref name="held"/> is the claim, kept until the tray
+        /// exits; null only with <see cref="Outcome.AnotherTrayRuns"/>.
         /// </summary>
         /// <remarks>
         /// The wait is measured on a clock the system time does not move: trays start just after Windows does, when its
@@ -57,7 +58,8 @@ namespace Eclusa
         /// next one runs).
         /// </para>
         /// </remarks>
-        internal static Outcome Claim(string name, bool takingOver, TimeSpan wait, Func<bool> anotherTrayRuns, out IDisposable? held)
+        internal static Outcome Claim(string name, bool takingOver, TimeSpan wait, Func<bool> anotherTrayRuns, out IDisposable? held,
+            Func<bool>? trayTakingOverRuns = null)
         {
             var clock = Stopwatch.StartNew();
             while (true)
@@ -68,7 +70,7 @@ namespace Eclusa
                     // What held the name has let go, and a tray that runs without the claim is about to take it: that tray
                     // runs already, and this one gives way to it. A mark without a tray (a program holding that name too)
                     // does not count.
-                    if (!takingOver && LateTrayRuns(name) && anotherTrayRuns())
+                    if (!takingOver && ((LateTrayRuns(name) && anotherTrayRuns()) || (trayTakingOverRuns?.Invoke() == true)))
                     {
                         held.Dispose();
                         held = null;

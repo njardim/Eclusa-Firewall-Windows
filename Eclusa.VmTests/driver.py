@@ -337,6 +337,13 @@ class Eclusa:
 
     def give_password(self, password=PASSWORD):
         self.type_into(password, id="txtPassphrase", **self.PROMPT)
+        # The keys go wherever the keyboard is: if it is no longer in the prompt, some of them may have gone elsewhere, and
+        # Eclusa then refuses the password. Said here, so that a test that fails after it shows why.
+        front = self.foreground_name()
+        if not front.startswith("Password"):
+            notices = [n.get("name") for n in self.there(0, win="Windows.UI.Core.CoreWindow", type="Text")]
+            self.note(f"after the password was typed the keyboard is in '{front}'; notifications on screen: {notices}")
+            self.vm.screenshot("password-typed-elsewhere")
         self.ui("click", id="btnOK", **self.PROMPT)
         self.check(self.ui("gone", 10, **self.PROMPT), "the password prompt closes")
 

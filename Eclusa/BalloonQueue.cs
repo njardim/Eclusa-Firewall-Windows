@@ -28,13 +28,20 @@ namespace Eclusa
         private bool WasOnScreen;
         private int SecondsUnseen;
         private int SecondsLeft;
-        // When a balloon that a click acts on ended here without a click (see ClickableMayBeOnScreen).
+        // When a balloon that a click acts on ended here without a click, and when a notification was last seen keeping the
+        // keyboard since (see ClickableMayBeOnScreen).
         private TimeSpan? ClickableEnded;
+        private TimeSpan ClickableKeptKeyboard;
 
         /// <summary>
-        /// How long after a balloon that a click acts on ended here, without a click, Windows may be taken to show it still.
+        /// How long after a balloon that a click acts on ended here, without a click, Windows may be taken to show it still;
+        /// counted again from each time a notification is seen keeping the keyboard (<see cref="NotificationKeepsKeyboard"/>),
+        /// up to <see cref="ClickableMayLingerAtMost"/>.
         /// </summary>
         internal static readonly TimeSpan ClickableMayLinger = TimeSpan.FromMinutes(2);
+
+        /// <summary>The longest a balloon that a click acts on is taken to stay on screen after it ended here.</summary>
+        internal static readonly TimeSpan ClickableMayLingerAtMost = TimeSpan.FromMinutes(10);
 
         /// <param name="show">Shows a balloon. From then on, Tick() has to be called every second while IsBusy.</param>
         /// <param name="displaySeconds">How long Windows leaves a notification on screen.</param>
@@ -84,13 +91,36 @@ namespace Eclusa
         /// gone, and after its icon has gone too. Not once a balloon of this queue was clicked, from the screen or from the
         /// notification center.
         /// </summary>
-        internal bool ClickableMayBeOnScreen => !IsBusy && (ClickableEnded is TimeSpan ended) && (Now() - ended < ClickableMayLinger);
+        internal bool ClickableMayBeOnScreen
+        {
+            get
+            {
+                if (IsBusy || (ClickableEnded is not TimeSpan ended))
+                    return false;
+                TimeSpan now = Now();
+                TimeSpan lastSeen = (ClickableKeptKeyboard > ended) ? ClickableKeptKeyboard : ended;
+                return (now - ended < ClickableMayLingerAtMost) && (now - lastSeen < ClickableMayLinger);
+            }
+        }
+
+        /// <summary>
+        /// A notification has the keyboard while <see cref="ClickableMayBeOnScreen"/>: it may be that balloon, which Windows
+        /// then leaves on screen. The while is counted again from now.
+        /// </summary>
+        internal void NotificationKeepsKeyboard()
+        {
+            if (ClickableMayBeOnScreen)
+                ClickableKeptKeyboard = Now();
+        }
 
         /// <summary>The balloon on screen is gone, or no longer counted as on screen (see Tick). ShowNext() then shows what waits.</summary>
         internal void End()
         {
             if (IsBusy && (Last?.Clicked is not null))
+            {
                 ClickableEnded = Now();
+                ClickableKeptKeyboard = TimeSpan.Zero;
+            }
             IsBusy = false;
         }
 
