@@ -231,6 +231,39 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void AutoLearnGrant_TakesNoIdOrDateFromTheController()
+        {
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            var outbound = new AutoLearnCandidate { AppPath = APP, Direction = RuleDirection.Out };
+            Assert.IsTrue(queue.TryEnqueue(outbound));
+
+            FirewallExceptionV3 otherBlock = For(UPDATER, HardBlockPolicy.Instance);
+            FirewallExceptionV3 ownBlock = For(APP, HardBlockPolicy.Instance);
+            foreach (FirewallExceptionV3 named in new[] { otherBlock, ownBlock })
+            {
+                FirewallExceptionV3 sent = For(APP, TcpUdpPolicy.OutboundOnly());
+                sent.Id = named.Id;
+                sent.CreationDate = DateTime.MaxValue;
+                DateTime before = DateTime.UtcNow;
+                List<FirewallExceptionV3> grant = EclusaServer.AutoLearnGrantFor(Asking(false, sent), queue, new List<FirewallExceptionV3>(), UnknownToTheDatabase, out string? refusal, out _)!;
+                Assert.IsNotNull(grant, refusal);
+                Assert.AreNotEqual(named.Id, grant[0].Id);
+                Assert.IsTrue((grant[0].CreationDate >= before.AddSeconds(-1)) && (grant[0].CreationDate <= DateTime.UtcNow.AddSeconds(1)));
+
+                // Stored as AutoLearn stores it: the other program's block stays, and the program stays blocked (the union
+                // of a block and an allow is the block).
+                var profile = new ServerProfileConfiguration("Default");
+                profile.AppExceptions.Add(otherBlock);
+                profile.AppExceptions.Add(ownBlock);
+                profile.AddExceptions(grant);
+                Assert.IsTrue(profile.AppExceptions.Contains(otherBlock));
+                Assert.AreEqual(2, profile.AppExceptions.Count);
+                Assert.IsTrue(profile.AppExceptions.TrueForAll(ex => ex.Policy is HardBlockPolicy));
+            }
+        }
+
+        [TestMethod]
         public void AutoLearnGrant_InboundOnlyExtendsTcpUdpExceptions()
         {
             var queue = new AutoLearnSessionQueue();

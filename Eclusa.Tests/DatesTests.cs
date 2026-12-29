@@ -61,5 +61,98 @@ namespace Eclusa.Tests
             Assert.IsTrue(EclusaServer.IsUpdateCheckDue(now, now.AddDays(-3), TimeSpan.FromHours(1)));
             Assert.IsFalse(EclusaServer.IsUpdateCheckDue(now, now.AddHours(-1), TimeSpan.FromHours(1)), "it did not fail");
         }
+
+        // ---- N-5: the service dates the exceptions ----
+
+        private static readonly DateTime Now = new(2026, 12, 29, 12, 0, 0, DateTimeKind.Utc);
+
+        private static FirewallExceptionV3 Temporary(DateTime date, AppExceptionTimer timer = AppExceptionTimer.For_5_Minutes, string app = @"C:\a.exe") =>
+            new(new ExecutableSubject(app), TcpUdpPolicy.OutboundOnly()) { Timer = timer, CreationDate = date };
+
+        [TestMethod]
+        public void DateFromController_KnownExceptionKeepsTheServicesDate()
+        {
+            FirewallExceptionV3 held = Temporary(Now.AddMinutes(-2));
+            FirewallExceptionV3 sent = Temporary(Now.AddYears(100));
+            sent.Id = held.Id;
+            ServerProfileConfiguration.DateFromController(new[] { sent }, new[] { held }, Now);
+            Assert.AreEqual(held.CreationDate, sent.CreationDate);
+        }
+
+        [TestMethod]
+        public void DateFromController_NewOneIsNeverLaterThanNow()
+        {
+            FirewallExceptionV3 held = Temporary(Now.AddMinutes(-2));
+            FirewallExceptionV3 future = Temporary(DateTime.MaxValue);
+            FirewallExceptionV3 otherProgram = Temporary(Now.AddDays(1), app: @"C:\b.exe");
+            otherProgram.Id = held.Id;
+            FirewallExceptionV3 otherTimer = Temporary(Now.AddDays(1), AppExceptionTimer.For_1_Hour);
+            otherTimer.Id = held.Id;
+            FirewallExceptionV3 older = Temporary(Now.AddMinutes(-1));
+            ServerProfileConfiguration.DateFromController(new[] { future, otherProgram, otherTimer, older }, new[] { held }, Now);
+            Assert.AreEqual(Now, future.CreationDate);
+            Assert.AreEqual(Now, otherProgram.CreationDate, "the same Id for another program is not the same exception");
+            Assert.AreEqual(Now, otherTimer.CreationDate, "nor with another timer");
+            Assert.AreEqual(Now.AddMinutes(-1), older.CreationDate, "older is kept: it only shortens");
+        }
+
+        [TestMethod]
+        public void DateFromController_AnExpiredCopyStaysExpired()
+        {
+            FirewallExceptionV3 copy = Temporary(Now.AddMinutes(-6));
+            ServerProfileConfiguration.DateFromController(new[] { copy }, Array.Empty<FirewallExceptionV3>(), Now);
+            Assert.AreEqual(Now.AddMinutes(-6), copy.CreationDate);
+            Assert.IsTrue(EclusaServer.HasExpired(copy, Now));
+        }
+
+        [TestMethod]
+        public void DateAsNew_IsNowWhateverTheControllerSent()
+        {
+            FirewallExceptionV3 a = Temporary(DateTime.MaxValue);
+            Guid id = a.Id;
+            ServerProfileConfiguration.DateAsNew(new[] { a }, Now, newIds: false);
+            Assert.AreEqual(Now, a.CreationDate);
+            Assert.AreEqual(id, a.Id);
+            ServerProfileConfiguration.DateAsNew(new[] { a }, Now, newIds: true);
+            Assert.AreNotEqual(id, a.Id);
+        }
+
+        [TestMethod]
+        public void HasExpired_NeverOverflowsAndFailsClosedInTheFuture()
+        {
+            Assert.IsTrue(EclusaServer.HasExpired(Temporary(DateTime.MaxValue, AppExceptionTimer.For_24_Hours), Now));
+            Assert.IsFalse(EclusaServer.HasExpired(Temporary(Now.AddMinutes(-4)), Now));
+            Assert.IsTrue(EclusaServer.HasExpired(Temporary(Now.AddMinutes(-5)), Now));
+            Assert.IsFalse(EclusaServer.HasExpired(Temporary(Now.AddSeconds(30)), Now), "a clock a little ahead");
+            Assert.IsTrue(EclusaServer.HasExpired(Temporary(Now.AddMinutes(2)), Now), "dated in the future: ended");
+            foreach (AppExceptionTimer timer in new[] { AppExceptionTimer.Permanent, AppExceptionTimer.Until_Reboot })
+            {
+                Assert.IsFalse(EclusaServer.HasExpired(Temporary(DateTime.MinValue, timer), Now));
+                Assert.IsFalse(EclusaServer.HasExpired(Temporary(DateTime.MaxValue, timer), Now));
+            }
+        }
+
+        [TestMethod]
+        public void PruneExpiredRules_AnUnrepresentableExpiryIsPrunedNotThrown()
+        {
+            var config = new ServerConfiguration { ActiveProfileName = "Default" };
+            config.ActiveProfile.AppExceptions.Add(Temporary(DateTime.MaxValue, AppExceptionTimer.For_24_Hours));
+            Assert.IsTrue(EclusaServer.PruneExpiredRules(config, false));
+            Assert.AreEqual(0, config.ActiveProfile.AppExceptions.Count);
+        }
+
+        [TestMethod]
+        public void ReservedIds_AreNeverAnException()
+        {
+            Assert.IsTrue(EclusaServer.IsReservedExceptionId(Guid.Empty));
+            Assert.IsTrue(EclusaServer.IsReservedExceptionId(EclusaServer.SELF_UPDATE_RULE_ID));
+            FirewallExceptionV3 a = Temporary(Now);
+            a.Id = EclusaServer.SELF_UPDATE_RULE_ID;
+            FirewallExceptionV3 b = Temporary(Now);
+            Guid kept = b.Id;
+            EclusaServer.RenameReservedIds(new[] { a, b });
+            Assert.IsFalse(EclusaServer.IsReservedExceptionId(a.Id));
+            Assert.AreEqual(kept, b.Id);
+        }
     }
 }

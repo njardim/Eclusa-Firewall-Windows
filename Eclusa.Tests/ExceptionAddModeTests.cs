@@ -226,5 +226,60 @@ namespace Eclusa.Tests
             StringAssert.Contains(json, "\"SetInForm\": true");
             Assert.IsFalse(Read(json.Replace("\"SetInForm\": true", "\"Unknown\": 0")).SetInForm);
         }
+
+        // ---- N-5: an Id links an edit to the exception it was made from, within one program only ----
+
+        private const string Other = @"C:\Apps\Other.exe";
+
+        [TestMethod]
+        [DataRow(ExceptionAddMode.Extend)]
+        [DataRow(ExceptionAddMode.Allow)]
+        [DataRow(ExceptionAddMode.Replace)]
+        public void AnId_NeverRemovesAnotherProgramsException(object mode)
+        {
+            foreach (AppExceptionTimer timer in new[] { AppExceptionTimer.Permanent, AppExceptionTimer.For_5_Minutes })
+            {
+                for (int layout = 0; layout < 3; ++layout)
+                {
+                    FirewallExceptionV3 block = New(HardBlockPolicy.Instance, app: Other);
+                    FirewallExceptionV3 own = New(Tcp("443"));
+                    ServerProfileConfiguration profile = layout switch
+                    {
+                        0 => ProfileWith(block),
+                        1 => ProfileWith(own, block),
+                        _ => ProfileWith(block, own),
+                    };
+                    FirewallExceptionV3 added = New(new UnrestrictedPolicy(), timer);
+                    added.Id = block.Id;
+                    Add(profile, added, (ExceptionAddMode)mode);
+                    Assert.IsTrue(profile.AppExceptions.Contains(block), $"{mode}, {timer}, layout {layout}");
+                    Assert.IsInstanceOfType(block.Policy, typeof(HardBlockPolicy));
+                }
+            }
+        }
+
+        [TestMethod]
+        public void OneIdOnTwoPrograms_BothStay()
+        {
+            FirewallExceptionV3 a = New(Tcp("443"));
+            FirewallExceptionV3 b = New(HardBlockPolicy.Instance, app: Other);
+            b.Id = a.Id;
+            var profile = new ServerProfileConfiguration("Default");
+            profile.AddExceptions(new[] { a, b });
+            Assert.AreEqual(2, profile.AppExceptions.Count);
+            profile.Normalize();
+            Assert.AreEqual(2, profile.AppExceptions.Count);
+        }
+
+        [TestMethod]
+        public void EditFromTheNotice_SupersedesTheExceptionItWasMadeFrom()
+        {
+            FirewallExceptionV3 allowed = New(Tcp("443"));
+            ServerProfileConfiguration profile = ProfileWith(allowed);
+            FirewallExceptionV3 edited = New(Tcp("80"), AppExceptionTimer.For_5_Minutes);
+            edited.Id = allowed.Id;
+            Add(profile, edited, ExceptionAddMode.Replace);
+            Assert.AreEqual(AppExceptionTimer.For_5_Minutes, profile.AppExceptions.Single().Timer);
+        }
     }
 }

@@ -35,6 +35,23 @@ namespace Eclusa
         private static readonly Guid DEFAULT_MODE_RULE_ID = new("{4F7D8C11-9D31-42B7-8F5D-0E2A3B4C5D6E}");
         private static readonly Guid MALWARE_PORTS_RULE_ID = new("{8C19A6D4-2B8F-49E3-B1C0-7A5E9D3F1C2B}");
         internal static readonly Guid SELF_UPDATE_RULE_ID = new("{5E2D7B14-9C3A-4F61-8D0E-B7A2C94F1E36}");
+
+        // The Ids of the service's own rules, and Guid.Empty, which no exception has: an exception a controller sends with
+        // one gets an Id of its own, or it would get what the service gives that rule (the self-update rule's token
+        // limit), and an empty one threw in DEBUG builds.
+        internal static bool IsReservedExceptionId(Guid id)
+        {
+            return (id == Guid.Empty) || (id == DEFAULT_MODE_RULE_ID) || (id == MALWARE_PORTS_RULE_ID) || (id == SELF_UPDATE_RULE_ID);
+        }
+
+        internal static void RenameReservedIds(IEnumerable<FirewallExceptionV3> exceptions)
+        {
+            foreach (FirewallExceptionV3 ex in exceptions)
+            {
+                if ((ex is not null) && IsReservedExceptionId(ex.Id))
+                    ex.RegenerateId();
+            }
+        }
         // BUILTIN\Administrators: enabled in LocalSystem's token and in elevated administrator tokens, deny-only in the
         // filtered token UAC gives a non-elevated administrator, and absent for standard users.
         internal const string ADMINISTRATORS_GROUP_SID = "S-1-5-32-544";
@@ -2839,18 +2856,12 @@ namespace Eclusa
         internal static bool PruneExpiredRules(ServerConfiguration config, bool system_rebooted)
         {
             bool config_changed = false;
+            DateTime now = DateTime.UtcNow;
 
             List<FirewallExceptionV3> exs = config.ActiveProfile.AppExceptions;
             for (int i = exs.Count - 1; i >= 0; --i)
             {
-                // Timer values above zero are the number of minutes to stay active
-
-                if (system_rebooted && (exs[i].Timer == AppExceptionTimer.Until_Reboot))
-                {
-                    exs.RemoveAt(i);
-                    config_changed = true;
-                }
-                else if (((int)exs[i].Timer > 0) && (exs[i].CreationDate.AddMinutes((double)exs[i].Timer) <= DateTime.UtcNow))
+                if ((system_rebooted && (exs[i].Timer == AppExceptionTimer.Until_Reboot)) || HasExpired(exs[i], now))
                 {
                     exs.RemoveAt(i);
                     config_changed = true;
@@ -2858,6 +2869,17 @@ namespace Eclusa
             }
 
             return config_changed;
+        }
+
+        // Whether a temporary exception (a timer above zero: the minutes it lasts) has ended. Subtracting two dates cannot
+        // overflow, where adding minutes to DateTime.MaxValue threw, every minute, outside any handler. One dated more than a
+        // minute after now (an older configuration, an edited file, a clock set back) has ended too: it fails closed.
+        internal static bool HasExpired(FirewallExceptionV3 ex, DateTime utcNow)
+        {
+            if ((int)ex.Timer <= 0)
+                return false;
+            TimeSpan age = utcNow - ex.CreationDate;
+            return (age < -TimeSpan.FromMinutes(1)) || (age >= TimeSpan.FromMinutes((int)ex.Timer));
         }
 
         private PipeMessage ProcessCmd(PipeRequest request)
@@ -3026,6 +3048,9 @@ namespace Eclusa
 
                             try
                             {
+                                // Whether the controller sent the exception lists (Manage, an import) or left them to the
+                                // service (a tray option), before they are put back.
+                                bool sentLists = !args.Config.ExceptionsOmitted;
                                 args.Config.RestoreOmittedExceptions(ActiveConfig.Service);
                                 // An exception for no particular program would apply to every program: it is not kept, whatever
                                 // wrote it (an imported or edited file).
@@ -3036,8 +3061,15 @@ namespace Eclusa
                                 var currentExceptions = new List<FirewallExceptionV3>();
                                 foreach (var profile in ActiveConfig.Service.Profiles)
                                     currentExceptions.AddRange(profile.AppExceptions);
+                                // Ids and dates are the service's too: a controller cannot take an Id of the service's own
+                                // rules, extend a temporary exception or date one in the future.
+                                DateTime now = DateTime.UtcNow;
                                 foreach (var profile in args.Config.Profiles)
+                                {
                                     ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
+                                    RenameReservedIds(profile.AppExceptions);
+                                    ServerProfileConfiguration.DateFromController(profile.AppExceptions, currentExceptions, now);
+                                }
 
                                 // The version is the service's: a controller of an older version must not make the next start
                                 // upgrade (and so undo choices in) a configuration that is already current.
@@ -3054,6 +3086,10 @@ namespace Eclusa
                                 args.Config.StartupMode = ActiveConfig.Service.StartupMode;
                                 // The copy can hold temporary exceptions that expired while it was being edited.
                                 PruneExpiredRules(args.Config, false);
+                                // Lists the controller wrote are put in order by the service, as Manage does when it opens
+                                // them: one exception per program and kind, the newer edit in place of the older.
+                                if (sentLists)
+                                    args.Config.Normalize();
 
                                 CommitServerConfig(args.Config);
                                 // The rules follow the saved settings even if the hosts file cannot be updated.
@@ -3095,6 +3131,11 @@ namespace Eclusa
                             foreach (var profile in ActiveConfig.Service.Profiles)
                                 currentExceptions.AddRange(profile.AppExceptions);
                             ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
+                            // Made now, by the service's clock: a temporary exception lasts what the user chose. The Ids
+                            // stay, so that an edit from the notice after an Allow takes the place of the exception it was
+                            // made from; an Id never removes another program's exception (TakesPlaceOf).
+                            RenameReservedIds(args.Exceptions);
+                            ServerProfileConfiguration.DateAsNew(args.Exceptions, DateTime.UtcNow, newIds: false);
 
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
                             changed.ActiveProfile.AddExceptions(args.Exceptions, args.SetInForm ? ExceptionAddMode.Replace : ExceptionAddMode.Allow);
