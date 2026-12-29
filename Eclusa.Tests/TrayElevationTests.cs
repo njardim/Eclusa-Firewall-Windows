@@ -101,6 +101,40 @@ namespace Eclusa.Tests
             Assert.IsFalse(EclusaController.SeedsToldNotices(Guid.Empty, Guid.Empty));
         }
 
+        // The service starts a tray in a session only if none runs there: an Eclusa.exe that updates, resets the passphrase or
+        // opens a web page for an elevated tray is not one, or the session would be left without a tray once it ends.
+        [TestMethod]
+        public void HandBack_OnlyATrayHoldsTheSession()
+        {
+            string[] trays =
+            {
+                "",
+                "controller",
+                "/controller",
+                "selfhosted",
+                "/language pt",
+                ControllerCliArgs.ElevatedCommandLine(ElevatedAction.Manage, "pt", Guid.NewGuid()),
+                EclusaDoctor.HandBackArguments(Guid.NewGuid()),
+            };
+            foreach (string line in trays)
+                Assert.IsTrue(CmdLineArgs.StartsTray(Split(line)), line);
+
+            string[] others =
+            {
+                "update",
+                PasswordSetup.ResetCommandName + " /language pt",
+                PasswordSetup.CommandName,
+                OpenForUserTarget.OpenWebPageCommandName + " /url https://example.org/",
+                "service",
+                "uninstall",
+                "not-a-command",
+            };
+            foreach (string line in others)
+                Assert.IsFalse(CmdLineArgs.StartsTray(Split(line)), line);
+
+            static string[] Split(string line) => line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
         // The language goes on the elevated tray's command line: nothing in it may take the line apart.
         [TestMethod]
         [DataRow("")]

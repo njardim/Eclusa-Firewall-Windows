@@ -308,37 +308,59 @@ namespace Eclusa
         // The installer's removal of the old version during an upgrade (see EclusaDoctor.Uninstall).
         internal const string UninstallForUpgradeCommandName = "uninstall-upgrade";
 
+        /// <summary>The command <paramref name="arg"/> names; <see cref="StartupCommand.Invalid"/> for an option, which says no command.</summary>
+        internal static StartupCommand ParseCommand(string arg)
+        {
+            // Leading forward slash is optional for command arg.
+            var commandStr = arg.ToLowerInvariant();
+            if (commandStr.StartsWith("/")) commandStr = commandStr.Substring(1);
+            return commandStr switch
+            {
+                "update" => StartupCommand.Update,
+                PasswordSetup.CommandName => StartupCommand.SetPassword,
+                PasswordSetup.ResetCommandName => StartupCommand.ResetPassword,
+                OpenForUserTarget.OpenWebPageCommandName => StartupCommand.OpenWebPage,
+                "service" => StartupCommand.Service,
+                "controller" => StartupCommand.Controller,
+                "selfhosted" => StartupCommand.SelfHosted,
+                "install" => StartupCommand.Install,
+                "uninstall" => StartupCommand.Uninstall,
+                UninstallForUpgradeCommandName => StartupCommand.UninstallForUpgrade,
+                "profile-creator" => StartupCommand.ProfileCreator,
+                "database-creator" => StartupCommand.DatabaseCreator,
+                "update-creator" => StartupCommand.UpdateCreator,
+                "update-keygen" => StartupCommand.UpdateKeyGen,
+                "resx-optimizer" => StartupCommand.ResXOptimizer,
+                "batch-signer" => StartupCommand.BatchSigner,
+                _ when arg.StartsWith("/") => StartupCommand.Invalid,
+                _ => throw new InvalidCommandlineOptionException(arg)
+            };
+        }
+
+        /// <summary>
+        /// Whether a process started with these arguments (the program left out) in a user's session is a tray: no command
+        /// (options only), controller or selfhosted. Its other commands (update, reset-password, open-web-page...) are not.
+        /// </summary>
+        internal static bool StartsTray(string[] args)
+        {
+            if (args.Length == 0)
+                return true;
+            try
+            {
+                return ParseCommand(args[0]) is StartupCommand.Controller or StartupCommand.SelfHosted or StartupCommand.Invalid;
+            }
+            catch (InvalidCommandlineOptionException)
+            {
+                return false;
+            }
+        }
+
         public void ParseArgs(string[] args)
         {
             // Determine the main command first. This is done separately from the rest of the args
             // because their validation could depend on the selected command.
             if (args.Length != 0)
-            {
-                // Leading forward slash is optional for command arg.
-                var commandStr = args[0].ToLowerInvariant();
-                if (commandStr.StartsWith("/")) commandStr = commandStr.Substring(1);
-                Command = commandStr switch
-                {
-                    "update" => StartupCommand.Update,
-                    PasswordSetup.CommandName => StartupCommand.SetPassword,
-                    PasswordSetup.ResetCommandName => StartupCommand.ResetPassword,
-                    OpenForUserTarget.OpenWebPageCommandName => StartupCommand.OpenWebPage,
-                    "service" => StartupCommand.Service,
-                    "controller" => StartupCommand.Controller,
-                    "selfhosted" => StartupCommand.SelfHosted,
-                    "install" => StartupCommand.Install,
-                    "uninstall" => StartupCommand.Uninstall,
-                    UninstallForUpgradeCommandName => StartupCommand.UninstallForUpgrade,
-                    "profile-creator" => StartupCommand.ProfileCreator,
-                    "database-creator" => StartupCommand.DatabaseCreator,
-                    "update-creator" => StartupCommand.UpdateCreator,
-                    "update-keygen" => StartupCommand.UpdateKeyGen,
-                    "resx-optimizer" => StartupCommand.ResXOptimizer,
-                    "batch-signer" => StartupCommand.BatchSigner,
-                    _ when args[0].StartsWith("/") => StartupCommand.Invalid,
-                    _ => throw new InvalidCommandlineOptionException(args[0])
-                };
-            }
+                Command = ParseCommand(args[0]);
 
             string[] optsOnly;
             if (Command == StartupCommand.Invalid)

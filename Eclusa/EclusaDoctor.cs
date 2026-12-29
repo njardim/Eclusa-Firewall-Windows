@@ -438,14 +438,32 @@ namespace Eclusa
             }
         }
 
+        // Only a tray counts: an update, a password reset or a web page opened for an elevated tray is an Eclusa.exe too, and
+        // the session would be left without a tray once it ends.
         private static bool IsControllerRunning(uint sessionId)
         {
             Process[] processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppPaths.ExecutablePath));
-            try { return processes.Any(p => p.SessionId == sessionId); }
+            try { return processes.Any(p => (p.SessionId == sessionId) && IsTray((uint)p.Id)); }
             finally
             {
                 foreach (Process p in processes)
                     p.Dispose();
+            }
+        }
+
+        // A process whose command line cannot be read counts, as every Eclusa process used to: two trays are the smaller harm.
+        private static bool IsTray(uint processId)
+        {
+            try
+            {
+                string? commandLine = ProcessManager.GetCommandLine(processId);
+                if (commandLine is null)
+                    return true;
+                return CmdLineArgs.StartsTray(ProcessManager.SplitCommandLine(commandLine).Skip(1).ToArray());
+            }
+            catch (Exception)
+            {
+                return true;
             }
         }
 

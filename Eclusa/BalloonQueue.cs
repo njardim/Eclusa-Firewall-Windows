@@ -39,6 +39,12 @@ namespace Eclusa
         internal bool HasWaiting => Waiting.Count != 0;
 
         /// <summary>
+        /// A balloon went without ever being seen on screen (Do Not Disturb, a locked session): what it said may be only in
+        /// the notification center, which loses it with the icon. Kept for the life of the tray.
+        /// </summary>
+        internal bool MissedAny { get; private set; }
+
+        /// <summary>
         /// The balloon shown last, the one a click is for: also after it has left the screen, from the notification center.
         /// </summary>
         internal Balloon? Last { get; private set; }
@@ -81,6 +87,7 @@ namespace Eclusa
             }
             else if (WasOnScreen || (++SecondsUnseen >= SecondsToAppear))
             {
+                MissedAny |= !WasOnScreen;
                 End();
             }
         }

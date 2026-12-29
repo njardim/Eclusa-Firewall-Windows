@@ -35,6 +35,12 @@ namespace Eclusa.Windows
             [DllImport("kernel32", SetLastError = true)]
             internal static extern SafeObjectHandle OpenProcess(ProcessAccessFlags dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
 
+            [DllImport("ntdll")]
+            internal static extern int NtQueryInformationProcess(SafeObjectHandle hProcess, int processInformationClass, IntPtr processInformation, int processInformationLength, out int returnLength);
+
+            [DllImport("shell32", SetLastError = true, CharSet = CharSet.Unicode)]
+            internal static extern IntPtr CommandLineToArgvW(string lpCmdLine, out int pNumArgs);
+
             [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
             internal static extern bool QueryFullProcessImageName(SafeObjectHandle hProcess, QueryFullProcessImageNameFlags dwFlags, [Out] StringBuilder lpExeName, ref int size);
 
@@ -329,6 +335,48 @@ namespace Eclusa.Windows
                     children.Add(p.th32ProcessID);
             }
             return children;
+        }
+
+        /// <summary>The command line a process was started with, or null if it cannot be read (it is gone, or protected).</summary>
+        public static string? GetCommandLine(uint pid)
+        {
+            const int ProcessCommandLineInformation = 60;   // Windows 8.1 and later
+            const int MaxSize = 16 + 2 * 32768;             // a UNICODE_STRING and the longest command line
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, pid);
+            if (hProcess.IsInvalid)
+                return null;
+            NativeMethods.NtQueryInformationProcess(hProcess, ProcessCommandLineInformation, IntPtr.Zero, 0, out int size);
+            if ((size < 2 * IntPtr.Size) || (size > MaxSize))
+                return null;
+            using var buffer = new AllocHLocalSafeHandle(size);
+            if (buffer.IsInvalid)
+                return null;
+            IntPtr info = buffer.DangerousGetHandle();
+            if (NativeMethods.NtQueryInformationProcess(hProcess, ProcessCommandLineInformation, info, size, out _) != 0)
+                return null;
+            // UNICODE_STRING: the length in bytes, the capacity, then the pointer to the text, which follows it in the same
+            // buffer. A pointer anywhere else is not read: the service must not fault on a layout it did not expect.
+            int length = (ushort)Marshal.ReadInt16(info);
+            IntPtr text = Marshal.ReadIntPtr(info, IntPtr.Size);
+            if (length == 0)
+                return string.Empty;
+            long start = text.ToInt64() - info.ToInt64();
+            if ((start < 2 * IntPtr.Size) || (start + length > size))
+                return null;
+            return Marshal.PtrToStringUni(text, length / 2);
+        }
+
+        /// <summary>A command line taken apart as the program it starts takes it apart (CommandLineToArgvW).</summary>
+        public static string[] SplitCommandLine(string commandLine)
+        {
+            IntPtr argv = NativeMethods.CommandLineToArgvW(commandLine, out int argc);
+            if (argv == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            using var owner = new AllocHLocalSafeHandle(argv, true);
+            var args = new string[argc];
+            for (int i = 0; i < argc; ++i)
+                args[i] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(argv, i * IntPtr.Size)) ?? string.Empty;
+            return args;
         }
 
         public static IEnumerable<ProcessSnapshotEntry> CreateToolhelp32SnapshotExtended()

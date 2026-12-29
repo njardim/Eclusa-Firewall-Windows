@@ -689,11 +689,13 @@ namespace Eclusa
 
         /// <summary>
         /// What to tell the tray that takes over from this one (ElevateFor, HandBackIfIdle): the changeset whose notices it
-        /// has shown, unless notices still wait for their balloon or the settings at hand are newer than the last shown.
+        /// has shown, unless one is still on screen or waits for its balloon, one was never seen on screen (it goes with this
+        /// tray's icon), or the settings at hand are newer than the last shown.
         /// </summary>
         private Guid ToldChangeset()
         {
-            return (Tray.Visible && !Balloons.HasWaiting && (GlobalInstances.ClientChangeset == _noticesChangeset)) ? _noticesChangeset : Guid.Empty;
+            bool shown = Tray.Visible && !Balloons.IsBusy && !Balloons.HasWaiting && !Balloons.MissedAny;
+            return (shown && (GlobalInstances.ClientChangeset == _noticesChangeset)) ? _noticesChangeset : Guid.Empty;
         }
 
         private void ShowNotice(string msg, ToolTipIcon icon, int period_ms)
@@ -1050,10 +1052,15 @@ namespace Eclusa
             {
                 case MessageType.PUT_SETTINGS:
                     var respArgs = (PipeMessagePutSettings)resp;
-                    if (respArgs.State is not null)
-                        FirewallState = respArgs.State;
                     ActiveConfig.Service = respArgs.Config;
                     GlobalInstances.ClientChangeset = respArgs.Changeset;
+                    if (respArgs.State is not null)
+                    {
+                        // What the service has to tell comes with the change too: shown now, so that the notices this
+                        // tray has shown are those of the changeset it holds (ToldChangeset).
+                        FirewallState = respArgs.State;
+                        ShowServiceNotices();
+                    }
                     if (showUI)
                     {
                         if (respArgs.Warning)
