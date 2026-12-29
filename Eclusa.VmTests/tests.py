@@ -100,6 +100,17 @@ def a3(s):
     s.check(s.ui("gone", 15, **s.MANAGE), "Manage closes")
 
 
+def password_trail(s):
+    """What the service and the tray logged about setting the password: whether the new one from A3's Manage was taken.
+    Asked only after A4's restart, so that A3's snapshot is taken when it always was."""
+    return s.ps(r"""
+        $set = @(Select-String -Path C:\ProgramData\Eclusa\logs\service.log -SimpleMatch 'The password was set.' -ErrorAction SilentlyContinue).Count
+        $other = Select-String -Path C:\ProgramData\Eclusa\logs\service.log -Pattern 'password was (not set|refused)|SET_PASSPHRASE|UNLOCK' -ErrorAction SilentlyContinue | % { $_.Line }
+        $tray = Select-String -Path C:\Users\*\AppData\Roaming\Eclusa\logs\gui.log -SimpleMatch 'New password from Manage' -ErrorAction SilentlyContinue | % { $_.Line }
+        (@("the service set it $set times") + $other + $tray) -join ' | '
+        exit 0""", check=False).strip()
+
+
 @test("A4", "reinício: há endereço IP e nada sem permissão tem rede", "installed", "ready")
 def a4(s):
     # A program that starts with Windows, before anybody logs on, and keeps trying.
@@ -108,6 +119,7 @@ def a4(s):
         $a = New-ScheduledTaskAction -Execute '{APPS}\watcher.exe' -Argument "watch C:\vmtest\out\boot.log $ip 443"
         Register-ScheduledTask boot-watch -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -User SYSTEM -RunLevel Highest | Out-Null""")
     restart(s)
+    s.note(f"the password after the restart: {password_trail(s)}")
     s.ps("Unregister-ScheduledTask boot-watch -Confirm:$false; Get-Process watcher -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0")
     tries = s.ps(r"Get-Content C:\vmtest\out\boot.log").splitlines()
     through = [t for t in tries if t.endswith(" ok")]

@@ -3104,13 +3104,19 @@ namespace Eclusa
                         // The first password needs no administrator (RequiresAdministrator); a change was authorized above with
                         // the current one.
                         if (!request.CallerIsAdmin && RequiresAdministrator(req.Type))
+                        {
+                            Utils.Log("The password was not set: the request needs an administrator.", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
+                        }
 
                         var args = (PipeMessageSetPassword)req;
                         // The password is mandatory: it can be changed, not removed (an empty one would leave no way to
                         // authorize any change). The service enforces the minimum length itself, whatever the client checked.
                         if (!PasswordLock.IsAcceptablePassword(args.Password))
+                        {
+                            Utils.Log("The password was not set: the new one is not acceptable.", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
+                        }
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
@@ -3119,10 +3125,12 @@ namespace Eclusa
                             // A new password takes effect at once, and revokes every AutoLearn key given for the old one.
                             RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
+                            Utils.Log("The password was set.", Utils.LOG_ID_SERVICE);
                             return args.CreateResponse();
                         }
-                        catch
+                        catch (Exception e)
                         {
+                            Utils.Log($"The password was not set: {e.GetType().Name}: {e.Message}", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
                     }
@@ -3514,6 +3522,7 @@ namespace Eclusa
             {
                 timer.NewSubTask("Message wait");
                 var req = Q.Take();
+                long taken = Stopwatch.GetTimestamp();
 
                 timer.NewSubTask($"Message {req.Request.Type}");
                 try
@@ -3525,10 +3534,22 @@ namespace Eclusa
                     Utils.LogException(e, Utils.LOG_ID_SERVICE);
                     req.Response = PipeMessageError.Instance;
                 }
+                LogIfSlow(req, taken);
             }
 
             WfpNetEventSubscription?.Dispose();
             WfpNetEventSubscription = null;
+        }
+
+        // Requests are carried out one at a time. A controller stops waiting for its answer after 35 s
+        // (PipeClientEndpoint), but the service still carries the request out when its turn comes: a change can then
+        // land after the controller said it failed, or not at all if Windows restarts first. Logged, so that it shows.
+        private static void LogIfSlow(PipeRequest req, long taken)
+        {
+            double waited = (taken - req.QueuedAt) / (double)Stopwatch.Frequency;
+            double took = (Stopwatch.GetTimestamp() - taken) / (double)Stopwatch.Frequency;
+            if ((waited >= 5) || (took >= 5))
+                Utils.Log(FormattableString.Invariant($"{req.Request.Type} waited {waited:0.0} s for its turn and took {took:0.0} s."), Utils.LOG_ID_SERVICE);
         }
 
         internal enum WildcardCloneDecision

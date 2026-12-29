@@ -18,6 +18,7 @@ class Eclusa:
     def __init__(self, vm: Vm):
         self.vm = vm
         self._desk = None
+        self.last_password_trace = ""   # where the keyboard was while the last password was typed
 
     # ---- reporting ----
 
@@ -50,7 +51,8 @@ class Eclusa:
         return self.ui("all", timeout, **q)
 
     def type_into(self, text, **q):
-        self.ui("type", text=text, **q)
+        """Returns where the keyboard was while the text was typed (VmAgent's Ui.SetText)."""
+        return self.ui("type", text=text, **q) or ""
 
     def keys(self, text):
         self.ui("keys", text=text)
@@ -336,7 +338,13 @@ class Eclusa:
         self.check(not self.asks_password(0), f"no password is asked: {why}")
 
     def give_password(self, password=PASSWORD):
-        self.type_into(password, id="txtPassphrase", **self.PROMPT)
+        trace = self.type_into(password, id="txtPassphrase", **self.PROMPT)
+        self.last_password_trace = trace
+        held = re.search(r"the box holds (-?\d+) of (\d+)", trace)
+        if held and held.group(1) == held.group(2) and "after character" not in trace:
+            self.note(f"the password box holds all {held.group(2)} characters")
+        else:
+            self.note(f"the keyboard while the password was typed: {trace}")
         # The keys go wherever the keyboard is: if it is no longer in the prompt, some of them may have gone elsewhere, and
         # Eclusa then refuses the password. Said here, so that a test that fails after it shows why.
         front = self.foreground_name()

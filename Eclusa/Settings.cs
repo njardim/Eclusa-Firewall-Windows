@@ -405,12 +405,14 @@ namespace Eclusa
             EnsureRateLimitLoadedLocked();
             if (IsInCooldownLocked())
             {
+                LogRefusal("too many wrong passwords just before, so it was not checked");
                 return false;
             }
 
             if (password is null)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal("none was given");
                 return false;
             }
 
@@ -421,6 +423,7 @@ namespace Eclusa
                 if (!hasher.IsHashOf(password))
                 {
                     RegisterFailedAttemptLocked();
+                    LogRefusal("it is not the password");
                     return false;
                 }
 
@@ -434,11 +437,19 @@ namespace Eclusa
 
                 return true;
             }
-            catch
+            catch (Exception e)
             {
                 RegisterFailedAttemptLocked();
+                LogRefusal($"it could not be checked ({e.GetType().Name}: {e.Message})");
                 return false;
             }
+        }
+
+        // Each refusal is logged with its reason (never anything about the password itself): a refused password the user
+        // typed correctly would otherwise leave no trace.
+        private static void LogRefusal(string why)
+        {
+            Utils.Log($"A password was refused: {why}. Failed tries in a row: {_FailedAttempts}.", Utils.LOG_ID_SERVICE);
         }
 
         internal static bool HasPassword

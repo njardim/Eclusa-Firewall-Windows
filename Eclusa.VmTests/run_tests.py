@@ -92,6 +92,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("image"); parser.add_argument("agent"); parser.add_argument("programs"); parser.add_argument("msi"); parser.add_argument("results")
     parser.add_argument("--only", default="", help="names of tests, separated by spaces; what they start from runs too")
+    parser.add_argument("--repeat", type=int, default=0, help="then run REPEAT more times the tests of --chain, each time from the start")
+    parser.add_argument("--chain", default="A3 A4 A5 A5", help="tests that follow each other, the first from a state already reached")
     options = parser.parse_args()
     results = Path(options.results)
     work = results.parent / "run"
@@ -127,9 +129,11 @@ def main():
                     raise
                 print(f"The machine starts over: {e}", flush=True)
                 vm.kill()
-        for name, title, start, saves, function in selected:
-            print(f"\n=== {name}: {title}", flush=True)
+        def run(name, title, start, saves, function, label=None):
+            label = label or name
+            print(f"\n=== {label}: {title}", flush=True)
             clock, problem, kind = time.time(), "", "passed"
+            s.last_password_trace = ""
             if start not in states:
                 kind, problem = "not run", f"needs the state '{start}', which was not reached"
             else:
@@ -150,26 +154,44 @@ def main():
                     if kind != "error" or not vm.frozen():
                         break
                     problem = "Windows stopped responding"
-                    vm.screenshot(f"{name}-frozen-{attempt}")
+                    vm.screenshot(f"{label}-frozen-{attempt}")
                     print(f"    Windows stopped responding (attempt {attempt}): {vm.state()}", flush=True)
-                    freezes.append(name)
+                    freezes.append(label)
                 try:
-                    vm.screenshot(f"{name}-{kind}")
+                    vm.screenshot(f"{label}-{kind}")
                     if kind in ("failed", "error"):
                         log = vm.ps(EVIDENCE, check=False)
-                        (results / f"{name}-logs.txt").write_text(log, encoding="utf-8")
+                        (results / f"{label}-logs.txt").write_text(log, encoding="utf-8")
                         # Also in the job's log, which can be read where the evidence cannot be downloaded.
-                        print(f"    --- evidence of {name}", *("    " + line for line in log.splitlines()[:200]), sep="\n", flush=True)
+                        print(f"    --- evidence of {label}", *("    " + line for line in log.splitlines()[:200]), sep="\n", flush=True)
                         windows = s.ui("dump", 60)
-                        (results / f"{name}-windows.json").write_text(json.dumps(windows, indent=1), encoding="utf-8")
+                        (results / f"{label}-windows.json").write_text(json.dumps(windows, indent=1), encoding="utf-8")
                         print("    --- windows on the screen", *("    " + line for line in outline(windows)[:120]), sep="\n", flush=True)
                         front = s.ui("foreground")
                         print(f"    --- the keyboard is in '{front.get('name')}' [{front.get('class')}]", flush=True)
+                        if s.last_password_trace:
+                            print(f"    --- the keyboard while the last password was typed: {s.last_password_trace}", flush=True)
                 except Exception as e:
                     print("    could not collect evidence:", e, flush=True)
-            outcome.append({"test": name, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
-            print(f"=== {name} {kind.upper()} in {outcome[-1]['seconds']} s {problem}", flush=True)
+            outcome.append({"test": label, "title": title, "result": kind, "problem": problem, "seconds": round(time.time() - clock)})
+            print(f"=== {label} {kind.upper()} in {outcome[-1]['seconds']} s {problem}", flush=True)
             (results / "results.json").write_text(json.dumps(outcome, indent=1, ensure_ascii=False), encoding="utf-8")
+            return kind
+
+        for name, title, start, saves, function in selected:
+            run(name, title, start, saves, function)
+
+        # Each round runs the chain again from the state its first test starts from, so that its states are made anew. A
+        # test that does not pass ends the round when a later one would start from the state it should have made: it
+        # would start from an older one. The same test twice from one state (A5 A5) are two tries of it.
+        by_name = {t[0].upper(): t for t in tests.TESTS}
+        chain = [by_name[n.upper()] for n in options.chain.split()]
+        for round_ in range(2, options.repeat + 2):
+            for i, (name, title, start, saves, function) in enumerate(chain):
+                if run(name, title, start, saves, function, f"{name}#{round_}") != "passed" and saves and any(t[2] == saves for t in chain[i + 1:]):
+                    for later in chain[i + 1:]:
+                        outcome.append({"test": f"{later[0]}#{round_}", "title": later[1], "result": "not run", "problem": f"{name}#{round_} did not pass", "seconds": 0})
+                    break
     finally:
         vm.kill()
 

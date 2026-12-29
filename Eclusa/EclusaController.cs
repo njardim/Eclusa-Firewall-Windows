@@ -1226,7 +1226,11 @@ namespace Eclusa
                         // Pass the raw passphrase directly so the service derives PBKDF2-SHA256 (Tw370) server-side
                         // without creating an unsalted SHA-256 hash equivalent token on the client. The current password
                         // goes with it, as with every change.
-                        if (!SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), r => r == MessageType.RESPONSE_LOCKED, managePassword, out MessageType resp))
+                        var changing = Stopwatch.StartNew();
+                        bool sent = SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), r => r == MessageType.RESPONSE_LOCKED, managePassword, out MessageType resp);
+                        // Logged: a change the service answers late may still be carried out after this was told it failed.
+                        Utils.Log(FormattableString.Invariant($"New password from Manage: the service answered {resp} after {changing.Elapsed.TotalSeconds:0.0} s."), Utils.LOG_ID_GUI);
+                        if (!sent)
                             return;
                         if (resp != MessageType.SET_PASSPHRASE)
                         {

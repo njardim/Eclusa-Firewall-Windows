@@ -11,6 +11,9 @@ namespace Eclusa
         public PipeMessage Request { get; init; }
         public bool CallerIsAdmin { get; init; }
 
+        // When the request was queued (Stopwatch ticks): the service logs one that waited long for its turn.
+        public long QueuedAt { get; } = System.Diagnostics.Stopwatch.GetTimestamp();
+
         // Session of the IPC client as reported by the kernel for the pipe connection; null when unknown
         // or when the request originates inside the service itself.
         public uint? CallerSessionId { get; init; }
