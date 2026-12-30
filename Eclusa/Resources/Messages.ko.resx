@@ -604,6 +604,9 @@ WSL 2를 사용하고 그 안에서 실행하는 프로그램을 신뢰하는 �
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>끄기:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>차단 해제:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa는 프로그램을 지정하지 않아 모든 프로그램에 적용될 다음 예외를 무시합니다:</value>
   </data>

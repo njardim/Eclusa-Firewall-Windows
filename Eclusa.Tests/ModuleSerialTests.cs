@@ -138,6 +138,18 @@ namespace Eclusa.Tests
                 ModuleSerials.FloorOf(none, UpdateDescriptor.MODULE_NAME_DATABASE, shipped), INSTALLED, null));
         }
 
+        // A database left waiting across an installer upgrade: its serial is at most the newest accepted.
+        [TestMethod]
+        public void PendingPredatesShipped_OnlyWhenTheInstallerShippedNewer()
+        {
+            DateTime shipped = Utc("2026-12-29T21:05:41Z");
+            Assert.IsTrue(ModuleSerials.PendingPredatesShipped(Utc("2026-12-07T00:00:00Z"), shipped), "waiting since before the upgrade");
+            Assert.IsTrue(ModuleSerials.PendingPredatesShipped(null, shipped), "waiting since before serials were kept");
+            Assert.IsFalse(ModuleSerials.PendingPredatesShipped(shipped, shipped), "accepted after the upgrade, from this release");
+            Assert.IsFalse(ModuleSerials.PendingPredatesShipped(Utc("2027-01-15T00:00:00Z"), shipped), "accepted after the upgrade, newer");
+            Assert.IsFalse(ModuleSerials.PendingPredatesShipped(Utc("2026-12-07T00:00:00Z"), null), "a build that shipped no serial says nothing");
+        }
+
         [TestMethod]
         public void ParseEpoch_OnlyUnixSeconds()
         {

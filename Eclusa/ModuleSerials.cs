@@ -80,6 +80,16 @@ namespace Eclusa
             return FloorOf(floors, component, Shipped);
         }
 
+        /// <summary>
+        /// Whether a database waiting for approval is older than the one the installer put in place: its serial is at most
+        /// the newest accepted (the floor rises when it is stored), so it is when the build shipped a newer one. Only an
+        /// installer upgrade leaves such a file, since ProgramData outlives it.
+        /// </summary>
+        internal static bool PendingPredatesShipped(DateTime? accepted, DateTime? shipped)
+        {
+            return shipped.HasValue && (!accepted.HasValue || (shipped.Value > accepted.Value));
+        }
+
         internal static DateTime? FloorOf(IReadOnlyDictionary<string, DateTime> floors, string? component, DateTime? shipped)
         {
             if (component is null)

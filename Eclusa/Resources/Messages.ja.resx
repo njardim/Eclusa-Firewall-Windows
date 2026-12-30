@@ -603,6 +603,9 @@ WSL 2 を使用し、その中で実行するプログラムを信頼してい�
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>オフにするもの：</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>ブロックを解除するもの：</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa は、プログラムを指定せずすべてのプログラムに適用されてしまう次の例外を無視します：</value>
   </data>

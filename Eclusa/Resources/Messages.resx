@@ -648,6 +648,9 @@ Without this, your password alone protects the firewall, and programs running as
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>It turns off:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>It removes the block on:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignores these exceptions, which name no program and would apply to every program:</value>
   </data>

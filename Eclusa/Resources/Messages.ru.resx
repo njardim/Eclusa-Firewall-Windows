@@ -584,6 +584,9 @@ Eclusa принимает изменения только после того, �
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Отключает:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Снимает блокировку с:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa игнорирует эти исключения: они не указывают программу и действовали бы для всех программ:</value>
   </data>

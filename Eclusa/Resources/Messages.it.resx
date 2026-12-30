@@ -584,6 +584,9 @@ Senza questa opzione, solo la tua password protegge il firewall, e i programmi e
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Disattiva:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Toglie il blocco a:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignora queste eccezioni, che non indicano alcun programma e varrebbero per tutti i programmi:</value>
   </data>

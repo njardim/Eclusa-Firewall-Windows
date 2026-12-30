@@ -1141,19 +1141,24 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session, for
-        /// a service (session 0, running as SYSTEM, LocalService, NetworkService or a service's own account), and otherwise
-        /// only with a view key, the one given against the password to look at Connections. Session 0 also runs other
-        /// users' programs (a scheduled task, an SSH or remote PowerShell session): those need the key. An unknown session
-        /// or user tells nothing (unlike AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
+        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session; in
+        /// session 0, for a service (running as SYSTEM, LocalService, NetworkService or a service's own account, or started
+        /// by the service control manager under any account) and for the caller's own user's programs; and otherwise only
+        /// with a view key, the one given against the password to look at Connections. Session 0 also runs other users'
+        /// programs (a scheduled task, an SSH or remote PowerShell session): those need the key. An unknown session or user
+        /// tells nothing (unlike AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
         /// </summary>
-        internal static bool MayRevealProcessPath(uint? callerSessionId, uint? processSessionId, string? processUserSid, bool hasViewKey)
+        internal static bool MayRevealProcessPath(uint? callerSessionId, string? callerUserSid, uint? processSessionId, string? processUserSid,
+            bool processServiceLogon, bool hasViewKey)
         {
             if ((callerSessionId is not uint caller) || (processSessionId is not uint owner))
                 return false;
             if (hasViewKey)
                 return true;
-            return (owner == 0) ? IsServiceAccount(processUserSid) : (owner == caller);
+            if (owner != 0)
+                return owner == caller;
+            return IsServiceAccount(processUserSid) || processServiceLogon
+                || ((processUserSid is not null) && string.Equals(processUserSid, callerUserSid, StringComparison.OrdinalIgnoreCase));
         }
 
         internal static bool IsServiceAccount(string? sid)
@@ -1164,15 +1169,19 @@ namespace Eclusa
         }
 
         // A refusal gets the same answer as a process that is gone, so it does not tell whether another session runs that
-        // process id. The key is checked only when it is needed.
-        internal static PipeMessage AnswerGetProcessPath(PipeMessageGetProcessPath args, uint? callerSessionId,
-            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId, string? UserSid)> lookUp)
+        // process id. The caller's user and the key are looked at only when they are needed.
+        internal static PipeMessage AnswerGetProcessPath(PipeMessageGetProcessPath args, uint? callerSessionId, Func<string?> callerUserSid,
+            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId, string? UserSid, bool ServiceLogon)> lookUp)
         {
-            var (path, session, user) = lookUp(args.Pid);
+            var (path, session, user, serviceLogon) = lookUp(args.Pid);
             if (string.IsNullOrEmpty(path))
                 return PipeMessageError.Instance;
-            if (!MayRevealProcessPath(callerSessionId, session, user, false) && !MayRevealProcessPath(callerSessionId, session, user, isViewKey(args.Authorization)))
+            string? caller = ((session == 0) && !IsServiceAccount(user) && !serviceLogon && (user is not null)) ? callerUserSid() : null;
+            if (!MayRevealProcessPath(callerSessionId, caller, session, user, serviceLogon, false)
+                && !MayRevealProcessPath(callerSessionId, caller, session, user, serviceLogon, isViewKey(args.Authorization)))
+            {
                 return PipeMessageError.Instance;
+            }
             return args.CreateResponse(path);
         }
 
@@ -2330,8 +2339,18 @@ namespace Eclusa
             ReapplySettings();
             InstallFirewallRules();
 
-            // A database that was waiting for approval when the service stopped.
-            try { ReviewPendingDatabase(apply: false); }
+            // A database that was waiting for approval when the service stopped. One left from before an installer
+            // upgrade that shipped a newer database is dropped first: applying it would take that database back.
+            try
+            {
+                if (File.Exists(PendingDatabasePath)
+                    && ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(ModuleFloors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
+                {
+                    Utils.Log("The waiting database update is older than the database installed with Eclusa; it is dropped.", Utils.LOG_ID_SERVICE);
+                    DeletePendingDatabase();
+                }
+                ReviewPendingDatabase(apply: false);
+            }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
@@ -2614,7 +2633,9 @@ namespace Eclusa
 
                     string? installed = HashIfPresent(DatabaseClasses.AppDatabase.DBPath);
                     string? pending = HashIfPresent(PendingDatabasePath);
-                    if (ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(ModuleFloors, databaseModule.Component), installed, pending))
+                    // The stored floor only: the waiting file's serial is at most that, and what this build shipped says
+                    // nothing about it.
+                    if (ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(ModuleFloors, databaseModule.Component, null), installed, pending))
                     {
                         Utils.Log($"The waiting database update is older than the installed database ({databaseModule.ComponentVersion}); it is dropped.", Utils.LOG_ID_SERVICE);
                         DeletePendingDatabase();
@@ -3341,6 +3362,7 @@ namespace Eclusa
                     {
                         // Not logged when refused: Connections asks once per unknown process on every refresh.
                         return AnswerGetProcessPath((PipeMessageGetProcessPath)req, request.CallerSessionId,
+                            () => (request.CallerProcessId is uint callerPid) ? ProcessManager.GetProcessUserSid(callerPid) : null,
                             key => ViewKeys.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow),
                             Utils.GetPathSessionAndUserOfProcess);
                     }
@@ -3921,12 +3943,13 @@ namespace Eclusa
                         string exePath = exeSubj.ExecutablePath;
                         UserSubjectExes.Add(exePath);
 
-                        if ((ex.WildcardPattern is not null)
+                        // A template is filed under its program's file name: an exception without a path (a service whose
+                        // image path could not be read) has none, and is no template. It must not throw here: every rule
+                        // install would, and the filters would stay as they were.
+                        string? exeName = Utils.IsNullOrEmpty(exePath) ? null : Path.GetFileName(exePath);
+                        if ((ex.WildcardPattern is not null) && !Utils.IsNullOrEmpty(exeName)
                             && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern)))
                         {
-                            string exeName = Path.GetFileName(exePath);
-                            Debug.Assert(!Utils.IsNullOrEmpty(exeName));
-
                             if (!WildcardTemplates.TryGetValue(exeName, out var exeWildcardTemplates))
                                 WildcardTemplates.Add(exeName, new() { ex });
                             else

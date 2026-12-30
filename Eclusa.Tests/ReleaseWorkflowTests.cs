@@ -40,8 +40,9 @@ namespace Eclusa.Tests
             return jobs.Index;
         }
 
-        // Job name -> the job's text, from its "  name:" line up to the next job.
-        internal static Dictionary<string, string> JobBlocks(string yaml)
+        // Job name -> the job's text, from its "  name:" line up to the next job. Whole-line comments are left out unless
+        // asked for: GitHub still evaluates ${{ }} on a "#" line inside a run: script, where it is a shell comment.
+        internal static Dictionary<string, string> JobBlocks(string yaml, bool withComments = false)
         {
             string body = yaml.Substring(JobsLine(yaml));
             body = body.Substring(body.IndexOf('\n') + 1);
@@ -50,7 +51,8 @@ namespace Eclusa.Tests
             for (int i = 0; i < heads.Count; i++)
             {
                 int end = (i + 1 < heads.Count) ? heads[i + 1].Index : body.Length;
-                jobs.Add(heads[i].Groups[1].Value, WithoutCommentLines(body.Substring(heads[i].Index, end - heads[i].Index)));
+                string job = body.Substring(heads[i].Index, end - heads[i].Index);
+                jobs.Add(heads[i].Groups[1].Value, withComments ? job : WithoutCommentLines(job));
             }
             return jobs;
         }
@@ -66,9 +68,11 @@ namespace Eclusa.Tests
         public void OnlyTheSignJobReadsSecrets()
         {
             string yaml = Workflow();
-            Assert.IsFalse(AnySecret.IsMatch(WithoutCommentLines(yaml.Substring(0, JobsLine(yaml)))), "No secret may be set for the whole workflow.");
+            // Read with comment lines: a "#" line inside a run: script is a shell comment, and GitHub still substitutes
+            // the secret into the script.
+            Assert.IsFalse(AnySecret.IsMatch(yaml.Substring(0, JobsLine(yaml))), "No secret may be set for the whole workflow.");
 
-            Dictionary<string, string> jobs = JobBlocks(yaml);
+            Dictionary<string, string> jobs = JobBlocks(yaml, withComments: true);
             CollectionAssert.AreEquivalent(new[] { "build", "sign", "publish" }, jobs.Keys.ToArray());
             foreach (KeyValuePair<string, string> job in jobs.Where(j => j.Key != "sign"))
             {
@@ -84,7 +88,7 @@ namespace Eclusa.Tests
             foreach (string other in Directory.GetFiles(Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!)
                 .Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase)))
             {
-                Assert.IsFalse(AnySecret.IsMatch(WithoutCommentLines(File.ReadAllText(other))), $"{Path.GetFileName(other)} must not read a secret.");
+                Assert.IsFalse(AnySecret.IsMatch(File.ReadAllText(other)), $"{Path.GetFileName(other)} must not read a secret.");
             }
         }
 

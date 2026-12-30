@@ -586,6 +586,9 @@ Bez tej opcji zaporę chroni tylko Twoje hasło, a programy działające na Twoi
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Wyłącza:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Zdejmuje blokadę z:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignoruje te wyjątki, które nie wskazują żadnego programu i dotyczyłyby wszystkich programów:</value>
   </data>

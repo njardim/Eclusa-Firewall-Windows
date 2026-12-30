@@ -820,6 +820,13 @@ namespace Eclusa
                 }
             }
 
+            if (review.LiftedBlocks.Count > 0)
+            {
+                Heading(Resources.Messages.ImportReviewUnblocks);
+                foreach (FirewallExceptionV3 block in review.LiftedBlocks)
+                    Entry(ConfigImportReview.Describe(block));
+            }
+
             if (review.TurnedOff != ImportTurnsOff.None)
             {
                 Heading(Resources.Messages.ImportReviewTurnsOff);

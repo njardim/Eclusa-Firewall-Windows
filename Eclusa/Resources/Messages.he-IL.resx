@@ -604,6 +604,9 @@ Eclusa מקבל שינויים רק אחרי שהוגדרה סיסמה, כדי �
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>הוא מכבה:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>הוא מסיר את החסימה של:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa מתעלמת מהחריגים האלה, שאינם מציינים תוכנית ויחולו על כל התוכניות:</value>
   </data>

@@ -1288,6 +1288,14 @@ namespace Eclusa.Tests
             var smbClient = new RuleDef(id, FilterGroup.User, "TCP Outbound Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "445", RemoteAddresses = RuleDef.LOCALSUBNET_ID };
             CollectionAssert.AreEqual(new[] { new OutboundAllow("System", null, null, (int)Protocol.TCP, "445", WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { smbClient })));
 
+            // The ports as Eclusa reads them: Windows Firewall would read each of these as no port limit at all.
+            foreach ((string written, string mirrored) in new[] { ("443-80", "80-443"), ("80,,443", "80,443"), ("1000\t-\t2000", "1000-2000"), (" 80 , 1000 - 2000 ", "80,1000-2000"), ("80-80", "80") })
+            {
+                var listen = new RuleDef(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = written };
+                CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, (int)Protocol.TCP, mirrored, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { listen })), written);
+                Assert.IsTrue(WindowsFirewall.IsValidPortList(mirrored), mirrored);
+            }
+
             // A rule's name identifies what it allows, edge traversal included.
             var tcp = new InboundAllow(svchost, "TermService", null, (int)Protocol.TCP, "3389", null);
             var udp = tcp with { Protocol = (int)Protocol.UDP };

@@ -583,6 +583,9 @@ Bez této volby chrání firewall jen vaše heslo a programy spuštěné pod va�
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Vypíná:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Ruší blokování:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignoruje tyto výjimky, které neuvádějí žádný program a platily by pro všechny programy:</value>
   </data>

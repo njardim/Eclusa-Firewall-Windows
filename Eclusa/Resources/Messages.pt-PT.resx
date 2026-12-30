@@ -524,6 +524,9 @@ Sem esta opção, só a sua palavra-passe protege a firewall, e os programas que
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Desliga:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Retira o bloqueio a:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>A Eclusa ignora estas exceções, que não indicam nenhum programa e valeriam para todos os programas:</value>
   </data>

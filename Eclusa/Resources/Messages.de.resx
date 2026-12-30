@@ -582,6 +582,9 @@ Ohne diese Option schützt allein Ihr Passwort die Firewall, und Programme, die 
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Sie schaltet aus:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Sie hebt die Sperre auf für:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignoriert diese Ausnahmen, die kein Programm nennen und für alle Programme gelten würden:</value>
   </data>

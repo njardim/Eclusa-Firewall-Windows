@@ -584,6 +584,9 @@ WSL 2 има собствено специално изключение. Вкл�
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Изключва:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Премахва блокирането на:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa пренебрегва тези изключения, които не посочват програма и биха се отнасяли за всички програми:</value>
   </data>

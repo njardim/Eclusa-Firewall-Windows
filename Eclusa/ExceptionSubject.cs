@@ -352,9 +352,11 @@ namespace Eclusa
 
         public string ServiceName { get; private set; }
 
+        // A file without a path for the service ("ExecutablePath" missing or null) reads as an empty path, the form the
+        // Services list gives a service whose image path it cannot read.
         [JsonConstructor]
         public ServiceSubject(string executablePath, string serviceName) :
-            base(executablePath)
+            base(executablePath ?? string.Empty)
         {
             if (string.IsNullOrEmpty(serviceName))
                 throw new ArgumentException($"Argument {nameof(serviceName)} may not be null or empty.");

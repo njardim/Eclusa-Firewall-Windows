@@ -583,6 +583,9 @@ Sin esta opción, solo su contraseña protege el cortafuegos, y los programas qu
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Desactiva:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Quita el bloqueo a:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa ignora estas excepciones, que no indican ningún programa y se aplicarían a todos los programas:</value>
   </data>

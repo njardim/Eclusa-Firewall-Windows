@@ -605,6 +605,9 @@ Kikapcsolva csak a jelszava védi a tűzfalat, és a fiókjában futó programok
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Kikapcsolja:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Feloldja a tiltást:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Az Eclusa figyelmen kívül hagyja ezeket a kivételeket, amelyek nem neveznek meg programot, így minden programra vonatkoznának:</value>
   </data>

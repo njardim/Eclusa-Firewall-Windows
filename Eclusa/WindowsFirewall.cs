@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Diagnostics.Eventing.Reader;
 using NetFwTypeLib;
 using Eclusa.Utilities;
@@ -194,7 +195,8 @@ namespace Eclusa
                 if ((r.Action != RuleAction.Allow) || ((r.Direction & direction) == 0))
                     continue;
                 // A permit Eclusa does not install is not copied either: the two barriers allow the same (RuleBuild.Read).
-                if (!RuleBuild.Read(r).Install)
+                RuleConditions read = RuleBuild.Read(r);
+                if (!read.Install)
                     continue;
 
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
@@ -203,9 +205,9 @@ namespace Eclusa
                 string? remote = MirrorRemoteAddresses(r.RemoteAddresses);
                 string? user = MirrorLocalUser(r.LocalUserSid);
 
-                string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
-                if (Utils.IsNullOrEmpty(ports) || (ports == "*"))
-                    ports = null;
+                // The ports as Eclusa reads them, not as written: Windows Firewall reads "443-80", "80,,443" or a tab
+                // beside a dash as no port limit at all.
+                string? ports = MirrorPorts((direction == RuleDirection.In) ? read.LocalPorts : read.RemotePorts);
 
                 switch (r.Protocol)
                 {
@@ -834,6 +836,16 @@ namespace Eclusa
                 }
             }
             return true;
+        }
+
+        // "80,1000-2000" from the ranges RuleBuild read; null for no restriction.
+        internal static string? MirrorPorts(List<(ushort Min, ushort Max)>? ports)
+        {
+            if ((ports is null) || (ports.Count == 0))
+                return null;
+            return string.Join(",", ports.Select(p => (p.Min == p.Max)
+                ? p.Min.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : p.Min.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + p.Max.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         internal static bool IsValidPortList(string ports)

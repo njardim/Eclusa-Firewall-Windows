@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Eclusa
 {
@@ -34,12 +35,18 @@ namespace Eclusa
         // The file names of programs that run other programs' code among NewAllows (CodeRunnerPrograms).
         internal List<string> CodeRunners { get; } = new();
 
+        // Blocks of the current active profile, of any duration, that the file's active profile does not keep for good: the
+        // program then gets whatever else allows it, an allow of its own, a special exception, or another exception's
+        // wildcard pattern. Programs already among NewAllows are not repeated.
+        internal List<FirewallExceptionV3> LiftedBlocks { get; } = new();
+
         // Exceptions, in any profile, that name no program: the service drops them (ServerConfiguration.RemoveExceptionsWithoutProgram).
         internal List<FirewallExceptionV3> WithoutProgram { get; } = new();
 
         internal ImportTurnsOff TurnedOff { get; private set; }
 
-        internal bool IsEmpty => (SpecialsOn.Count == 0) && (NewAllows.Count == 0) && (WithoutProgram.Count == 0) && (TurnedOff == ImportTurnsOff.None);
+        internal bool IsEmpty => (SpecialsOn.Count == 0) && (NewAllows.Count == 0) && (LiftedBlocks.Count == 0) && (WithoutProgram.Count == 0)
+            && (TurnedOff == ImportTurnsOff.None);
 
         internal static ConfigImportReview Of(ServerConfiguration current, ServerConfiguration imported)
         {
@@ -69,13 +76,24 @@ namespace Eclusa
             {
                 if ((ex?.Policy is null) || (ex.Policy is HardBlockPolicy) || !ExceptionSubject.NamesProgram(ex.Subject))
                     continue;
-                // A program blocked now, even for an hour, that the file no longer blocks for good: whatever it already
-                // allows, the import opens it.
-                bool unblocks = now.AppExceptions.Exists(had => Blocks(had, ex.Subject, false)) && !then.AppExceptions.Exists(b => Blocks(b, ex.Subject, true));
-                if (unblocks || !now.AppExceptions.Exists(had => Covers(had, ex)))
+                if (!now.AppExceptions.Exists(had => Covers(had, ex)))
                     review.NewAllows.Add(ex);
             }
             review.CodeRunners.AddRange(CodeRunnerPrograms.FindAllowed(review.NewAllows));
+
+            // What the file blocks for good, as the service will see it: a block that a newer temporary allow of the same
+            // program suspends does not count (ServerProfileConfiguration.WithoutSuspendedBlocks).
+            List<FirewallExceptionV3> keptBlocks = ServerProfileConfiguration.WithoutSuspendedBlocks(
+                    then.AppExceptions.Where(ex => (ex?.Subject is not null) && (ex.Policy is not null)))
+                .FindAll(ex => (ex.Policy is HardBlockPolicy) && (ex.Timer == AppExceptionTimer.Permanent));
+            foreach (FirewallExceptionV3 block in now.AppExceptions)
+            {
+                if ((block?.Policy is not HardBlockPolicy) || (block.Subject is null) || keptBlocks.Exists(kept => BlocksAll(kept, block)))
+                    continue;
+                if (review.NewAllows.Exists(a => a.Subject.Equals(block.Subject)) || review.LiftedBlocks.Exists(l => l.Subject.Equals(block.Subject)))
+                    continue;
+                review.LiftedBlocks.Add(block);
+            }
 
             ImportTurnsOff off = ImportTurnsOff.None;
             void Check(bool before, bool after, ImportTurnsOff flag)
@@ -98,10 +116,27 @@ namespace Eclusa
             return review;
         }
 
-        private static bool Blocks(FirewallExceptionV3? ex, ExceptionSubject subject, bool forGood)
+        // Whether a block of the file blocks at least what a current block does: the same program, the file for one of its
+        // services, or a service by its name for that service with a path; and the current block's wildcard pattern, if it
+        // has one.
+        private static bool BlocksAll(FirewallExceptionV3 kept, FirewallExceptionV3 block)
         {
-            return (ex?.Policy is HardBlockPolicy) && (ex.Subject is not null) && ex.Subject.Equals(subject)
-                && (!forGood || (ex.Timer == AppExceptionTimer.Permanent));
+            if (!string.IsNullOrEmpty(block.WildcardPattern)
+                && !string.Equals(block.WildcardPattern, kept.WildcardPattern, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (kept.Subject.Equals(block.Subject))
+                return true;
+            return (kept.Subject, block.Subject) switch
+            {
+                (ServiceSubject wide, ServiceSubject narrow) => string.IsNullOrEmpty(wide.ExecutablePath)
+                    && string.Equals(wide.ServiceName, narrow.ServiceName, StringComparison.OrdinalIgnoreCase),
+                (ServiceSubject, _) => false,
+                (ExecutableSubject file, ServiceSubject service) => !string.IsNullOrEmpty(file.ExecutablePath)
+                    && string.Equals(file.ExecutablePath, service.ExecutablePath, StringComparison.OrdinalIgnoreCase),
+                _ => false,
+            };
         }
 
         // Whether an exception the user has now already grants what the imported one does: the same program, permanent,
@@ -129,7 +164,8 @@ namespace Eclusa
         {
             string text = ex?.Subject switch
             {
-                ServiceSubject service => string.IsNullOrEmpty(service.ExecutablePath) ? service.ServiceName : $"{service.ServiceName} ({service.ExecutablePath})",
+                ServiceSubject service => string.IsNullOrWhiteSpace(service.ExecutablePath) ? service.ServiceName : $"{service.ServiceName} ({service.ExecutablePath})",
+                ExecutableSubject exe when string.IsNullOrWhiteSpace(exe.ExecutablePath) => exe.SubjectType.ToString(),
                 ExecutableSubject exe => exe.ExecutablePath,
                 AppContainerSubject package => string.IsNullOrEmpty(package.Sid) ? (package.DisplayName ?? string.Empty) : $"{package.DisplayName} ({package.Sid})",
                 null => "?",

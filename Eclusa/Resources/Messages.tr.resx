@@ -583,6 +583,9 @@ Bu seçenek olmadan güvenlik duvarını yalnızca parolanız korur ve hesabın�
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>Kapatır:</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Engelini kaldırır:</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa, hiçbir program belirtmeyen ve tüm programlara uygulanacak bu istisnaları yok sayar:</value>
   </data>

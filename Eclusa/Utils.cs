@@ -413,13 +413,14 @@ namespace Eclusa
             return (GetLongPathName(path), session);
         }
 
-        // As GetPathAndSessionOfProcess, with the SID of the user the process runs as (null if it cannot be read).
-        internal static (string Path, uint? SessionId, string? UserSid) GetPathSessionAndUserOfProcess(uint pid)
+        // As GetPathAndSessionOfProcess, with the SID of the user the process runs as (null if it cannot be read) and
+        // whether it logged on as a service.
+        internal static (string Path, uint? SessionId, string? UserSid, bool ServiceLogon) GetPathSessionAndUserOfProcess(uint pid)
         {
             if ((pid == 0) || (pid == 4))
-                return ("System", 0u, "S-1-5-18");
-            string path = ProcessManager.GetProcessPathAndSession(pid, out uint? session, out string? user);
-            return (GetLongPathName(path), session, user);
+                return ("System", 0u, "S-1-5-18", false);
+            string path = ProcessManager.GetProcessPathAndSession(pid, out uint? session, out string? user, out bool serviceLogon);
+            return (GetLongPathName(path), session, user, serviceLogon);
         }
 
         internal static string GetPathOfProcess(uint pid)

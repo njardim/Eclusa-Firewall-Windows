@@ -585,6 +585,9 @@ WSL 2 有自己的特殊例外。只有在共享此电脑的连接或使用需�
   <data name="ImportReviewTurnsOff" xml:space="preserve">
     <value>关闭：</value>
   </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>解除阻止：</value>
+  </data>
   <data name="ImportReviewIgnored" xml:space="preserve">
     <value>Eclusa 将忽略以下例外，因为它们未指定程序，会应用于所有程序：</value>
   </data>

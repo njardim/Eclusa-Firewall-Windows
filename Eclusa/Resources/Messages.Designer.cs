@@ -413,6 +413,15 @@ namespace Eclusa.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to It removes the block on:.
+        /// </summary>
+        internal static string ImportReviewUnblocks {
+            get {
+                return ResourceManager.GetString("ImportReviewUnblocks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Lock.
         /// </summary>
         internal static string Lock {
