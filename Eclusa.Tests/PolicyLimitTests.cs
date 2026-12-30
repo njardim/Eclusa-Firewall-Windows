@@ -80,6 +80,16 @@ namespace Eclusa.Tests
             Assert.AreEqual(string.Empty, pathless.ExecutablePath);
             Assert.IsTrue(ExceptionSubject.NamesProgram(pathless), "its service SID scopes it");
             Assert.AreEqual(string.Empty, new ServiceSubject(null!, "Dnscache").ExecutablePath);
+
+            // A template is filed under the name Path.GetFileName gives, and no path, however written, makes it throw:
+            // every rule install would.
+            foreach (string path in new[] { @"C:\Apps\Tool.exe", "Tool.exe", @"\\server\share\Tool.exe", "C:/Apps/Tool.exe", "C:Tool.exe" })
+                Assert.AreEqual(System.IO.Path.GetFileName(path), EclusaServer.TemplateFileName(path), path);
+            Assert.AreEqual("a|b.exe", EclusaServer.TemplateFileName(@"C:\Apps\a|b.exe"));
+            Assert.AreEqual("\"x\u0001.exe", EclusaServer.TemplateFileName("C:\\\"x\u0001.exe"));
+            Assert.IsNull(EclusaServer.TemplateFileName(@"C:\Apps\"));
+            Assert.IsNull(EclusaServer.TemplateFileName(string.Empty));
+            Assert.IsNull(EclusaServer.TemplateFileName(null));
         }
 
         private static List<RuleDef> UserRules(ExceptionSubject subject, ExceptionPolicy policy)
@@ -401,13 +411,44 @@ namespace Eclusa.Tests
 
             ServerConfiguration blocksForAnHour = Settings();
             blocksForAnHour.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_1_Hour, t0));
-            Assert.AreEqual(1, ConfigImportReview.Of(blocked, blocksForAnHour).LiftedBlocks.Count, "a temporary block in the file ends");
+            Assert.IsTrue(ConfigImportReview.Of(blocked, blocksForAnHour).IsEmpty, "a block in the file that ends when the current one does");
+            ServerConfiguration blocksLess = Settings();
+            blocksLess.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_5_Minutes, t0));
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, blocksLess).LiftedBlocks.Count, "a block in the file that ends sooner");
+            ServerConfiguration untilRestart = Settings();
+            untilRestart.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.Until_Reboot, t0));
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, untilRestart).LiftedBlocks.Count, "a restart has no date: it may come first");
+            ServerConfiguration future = Settings();
+            future.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_5_Minutes, t0.AddDays(1)));
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, future, t0.AddMinutes(1)).LiftedBlocks.Count, "the service dates it now at the latest, not tomorrow");
+            Assert.IsTrue(ConfigImportReview.Of(blocked, future, t0.AddMinutes(55)).IsEmpty, "dated now, it ends when the current block does");
 
             // The file's own newer temporary allow suspends its permanent block (WithoutSuspendedBlocks).
             ServerConfiguration suspends = Settings();
             suspends.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.Permanent, t0));
             suspends.ActiveProfile.AppExceptions.Add(Timed(For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443" }), AppExceptionTimer.For_24_Hours, t0.AddMinutes(5)));
             Assert.AreEqual(1, ConfigImportReview.Of(blocked, suspends).LiftedBlocks.Count, "blocked for good in name only");
+
+            // An export imported again changes nothing, temporary exceptions and suspended blocks included: the service
+            // keeps its own date for an exception it already holds (DateFromController), so each one ends when it would have.
+            ServerConfiguration mixed = Settings();
+            mixed.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_4_Hours, t0));
+            mixed.ActiveProfile.AppExceptions.Add(Timed(new(new ServiceSubject(@"C:\Windows\System32\svchost.exe", "dosvc"), HardBlockPolicy.Instance), AppExceptionTimer.Until_Reboot, t0));
+            mixed.ActiveProfile.AppExceptions.Add(Timed(For(UPDATER, HardBlockPolicy.Instance), AppExceptionTimer.Permanent, t0));
+            mixed.ActiveProfile.AppExceptions.Add(Timed(For(UPDATER, new UnrestrictedPolicy()), AppExceptionTimer.For_30_Minutes, t0.AddMinutes(1)));
+            mixed.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", new UnrestrictedPolicy()), AppExceptionTimer.For_9_Hours, t0));
+            ServerConfiguration exported = SerializationHelper.Deserialize(SerializationHelper.Serialize(mixed), new ServerConfiguration());
+            Assert.IsTrue(ConfigImportReview.Of(mixed, exported, t0.AddMinutes(10)).IsEmpty, "an export imported again");
+            // The same exceptions under Ids the service does not hold: they keep their own dates, no later than now.
+            exported.ActiveProfile.AppExceptions.ForEach(ex => ex.RegenerateId());
+            ConfigImportReview other = ConfigImportReview.Of(mixed, exported, t0.AddMinutes(10));
+            Assert.AreEqual(0, other.LiftedBlocks.Count, "the same dates: each block ends and resumes when it would have");
+            Assert.AreEqual(0, other.NewAllows.Count);
+            ServerConfiguration longer = SerializationHelper.Deserialize(SerializationHelper.Serialize(mixed), new ServerConfiguration());
+            longer.ActiveProfile.AppExceptions.Find(ex => ex.Subject.Equals(new ExecutableSubject(UPDATER)) && (ex.Policy is not HardBlockPolicy))!.Timer = AppExceptionTimer.For_24_Hours;
+            ConfigImportReview suspendsLonger = ConfigImportReview.Of(mixed, longer, t0.AddMinutes(10));
+            CollectionAssert.AreEqual(new[] { UPDATER }, suspendsLonger.NewAllows.ConvertAll(ConfigImportReview.Describe), "an allow for a day, where there is one for 30 minutes");
+            Assert.AreEqual(0, suspendsLonger.LiftedBlocks.Count, "not repeated as a lifted block");
 
             // A block on a service, under a special exception that allows its program: the file has the special and no block.
             const string SVCHOST = @"C:\Windows\System32\svchost.exe";

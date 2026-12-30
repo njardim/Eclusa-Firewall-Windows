@@ -2339,16 +2339,9 @@ namespace Eclusa
             ReapplySettings();
             InstallFirewallRules();
 
-            // A database that was waiting for approval when the service stopped. One left from before an installer
-            // upgrade that shipped a newer database is dropped first: applying it would take that database back.
+            // A database that was waiting for approval when the service stopped.
             try
             {
-                if (File.Exists(PendingDatabasePath)
-                    && ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(ModuleFloors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
-                {
-                    Utils.Log("The waiting database update is older than the database installed with Eclusa; it is dropped.", Utils.LOG_ID_SERVICE);
-                    DeletePendingDatabase();
-                }
                 ReviewPendingDatabase(apply: false);
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
@@ -2811,6 +2804,15 @@ namespace Eclusa
         {
             if (!File.Exists(PendingDatabasePath))
             {
+                DeletePendingDatabase();
+                return !apply;
+            }
+
+            // One left from before an installer upgrade that shipped a newer database is never applied, by any caller,
+            // even when it cannot be deleted (a program holding it open): it would take that database back.
+            if (ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(ModuleFloors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
+            {
+                Utils.Log("The waiting database update is older than the database installed with Eclusa; it is dropped.", Utils.LOG_ID_SERVICE);
                 DeletePendingDatabase();
                 return !apply;
             }
@@ -3944,11 +3946,11 @@ namespace Eclusa
                         UserSubjectExes.Add(exePath);
 
                         // A template is filed under its program's file name: an exception without a path (a service whose
-                        // image path could not be read) has none, and is no template. It must not throw here: every rule
-                        // install would, and the filters would stay as they were.
-                        string? exeName = Utils.IsNullOrEmpty(exePath) ? null : Path.GetFileName(exePath);
-                        if ((ex.WildcardPattern is not null) && !Utils.IsNullOrEmpty(exeName)
-                            && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern)))
+                        // image path could not be read) has none, and is no template. Nothing here may throw, not even for a
+                        // path no file can have ('|', '"'): every rule install would, and the filters would stay as they were.
+                        string? exeName = (ex.WildcardPattern is null) ? null : TemplateFileName(exePath);
+                        if (!Utils.IsNullOrEmpty(exeName)
+                            && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern!)))
                         {
                             if (!WildcardTemplates.TryGetValue(exeName, out var exeWildcardTemplates))
                                 WildcardTemplates.Add(exeName, new() { ex });
@@ -3965,6 +3967,16 @@ namespace Eclusa
             {
                 GetRulesForException(FilterGroup.User, ex, outRules, (ulong)FilterWeights.UserPermit, (ulong)FilterWeights.UserBlock);
             }
+        }
+
+        // The file name Path.GetFileName gives for a program's path (the part after the last '\\', '/' or ':'), without
+        // its check for characters no path can hold, which throws: null when there is none.
+        internal static string? TemplateFileName(string? path)
+        {
+            if (Utils.IsNullOrEmpty(path))
+                return null;
+            string name = path.Substring(path.LastIndexOfAny(new[] { '\\', '/', ':' }) + 1);
+            return (name.Length == 0) ? null : name;
         }
 
         // Earlier events belong to filters this service did not install, so it cannot tell why they were blocked.

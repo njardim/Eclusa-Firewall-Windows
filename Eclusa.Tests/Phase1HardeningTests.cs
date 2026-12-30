@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
@@ -115,15 +116,25 @@ namespace Eclusa.Tests
         [TestMethod]
         public void Mirror_IcmpTypesBecomeOneRulePerTypeWithEveryCode()
         {
-            CollectionAssert.AreEqual(new[] { "3:*", "11:*" }, WindowsFirewall.MirrorIcmpTypes("3:*,11:*"));
-            CollectionAssert.AreEqual(new[] { "1:*" }, WindowsFirewall.MirrorIcmpTypes("1"), "A type alone means every code.");
-            CollectionAssert.AreEqual(new[] { "3:*" }, WindowsFirewall.MirrorIcmpTypes("3:4, 3:1"), "Eclusa checks codes only on ICMP errors: never narrower.");
-            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes(null));
-            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes("*"));
-            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes("3:*,x"), "An entry that is not a type: every type.");
-            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes("300"), "Not a type: every type.");
-
             var id = Guid.NewGuid();
+            // The types as Eclusa reads them (RuleBuild.Read), one rule per type; a list Eclusa cannot read is not
+            // installed, so it is not copied either.
+            List<string?> Mirrored(string? written) => WindowsFirewall.CollectInboundAllows(new[]
+            {
+                new RuleDef(id, FilterGroup.User, "ICMP", new ExecutableSubject(@"C:\Apps\Ping.exe"), RuleAction.Allow, RuleDirection.In, Protocol.ICMPv4, 1) { IcmpTypesAndCodes = written },
+            }).Select(a => a.IcmpTypes).ToList();
+            CollectionAssert.AreEqual(new[] { "3:*", "11:*" }, Mirrored("3:*,11:*"));
+            CollectionAssert.AreEqual(new[] { "1:*" }, Mirrored("1"), "A type alone means every code.");
+            CollectionAssert.AreEqual(new[] { "3:*" }, Mirrored("3:4, 3:1"), "Eclusa checks codes only on ICMP errors: never narrower.");
+            CollectionAssert.AreEqual(new[] { "8:*" }, Mirrored("8 :0"), "Read as Eclusa reads it: type 8, not every type.");
+            CollectionAssert.AreEqual(new[] { "0:*", "8:*" }, Mirrored("0, 8\t: 0"));
+            CollectionAssert.AreEqual(new string?[] { null }, Mirrored(null));
+            CollectionAssert.AreEqual(new string?[] { null }, Mirrored("*"));
+            Assert.AreEqual(0, Mirrored("3:*,x").Count, "Not installed: not copied.");
+            Assert.AreEqual(0, Mirrored("300").Count, "Not installed: not copied.");
+            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes(null));
+            Assert.IsNull(WindowsFirewall.MirrorIcmpTypes(new List<byte>()));
+
             // For every program, as the service marks the rules of its special ICMP exceptions (N-2: no other user rule may lack a program).
             var icmp = new RuleDef(id, FilterGroup.User, "ICMP", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.In, Protocol.ICMPv6, 1) { IcmpTypesAndCodes = "1,2,3,4", ForEveryProgram = true };
             var allows = WindowsFirewall.CollectInboundAllows(new[] { icmp });

@@ -40,13 +40,26 @@ namespace Eclusa.Tests
             return jobs.Index;
         }
 
+        // A job's first line, as GitHub reads it: the name may be quoted and followed by a comment.
+        private static readonly Regex JobHead = new(@"^  [""']?([A-Za-z0-9_-]+)[""']?[ \t]*:[ \t]*(?:#.*)?$", RegexOptions.Multiline);
+
         // Job name -> the job's text, from its "  name:" line up to the next job. Whole-line comments are left out unless
-        // asked for: GitHub still evaluates ${{ }} on a "#" line inside a run: script, where it is a shell comment.
+        // asked for: GitHub still evaluates ${{ }} on a "#" line inside a run: script, where it is a shell comment. Every
+        // line of the jobs: section belongs to one job: a line this reading would put in the wrong job fails the test.
         internal static Dictionary<string, string> JobBlocks(string yaml, bool withComments = false)
         {
             string body = yaml.Substring(JobsLine(yaml));
             body = body.Substring(body.IndexOf('\n') + 1);
-            MatchCollection heads = Regex.Matches(body, @"^  ([A-Za-z0-9_-]+):[ \t]*$", RegexOptions.Multiline);
+            foreach (string line in body.Split('\n'))
+            {
+                if ((line.Trim().Length == 0) || line.TrimStart().StartsWith("#", StringComparison.Ordinal))
+                    continue;
+                Assert.IsTrue(line.StartsWith("  ", StringComparison.Ordinal), $"Nothing may follow the jobs: section: '{line}'.");
+                Assert.IsTrue(line.StartsWith("   ", StringComparison.Ordinal) || JobHead.IsMatch(line), $"Not read as a job: '{line}'.");
+            }
+            MatchCollection heads = JobHead.Matches(body);
+            Assert.IsTrue((heads.Count > 0) && (body.Substring(0, heads[0].Index).Split('\n').All(l => (l.Trim().Length == 0) || l.TrimStart().StartsWith("#", StringComparison.Ordinal))),
+                "Every job starts with a line of its own.");
             var jobs = new Dictionary<string, string>(StringComparer.Ordinal);
             for (int i = 0; i < heads.Count; i++)
             {
@@ -190,7 +203,8 @@ namespace Eclusa.Tests
         public void Workflows_HaveNoPrivilegedTriggers()
         {
             string dir = Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!;
-            string[] files = Directory.GetFiles(dir, "*.yml");
+            // Every file: GitHub runs .yaml workflows as well as .yml ones.
+            string[] files = Directory.GetFiles(dir);
             Assert.IsTrue(files.Length >= 2);
             foreach (string file in files)
             {

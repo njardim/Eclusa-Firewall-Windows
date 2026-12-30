@@ -226,7 +226,8 @@ namespace Eclusa
                     case Protocol.ICMPv6:
                         // One rule per ICMP type: Windows Firewall's documentation leaves the list separator unclear, and a
                         // single "type:*" entry is the form its rule grammar defines.
-                        List<string>? types = MirrorIcmpTypes(r.IcmpTypesAndCodes);
+                        // The types as Eclusa reads them, like the ports: "8 :0" is type 8, not every type.
+                        List<string>? types = MirrorIcmpTypes(read.IcmpTypes);
                         if (types is null)
                         {
                             yield return (app, service, package, (int)r.Protocol, null, remote, null, user);
@@ -304,29 +305,15 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// The ICMP types of a rule, each as "type:*", for one Windows Firewall rule per type. Eclusa's own filter checks
-        /// the code only for ICMP errors, so every code is allowed here, which is never narrower. Null (every type) for no
-        /// list or a list with an entry Eclusa would not read as a type.
+        /// The ICMP types Eclusa read from a rule (RuleConditions.IcmpTypes), each as "type:*", for one Windows Firewall
+        /// rule per type. Eclusa's own filter checks the code only for ICMP errors, so every code is allowed here, which is
+        /// never narrower. Null (every type) when the rule has no list.
         /// </summary>
-        internal static List<string>? MirrorIcmpTypes(string? icmpTypesAndCodes)
+        internal static List<string>? MirrorIcmpTypes(List<byte>? icmpTypes)
         {
-            if (Utils.IsNullOrEmpty(icmpTypesAndCodes) || (icmpTypesAndCodes.Trim() == "*"))
+            if ((icmpTypes is null) || (icmpTypes.Count == 0))
                 return null;
-            var types = new List<string>();
-            foreach (string raw in icmpTypesAndCodes.Split(','))
-            {
-                string entry = raw.Trim();
-                if (entry.Length == 0)
-                    continue;
-                int colon = entry.IndexOf(':');
-                string typePart = (colon < 0) ? entry : entry.Substring(0, colon);
-                if (!byte.TryParse(typePart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out byte type))
-                    return null;
-                string item = type.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":*";
-                if (!types.Contains(item))
-                    types.Add(item);
-            }
-            return (types.Count == 0) ? null : types;
+            return icmpTypes.Distinct().Select(type => type.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":*").ToList();
         }
 
         // A process-token limit (a group or user SID), or null for every process when there is none or it does not parse.

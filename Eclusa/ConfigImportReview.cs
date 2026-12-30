@@ -35,9 +35,9 @@ namespace Eclusa
         // The file names of programs that run other programs' code among NewAllows (CodeRunnerPrograms).
         internal List<string> CodeRunners { get; } = new();
 
-        // Blocks of the current active profile, of any duration, that the file's active profile does not keep for good: the
-        // program then gets whatever else allows it, an allow of its own, a special exception, or another exception's
-        // wildcard pattern. Programs already among NewAllows are not repeated.
+        // Blocks of the current active profile, of any duration, that the file's active profile does not keep as long, from
+        // as soon: the program then gets whatever else allows it, an allow of its own, a special exception, or another
+        // exception's wildcard pattern. Programs already among NewAllows are not repeated.
         internal List<FirewallExceptionV3> LiftedBlocks { get; } = new();
 
         // Exceptions, in any profile, that name no program: the service drops them (ServerConfiguration.RemoveExceptionsWithoutProgram).
@@ -48,11 +48,21 @@ namespace Eclusa
         internal bool IsEmpty => (SpecialsOn.Count == 0) && (NewAllows.Count == 0) && (LiftedBlocks.Count == 0) && (WithoutProgram.Count == 0)
             && (TurnedOff == ImportTurnsOff.None);
 
-        internal static ConfigImportReview Of(ServerConfiguration current, ServerConfiguration imported)
+        internal static ConfigImportReview Of(ServerConfiguration current, ServerConfiguration imported, DateTime? utcNow = null)
         {
             var review = new ConfigImportReview();
             ServerProfileConfiguration now = current.ActiveProfile;
             ServerProfileConfiguration then = imported.ActiveProfile;
+
+            // The date the service will give each exception of the file (ServerProfileConfiguration.DateFromController): one
+            // it already holds (the same Id, program and timer) keeps the service's date, so an export imported again ends
+            // when it would have; any other keeps its own, at the latest now.
+            DateTime time = utcNow ?? DateTime.UtcNow;
+            ILookup<Guid, FirewallExceptionV3> held = current.Profiles.SelectMany(p => p.AppExceptions)
+                .Where(ex => ex?.Subject is not null).ToLookup(ex => ex.Id);
+            DateTime DateInFile(FirewallExceptionV3 ex) => held[ex.Id].FirstOrDefault(had => had.Subject.Equals(ex.Subject) && (had.Timer == ex.Timer))?.CreationDate
+                ?? ((ex.CreationDate > time) ? time : ex.CreationDate);
+            static DateTime DateNow(FirewallExceptionV3 ex) => ex.CreationDate;
 
             foreach (string special in then.SpecialExceptions)
             {
@@ -76,20 +86,26 @@ namespace Eclusa
             {
                 if ((ex?.Policy is null) || (ex.Policy is HardBlockPolicy) || !ExceptionSubject.NamesProgram(ex.Subject))
                     continue;
-                if (!now.AppExceptions.Exists(had => Covers(had, ex)))
+                if (!now.AppExceptions.Exists(had => Covers(had, ex) && EndsNoEarlier(EndOf(had, DateNow(had)), EndOf(ex, DateInFile(ex)))))
                     review.NewAllows.Add(ex);
             }
             review.CodeRunners.AddRange(CodeRunnerPrograms.FindAllowed(review.NewAllows));
 
-            // What the file blocks for good, as the service will see it: a block that a newer temporary allow of the same
-            // program suspends does not count (ServerProfileConfiguration.WithoutSuspendedBlocks).
-            List<FirewallExceptionV3> keptBlocks = ServerProfileConfiguration.WithoutSuspendedBlocks(
-                    then.AppExceptions.Where(ex => (ex?.Subject is not null) && (ex.Policy is not null)))
-                .FindAll(ex => (ex.Policy is HardBlockPolicy) && (ex.Timer == AppExceptionTimer.Permanent));
+            // A block of the file keeps a current one when it blocks at least that program, ends no earlier, and starts
+            // blocking no later: a newer temporary allow of the same program suspends a block until it ends
+            // (ServerProfileConfiguration.WithoutSuspendedBlocks), in the file as now.
+            List<FirewallExceptionV3> fileBlocks = then.AppExceptions.FindAll(ex => (ex?.Subject is not null) && (ex.Policy is HardBlockPolicy));
             foreach (FirewallExceptionV3 block in now.AppExceptions)
             {
-                if ((block?.Policy is not HardBlockPolicy) || (block.Subject is null) || keptBlocks.Exists(kept => BlocksAll(kept, block)))
+                if ((block?.Policy is not HardBlockPolicy) || (block.Subject is null))
                     continue;
+                List<Ending> suspendedNow = Suspensions(now, block, DateNow);
+                if (fileBlocks.Exists(kept => BlocksAll(kept, block)
+                        && EndsNoEarlier(EndOf(kept, DateInFile(kept)), EndOf(block, DateNow(block)))
+                        && Suspensions(then, kept, DateInFile).TrueForAll(until => suspendedNow.Exists(other => EndsNoEarlier(other, until)))))
+                {
+                    continue;
+                }
                 if (review.NewAllows.Exists(a => a.Subject.Equals(block.Subject)) || review.LiftedBlocks.Exists(l => l.Subject.Equals(block.Subject)))
                     continue;
                 review.LiftedBlocks.Add(block);
@@ -116,6 +132,46 @@ namespace Eclusa
             return review;
         }
 
+        // When an exception ends, from the date it has or will have. The next restart, when an Until_Reboot exception ends,
+        // has no date: it compares only with another such end.
+        private readonly struct Ending
+        {
+            internal readonly bool Never;
+            internal readonly bool AtRestart;
+            internal readonly DateTime At;
+            internal Ending(bool never, bool atRestart, DateTime at) { Never = never; AtRestart = atRestart; At = at; }
+        }
+
+        private static Ending EndOf(FirewallExceptionV3 ex, DateTime date) => ex.Timer switch
+        {
+            AppExceptionTimer.Permanent => new Ending(true, false, default),
+            AppExceptionTimer.Until_Reboot => new Ending(false, true, default),
+            _ => new Ending(false, false, date.AddMinutes(Math.Max(0, (int)ex.Timer))),
+        };
+
+        // Whether a ends no earlier than b, as far as the review can tell.
+        private static bool EndsNoEarlier(Ending a, Ending b)
+        {
+            if (a.Never)
+                return true;
+            if (b.Never)
+                return false;
+            if (a.AtRestart || b.AtRestart)
+                return a.AtRestart && b.AtRestart;
+            return a.At >= b.At;
+        }
+
+        // The ends of the temporary allows of the same program, newer than the block, that suspend it in that profile.
+        private static List<Ending> Suspensions(ServerProfileConfiguration profile, FirewallExceptionV3 block, Func<FirewallExceptionV3, DateTime> dateOf)
+        {
+            DateTime blocked = dateOf(block);
+            return profile.AppExceptions
+                .Where(allowed => (allowed?.Subject is not null) && (allowed.Policy is not null) && (allowed.Policy is not HardBlockPolicy)
+                    && (allowed.Timer != AppExceptionTimer.Permanent) && allowed.Subject.Equals(block.Subject) && (dateOf(allowed) > blocked))
+                .Select(allowed => EndOf(allowed, dateOf(allowed)))
+                .ToList();
+        }
+
         // Whether a block of the file blocks at least what a current block does: the same program, the file for one of its
         // services, or a service by its name for that service with a path; and the current block's wildcard pattern, if it
         // has one.
@@ -139,15 +195,14 @@ namespace Eclusa
             };
         }
 
-        // Whether an exception the user has now already grants what the imported one does: the same program, permanent,
-        // allowing (a block is not kept by Import, and HardBlockPolicy absorbs everything), with the same wildcard
+        // Whether an exception the user has now already grants what the imported one does (for as long: see Of): the same
+        // program, allowing (a block is not kept by Import, and HardBlockPolicy absorbs everything), with the same wildcard
         // pattern, not giving up a pin to the exact file, bound to the same file (the service pins an exception that
         // arrives with another pin, or none, to the file at its path now, which may be the one the current pin keeps
         // out), and a policy that absorbs the imported one.
         private static bool Covers(FirewallExceptionV3 had, FirewallExceptionV3 imported)
         {
             return (had?.Policy is not null) && (had.Subject is not null)
-                && (had.Timer == AppExceptionTimer.Permanent)
                 && (had.Policy is not HardBlockPolicy)
                 && had.Subject.Equals(imported.Subject)
                 && string.Equals(had.WildcardPattern ?? string.Empty, imported.WildcardPattern ?? string.Empty, StringComparison.OrdinalIgnoreCase)
@@ -171,6 +226,9 @@ namespace Eclusa
                 null => "?",
                 ExceptionSubject other => other.SubjectType.ToString(),
             };
+            // Never a blank entry, whatever a file holds (a package with neither SID nor name, a blank service name).
+            if (string.IsNullOrWhiteSpace(text))
+                text = ex?.Subject?.SubjectType.ToString() ?? "?";
             if (!string.IsNullOrEmpty(ex?.WildcardPattern))
                 text += " \u2192 " + ex!.WildcardPattern;
             return text;
