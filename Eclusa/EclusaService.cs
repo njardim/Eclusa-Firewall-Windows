@@ -531,7 +531,7 @@ namespace Eclusa
 
             lock (PinLock)
             {
-                bool watched = !UnwatchedPinFolders.Contains(Path.GetDirectoryName(path) ?? string.Empty);
+                bool watched = !UnwatchedPinFolders.Contains(ExecutablePins.DirectoryOf(path) ?? string.Empty);
                 if (PinChecks.TryGetValue(path, out PinCheck? check)
                     && check.Pin.IsSameAs(pin)
                     && PinCheckStillValid(check.State, state, check.CheckedAt, now, watched))
@@ -562,7 +562,7 @@ namespace Eclusa
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string p in pinnedPaths)
             {
-                string? dir = Path.GetDirectoryName(p);
+                string? dir = ExecutablePins.DirectoryOf(p);
                 if (!Utils.IsNullOrEmpty(dir) && Directory.Exists(dir))
                     folders.Add(dir);
             }
@@ -2151,6 +2151,8 @@ namespace Eclusa
                         var pol = (RuleListPolicy)ex.Policy;
                         foreach (var rule in pol.Rules)
                         {
+                            if (rule is null)
+                                continue;
                             var ruleCopy = rule.ShallowCopy();
                             ruleCopy.Category = category;
                             ruleCopy.SetSubject(ex.Subject);
@@ -2459,8 +2461,11 @@ namespace Eclusa
         // install, which empties ProgramData) the first successful check sets it; until then, and whenever it is older,
         // the serial this build shipped is the floor (ModuleSerials.FloorOf).
         internal static string ModuleSerialsPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "module-serials");
+        // Null while the file is there but cannot be read (a program holding it open, say). That is not remembered, so the
+        // next use reads it again; until then no module is accepted, no waiting database is dropped or applied, and the
+        // file is never written again from what is known.
         private Dictionary<string, DateTime>? ModuleFloors_;
-        private Dictionary<string, DateTime> ModuleFloors
+        private Dictionary<string, DateTime>? ModuleFloors
         {
             get
             {
@@ -2475,7 +2480,6 @@ namespace Eclusa
                     catch (Exception e)
                     {
                         Utils.LogException(e, Utils.LOG_ID_SERVICE);
-                        ModuleFloors_ = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
                     }
                 }
                 return ModuleFloors_;
@@ -2488,10 +2492,10 @@ namespace Eclusa
             if ((module.Component is null) || !ModuleSerials.TryParse(module.ComponentVersion, out DateTime serial))
                 return;
             serial = new DateTime(serial.Ticks - (serial.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);   // as the file keeps it
-            if (ModuleFloors.TryGetValue(module.Component, out DateTime floor) && (floor >= serial))
+            if ((ModuleFloors is not Dictionary<string, DateTime> floors) || (floors.TryGetValue(module.Component, out DateTime floor) && (floor >= serial)))
                 return;
 
-            var raised = new Dictionary<string, DateTime>(ModuleFloors, StringComparer.OrdinalIgnoreCase) { [module.Component] = serial };
+            var raised = new Dictionary<string, DateTime>(floors, StringComparer.OrdinalIgnoreCase) { [module.Component] = serial };
             ModuleFloors_ = raised;
             try
             {
@@ -2534,7 +2538,8 @@ namespace Eclusa
                 return;
 
             CancellationToken cancel = UpdateDownloadCancel.Token;
-            var floors = new Dictionary<string, DateTime>(ModuleFloors, StringComparer.OrdinalIgnoreCase);
+            // Only what is worth downloading: what arrives is accepted or refused on the service thread (AcceptsModule).
+            var floors = new Dictionary<string, DateTime>(ModuleFloors ?? new Dictionary<string, DateTime>(), StringComparer.OrdinalIgnoreCase);
             UpdateDownload = Task.Run(() =>
             {
                 // If the check fails (for whatever reason, no internet, server down etc.), do it silently: it is tried again
@@ -2628,7 +2633,8 @@ namespace Eclusa
                     string? pending = HashIfPresent(PendingDatabasePath);
                     // The stored floor only: the waiting file's serial is at most that, and what this build shipped says
                     // nothing about it.
-                    if (ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(ModuleFloors, databaseModule.Component, null), installed, pending))
+                    if ((ModuleFloors is Dictionary<string, DateTime> stored)
+                        && ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(stored, databaseModule.Component, null), installed, pending))
                     {
                         Utils.Log($"The waiting database update is older than the installed database ({databaseModule.ComponentVersion}); it is dropped.", Utils.LOG_ID_SERVICE);
                         DeletePendingDatabase();
@@ -2645,7 +2651,12 @@ namespace Eclusa
         // Service thread: false, logged, for a module older than the newest accepted (or with no readable serial).
         private bool AcceptsModule(UpdateModule module, string? installedHash, string? pendingHash)
         {
-            DateTime? floor = ModuleSerials.FloorOf(ModuleFloors, module.Component);
+            if (ModuleFloors is not Dictionary<string, DateTime> floors)
+            {
+                Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): the serials already accepted cannot be read now.", Utils.LOG_ID_SERVICE);
+                return false;
+            }
+            DateTime? floor = ModuleSerials.FloorOf(floors, module.Component);
             if (ModuleSerials.Evaluate(module, floor, installedHash, pendingHash) != ModuleSerials.Offer.Older)
                 return true;
             string newest = floor.HasValue ? ModuleSerials.Format(floor.Value) : "none";
@@ -2808,9 +2819,13 @@ namespace Eclusa
                 return !apply;
             }
 
+            // Neither applied nor dropped while the serials already accepted cannot be read: it waits.
+            if (ModuleFloors is not Dictionary<string, DateTime> floors)
+                return !apply;
+
             // One left from before an installer upgrade that shipped a newer database is never applied, by any caller,
             // even when it cannot be deleted (a program holding it open): it would take that database back.
-            if (ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(ModuleFloors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
+            if (ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(floors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
             {
                 Utils.Log("The waiting database update is older than the database installed with Eclusa; it is dropped.", Utils.LOG_ID_SERVICE);
                 DeletePendingDatabase();

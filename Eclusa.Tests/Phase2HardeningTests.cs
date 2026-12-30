@@ -307,6 +307,28 @@ namespace Eclusa.Tests
             CollectionAssert.AreEqual(new[] { (path, true) }, computed);
         }
 
+        // A path that cannot even be checked never stops the exceptions after it from being pinned, and is pinned to no
+        // file itself, so it allows nothing.
+        [TestMethod]
+        public void Pin_AnUnreadablePathStopsNoOtherPin()
+        {
+            string unreadable = @"C:\Apps\" + new string('a', 300) + @"\Tool.exe";
+            const string other = @"C:\Users\alice\AppData\Local\Tool\tool.exe";
+            var first = new FirewallExceptionV3(new ExecutableSubject(unreadable), new UnrestrictedPolicy());
+            var second = new FirewallExceptionV3(new ExecutableSubject(other), new UnrestrictedPolicy());
+            bool NeedsPin(string p) => (p == unreadable) ? throw new PathTooLongException() : true;
+            Assert.IsTrue(ExecutablePins.EnsurePins(new[] { first, second }, NeedsPin, (p, exact) => new ExecutablePin { Path = p, Sha256 = "AA", Exact = exact }));
+            Assert.AreEqual(unreadable, first.Pin!.Path);
+            Assert.IsNull(first.Pin.Sha256, "pinned to no file");
+            Assert.IsNull(first.Pin.Signer);
+            Assert.AreEqual("AA", second.Pin!.Sha256);
+
+            // Never throws, whatever the path (Path.GetDirectoryName does for these).
+            _ = ExecutablePins.DirectoryOf(unreadable);
+            _ = ExecutablePins.DirectoryOf(@"C:\Apps\a|b\Tool.exe");
+            Assert.AreEqual(@"C:\Apps", ExecutablePins.DirectoryOf(@"C:\Apps\Tool.exe"));
+        }
+
         [TestMethod]
         public void Pin_ACodeRunnerNeverTakesThePlaceOfAProgramThatIsNotOne()
         {

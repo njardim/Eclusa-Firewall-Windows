@@ -14,10 +14,9 @@ namespace Eclusa.Tests
     [TestClass]
     public class ReleaseWorkflowTests
     {
-        // Any expression that names the secrets context: secrets.X, secrets['X'], toJSON(secrets), format('{0}', secrets.X).
-        private static readonly Regex AnySecret = new(@"\$\{\{(?:(?!\}\}).)*?\bsecrets\b", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        private const string TAG_PUSH = "github.event_name == 'push'";
-        private const string TAG_REF = "startsWith(github.ref, 'refs/tags/v')";
+        // Any expression that names the secrets context: secrets.X, secrets['X'], toJSON(secrets), format('{0}', secrets.X),
+        // as GitHub reads it (Expressions).
+        private static readonly SecretReads AnySecret = new();
         private const string PUBLIC_KEY_FILE = ".github/update-public-key.txt";
 
         private static string ReadRepositoryText(params string[] parts)
@@ -26,6 +25,62 @@ namespace Eclusa.Tests
         }
 
         private static string Workflow() => ReadRepositoryText(".github", "workflows", "build.yml");
+
+        // Each ${{ }} expression of a text, as GitHub's template reader finds it: it ends at the first "}}" outside a
+        // string literal ('...', where '' is a quote), so a format('{{"k":"{0}"}}', ...) does not end it early. One left
+        // open runs to the end of the text.
+        internal static IEnumerable<(int Index, string Text)> Expressions(string text)
+        {
+            int start = text.IndexOf("${{", StringComparison.Ordinal);
+            while (start >= 0)
+            {
+                bool inString = false;
+                int end = start + 3;
+                for (; end < text.Length; end++)
+                {
+                    if (text[end] == '\'')
+                        inString = !inString;
+                    else if (!inString && (text[end] == '}') && (end + 1 < text.Length) && (text[end + 1] == '}'))
+                        break;
+                }
+                end = Math.Min(end + 2, text.Length);
+                yield return (start, text.Substring(start, end - start));
+                start = text.IndexOf("${{", end, StringComparison.Ordinal);
+            }
+        }
+
+        internal sealed class SecretReads
+        {
+            private static readonly Regex Name = new(@"\bsecrets\b", RegexOptions.IgnoreCase);
+
+            // Where the first expression that names the secrets context starts, or -1.
+            internal int First(string text) => Expressions(text).Where(e => Name.IsMatch(e.Text)).Select(e => e.Index).DefaultIfEmpty(-1).First();
+
+            internal bool IsMatch(string text) => First(text) >= 0;
+        }
+
+        // The triggers of a workflow: its on: value, written inline ("on: push", "on: [push, pull_request]") or as a block of
+        // keys or list items. Null when the workflow has no on: line of its own.
+        internal static List<string>? Triggers(string yaml)
+        {
+            string[] lines = WithoutCommentLines(yaml).Split('\n');
+            int at = Array.FindIndex(lines, l => Regex.IsMatch(l, @"^[""']?on[""']?[ \t]*:"));
+            if (at < 0)
+                return null;
+            var names = new List<string>();
+            string inline = lines[at].Substring(lines[at].IndexOf(':') + 1).Trim();
+            foreach (Match m in Regex.Matches(inline, @"[A-Za-z_][A-Za-z0-9_-]*"))
+                names.Add(m.Value);
+            for (int i = at + 1; (i < lines.Length) && ((lines[i].Trim().Length == 0) || char.IsWhiteSpace(lines[i][0])); i++)
+            {
+                Match key = Regex.Match(lines[i], @"^  (?:-[ \t]*)?[""']?([A-Za-z_][A-Za-z0-9_-]*)[""']?[ \t]*(?::|$)");
+                if (key.Success)
+                    names.Add(key.Groups[1].Value);
+                else if (Regex.IsMatch(lines[i], @"^ {1,2}\S"))
+                    names.Add(lines[i].Trim());     // anything else at a trigger's indent: not one of the allowed names
+            }
+            return names;
+        }
 
         // Whole-line YAML comments say what a job must never do; they are not part of what it does.
         private static string WithoutCommentLines(string text)
@@ -70,12 +125,20 @@ namespace Eclusa.Tests
             return jobs;
         }
 
+        // The job's if:, with the lines YAML folds into it (a plain value may go on over more indented lines).
         private static string JobIf(string job)
         {
-            Match m = Regex.Match(job, @"^    if:[ \t]*(.+)$", RegexOptions.Multiline);
-            Assert.IsTrue(m.Success, "The job has no if: of its own.");
-            return m.Groups[1].Value;
+            string[] lines = job.Split('\n');
+            int at = Array.FindIndex(lines, l => Regex.IsMatch(l, @"^    if:"));
+            Assert.IsTrue(at >= 0, "The job has no if: of its own.");
+            string condition = lines[at].Substring(lines[at].IndexOf(':') + 1).Trim();
+            for (int i = at + 1; (i < lines.Length) && lines[i].StartsWith("     ", StringComparison.Ordinal); i++)
+                condition += " " + lines[i].Trim();
+            return condition;
         }
+
+        // Only a pushed v* tag, and nothing that could add another case: no "||", no "!", no other event.
+        private static readonly Regex TagPushOnly = new(@"^github\.event_name == 'push' && startsWith\(github\.ref, 'refs/tags/v'\)( && github\.repository == '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')?$");
 
         [TestMethod]
         public void OnlyTheSignJobReadsSecrets()
@@ -94,9 +157,11 @@ namespace Eclusa.Tests
             }
             Assert.IsTrue(AnySecret.IsMatch(jobs["sign"]), "The sign job is where the signing key is read.");
 
-            foreach (string expression in new[] { "${{ toJSON(secrets) }}", "${{ secrets['X'] }}", "${{format('{0}', secrets.X)}}", "${{ SECRETS.X }}" })
+            foreach (string expression in new[] { "${{ toJSON(secrets) }}", "${{ secrets['X'] }}", "${{format('{0}', secrets.X)}}", "${{ SECRETS.X }}",
+                "${{ format('{{\"k\":\"{0}\"}}', secrets.X) }}", "${{ format('it''s {{x}}', secrets.X) }}", "${{ github.sha }} ${{ secrets.X" })
                 Assert.IsTrue(AnySecret.IsMatch(expression), expression);
             Assert.IsFalse(AnySecret.IsMatch("${{ github.sha }} secrets"), "Only inside an expression.");
+            Assert.IsFalse(AnySecret.IsMatch("${{ format('}}') }} secrets"));
 
             foreach (string other in Directory.GetFiles(Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!)
                 .Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase)))
@@ -110,9 +175,8 @@ namespace Eclusa.Tests
         {
             string sign = JobBlocks(Workflow())["sign"];
             StringAssert.Matches(sign, new Regex(@"^    needs:[ \t]*build[ \t]*$", RegexOptions.Multiline));
-            string condition = JobIf(sign);
-            StringAssert.Contains(condition, TAG_PUSH, "A manual run on a tag must not sign.");
-            StringAssert.Contains(condition, TAG_REF);
+            StringAssert.Matches(JobIf(sign), TagPushOnly, "Only a pushed v* tag: a manual run on a tag must not sign.");
+            StringAssert.DoesNotMatch(sign, new Regex(@"continue-on-error|\b(always|failure|cancelled)[ \t]*\("), "A failed tag check must stop the job.");
             StringAssert.Matches(sign, new Regex(@"^    environment:[ \t]*(release[ \t]*$|\n      name:[ \t]*release[ \t]*$)", RegexOptions.Multiline),
                 "The secrets live in the release environment, which only v* tags may use.");
             StringAssert.Matches(sign, new Regex(@"^      contents:[ \t]*read[ \t]*$", RegexOptions.Multiline));
@@ -124,7 +188,7 @@ namespace Eclusa.Tests
         public void SignJob_ChecksTheTagBeforeAnySecret()
         {
             string sign = JobBlocks(Workflow())["sign"];
-            int firstSecret = AnySecret.Match(sign).Index;
+            int firstSecret = AnySecret.First(sign);
             int tagFormat = sign.IndexOf("-notmatch '^v[0-9]+", StringComparison.Ordinal);
             int onMain = sign.IndexOf("merge-base --is-ancestor", StringComparison.Ordinal);
             Assert.IsTrue(tagFormat >= 0 && tagFormat < firstSecret, "The tag must name a version before any secret is read.");
@@ -145,9 +209,7 @@ namespace Eclusa.Tests
         {
             string publish = JobBlocks(Workflow())["publish"];
             StringAssert.Matches(publish, new Regex(@"^    needs:[ \t]*sign[ \t]*$", RegexOptions.Multiline));
-            string condition = JobIf(publish);
-            StringAssert.Contains(condition, TAG_PUSH);
-            StringAssert.Contains(condition, TAG_REF);
+            StringAssert.Matches(JobIf(publish), TagPushOnly);
             StringAssert.Matches(publish, new Regex(@"^      contents:[ \t]*write[ \t]*$", RegexOptions.Multiline));
             Assert.IsFalse(AnySecret.IsMatch(publish));
             StringAssert.DoesNotMatch(publish, new Regex(@"^    environment:", RegexOptions.Multiline));
@@ -206,16 +268,51 @@ namespace Eclusa.Tests
             // Every file: GitHub runs .yaml workflows as well as .yml ones.
             string[] files = Directory.GetFiles(dir);
             Assert.IsTrue(files.Length >= 2);
+            // Only these: every other trigger a stranger can fire (pull_request_target, workflow_run, issue_comment, issues,
+            // discussion...) runs in this repository with its secrets and token, for code or text it did not check.
+            var allowed = new HashSet<string>(StringComparer.Ordinal) { "push", "pull_request", "workflow_dispatch" };
             foreach (string file in files)
             {
-                string text = WithoutCommentLines(File.ReadAllText(file));
+                string yaml = File.ReadAllText(file).Replace("\r\n", "\n");
+                List<string>? triggers = Triggers(yaml);
+                Assert.IsTrue((triggers is not null) && (triggers.Count > 0), $"{Path.GetFileName(file)} has no on: of its own.");
+                foreach (string trigger in triggers!)
+                    Assert.IsTrue(allowed.Contains(trigger), $"{Path.GetFileName(file)} must not use the trigger '{trigger}'.");
+                string text = WithoutCommentLines(yaml);
                 foreach (string trigger in new[] { "pull_request_target", "workflow_run" })
                     Assert.IsFalse(text.Contains(trigger), $"{Path.GetFileName(file)} must not use {trigger}, which runs with secrets for code it did not check out.");
             }
+            CollectionAssert.AreEqual(new[] { "push", "pull_request" }, Triggers("on: [push, pull_request]\njobs:\n"));
+            CollectionAssert.AreEqual(new[] { "issue_comment" }, Triggers("\"on\": issue_comment\n"));
+            CollectionAssert.AreEqual(new[] { "push", "issues" }, Triggers("on:\n  push:\n    branches: [main]\n  # issue_comment:\n  issues:\n    types: [opened]\njobs:\n"));
+            CollectionAssert.AreEqual(new[] { "pull_request", "discussion" }, Triggers("on:\n  - pull_request\n  - discussion\n"));
 
             string vm = WithoutCommentLines(ReadRepositoryText(".github", "workflows", "vm-tests.yml"));
             Assert.IsFalse(AnySecret.IsMatch(vm));
             Assert.IsFalse(vm.Contains("environment:"));
+        }
+
+        // These tests read text line by line: a line break YAML knows and they do not (a lone CR, U+0085, U+2028, U+2029)
+        // could hide a job or a trigger inside a comment, and an anchor and its alias could copy a step's secrets into
+        // another job without naming them there.
+        [TestMethod]
+        public void Workflows_UseOnlyYamlTheseTestsRead()
+        {
+            string workflows = Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!;
+            string actions = Path.Combine(Path.GetDirectoryName(workflows)!, "actions");
+            IEnumerable<string> files = Directory.GetFiles(workflows)
+                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "*", SearchOption.AllDirectories) : Array.Empty<string>());
+            var anchorOrAlias = new Regex(@"(^|[:\-\[,{])[ \t]*[&*][A-Za-z0-9_-]+[ \t]*($|[,\]}])", RegexOptions.Multiline);
+            foreach (string file in files)
+            {
+                string text = File.ReadAllText(file).Replace("\r\n", "\n");
+                Assert.IsFalse(Regex.IsMatch(text, "[\r\u0085\u2028\u2029]"), $"{Path.GetFileName(file)}: a line break other than LF or CRLF.");
+                Assert.IsFalse(anchorOrAlias.IsMatch(WithoutCommentLines(text)), $"{Path.GetFileName(file)}: a YAML anchor or alias.");
+            }
+            Assert.IsTrue(anchorOrAlias.IsMatch("    env: &keyenv\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("        env: *keyenv\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("      <<: *defaults\n"));
+            Assert.IsFalse(anchorOrAlias.IsMatch("      - 'v*'\n          $x = \"*\"\n        run: Get-ChildItem *.msi\n"));
         }
 
         [TestMethod]

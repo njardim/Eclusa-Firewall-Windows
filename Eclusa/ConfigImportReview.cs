@@ -82,12 +82,17 @@ namespace Eclusa
                 }
             }
 
+            // An exception that has ended is not counted, on either side: the service drops the file's at once
+            // (PruneExpiredRules), and the current one no longer applies.
             foreach (FirewallExceptionV3 ex in then.AppExceptions)
             {
-                if ((ex?.Policy is null) || (ex.Policy is HardBlockPolicy) || !ExceptionSubject.NamesProgram(ex.Subject))
+                if ((ex?.Policy is null) || (ex.Policy is HardBlockPolicy) || !ExceptionSubject.NamesProgram(ex.Subject) || Ended(EndOf(ex, DateInFile(ex)), time))
                     continue;
-                if (!now.AppExceptions.Exists(had => Covers(had, ex) && EndsNoEarlier(EndOf(had, DateNow(had)), EndOf(ex, DateInFile(ex)))))
+                if (!now.AppExceptions.Exists(had => Covers(had, ex) && !Ended(EndOf(had, DateNow(had)), time)
+                        && EndsNoEarlier(EndOf(had, DateNow(had)), EndOf(ex, DateInFile(ex)))))
+                {
                     review.NewAllows.Add(ex);
+                }
             }
             review.CodeRunners.AddRange(CodeRunnerPrograms.FindAllowed(review.NewAllows));
 
@@ -97,12 +102,12 @@ namespace Eclusa
             List<FirewallExceptionV3> fileBlocks = then.AppExceptions.FindAll(ex => (ex?.Subject is not null) && (ex.Policy is HardBlockPolicy));
             foreach (FirewallExceptionV3 block in now.AppExceptions)
             {
-                if ((block?.Policy is not HardBlockPolicy) || (block.Subject is null))
+                if ((block?.Policy is not HardBlockPolicy) || (block.Subject is null) || Ended(EndOf(block, DateNow(block)), time))
                     continue;
-                List<Ending> suspendedNow = Suspensions(now, block, DateNow);
+                List<Ending> suspendedNow = Suspensions(now, block, DateNow, time);
                 if (fileBlocks.Exists(kept => BlocksAll(kept, block)
                         && EndsNoEarlier(EndOf(kept, DateInFile(kept)), EndOf(block, DateNow(block)))
-                        && Suspensions(then, kept, DateInFile).TrueForAll(until => suspendedNow.Exists(other => EndsNoEarlier(other, until)))))
+                        && Suspensions(then, kept, DateInFile, time).TrueForAll(until => suspendedNow.Exists(other => EndsNoEarlier(other, until)))))
                 {
                     continue;
                 }
@@ -142,12 +147,19 @@ namespace Eclusa
             internal Ending(bool never, bool atRestart, DateTime at) { Never = never; AtRestart = atRestart; At = at; }
         }
 
-        private static Ending EndOf(FirewallExceptionV3 ex, DateTime date) => ex.Timer switch
+        // As the service ends it (EclusaServer.HasExpired, PruneExpiredRules): a timer of minutes ends then, Until_Reboot
+        // at a restart, and no other ends at all.
+        private static Ending EndOf(FirewallExceptionV3 ex, DateTime date)
         {
-            AppExceptionTimer.Permanent => new Ending(true, false, default),
-            AppExceptionTimer.Until_Reboot => new Ending(false, true, default),
-            _ => new Ending(false, false, date.AddMinutes(Math.Max(0, (int)ex.Timer))),
-        };
+            if (ex.Timer == AppExceptionTimer.Until_Reboot)
+                return new Ending(false, true, default);
+            if ((int)ex.Timer <= 0)
+                return new Ending(true, false, default);
+            return new Ending(false, false, date.AddMinutes((int)ex.Timer));
+        }
+
+        // Whether it has ended by then (EclusaServer.HasExpired); an end at the next restart has not.
+        private static bool Ended(Ending end, DateTime utcNow) => !end.Never && !end.AtRestart && (end.At <= utcNow);
 
         // Whether a ends no earlier than b, as far as the review can tell.
         private static bool EndsNoEarlier(Ending a, Ending b)
@@ -161,15 +173,31 @@ namespace Eclusa
             return a.At >= b.At;
         }
 
-        // The ends of the temporary allows of the same program, newer than the block, that suspend it in that profile.
-        private static List<Ending> Suspensions(ServerProfileConfiguration profile, FirewallExceptionV3 block, Func<FirewallExceptionV3, DateTime> dateOf)
+        // The ends of the temporary allows of the same program, newer than the block, that suspend it in that profile and
+        // have not ended.
+        private static List<Ending> Suspensions(ServerProfileConfiguration profile, FirewallExceptionV3 block, Func<FirewallExceptionV3, DateTime> dateOf, DateTime utcNow)
         {
             DateTime blocked = dateOf(block);
             return profile.AppExceptions
                 .Where(allowed => (allowed?.Subject is not null) && (allowed.Policy is not null) && (allowed.Policy is not HardBlockPolicy)
                     && (allowed.Timer != AppExceptionTimer.Permanent) && allowed.Subject.Equals(block.Subject) && (dateOf(allowed) > blocked))
                 .Select(allowed => EndOf(allowed, dateOf(allowed)))
+                .Where(end => !Ended(end, utcNow))
                 .ToList();
+        }
+
+        /// <summary>
+        /// Dates every exception of an imported file no later than <paramref name="utcNow"/>, as the service would when it
+        /// gets them (ServerProfileConfiguration.DateFromController): Manage sends the file at OK, later, and the service
+        /// then keeps these dates, so what it applies is what was reviewed at that same instant.
+        /// </summary>
+        internal static void DateNoLaterThan(ServerConfiguration config, DateTime utcNow)
+        {
+            foreach (FirewallExceptionV3 ex in config.Profiles.SelectMany(p => p.AppExceptions))
+            {
+                if ((ex is not null) && (ex.CreationDate > utcNow))
+                    ex.CreationDate = utcNow;
+            }
         }
 
         // Whether a block of the file blocks at least what a current block does: the same program, the file for one of its

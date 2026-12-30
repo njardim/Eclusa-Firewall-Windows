@@ -90,6 +90,13 @@ namespace Eclusa.Tests
             Assert.IsNull(EclusaServer.TemplateFileName(@"C:\Apps\"));
             Assert.IsNull(EclusaServer.TemplateFileName(string.Empty));
             Assert.IsNull(EclusaServer.TemplateFileName(null));
+
+            // A rule list never holds null, whatever a file says: building its rules would throw, and every rule install with it.
+            string nullRule = "{\"Subject\":{\"SubjectType\":2,\"ExecutablePath\":\"C:\\\\Apps\\\\Tool.exe\"},\"Policy\":{\"PolicyType\":4,\"Rules\":[null]}}";
+            FirewallExceptionV3 withNull = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes(nullRule), FirewallExceptionV3.Default);
+            Assert.AreEqual(0, ((RuleListPolicy)withNull.Policy).Rules.Count);
+            Assert.AreEqual(0, UserRules(withNull.Subject, withNull.Policy).Count);
+            Assert.AreEqual(0, new RuleListPolicy { Rules = null! }.Rules.Count);
         }
 
         private static List<RuleDef> UserRules(ExceptionSubject subject, ExceptionPolicy policy)
@@ -398,26 +405,27 @@ namespace Eclusa.Tests
                 return ex;
             }
             var t0 = new DateTime(2026, 12, 29, 10, 0, 0, DateTimeKind.Utc);
+            DateTime t1 = t0.AddMinutes(10);        // when the review runs
 
             ServerConfiguration blocked = Settings();
             blocked.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_1_Hour, t0));
-            ConfigImportReview lifted = ConfigImportReview.Of(blocked, Settings());
+            ConfigImportReview lifted = ConfigImportReview.Of(blocked, Settings(), t1);
             CollectionAssert.AreEqual(new[] { APP }, lifted.LiftedBlocks.ConvertAll(ConfigImportReview.Describe), "allowed and blocked for an hour now; only allowed after the import");
             Assert.AreEqual(0, lifted.NewAllows.Count, "the allow itself is not new");
 
             ServerConfiguration keepsBlock = Settings();
             keepsBlock.ActiveProfile.AppExceptions.Add(For(APP, HardBlockPolicy.Instance));
-            Assert.IsTrue(ConfigImportReview.Of(blocked, keepsBlock).IsEmpty, "the file blocks it for good: still blocked");
+            Assert.IsTrue(ConfigImportReview.Of(blocked, keepsBlock, t1).IsEmpty, "the file blocks it for good: still blocked");
 
             ServerConfiguration blocksForAnHour = Settings();
             blocksForAnHour.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_1_Hour, t0));
-            Assert.IsTrue(ConfigImportReview.Of(blocked, blocksForAnHour).IsEmpty, "a block in the file that ends when the current one does");
+            Assert.IsTrue(ConfigImportReview.Of(blocked, blocksForAnHour, t1).IsEmpty, "a block in the file that ends when the current one does");
             ServerConfiguration blocksLess = Settings();
             blocksLess.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_5_Minutes, t0));
-            Assert.AreEqual(1, ConfigImportReview.Of(blocked, blocksLess).LiftedBlocks.Count, "a block in the file that ends sooner");
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, blocksLess, t1).LiftedBlocks.Count, "a block in the file that ends sooner");
             ServerConfiguration untilRestart = Settings();
             untilRestart.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.Until_Reboot, t0));
-            Assert.AreEqual(1, ConfigImportReview.Of(blocked, untilRestart).LiftedBlocks.Count, "a restart has no date: it may come first");
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, untilRestart, t1).LiftedBlocks.Count, "a restart has no date: it may come first");
             ServerConfiguration future = Settings();
             future.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_5_Minutes, t0.AddDays(1)));
             Assert.AreEqual(1, ConfigImportReview.Of(blocked, future, t0.AddMinutes(1)).LiftedBlocks.Count, "the service dates it now at the latest, not tomorrow");
@@ -427,7 +435,7 @@ namespace Eclusa.Tests
             ServerConfiguration suspends = Settings();
             suspends.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.Permanent, t0));
             suspends.ActiveProfile.AppExceptions.Add(Timed(For(APP, new TcpUdpPolicy { AllowedRemoteTcpConnectPorts = "443" }), AppExceptionTimer.For_24_Hours, t0.AddMinutes(5)));
-            Assert.AreEqual(1, ConfigImportReview.Of(blocked, suspends).LiftedBlocks.Count, "blocked for good in name only");
+            Assert.AreEqual(1, ConfigImportReview.Of(blocked, suspends, t1).LiftedBlocks.Count, "blocked for good in name only");
 
             // An export imported again changes nothing, temporary exceptions and suspended blocks included: the service
             // keeps its own date for an exception it already holds (DateFromController), so each one ends when it would have.
@@ -450,6 +458,36 @@ namespace Eclusa.Tests
             CollectionAssert.AreEqual(new[] { UPDATER }, suspendsLonger.NewAllows.ConvertAll(ConfigImportReview.Describe), "an allow for a day, where there is one for 30 minutes");
             Assert.AreEqual(0, suspendsLonger.LiftedBlocks.Count, "not repeated as a lifted block");
 
+            // What has ended is not counted: the service drops the file's at once, and the current one no longer applies.
+            ConfigImportReview later = ConfigImportReview.Of(mixed, exported, t0.AddHours(10));
+            Assert.IsTrue(later.IsEmpty, "every temporary exception of the export has ended; the permanent ones are the same");
+            ServerConfiguration ended = Settings();
+            ended.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", new UnrestrictedPolicy()), AppExceptionTimer.For_30_Minutes, t0));
+            Assert.IsTrue(ConfigImportReview.Of(Settings(), ended, t0.AddMinutes(30)).IsEmpty, "an allow that ended when the review runs");
+            Assert.AreEqual(1, ConfigImportReview.Of(Settings(), ended, t0.AddMinutes(29)).NewAllows.Count);
+            ServerConfiguration endedBlock = Settings();
+            endedBlock.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", HardBlockPolicy.Instance), AppExceptionTimer.For_30_Minutes, t0));
+            Assert.IsTrue(ConfigImportReview.Of(endedBlock, Settings(), t0.AddMinutes(31)).IsEmpty, "a current block that has ended lifts nothing");
+
+            // A timer the service never ends, below Until_Reboot, is read as Permanent, here as in the service: a file
+            // cannot pass an allow for good as one that ends, nor suspend a block for good.
+            Assert.AreEqual(AppExceptionTimer.Permanent, new FirewallExceptionV3(new ExecutableSubject(APP), HardBlockPolicy.Instance) { Timer = (AppExceptionTimer)(-2) }.Timer);
+            ServerConfiguration hour = Settings();
+            hour.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", new UnrestrictedPolicy()), AppExceptionTimer.For_1_Hour, t0));
+            ServerConfiguration forever = SerializationHelper.Deserialize(SerializationHelper.Serialize(hour), new ServerConfiguration());
+            forever.ActiveProfile.AppExceptions.Find(ex => ex.Subject.Equals(new ExecutableSubject(@"C:\Apps\Chat.exe")))!.Timer = (AppExceptionTimer)(-2);
+            Assert.AreEqual(1, ConfigImportReview.Of(hour, forever, t1).NewAllows.Count);
+            string crafted = System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(SerializationHelper.Serialize(hour)), @"""Timer"":\s*60\b", "\"Timer\": -7");
+            Assert.IsTrue(crafted.Contains("\"Timer\": -7"));
+            ServerConfiguration read = SerializationHelper.Deserialize(Encoding.UTF8.GetBytes(crafted), new ServerConfiguration());
+            Assert.AreEqual(AppExceptionTimer.Permanent, read.ActiveProfile.AppExceptions.Find(ex => ex.Subject.Equals(new ExecutableSubject(@"C:\Apps\Chat.exe")))!.Timer);
+
+            // Dated no later than when it was reviewed, so that the service, which keeps such a date, applies what was reviewed.
+            ServerConfiguration tomorrow = Settings();
+            tomorrow.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", new UnrestrictedPolicy()), AppExceptionTimer.For_1_Hour, t0.AddDays(1)));
+            ConfigImportReview.DateNoLaterThan(tomorrow, t1);
+            Assert.IsTrue(tomorrow.ActiveProfile.AppExceptions.TrueForAll(ex => ex.CreationDate <= t1));
+
             // A block on a service, under a special exception that allows its program: the file has the special and no block.
             const string SVCHOST = @"C:\Windows\System32\svchost.exe";
             ServerConfiguration dosvc = Settings();
@@ -457,19 +495,19 @@ namespace Eclusa.Tests
             dosvc.ActiveProfile.AppExceptions.Add(new(new ServiceSubject(SVCHOST, "dosvc"), HardBlockPolicy.Instance));
             ServerConfiguration special = Settings();
             special.ActiveProfile.SpecialExceptions.Add("Windows_Update");
-            ConfigImportReview service = ConfigImportReview.Of(dosvc, special);
+            ConfigImportReview service = ConfigImportReview.Of(dosvc, special, t1);
             Assert.AreEqual(0, service.SpecialsOn.Count);
             CollectionAssert.AreEqual(new[] { $"dosvc ({SVCHOST})" }, service.LiftedBlocks.ConvertAll(ConfigImportReview.Describe));
             ServerConfiguration wholeFile = Settings();
             wholeFile.ActiveProfile.SpecialExceptions.Add("Windows_Update");
             wholeFile.ActiveProfile.AppExceptions.Add(For(SVCHOST, HardBlockPolicy.Instance));
-            Assert.IsTrue(ConfigImportReview.Of(dosvc, wholeFile).IsEmpty, "blocking the file blocks its services");
+            Assert.IsTrue(ConfigImportReview.Of(dosvc, wholeFile, t1).IsEmpty, "blocking the file blocks its services");
             ServerConfiguration byName = Settings();
             byName.ActiveProfile.SpecialExceptions.Add("Windows_Update");
             byName.ActiveProfile.AppExceptions.Add(new(new ServiceSubject("", "dosvc"), HardBlockPolicy.Instance));
-            Assert.IsTrue(ConfigImportReview.Of(dosvc, byName).IsEmpty, "blocking the service by name blocks it wherever it runs");
-            Assert.AreEqual(1, ConfigImportReview.Of(wholeFile, special).LiftedBlocks.Count);
-            Assert.AreEqual(1, ConfigImportReview.Of(wholeFile, dosvc).LiftedBlocks.Count, "a service's block does not keep the whole file blocked");
+            Assert.IsTrue(ConfigImportReview.Of(dosvc, byName, t1).IsEmpty, "blocking the service by name blocks it wherever it runs");
+            Assert.AreEqual(1, ConfigImportReview.Of(wholeFile, special, t1).LiftedBlocks.Count);
+            Assert.AreEqual(1, ConfigImportReview.Of(wholeFile, dosvc, t1).LiftedBlocks.Count, "a service's block does not keep the whole file blocked");
 
             // A block beside an allow of the same file as another subject kind.
             ServerConfiguration fooSvc = Settings();
@@ -477,7 +515,7 @@ namespace Eclusa.Tests
             fooSvc.ActiveProfile.AppExceptions.Add(new(new ServiceSubject(@"C:\Program Files\Foo\foo.exe", "FooSvc"), HardBlockPolicy.Instance));
             ServerConfiguration fooOnly = Settings();
             fooOnly.ActiveProfile.AppExceptions.Add(For(@"C:\Program Files\Foo\foo.exe", new UnrestrictedPolicy()));
-            Assert.AreEqual(1, ConfigImportReview.Of(fooSvc, fooOnly).LiftedBlocks.Count);
+            Assert.AreEqual(1, ConfigImportReview.Of(fooSvc, fooOnly, t1).LiftedBlocks.Count);
 
             // A block whose wildcard pattern also blocks other files: kept only with the same pattern.
             ServerConfiguration template = Settings();
@@ -486,8 +524,8 @@ namespace Eclusa.Tests
             template.ActiveProfile.AppExceptions.Add(patterned);
             ServerConfiguration plain = Settings();
             plain.ActiveProfile.AppExceptions.Add(For(UPDATER, HardBlockPolicy.Instance));
-            Assert.AreEqual(1, ConfigImportReview.Of(template, plain).LiftedBlocks.Count);
-            Assert.IsTrue(ConfigImportReview.Of(plain, template).IsEmpty, "a pattern only adds to what is blocked");
+            Assert.AreEqual(1, ConfigImportReview.Of(template, plain, t1).LiftedBlocks.Count);
+            Assert.IsTrue(ConfigImportReview.Of(plain, template, t1).IsEmpty, "a pattern only adds to what is blocked");
 
             // An allow listed as new is not listed again as a lifted block.
             ServerConfiguration bad = Settings();
@@ -503,9 +541,9 @@ namespace Eclusa.Tests
             Assert.AreEqual(1, ConfigImportReview.Of(pinned, Settings()).NewAllows.Count, "without the pin, the service pins it to the file there now");
             ServerConfiguration samePin = Settings();
             samePin.ActiveProfile.AppExceptions[0].Pin = new ExecutablePin { Path = APP, Sha256 = new string('a', 64) };
-            Assert.IsTrue(ConfigImportReview.Of(pinned, samePin).IsEmpty, "an export imported again keeps its pins");
+            Assert.IsTrue(ConfigImportReview.Of(pinned, samePin, t1).IsEmpty, "an export imported again keeps its pins");
             samePin.ActiveProfile.AppExceptions[0].Pin!.Sha256 = new string('b', 64);
-            Assert.AreEqual(1, ConfigImportReview.Of(pinned, samePin).NewAllows.Count, "another file");
+            Assert.AreEqual(1, ConfigImportReview.Of(pinned, samePin, t1).NewAllows.Count, "another file");
         }
 
         [TestMethod]

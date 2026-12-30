@@ -733,7 +733,9 @@ namespace Eclusa
 
                 // The file replaces every setting at once, without the confirmations Manage asks for when the same changes
                 // are made by hand: say what it opens and what it turns off, compared with what the service enforces now.
-                if (!ConfirmImport(ConfigImportReview.Of(m_BaselineService, imported.Service)))
+                DateTime reviewedAt = DateTime.UtcNow;
+                ConfigImportReview.DateNoLaterThan(imported.Service, reviewedAt);
+                if (!ConfirmImport(ConfigImportReview.Of(m_BaselineService, imported.Service, reviewedAt)))
                     return;
 
                 TmpConfig = imported;

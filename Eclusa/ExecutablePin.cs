@@ -122,7 +122,29 @@ namespace Eclusa
         {
             if (WildcardPathMatcher.IsInProgramOrWindowsFolder(path))
                 return IsUserWritable(path);
-            return Utils.IsPathFullyQualified(path) && Directory.Exists(System.IO.Path.GetPathRoot(path));
+            try
+            {
+                return Utils.IsPathFullyQualified(path) && Directory.Exists(System.IO.Path.GetPathRoot(path));
+            }
+            catch (Exception)
+            {
+                // A path that cannot even be read (a name too long, a character no file can have): pinned, to no file.
+                return true;
+            }
+        }
+
+        // The folder of a path, or null when the path cannot be read (Path.GetDirectoryName throws for a name too long or
+        // a character no file can have).
+        internal static string? DirectoryOf(string path)
+        {
+            try
+            {
+                return System.IO.Path.GetDirectoryName(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         /// <summary>
@@ -374,18 +396,36 @@ namespace Eclusa
                     continue;
                 }
 
+                // One exception that cannot be checked never stops the others from being pinned: its own pin is then to no
+                // file, so it allows nothing.
                 string path = exe.ExecutablePath;
                 if ((ex.Pin is not null) && string.Equals(ex.Pin.Path, path, StringComparison.OrdinalIgnoreCase))
                 {
-                    if ((matches is not null) && NeedsRepin(ex.Pin, ex.PinExactFile) && matches(ex.Pin, path))
+                    try
                     {
-                        ex.Pin = compute(path, ex.PinExactFile);
-                        changed = true;
+                        if ((matches is not null) && NeedsRepin(ex.Pin, ex.PinExactFile) && matches(ex.Pin, path))
+                        {
+                            ex.Pin = compute(path, ex.PinExactFile);
+                            changed = true;
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Utils.LogException(e, Utils.LOG_ID_SERVICE);
                     }
                     continue;
                 }
 
-                ExecutablePin? pin = needsPin(path) ? compute(path, ex.PinExactFile) : null;
+                ExecutablePin? pin;
+                try
+                {
+                    pin = needsPin(path) ? compute(path, ex.PinExactFile) : null;
+                }
+                catch (Exception e)
+                {
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    pin = new ExecutablePin { Path = path, Exact = ex.PinExactFile };
+                }
                 if ((pin is not null) || (ex.Pin is not null))
                 {
                     ex.Pin = pin;
