@@ -865,6 +865,12 @@ def a34(s):
     s.check(540 < again < 720, f"10 minutes after it was last shown ({again:.0f} s)")
     s.close_window("beta")
     # A click on it asks Windows for elevation, and the elevated tray for the password; another program brings it back.
+    # The notice that came back has been on screen for up to 8 s by now, and Windows takes it away about then: twice on
+    # 31 December the click came as it went, and reached nobody. So it is left to go, and the fresh one that another
+    # program brings is clicked as soon as it is in place, as when this passed.
+    gone = time.time() + 60
+    while s.there(0, **ELEVATION_BALLOON) and time.time() < gone:
+        time.sleep(1)
     click_balloon(s, lambda: s.connects("delta"), ELEVATION_BALLOON)
     s.check(s.elevation(), "the notice asks Windows for elevation")
     s.expect_password_prompt("the notice was clicked")
