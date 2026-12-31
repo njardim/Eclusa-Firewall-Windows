@@ -58,11 +58,17 @@ namespace Eclusa.Tests
 
             internal bool IsMatch(string text) => First(text) >= 0;
 
-            // Outside the sign job the secrets context is not named at all, in whatever form: an expression in any quoting
-            // (a YAML single-quoted value doubles each quote, which Expressions cannot follow in the file's text), a
-            // reusable workflow's "secrets: inherit" or "secrets:" mapping. Comment lines indented 4 spaces or fewer lie
-            // between jobs and their keys: YAML comments, never part of a script, so they may say what a job must not do.
-            internal static bool Named(string text) => Name.IsMatch(string.Join("\n", text.Split('\n').Where(l => !Regex.IsMatch(l, "^ {0,4}#"))));
+            // Outside the sign job: an expression that names the secrets context, read as written and as a YAML
+            // single-quoted value reads it (each '' a quote, which Expressions alone would take as an empty string and so
+            // end the expression early), or a "secrets:" key, which hands secrets to a reusable workflow (inherit or a
+            // mapping). The word alone, in a name or a comment, is not a read.
+            private static readonly Regex Key = new(@"^[ \t]*(-[ \t]*)?[""']?secrets[""']?[ \t]*:", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
+            internal static bool Named(string text)
+            {
+                var reads = new SecretReads();
+                return reads.IsMatch(text) || reads.IsMatch(text.Replace("''", "'")) || Key.IsMatch(text);
+            }
         }
 
         // The triggers of a workflow: its on: value, written inline ("on: push", "on: [push, pull_request]") or as a block of
@@ -178,14 +184,15 @@ namespace Eclusa.Tests
                 Assert.IsTrue(AnySecret.IsMatch(expression), expression);
             Assert.IsFalse(AnySecret.IsMatch("${{ github.sha }} secrets"), "Only inside an expression.");
             Assert.IsFalse(AnySecret.IsMatch("${{ format('}}') }} secrets"));
-            foreach (string named in new[] { "      ALL: '${{ format(''{{\"s\":{0}}}'', toJSON(secrets)) }}'\n", "    secrets: inherit\n", "  # secrets\n  x: 1\n      # ${{ secrets.X }}\n" })
+            foreach (string named in new[] { "      ALL: '${{ format(''{{\"s\":{0}}}'', toJSON(secrets)) }}'\n", "    secrets: inherit\n", "      - secrets:\n",
+                "  # ${{ secrets.X }}\n", "${{ format('it''s {{x}}', secrets.X) }}" })
                 Assert.IsTrue(SecretReads.Named(named), named);
-            Assert.IsFalse(SecretReads.Named("  # the release job's secrets\n    # nor secrets here\n"), "YAML comments between jobs and keys");
+            Assert.IsFalse(SecretReads.Named("      - name: Check that the build needs no secrets\n        run: git secrets --scan # no secrets here\n"), "the word alone");
 
             string workflows = Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!;
             string actions = Path.Combine(Path.GetDirectoryName(workflows)!, "actions");
             foreach (string other in Directory.GetFiles(workflows).Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase))
-                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "*", SearchOption.AllDirectories) : Array.Empty<string>()))
+                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "action.y*ml", SearchOption.AllDirectories) : Array.Empty<string>()))
             {
                 Assert.IsFalse(SecretReads.Named(File.ReadAllText(other).Replace("\r\n", "\n")), $"{Path.GetFileName(other)} must not name the secrets.");
             }
@@ -323,10 +330,14 @@ namespace Eclusa.Tests
             string workflows = Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!;
             string actions = Path.Combine(Path.GetDirectoryName(workflows)!, "actions");
             IEnumerable<string> files = Directory.GetFiles(workflows)
-                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "*", SearchOption.AllDirectories) : Array.Empty<string>());
-            // A YAML anchor or alias is "&" or "*" and a name (anything but blanks and flow indicators) where a value starts,
-            // whatever follows it: a comment, an inline value, the end of a flow collection.
-            var anchorOrAlias = new Regex(@"(^|[:\-\[,{])[ \t]*[&*][^\s,\[\]{}]+", RegexOptions.Multiline);
+                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "action.y*ml", SearchOption.AllDirectories) : Array.Empty<string>());
+            // A YAML anchor or alias is "&" or "*" and a name that makes up a whole value: after a line's sequence dashes
+            // and key, up to the end of the line or a comment (an anchor also before the inline value it names), or an item
+            // of a flow collection. Globs, operators and text inside a script ("-Include *.dll,*.exe", "rm -- *.tmp",
+            // "&$exe", "Label: *x") are not.
+            const string NAME = @"[&*][^\s,\[\]{}()$""'][^\s,\[\]{}""']*";
+            var anchorOrAlias = new Regex(@"^[ \t]*(?:-[ \t]+)*(?:[^\s#'""-][^#\n]*?:[ \t]+)?(?:" + NAME + @"[ \t]*(?:$|#)|&" + NAME.Substring(4) + @"[ \t]+[^\s#])"
+                + @"|[\[{,][ \t]*" + NAME + @"[ \t]*[,\]}]", RegexOptions.Multiline);
             foreach (string file in files)
             {
                 string text = File.ReadAllText(file).Replace("\r\n", "\n");
@@ -341,6 +352,10 @@ namespace Eclusa.Tests
             Assert.IsTrue(anchorOrAlias.IsMatch("        env: &a { X: 1 }\n"));
             Assert.IsTrue(anchorOrAlias.IsMatch("        env: *key.env\n"));
             Assert.IsFalse(anchorOrAlias.IsMatch("      - 'v*'\n          $x = \"*\"\n        run: Get-ChildItem *.msi\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("        env: [*a, *b]\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("      - *step\n"));
+            Assert.IsFalse(anchorOrAlias.IsMatch("          Get-ChildItem -Include *.dll,*.exe\n          rm -f -- *.tmp\n          Write-Host \"Assets: *.msi and *.zip\"\n"
+                + "          & $exe -x\n          &$exe\n          &(\"tool\") -x\n          Write-Host \"Label: *x\"\n"));
         }
 
         [TestMethod]

@@ -3229,7 +3229,7 @@ namespace Eclusa
                         }
                         // Checked again on the file itself, uncached: a renamed copy of a program that runs other
                         // programs' code is refused even if the file was swapped after its prompt was queued.
-                        if (CodeRunnerPrograms.Is(args.AppPath))
+                        if (ExecutablePins.IsCodeRunner(args.AppPath))
                         {
                             Utils.Log($"Refused an AutoLearn Allow for a program that runs other programs' code: {args.AppPath}", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
@@ -3877,6 +3877,12 @@ namespace Eclusa
             bool? sigVerifyCache = null;
             FirewallExceptionV3? bestMatch = null;
 
+            // The pattern and the template's signer are checked on the file .NET finds under the path, the copy's pin and
+            // rule on the file its NT name names (ExecutablePins.FileAt): for a path that is not plain ("app-6.6.6.\")
+            // those are two files, and a signed decoy would vouch for another program. Updates never install there.
+            if (!ExecutablePins.IsPlain(executablePath))
+                return false;
+
             // Get list of all templates that might not match the executable, but at least apply to the same filename
             string exeFileName = Path.GetFileName(executablePath);
             if (!WildcardTemplates.TryGetValue(exeFileName, out var possibleTemplates))
@@ -3912,7 +3918,7 @@ namespace Eclusa
                 return false;
 
             bool needsPin = NeedsPinCached(executablePath);
-            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, CodeRunnerPrograms.Is(executablePath),
+            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, ExecutablePins.IsCodeRunner(executablePath),
                 () => ExecutablePins.GetValidSignerAndIssuer(executablePath), () => ExecutablePins.GetVersionNames(executablePath));
             if (decision != WildcardCloneDecision.Allowed)
             {
@@ -4140,7 +4146,7 @@ namespace Eclusa
                     return cached;
             }
 
-            bool result = CodeRunnerPrograms.Is(path);
+            bool result = ExecutablePins.IsCodeRunner(path);
             lock (CodeRunnerCacheLock)
             {
                 if (CodeRunnerCache.Count >= 1024)

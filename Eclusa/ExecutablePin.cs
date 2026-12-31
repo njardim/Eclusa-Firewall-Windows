@@ -156,6 +156,14 @@ namespace Eclusa
             }
         }
 
+        /// <summary>A program that runs other programs' code, by its name or by the file its rule names (<see cref="FileAt"/>).</summary>
+        internal static bool IsCodeRunner(string path, string? file)
+        {
+            return CodeRunnerPrograms.IsKnownFileName(path) || ((file is not null) && CodeRunnerPrograms.Is(file));
+        }
+
+        internal static bool IsCodeRunner(string path) => IsCodeRunner(path, FileAt(path));
+
         /// <summary>
         /// The file a pin for an exception with this path is taken from and checked against: the one its rule names. The
         /// rule takes the path to its NT name (PathMapper, NativeNt) without rewriting it, so any path that is not plain
@@ -331,7 +339,7 @@ namespace Eclusa
             if ((FileAt(path) is not string file) || !File.Exists(file))
                 return pin;
 
-            pin.CodeRunner = CodeRunnerPrograms.Is(file) || CodeRunnerPrograms.IsKnownFileName(path);
+            pin.CodeRunner = IsCodeRunner(path, file);
             var signer = exact ? null : GetValidSignerAndIssuer(file);
             if (signer is not null)
             {
@@ -390,7 +398,7 @@ namespace Eclusa
             if ((FileAt(path) is not string file) || !File.Exists(file))
                 return false;
             // A program that runs other programs' code never stands in for one that does not, whoever signed it.
-            if (!pin.CodeRunner && (CodeRunnerPrograms.Is(file) || CodeRunnerPrograms.IsKnownFileName(path)))
+            if (!pin.CodeRunner && IsCodeRunner(path, file))
                 return false;
             if (pin.Sha256 is not null)
                 return string.Equals(HashSha256(file), pin.Sha256, StringComparison.OrdinalIgnoreCase);
