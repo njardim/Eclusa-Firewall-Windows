@@ -117,14 +117,21 @@ namespace Eclusa
         /// user may be able to put another file at the path once the program is removed: by default, everyone can create
         /// folders in C:\ and C:\ProgramData. "System" (the kernel) is not a file, and a program on a drive or share that
         /// is not there now is pinned once it is: a pin of a missing file would block the program when it comes back.
+        /// Any path in another form (\\?\C:\…, \??\C:\…, \\.\C:\…, \SystemRoot\…, \Device\HarddiskVolume3\…) is pinned
+        /// wherever it leads, since Windows takes it to the file there (PathMapper): to that file if it can be read that
+        /// way, to no file otherwise.
         /// </summary>
         internal static bool NeedsPin(string path)
         {
+            if (string.Equals(path, "System", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!Utils.IsPathFullyQualified(path))
+                return true;
             if (WildcardPathMatcher.IsInProgramOrWindowsFolder(path))
                 return IsUserWritable(path);
             try
             {
-                return Utils.IsPathFullyQualified(path) && Directory.Exists(System.IO.Path.GetPathRoot(path));
+                return Directory.Exists(System.IO.Path.GetPathRoot(path));
             }
             catch (Exception)
             {

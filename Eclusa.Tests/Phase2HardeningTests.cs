@@ -329,6 +329,30 @@ namespace Eclusa.Tests
             Assert.AreEqual(@"C:\Apps", ExecutablePins.DirectoryOf(@"C:\Apps\Tool.exe"));
         }
 
+        // Windows takes each of these forms to a file (PathMapper), and a user may be able to replace that file: none of
+        // them escapes the pin, whatever folder it leads to.
+        [TestMethod]
+        public void Pin_APathInAnotherFormIsPinnedWhereverItLeads()
+        {
+            foreach (string path in new[]
+            {
+                @"\\?\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\??\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\\.\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\\?\C:\Program Files\App\app.exe",
+                @"\\?\UNC\server\share\app.exe",
+                @"\SystemRoot\Temp\app.exe",
+                @"\Device\HarddiskVolume3\Users\Bob\AppData\Local\App\app.exe",
+                @"%LOCALAPPDATA%\App\app.exe",
+                @"app.exe",
+            })
+            {
+                Assert.IsTrue(ExecutablePins.NeedsPin(path), path);
+            }
+            Assert.IsFalse(ExecutablePins.NeedsPin("System"), "the kernel is not a file");
+            Assert.IsFalse(ExecutablePins.NeedsPin("system"));
+        }
+
         [TestMethod]
         public void Pin_ACodeRunnerNeverTakesThePlaceOfAProgramThatIsNotOne()
         {

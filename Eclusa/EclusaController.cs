@@ -1673,15 +1673,15 @@ namespace Eclusa
             switch (RefusalNotice(retryAfterSeconds, Utils.RunningAsAdmin()))
             {
                 case PasswordRefusal.WrongPassword:
-                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error, topic: PasswordRefusalTopic);
                     break;
                 case PasswordRefusal.Wait:
-                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldown, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 10000);
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldown, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 10000, topic: PasswordRefusalTopic);
                     break;
                 case PasswordRefusal.WaitOrElevate:
                     if ((elevate is ElevatedAction action) && (ElevateFor(action) == ElevationStart.Started))
                         break;
-                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldownUseAdministrator, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 15000);
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldownUseAdministrator, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 15000, topic: PasswordRefusalTopic);
                     break;
             }
         }
@@ -1783,12 +1783,15 @@ namespace Eclusa
             mnuEnableHostsBlocklist.Checked = ActiveConfig.Service.Blocklists.EnableBlocklists;
         }
 
-        private void ShowBalloonTip(string msg, ToolTipIcon icon, int period_ms = 5000, EventHandler<AnyEventArgs>? balloonClicked = null, object? handlerArg = null)
+        private void ShowBalloonTip(string msg, ToolTipIcon icon, int period_ms = 5000, EventHandler<AnyEventArgs>? balloonClicked = null, object? handlerArg = null, string? topic = null)
         {
             // Without its icon, Windows shows nothing.
             if (Tray.Visible)
-                Balloons.Add(new Balloon(msg, icon, period_ms, (balloonClicked is null) ? null : () => balloonClicked(Tray, new AnyEventArgs(handlerArg))));
+                Balloons.Add(new Balloon(msg, icon, period_ms, (balloonClicked is null) ? null : () => balloonClicked(Tray, new AnyEventArgs(handlerArg)), Topic: topic));
         }
+
+        // A refused password: only the notice about the last one is worth showing (BalloonQueue.Add).
+        internal const string PasswordRefusalTopic = "password refused";
 
         private void ShowBalloon(Balloon balloon)
         {

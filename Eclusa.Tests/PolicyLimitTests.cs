@@ -465,6 +465,27 @@ namespace Eclusa.Tests
             ended.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", new UnrestrictedPolicy()), AppExceptionTimer.For_30_Minutes, t0));
             Assert.IsTrue(ConfigImportReview.Of(Settings(), ended, t0.AddMinutes(30)).IsEmpty, "an allow that ended when the review runs");
             Assert.AreEqual(1, ConfigImportReview.Of(Settings(), ended, t0.AddMinutes(29)).NewAllows.Count);
+            // Manage may still hold one that the service has dropped since it ended: the file's exception under its Id then
+            // keeps its own date there, and the review does not take it to have ended with the old one.
+            ServerConfiguration stale = Settings();
+            stale.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", TcpUdpPolicy.OutboundOnly()), AppExceptionTimer.For_1_Hour, t0.AddHours(-2)));
+            ServerConfiguration reused = SerializationHelper.Deserialize(SerializationHelper.Serialize(stale), new ServerConfiguration());
+            FirewallExceptionV3 wider = reused.ActiveProfile.AppExceptions.Find(ex => ex.Subject.Equals(new ExecutableSubject(@"C:\Apps\Chat.exe")))!;
+            wider.Policy = new UnrestrictedPolicy();
+            wider.WildcardPattern = @"C:\Users\*";
+            wider.CreationDate = t0.AddMinutes(-10);
+            CollectionAssert.AreEqual(new[] { @"C:\Apps\Chat.exe" }, ConfigImportReview.Of(stale, reused, t0).NewAllows.ConvertAll(ex => ((ExecutableSubject)ex.Subject).ExecutablePath),
+                "the Id of an allow that ended, with a date of its own that has not");
+            wider.CreationDate = t0.AddHours(-2);
+            Assert.IsTrue(ConfigImportReview.Of(stale, reused, t0).IsEmpty, "both dates have ended");
+            ServerConfiguration blockStale = Settings();
+            blockStale.ActiveProfile.AppExceptions.Add(Timed(For(APP, HardBlockPolicy.Instance), AppExceptionTimer.For_1_Hour, t0.AddMinutes(-50)));
+            ServerConfiguration blockLater = SerializationHelper.Deserialize(SerializationHelper.Serialize(blockStale), new ServerConfiguration());
+            FirewallExceptionV3 sameBlock = blockLater.ActiveProfile.AppExceptions.Find(ex => ex.Policy is HardBlockPolicy && ex.Subject.Equals(new ExecutableSubject(APP)))!;
+            sameBlock.CreationDate = t0;
+            Assert.IsTrue(ConfigImportReview.Of(blockStale, blockLater, t0).IsEmpty, "a later date of its own does not make the block end later");
+            sameBlock.CreationDate = t0.AddMinutes(-55);
+            Assert.AreEqual(1, ConfigImportReview.Of(blockStale, blockLater, t0).LiftedBlocks.Count, "an earlier one may make it end sooner");
             ServerConfiguration endedBlock = Settings();
             endedBlock.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", HardBlockPolicy.Instance), AppExceptionTimer.For_30_Minutes, t0));
             Assert.IsTrue(ConfigImportReview.Of(endedBlock, Settings(), t0.AddMinutes(31)).IsEmpty, "a current block that has ended lifts nothing");

@@ -2457,7 +2457,7 @@ namespace Eclusa
         private Stopwatch? SinceUpdateTry;
 
         // The newest signed serial accepted for each update module (database, hosts list): installed, waiting, or found
-        // already in place. Only SYSTEM and administrators can write the file. Without it (first install, or a fresh
+        // already in place. Only SYSTEM and administrators can open the file. Without it (first install, or a fresh
         // install, which empties ProgramData) the first successful check sets it; until then, and whenever it is older,
         // the serial this build shipped is the floor (ModuleSerials.FloorOf).
         internal static string ModuleSerialsPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "module-serials");
@@ -2499,16 +2499,33 @@ namespace Eclusa
             ModuleFloors_ = raised;
             try
             {
-                using (var afu = new AtomicFileUpdater(ModuleSerialsPath))
-                {
-                    File.WriteAllText(afu.TemporaryFilePath, ModuleSerials.FormatFile(raised), new UTF8Encoding(false));
-                    afu.Commit();
-                }
-#if !DEBUG
-                FilesystemProtection.EnsureFile(ModuleSerialsPath, UserAccess.ReadOnly);
-#endif
+                WriteServiceOnlyFile(ModuleSerialsPath, new UTF8Encoding(false).GetBytes(ModuleSerials.FormatFile(raised)));
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+        }
+
+        /// <summary>
+        /// Writes a file only the service uses, through a temporary one that only SYSTEM and administrators can open from
+        /// the start. A program of a user that could read it could also hold it open, without sharing, and the service then
+        /// could neither read nor replace it: no module update would be accepted (<see cref="ModuleFloors"/>), or the
+        /// database that waits would stay as it is.
+        /// </summary>
+        private static void WriteServiceOnlyFile(string path, byte[] bytes)
+        {
+            using (var afu = new AtomicFileUpdater(path))
+            {
+#if DEBUG
+                File.WriteAllBytes(afu.TemporaryFilePath, bytes);
+#else
+                using (FileStream fs = FilesystemProtection.CreateProtectedFile(afu.TemporaryFilePath, FileShare.None, UserAccess.None))
+                    fs.Write(bytes, 0, bytes.Length);
+#endif
+                afu.Commit();
+            }
+#if !DEBUG
+            // A file it replaces keeps its own permissions: one of an earlier version let users read it.
+            FilesystemProtection.EnsureFile(path, UserAccess.None);
+#endif
         }
 
         private static string? HashIfPresent(string path)
@@ -2748,14 +2765,7 @@ namespace Eclusa
             }
 
             // It would change what special exceptions in use allow or block: it waits for the user.
-            using (var afu = new AtomicFileUpdater(PendingDatabasePath))
-            {
-                File.WriteAllBytes(afu.TemporaryFilePath, bytes);
-                afu.Commit();
-            }
-#if !DEBUG
-            FilesystemProtection.EnsureFile(PendingDatabasePath, UserAccess.ReadOnly);
-#endif
+            WriteServiceOnlyFile(PendingDatabasePath, bytes);
             Utils.Log($"A database update changes special exceptions in use ({string.Join(", ", changed)}); it waits until it is applied in Manage.", Utils.LOG_ID_SERVICE);
             VisibleState.PendingDatabaseChanges = changed;
             GlobalInstances.ServerChangeset = Guid.NewGuid();
@@ -3742,6 +3752,12 @@ namespace Eclusa
             string customHostsPath = Path.Combine(AppPaths.AppDataPath, "hosts.custom");
             if (File.Exists(customHostsPath))
                 FilesystemProtection.EnsureFile(customHostsPath, UserAccess.None);
+            // Users could read these in earlier versions, and so hold them open (WriteServiceOnlyFile).
+            foreach (string serviceOnly in new[] { ModuleSerialsPath, PendingDatabasePath })
+            {
+                if (File.Exists(serviceOnly))
+                    FilesystemProtection.EnsureFile(serviceOnly, UserAccess.None);
+            }
 #endif
             FilesystemProtection.EnsureFolder(AppPaths.PrivateTemp, UserAccess.None);
             FilesystemProtection.EnsureFile(DatabaseClasses.AppDatabase.DBPath, UserAccess.ReadOnly);

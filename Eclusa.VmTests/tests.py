@@ -1276,10 +1276,19 @@ def a41(s):
             s.check(bool(s.toast("Unlock failed")), "a password the service checked is called wrong")
         if 5 <= n < 11:
             time.sleep(2 ** (n - 4) + 1)
+    def notification_on_screen():
+        return any(w.get("class") == "Windows.UI.Core.CoreWindow" and "notification" in (w.get("name") or "").lower() for w in s.ui("windows"))
+
     began = time.time()
     show_connections(PASSWORD, "the right password, during the wait")
-    notice = s.toast(r"without administrator rights.*Elevate")
-    s.check(bool(notice), f"the tray says that only an elevated Eclusa checks the password now, and for how long ({notice})")
+    # A notice on screen stays while the mouse is over it or nobody uses the computer, and the next waits for it. Of the
+    # refusals that came meanwhile only the newest waits: at most the one on screen, and one Windows may hold back, are older.
+    stale = 0
+    while not (notice := s.toast(r"without administrator rights.*Elevate")) and (stale < 2) and notification_on_screen():
+        stale += 1
+        s.note(f"an older notice is on screen: dismissed ({stale})")
+        s.dismiss_notification()
+    s.check(bool(notice), f"the tray says that only an elevated Eclusa checks the password now, and for how long ({notice}; {stale} older notices dismissed first)")
 
     s.tray("Change mode", "Normal protection")
     s.elevation()

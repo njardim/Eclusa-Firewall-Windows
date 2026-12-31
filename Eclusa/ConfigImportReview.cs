@@ -56,12 +56,22 @@ namespace Eclusa
 
             // The date the service will give each exception of the file (ServerProfileConfiguration.DateFromController): one
             // it already holds (the same Id, program and timer) keeps the service's date, so an export imported again ends
-            // when it would have; any other keeps its own, at the latest now.
+            // when it would have; any other keeps its own, at the latest now. What Manage holds may no longer be what the
+            // service holds: one that has ended since is gone there (PruneExpiredRules), and the file's own date then
+            // counts. Of the two the review takes the one that tells more: for an allow the later, which ends later, and
+            // for a block the earlier.
             DateTime time = utcNow ?? DateTime.UtcNow;
             ILookup<Guid, FirewallExceptionV3> held = current.Profiles.SelectMany(p => p.AppExceptions)
                 .Where(ex => ex?.Subject is not null).ToLookup(ex => ex.Id);
-            DateTime DateInFile(FirewallExceptionV3 ex) => held[ex.Id].FirstOrDefault(had => had.Subject.Equals(ex.Subject) && (had.Timer == ex.Timer))?.CreationDate
-                ?? ((ex.CreationDate > time) ? time : ex.CreationDate);
+            DateTime DateInFile(FirewallExceptionV3 ex)
+            {
+                DateTime own = (ex.CreationDate > time) ? time : ex.CreationDate;
+                if (held[ex.Id].FirstOrDefault(had => had.Subject.Equals(ex.Subject) && (had.Timer == ex.Timer)) is not FirewallExceptionV3 had)
+                    return own;
+                if (ex.Policy is HardBlockPolicy)
+                    return (had.CreationDate < own) ? had.CreationDate : own;
+                return (had.CreationDate > own) ? had.CreationDate : own;
+            }
             static DateTime DateNow(FirewallExceptionV3 ex) => ex.CreationDate;
 
             foreach (string special in then.SpecialExceptions)
