@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
+using Eclusa.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
@@ -351,6 +352,74 @@ namespace Eclusa.Tests
             }
             Assert.IsFalse(ExecutablePins.NeedsPin("System"), "the kernel is not a file");
             Assert.IsFalse(ExecutablePins.NeedsPin("system"));
+        }
+
+        // A path that is not plain is pinned to the file its rule names, read through its NT name, and never to the file
+        // .NET would find under the string: "\Device\..." is a folder of the current drive to .NET, which any user can
+        // create, and "C:\Windows.\..." is C:\Windows.
+        [TestMethod]
+        public void Pin_IsTakenFromTheFileTheRuleNames()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+                Assert.Inconclusive("Needs Windows' NT names.");
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string notepad = Path.Combine(windows, "notepad.exe");
+            Assert.IsTrue(File.Exists(notepad));
+            Assert.IsTrue(ExecutablePins.IsPlain(notepad));
+            Assert.AreEqual(notepad, ExecutablePins.FileAt(notepad), "a plain path is read as it is");
+            string exact = ExecutablePins.Compute(notepad, exact: true).Sha256!;
+            Assert.IsNotNull(exact);
+
+            foreach (string other in new[] { @"\\?\" + notepad, @"\??\" + notepad, @"\\.\" + notepad, @"\SystemRoot\notepad.exe",
+                PathMapper.Instance.ConvertPathIgnoreErrors(notepad, PathFormat.NativeNt) })
+            {
+                Assert.IsFalse(ExecutablePins.IsPlain(other), other);
+                string? file = ExecutablePins.FileAt(other);
+                Assert.IsNotNull(file, other);
+                StringAssert.StartsWith(file, @"\\?\GLOBALROOT\Device\", other);
+                ExecutablePin pin = ExecutablePins.Compute(other, exact: true);
+                Assert.AreEqual(other, pin.Path);
+                Assert.AreEqual(exact, pin.Sha256, other);
+                Assert.IsTrue(ExecutablePins.Matches(pin, other), other);
+                Assert.AreEqual(PinnedFile.Same, ExecutablePins.Check(pin, other, ExecutablePins.Matches), other);
+            }
+
+            // The rule keeps a dot at the end of a folder's name, so the pin does too: that is another folder.
+            string dotted = windows + @".\notepad.exe";
+            Assert.IsFalse(ExecutablePins.IsPlain(dotted));
+            Assert.IsTrue(ExecutablePins.NeedsPin(dotted), "not exempt as a Windows folder");
+            ExecutablePin none = ExecutablePins.Compute(dotted, exact: true);
+            Assert.IsNull(none.Sha256, "pinned to no file: there is none under that name");
+            Assert.AreEqual(PinnedFile.Missing, ExecutablePins.Check(none, dotted, ExecutablePins.Matches));
+
+            // A decoy where .NET would look instead is never read.
+            string drive = Path.GetPathRoot(windows)!;
+            string deviceDir = Path.Combine(drive, "Device");
+            bool madeDeviceDir = !Directory.Exists(deviceDir);
+            string decoyDir = Path.Combine(deviceDir, "HarddiskVolume" + Guid.NewGuid().ToString("N"));
+            string ntPath = decoyDir.Substring(2) + @"\app.exe";       // \Device\HarddiskVolume<guid>\app.exe
+            try
+            {
+                Directory.CreateDirectory(decoyDir);
+                File.WriteAllBytes(Path.Combine(decoyDir, "app.exe"), new byte[] { 1, 2, 3 });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Assert.Inconclusive("Cannot create a folder at the root of the drive.");
+            }
+            try
+            {
+                Assert.IsTrue(ExecutablePins.NeedsPin(ntPath));
+                ExecutablePin decoy = ExecutablePins.Compute(ntPath, exact: true);
+                Assert.IsNull(decoy.Sha256, "no volume has that name: pinned to no file, not to the decoy");
+                Assert.AreEqual(PinnedFile.Missing, ExecutablePins.Check(decoy, ntPath, ExecutablePins.Matches));
+            }
+            finally
+            {
+                Directory.Delete(decoyDir, true);
+                if (madeDeviceDir)
+                    Directory.Delete(deviceDir);
+            }
         }
 
         [TestMethod]

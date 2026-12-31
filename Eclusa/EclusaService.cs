@@ -526,12 +526,15 @@ namespace Eclusa
         // folder watcher reported a change.
         private bool PinMatches(ExecutablePin pin, string path)
         {
-            PinFileState state = PinFileState.Read(path);
+            // The file the rule names (ExecutablePins.FileAt). Only plain paths are watched: a watcher reports names in
+            // its own form, which would not be the exception's.
+            string? file = ExecutablePins.FileAt(path);
+            PinFileState state = (file is null) ? PinFileState.Missing : PinFileState.Read(file);
             DateTime now = DateTime.UtcNow;
 
             lock (PinLock)
             {
-                bool watched = !UnwatchedPinFolders.Contains(ExecutablePins.DirectoryOf(path) ?? string.Empty);
+                bool watched = ExecutablePins.IsPlain(path) && !UnwatchedPinFolders.Contains(ExecutablePins.DirectoryOf(path) ?? string.Empty);
                 if (PinChecks.TryGetValue(path, out PinCheck? check)
                     && check.Pin.IsSameAs(pin)
                     && PinCheckStillValid(check.State, state, check.CheckedAt, now, watched))
@@ -562,7 +565,7 @@ namespace Eclusa
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string p in pinnedPaths)
             {
-                string? dir = ExecutablePins.DirectoryOf(p);
+                string? dir = ExecutablePins.IsPlain(p) ? ExecutablePins.DirectoryOf(p) : null;
                 if (!Utils.IsNullOrEmpty(dir) && Directory.Exists(dir))
                     folders.Add(dir);
             }

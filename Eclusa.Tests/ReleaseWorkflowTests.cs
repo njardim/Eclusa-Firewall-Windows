@@ -57,6 +57,12 @@ namespace Eclusa.Tests
             internal int First(string text) => Expressions(text).Where(e => Name.IsMatch(e.Text)).Select(e => e.Index).DefaultIfEmpty(-1).First();
 
             internal bool IsMatch(string text) => First(text) >= 0;
+
+            // Outside the sign job the secrets context is not named at all, in whatever form: an expression in any quoting
+            // (a YAML single-quoted value doubles each quote, which Expressions cannot follow in the file's text), a
+            // reusable workflow's "secrets: inherit" or "secrets:" mapping. Comment lines indented 4 spaces or fewer lie
+            // between jobs and their keys: YAML comments, never part of a script, so they may say what a job must not do.
+            internal static bool Named(string text) => Name.IsMatch(string.Join("\n", text.Split('\n').Where(l => !Regex.IsMatch(l, "^ {0,4}#"))));
         }
 
         // The triggers of a workflow: its on: value, written inline ("on: push", "on: [push, pull_request]") or as a block of
@@ -69,9 +75,14 @@ namespace Eclusa.Tests
                 return null;
             var names = new List<string>();
             string inline = lines[at].Substring(lines[at].IndexOf(':') + 1).Trim();
+            int next = at + 1;
+            // A flow sequence or mapping goes on over the lines that follow until its brackets close.
+            static int Open(string text) => text.Count(c => (c == '[') || (c == '{')) - text.Count(c => (c == ']') || (c == '}'));
+            while ((Open(inline) > 0) && (next < lines.Length))
+                inline += " " + lines[next++].Trim();
             foreach (Match m in Regex.Matches(inline, @"[A-Za-z_][A-Za-z0-9_-]*"))
                 names.Add(m.Value);
-            for (int i = at + 1; (i < lines.Length) && ((lines[i].Trim().Length == 0) || char.IsWhiteSpace(lines[i][0])); i++)
+            for (int i = next; (i < lines.Length) && ((lines[i].Trim().Length == 0) || char.IsWhiteSpace(lines[i][0])); i++)
             {
                 Match key = Regex.Match(lines[i], @"^  (?:-[ \t]*)?[""']?([A-Za-z_][A-Za-z0-9_-]*)[""']?[ \t]*(?::|$)");
                 if (key.Success)
@@ -132,8 +143,15 @@ namespace Eclusa.Tests
             int at = Array.FindIndex(lines, l => Regex.IsMatch(l, @"^    if:"));
             Assert.IsTrue(at >= 0, "The job has no if: of its own.");
             string condition = lines[at].Substring(lines[at].IndexOf(':') + 1).Trim();
-            for (int i = at + 1; (i < lines.Length) && lines[i].StartsWith("     ", StringComparison.Ordinal); i++)
+            for (int i = at + 1; i < lines.Length; i++)
+            {
+                // A plain value goes on past empty and blank lines, as long as what follows is indented more than the key.
+                if (lines[i].Trim().Length == 0)
+                    continue;
+                if (!lines[i].StartsWith("     ", StringComparison.Ordinal))
+                    break;
                 condition += " " + lines[i].Trim();
+            }
             return condition;
         }
 
@@ -146,27 +164,30 @@ namespace Eclusa.Tests
             string yaml = Workflow();
             // Read with comment lines: a "#" line inside a run: script is a shell comment, and GitHub still substitutes
             // the secret into the script.
-            Assert.IsFalse(AnySecret.IsMatch(yaml.Substring(0, JobsLine(yaml))), "No secret may be set for the whole workflow.");
+            Assert.IsFalse(SecretReads.Named(yaml.Substring(0, JobsLine(yaml))), "No secret may be set for the whole workflow.");
 
             Dictionary<string, string> jobs = JobBlocks(yaml, withComments: true);
             CollectionAssert.AreEquivalent(new[] { "build", "sign", "publish" }, jobs.Keys.ToArray());
             foreach (KeyValuePair<string, string> job in jobs.Where(j => j.Key != "sign"))
-            {
-                Assert.IsFalse(AnySecret.IsMatch(job.Value), $"Job '{job.Key}' must not read a secret.");
-                StringAssert.DoesNotMatch(job.Value, new Regex(@"secrets:\s*inherit"), job.Key);
-            }
+                Assert.IsFalse(SecretReads.Named(job.Value), $"Job '{job.Key}' must not name the secrets.");
             Assert.IsTrue(AnySecret.IsMatch(jobs["sign"]), "The sign job is where the signing key is read.");
+            StringAssert.DoesNotMatch(jobs["sign"], new Regex(@"secrets:\s*inherit"), "The sign job hands its secrets to no other workflow.");
 
             foreach (string expression in new[] { "${{ toJSON(secrets) }}", "${{ secrets['X'] }}", "${{format('{0}', secrets.X)}}", "${{ SECRETS.X }}",
                 "${{ format('{{\"k\":\"{0}\"}}', secrets.X) }}", "${{ format('it''s {{x}}', secrets.X) }}", "${{ github.sha }} ${{ secrets.X" })
                 Assert.IsTrue(AnySecret.IsMatch(expression), expression);
             Assert.IsFalse(AnySecret.IsMatch("${{ github.sha }} secrets"), "Only inside an expression.");
             Assert.IsFalse(AnySecret.IsMatch("${{ format('}}') }} secrets"));
+            foreach (string named in new[] { "      ALL: '${{ format(''{{\"s\":{0}}}'', toJSON(secrets)) }}'\n", "    secrets: inherit\n", "  # secrets\n  x: 1\n      # ${{ secrets.X }}\n" })
+                Assert.IsTrue(SecretReads.Named(named), named);
+            Assert.IsFalse(SecretReads.Named("  # the release job's secrets\n    # nor secrets here\n"), "YAML comments between jobs and keys");
 
-            foreach (string other in Directory.GetFiles(Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!)
-                .Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase)))
+            string workflows = Path.GetDirectoryName(Phase1HardeningTests.FindRepositoryFile(Path.Combine(".github", "workflows", "build.yml")))!;
+            string actions = Path.Combine(Path.GetDirectoryName(workflows)!, "actions");
+            foreach (string other in Directory.GetFiles(workflows).Where(f => !string.Equals(Path.GetFileName(f), "build.yml", StringComparison.OrdinalIgnoreCase))
+                .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "*", SearchOption.AllDirectories) : Array.Empty<string>()))
             {
-                Assert.IsFalse(AnySecret.IsMatch(File.ReadAllText(other)), $"{Path.GetFileName(other)} must not read a secret.");
+                Assert.IsFalse(SecretReads.Named(File.ReadAllText(other).Replace("\r\n", "\n")), $"{Path.GetFileName(other)} must not name the secrets.");
             }
         }
 
@@ -211,7 +232,7 @@ namespace Eclusa.Tests
             StringAssert.Matches(publish, new Regex(@"^    needs:[ \t]*sign[ \t]*$", RegexOptions.Multiline));
             StringAssert.Matches(JobIf(publish), TagPushOnly);
             StringAssert.Matches(publish, new Regex(@"^      contents:[ \t]*write[ \t]*$", RegexOptions.Multiline));
-            Assert.IsFalse(AnySecret.IsMatch(publish));
+            Assert.IsFalse(SecretReads.Named(publish));
             StringAssert.DoesNotMatch(publish, new Regex(@"^    environment:", RegexOptions.Multiline));
             StringAssert.Contains(publish, "--verify-tag", "Publishing must never create a tag of its own.");
         }
@@ -286,9 +307,10 @@ namespace Eclusa.Tests
             CollectionAssert.AreEqual(new[] { "issue_comment" }, Triggers("\"on\": issue_comment\n"));
             CollectionAssert.AreEqual(new[] { "push", "issues" }, Triggers("on:\n  push:\n    branches: [main]\n  # issue_comment:\n  issues:\n    types: [opened]\njobs:\n"));
             CollectionAssert.AreEqual(new[] { "pull_request", "discussion" }, Triggers("on:\n  - pull_request\n  - discussion\n"));
+            CollectionAssert.AreEqual(new[] { "push", "pull_request", "issue_comment" }, Triggers("on: [push, pull_request,\n      issue_comment]\njobs:\n"));
 
             string vm = WithoutCommentLines(ReadRepositoryText(".github", "workflows", "vm-tests.yml"));
-            Assert.IsFalse(AnySecret.IsMatch(vm));
+            Assert.IsFalse(SecretReads.Named(vm));
             Assert.IsFalse(vm.Contains("environment:"));
         }
 
@@ -302,7 +324,9 @@ namespace Eclusa.Tests
             string actions = Path.Combine(Path.GetDirectoryName(workflows)!, "actions");
             IEnumerable<string> files = Directory.GetFiles(workflows)
                 .Concat(Directory.Exists(actions) ? Directory.GetFiles(actions, "*", SearchOption.AllDirectories) : Array.Empty<string>());
-            var anchorOrAlias = new Regex(@"(^|[:\-\[,{])[ \t]*[&*][A-Za-z0-9_-]+[ \t]*($|[,\]}])", RegexOptions.Multiline);
+            // A YAML anchor or alias is "&" or "*" and a name (anything but blanks and flow indicators) where a value starts,
+            // whatever follows it: a comment, an inline value, the end of a flow collection.
+            var anchorOrAlias = new Regex(@"(^|[:\-\[,{])[ \t]*[&*][^\s,\[\]{}]+", RegexOptions.Multiline);
             foreach (string file in files)
             {
                 string text = File.ReadAllText(file).Replace("\r\n", "\n");
@@ -312,6 +336,10 @@ namespace Eclusa.Tests
             Assert.IsTrue(anchorOrAlias.IsMatch("    env: &keyenv\n"));
             Assert.IsTrue(anchorOrAlias.IsMatch("        env: *keyenv\n"));
             Assert.IsTrue(anchorOrAlias.IsMatch("      <<: *defaults\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("    env: &keyenv # the signing key\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("        env: *keyenv # same as sign\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("        env: &a { X: 1 }\n"));
+            Assert.IsTrue(anchorOrAlias.IsMatch("        env: *key.env\n"));
             Assert.IsFalse(anchorOrAlias.IsMatch("      - 'v*'\n          $x = \"*\"\n        run: Get-ChildItem *.msi\n"));
         }
 
@@ -321,7 +349,7 @@ namespace Eclusa.Tests
             string action = ReadRepositoryText(".github", "actions", "build-msi", "action.yml");
             StringAssert.Matches(action, new Regex(@"^  using:[ \t]*composite[ \t]*$", RegexOptions.Multiline));
             StringAssert.Contains(action, "WIX_NUPKG_SHA256: '15d50463c73dce31fbea5440ac33af47e92d54d4188166d207e9e39577b8fe0f'");
-            Assert.IsFalse(AnySecret.IsMatch(action));
+            Assert.IsFalse(SecretReads.Named(action));
 
             string yaml = Workflow();
             Assert.IsFalse(yaml.Contains("WIX_NUPKG_URL"), "The WiX pin lives in the action only.");

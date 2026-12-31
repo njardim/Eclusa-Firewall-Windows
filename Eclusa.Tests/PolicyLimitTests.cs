@@ -485,7 +485,8 @@ namespace Eclusa.Tests
             sameBlock.CreationDate = t0;
             Assert.IsTrue(ConfigImportReview.Of(blockStale, blockLater, t0).IsEmpty, "a later date of its own does not make the block end later");
             sameBlock.CreationDate = t0.AddMinutes(-55);
-            Assert.AreEqual(1, ConfigImportReview.Of(blockStale, blockLater, t0).LiftedBlocks.Count, "an earlier one may make it end sooner");
+            Assert.IsTrue(ConfigImportReview.Of(blockStale, blockLater, t0).IsEmpty, "nor an earlier one sooner: the service keeps the date of a block it holds");
+            Assert.AreEqual(1, ConfigImportReview.Of(blockStale, Settings(), t0).LiftedBlocks.Count, "without it in the file, it is lifted");
             ServerConfiguration endedBlock = Settings();
             endedBlock.ActiveProfile.AppExceptions.Add(Timed(For(@"C:\Apps\Chat.exe", HardBlockPolicy.Instance), AppExceptionTimer.For_30_Minutes, t0));
             Assert.IsTrue(ConfigImportReview.Of(endedBlock, Settings(), t0.AddMinutes(31)).IsEmpty, "a current block that has ended lifts nothing");
