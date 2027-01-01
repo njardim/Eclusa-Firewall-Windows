@@ -106,7 +106,8 @@ namespace Eclusa.Tests
                 Assert.IsTrue(PasswordLock.IsInCooldown);
                 Assert.AreEqual(5, PasswordLock.FailedAttempts);
 
-                // During active cooldown, even the VALID password must be rejected
+                // During active cooldown, even the VALID password must be rejected (from a caller without elevation: elevated
+                // callers are counted apart, see PasswordCooldownTests)
                 Assert.IsFalse(PasswordLock.Verify("S3cureP@ssphrase!"));
 
                 // Resetting rate limit allows valid password to succeed immediately
@@ -476,9 +477,11 @@ namespace Eclusa.Tests
             Directory.CreateDirectory(outputDir);
 
             string? prevEnvKey = Environment.GetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR);
+            string? prevSerialEpoch = Environment.GetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR);
             try
             {
                 Environment.SetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR, null);
+                Environment.SetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR, "1767225600");   // the release commit's time
 
                 File.WriteAllText(Path.Combine(releaseBinDir, "Eclusa_x86.msi"), "dummy-x86-msi-payload", Encoding.UTF8);
                 File.WriteAllText(Path.Combine(releaseBinDir, "Eclusa_x64.msi"), "dummy-x64-msi-payload", Encoding.UTF8);
@@ -513,6 +516,11 @@ namespace Eclusa.Tests
                 Assert.IsNotNull(validated.GetModule("Eclusa_arm64"));
                 Assert.IsNotNull(validated.GetModule("Database"));
                 Assert.IsNotNull(validated.GetModule("HostsFile"));
+                // The database and hosts list carry the commit's time as their signed serial; the installers keep the version.
+                Assert.AreEqual("2026-01-01T00:00:00Z", validated.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE)?.ComponentVersion);
+                Assert.AreEqual("2026-01-01T00:00:00Z", validated.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS)?.ComponentVersion);
+                string productVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(progFilesDir, "Eclusa.exe")).ProductVersion!.Trim();
+                Assert.AreEqual(productVersion, validated.GetModule("Eclusa_x86")?.ComponentVersion);
 
                 var template = SerializationHelper.Deserialize(File.ReadAllBytes(templateJsonPath), new UpdateDescriptor());
                 Assert.IsNull(template.Signature);
@@ -521,6 +529,7 @@ namespace Eclusa.Tests
             finally
             {
                 Environment.SetEnvironmentVariable(DevelToolCli.UPDATE_SIGNING_KEY_ENV_VAR, prevEnvKey);
+                Environment.SetEnvironmentVariable(DevelToolCli.MODULE_SERIAL_EPOCH_ENV_VAR, prevSerialEpoch);
                 try { Directory.Delete(tempDir, recursive: true); } catch { }
             }
         }
@@ -1197,7 +1206,7 @@ namespace Eclusa.Tests
             Assert.AreEqual(1, parsed.Exceptions.Count);
             Assert.AreEqual(app, ((ExecutableSubject)parsed.Exceptions[0].Subject).ExecutablePath);
             Assert.AreEqual("key", parsed.Authorization);
-            Assert.IsNull(parsed.CreateResponse(Guid.Empty, Guid.Empty).Authorization);
+            Assert.IsNull(parsed.CreateResponse(parsed.Exceptions, Guid.Empty, Guid.Empty).Authorization);
 
             // The key is given only in answers (entering AutoLearn, unlocking it), never sent back by requests.
             var modeResp = SerializationHelper.Deserialize<PipeMessage>(SerializationHelper.Serialize<PipeMessage>(
@@ -1232,6 +1241,9 @@ namespace Eclusa.Tests
             Assert.IsTrue(EclusaServer.CanEnterLearning(FirewallMode.Normal, FirewallMode.BlockAll));
         }
 
+        // A package SID (7 sub-authorities): S-1-15-2-1, "ALL APPLICATION PACKAGES", names no program (N-2).
+        private const string PackageSid = "S-1-15-2-2551677095-2355617680-2852706747-2516014405-3166108815-1532911458-1281476458";
+
         [TestMethod]
         public void WindowsFirewall_InboundRulesMirrorOnlyWhatEclusaLetsProgramsReceive()
         {
@@ -1244,7 +1256,7 @@ namespace Eclusa.Tests
                 new(id, FilterGroup.User, "TCP/UDP Listen Ports", new ServiceSubject(svchost, "TermService"), RuleAction.Allow, RuleDirection.In, Protocol.TcpUdp, 1) { LocalPorts = "3389" },
                 new(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "139, 445" },
                 new(id, FilterGroup.User, "ICMP", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.ICMPv4, 1) { IcmpTypesAndCodes = "8:*" },
-                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject(PackageSid, "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.InOut, Protocol.TCP, 1) { LocalPorts = "*" },
                 new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
                 // Outbound only, or blocked: nothing to receive.
                 new(id, FilterGroup.User, "TCP/UDP Outbound Ports", new ExecutableSubject(@"C:\Apps\Client.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1),
@@ -1259,7 +1271,7 @@ namespace Eclusa.Tests
                 new(svchost, "TermService", null, (int)Protocol.UDP, "3389", null),
                 new("System", null, null, (int)Protocol.TCP, "139,445", null),
                 new(server, null, null, (int)Protocol.ICMPv4, null, null, null, "8:*"),
-                new(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null),
+                new(null, null, PackageSid, (int)Protocol.TCP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectInboundAllows(rules);
@@ -1276,6 +1288,14 @@ namespace Eclusa.Tests
             var smbClient = new RuleDef(id, FilterGroup.User, "TCP Outbound Ports", new ExecutableSubject("System"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "445", RemoteAddresses = RuleDef.LOCALSUBNET_ID };
             CollectionAssert.AreEqual(new[] { new OutboundAllow("System", null, null, (int)Protocol.TCP, "445", WindowsFirewall.LOCAL_NETWORK_ADDRESSES) }, new List<OutboundAllow>(WindowsFirewall.CollectOutboundAllows(new[] { smbClient })));
 
+            // The ports as Eclusa reads them: Windows Firewall would read each of these as no port limit at all.
+            foreach ((string written, string mirrored) in new[] { ("443-80", "80-443"), ("80,,443", "80,443"), ("1000\t-\t2000", "1000-2000"), (" 80 , 1000 - 2000 ", "80,1000-2000"), ("80-80", "80") })
+            {
+                var listen = new RuleDef(id, FilterGroup.User, "TCP Listen Ports", new ExecutableSubject(server), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = written };
+                CollectionAssert.AreEqual(new[] { new InboundAllow(server, null, null, (int)Protocol.TCP, mirrored, null) }, new List<InboundAllow>(WindowsFirewall.CollectInboundAllows(new[] { listen })), written);
+                Assert.IsTrue(WindowsFirewall.IsValidPortList(mirrored), mirrored);
+            }
+
             // A rule's name identifies what it allows, edge traversal included.
             var tcp = new InboundAllow(svchost, "TermService", null, (int)Protocol.TCP, "3389", null);
             var udp = tcp with { Protocol = (int)Protocol.UDP };
@@ -1285,7 +1305,7 @@ namespace Eclusa.Tests
             Assert.AreEqual(name, WindowsFirewall.InboundRuleName(tcp with { }, false));
             Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(udp, false));
             Assert.AreNotEqual(name, WindowsFirewall.InboundRuleName(tcp, true));
-            var packageTcp = new InboundAllow(null, null, "S-1-15-2-1", (int)Protocol.TCP, null, null);
+            var packageTcp = new InboundAllow(null, null, PackageSid, (int)Protocol.TCP, null, null);
             Assert.AreNotEqual(WindowsFirewall.InboundRuleName(packageTcp, false), WindowsFirewall.InboundRuleName(packageTcp with { Protocol = (int)Protocol.UDP }, false), "No program path: the other fields still tell rules apart.");
             Assert.AreNotEqual(WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, null), false), WindowsFirewall.InboundRuleName(new InboundAllow(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES), false));
         }
@@ -1302,7 +1322,7 @@ namespace Eclusa.Tests
                 new(id, FilterGroup.User, "Full access", new ExecutableSubject(client), RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1),
                 new(id, FilterGroup.User, "DNS", new ServiceSubject(svchost, "Dnscache"), RuleAction.Allow, RuleDirection.Out, Protocol.TcpUdp, 1) { RemotePorts = "53" },
                 new(id, FilterGroup.User, "Web", new ExecutableSubject(browser), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 1) { RemotePorts = "80, 443", LocalPorts = "1234" },
-                new(id, FilterGroup.User, "App package", new AppContainerSubject("S-1-15-2-1", "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.Out, Protocol.UDP, 1) { RemotePorts = "*" },
+                new(id, FilterGroup.User, "App package", new AppContainerSubject(PackageSid, "App", "Publisher", "Id"), RuleAction.Allow, RuleDirection.Out, Protocol.UDP, 1) { RemotePorts = "*" },
                 new(id, FilterGroup.DefaultAction, "Allow local subnet", GlobalSubject.Instance, RuleAction.Allow, RuleDirection.InOut, Protocol.Any, 1) { RemoteAddresses = RuleDef.LOCALSUBNET_ID },
                 // Inbound only, or blocked: nothing to send.
                 new(id, FilterGroup.User, "Listen", new ExecutableSubject(@"C:\Apps\Server.exe"), RuleAction.Allow, RuleDirection.In, Protocol.TCP, 1) { LocalPorts = "8080" },
@@ -1316,7 +1336,7 @@ namespace Eclusa.Tests
                 new(svchost, "Dnscache", null, (int)Protocol.TCP, "53", null),
                 new(svchost, "Dnscache", null, (int)Protocol.UDP, "53", null),
                 new(browser, null, null, (int)Protocol.TCP, "80,443", null),
-                new(null, null, "S-1-15-2-1", (int)Protocol.UDP, null, null),
+                new(null, null, PackageSid, (int)Protocol.UDP, null, null),
                 new(null, null, null, any, null, WindowsFirewall.LOCAL_NETWORK_ADDRESSES),
             };
             var actual = WindowsFirewall.CollectOutboundAllows(rules);
@@ -1703,24 +1723,41 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void SelfUpdateRule_MatchesOnlyTheAdministratorsGroupAndSurvivesRuleCopies()
+        public void SelfUpdateRule_TokenConditionsSurviveRuleCopies()
         {
             // BUILTIN\Administrators: enabled for LocalSystem and elevated administrators, deny-only or absent otherwise.
             Assert.AreEqual("S-1-5-32-544", EclusaServer.ADMINISTRATORS_GROUP_SID);
             Assert.AreEqual(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null).Value,
                 EclusaServer.ADMINISTRATORS_GROUP_SID);
+            // NT AUTHORITY\SYSTEM: the service's token, which no process in a user's session has.
+            Assert.AreEqual(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null).Value,
+                EclusaServer.LOCAL_SYSTEM_SID);
 
-            var rule = new RuleDef(EclusaServer.SELF_UPDATE_RULE_ID, FilterGroup.User, "TCP/UDP Outbound Ports",
-                new ExecutableSubject(@"C:\Program Files\Eclusa\Eclusa.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 0)
+            foreach (string sid in new[] { EclusaServer.LOCAL_SYSTEM_SID, EclusaServer.ADMINISTRATORS_GROUP_SID })
             {
-                RemotePorts = "443",
-                LocalUserSid = EclusaServer.ADMINISTRATORS_GROUP_SID
-            };
-            Assert.AreEqual(EclusaServer.ADMINISTRATORS_GROUP_SID, rule.ShallowCopy().LocalUserSid);
+                var rule = new RuleDef(EclusaServer.SELF_UPDATE_RULE_ID, FilterGroup.User, "TCP/UDP Outbound Ports",
+                    new ExecutableSubject(@"C:\Program Files\Eclusa\Eclusa.exe"), RuleAction.Allow, RuleDirection.Out, Protocol.TCP, 0)
+                {
+                    RemotePorts = "443",
+                    LocalUserSid = sid
+                };
+                Assert.AreEqual(sid, rule.ShallowCopy().LocalUserSid);
 
-            // The WFP condition the rule becomes: the process token must hold the group (FWPM_CONDITION_ALE_USER_ID).
-            using var condition = new Eclusa.Windows.WFP.UserIdFilterCondition(EclusaServer.ADMINISTRATORS_GROUP_SID, Eclusa.Windows.WFP.RemoteOrLocal.Local);
-            Assert.AreEqual(Eclusa.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+                // The WFP condition the rule becomes: the process token must hold the SID (FWPM_CONDITION_ALE_USER_ID).
+                using var condition = new Eclusa.Windows.WFP.UserIdFilterCondition(sid, Eclusa.Windows.WFP.RemoteOrLocal.Local);
+                Assert.AreEqual(Eclusa.Windows.WFP.ConditionKeys.FWPM_CONDITION_ALE_USER_ID, condition.FieldKey);
+            }
+        }
+
+        [TestMethod]
+        public void SelfUpdateRule_AnElevatedAdministratorIsNotTheService()
+        {
+            // The token of an elevated administrator: the kind of token an elevated tray or updater has.
+            if (!Utils.RunningAsAdmin())
+                Assert.Inconclusive("Needs an elevated administrator, as on the CI runner.");
+            var me = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent());
+            Assert.IsTrue(me.IsInRole(new System.Security.Principal.SecurityIdentifier(EclusaServer.ADMINISTRATORS_GROUP_SID)), "The old condition matched this process.");
+            Assert.IsFalse(me.IsInRole(new System.Security.Principal.SecurityIdentifier(EclusaServer.LOCAL_SYSTEM_SID)), "The service-only condition does not.");
         }
         [TestMethod]
         public void ForwardedTraffic_IsBlockedUnlessASpecialExceptionAllowsItAndBlockAllAlwaysBlocksIt()

@@ -428,15 +428,28 @@ class Eclusa:
         self.ui("click", proc="Eclusa", win="#32770", type="Button", name="^OK$")
         self.close_manage()
 
-    def import_settings(self, path):
+    IMPORT_REVIEW = dict(proc="Eclusa", win="#32770", name="^This file changes what Eclusa allows")
+
+    def import_settings(self, path, answer="Yes"):
+        """Imports in Manage and applies. Since 1.3.0 Import first says what the file opens and turns off, when it does:
+        answer is the button pressed there; with "No" nothing is imported and Manage stays open. Returns the review's text,
+        empty if none appeared (an earlier version, or a file that changes nothing)."""
         self.open_manage()
         self.tab("Maintenance")
         self.ui("click", id="btnImport", **self.MANAGE)
         self.choose_file(path)
+        review = ""
+        if self.there(5, **self.IMPORT_REVIEW):
+            review = " | ".join(e.get("name") or "" for e in self.there(0, proc="Eclusa", win="#32770", type="Text"))
+            self.vm.screenshot("import-review")
+            self.ui("click", proc="Eclusa", win="#32770", type="Button", name=f"^&?{answer}$")
+            if answer != "Yes":
+                return review
         self.ui("find", 15, proc="Eclusa", name="configuration file has been successfully")
         self.vm.screenshot("imported")
         self.ui("click", proc="Eclusa", win="#32770", type="Button", name="^OK$")
         self.apply_manage()
+        return review
 
     # ---- allowing programs ----
 

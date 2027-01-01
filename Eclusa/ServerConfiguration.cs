@@ -122,6 +122,44 @@ namespace Eclusa
             DedupExceptions(AppExceptions);
         }
 
+        /// <summary>
+        /// Dates exceptions a controller adds (a tray action) as made now, by the service's clock, whatever date they carry:
+        /// a temporary exception lasts what the user chose from when the service got it. newIds: give them Ids of the
+        /// service's own as well, so that nothing the controller named can be superseded by them.
+        /// </summary>
+        internal static void DateAsNew(IEnumerable<FirewallExceptionV3> added, DateTime utcNow, bool newIds)
+        {
+            foreach (FirewallExceptionV3 ex in added)
+            {
+                if (ex is null)
+                    continue;
+                ex.CreationDate = utcNow;
+                if (newIds)
+                    ex.RegenerateId();
+            }
+        }
+
+        /// <summary>
+        /// Dates the exceptions of a whole configuration a controller sends (Manage's OK, an import, a tray option). One the
+        /// service already holds (the same Id, program and timer) keeps the service's date; any other keeps its own if it is
+        /// not later than now, and is dated now otherwise. A controller can thus make an exception older, which only
+        /// shortens a temporary one, but never extend one or date it in the future.
+        /// </summary>
+        internal static void DateFromController(IEnumerable<FirewallExceptionV3> incoming, IEnumerable<FirewallExceptionV3> current, DateTime utcNow)
+        {
+            ILookup<Guid, FirewallExceptionV3> held = current.Where(ex => ex?.Subject is not null).ToLookup(ex => ex.Id);
+            foreach (FirewallExceptionV3 ex in incoming)
+            {
+                if (ex?.Subject is null)
+                    continue;
+                FirewallExceptionV3? same = held[ex.Id].FirstOrDefault(had => had.Subject.Equals(ex.Subject) && (had.Timer == ex.Timer));
+                if (same is not null)
+                    ex.CreationDate = same.CreationDate;
+                else if (ex.CreationDate > utcNow)
+                    ex.CreationDate = utcNow;
+            }
+        }
+
         private static void DedupExceptions(List<FirewallExceptionV3> exceptions)
         {
             // From the oldest to the newest, so that the newer of two versions of an exception stays.
@@ -149,12 +187,13 @@ namespace Eclusa
         // Whether the older exception goes now that the newer one is there. The newer one gets what it must keep of it.
         private static bool TakesPlaceOf(FirewallExceptionV3 newer, FirewallExceptionV3 older, ExceptionAddMode mode)
         {
-            // Two exceptions can have the same IDs if the user just edited an exception, in which case the newer (edited)
-            // version is added using the same ID as the unedited one, and completely supersedes it.
-            if (older.Id == newer.Id)
-                return true;
             if (!older.Subject.Equals(newer.Subject))
                 return false;
+            // An edit keeps the Id of the exception it was made from (the notice after an Allow, Manage's form) and
+            // completely supersedes it. Never across programs: the Id comes from the controller, so another program's
+            // exception, a block included, is never removed by an Id.
+            if (older.Id == newer.Id)
+                return true;
 
             bool olderBlocks = older.Policy is HardBlockPolicy;
             bool newerBlocks = newer.Policy is HardBlockPolicy;
@@ -449,6 +488,24 @@ namespace Eclusa
                 }
             }
             return programs;
+        }
+
+        /// <summary>Removes, from every profile, the exceptions that name no program (ExceptionSubject.NamesProgram). Returns them, for the log.</summary>
+        public List<string> RemoveExceptionsWithoutProgram()
+        {
+            var removed = new List<string>();
+            foreach (ServerProfileConfiguration profile in Profiles)
+            {
+                for (int i = profile.AppExceptions.Count - 1; i >= 0; --i)
+                {
+                    FirewallExceptionV3? ex = profile.AppExceptions[i];
+                    if ((ex is not null) && ExceptionSubject.NamesProgram(ex.Subject))
+                        continue;
+                    removed.Add($"{profile.ProfileName}: {ex?.Subject?.SubjectType.ToString() ?? "none"} {ex?.Id}");
+                    profile.AppExceptions.RemoveAt(i);
+                }
+            }
+            return removed;
         }
 
         // Turns off the retired modes and the retired "Allow local subnet" option (see FirewallModes), whatever wrote this

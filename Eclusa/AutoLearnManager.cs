@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -83,16 +84,24 @@ namespace Eclusa
         private readonly object _sync = new();
         // FIFO order is preserved; a List (bounded by MaxPendingCandidates) allows per-session selective dequeue.
         private readonly List<PendingCandidate> _queue = new();
-        private readonly HashSet<string> _seenAppPaths = new(StringComparer.OrdinalIgnoreCase);
+        // Every prompt queued since AutoLearn started, by its key (AutoLearnCandidate.PromptKey), as the service saw it:
+        // an Allow gets what this candidate asked for (BuildGrant), whatever the controller sends.
+        private readonly Dictionary<string, AutoLearnCandidate> _seenAppPaths = new(StringComparer.OrdinalIgnoreCase);
         private bool _isActive;
 
         // Whether a prompt with this key (see AutoLearnCandidate.PromptKey) was queued since AutoLearn started. The
         // service accepts an Allow only for such a prompt.
         internal bool WasQueued(string promptKey)
         {
+            return FindQueued(promptKey) is not null;
+        }
+
+        // The prompt with this key as it was queued since AutoLearn started, or null.
+        internal AutoLearnCandidate? FindQueued(string promptKey)
+        {
             lock (_sync)
             {
-                return _isActive && _seenAppPaths.Contains(promptKey);
+                return (_isActive && _seenAppPaths.TryGetValue(promptKey, out AutoLearnCandidate? queued)) ? queued : null;
             }
         }
 
@@ -180,10 +189,11 @@ namespace Eclusa
             };
         }
 
-        // The exception that AutoLearn's Allow creates for an application the database does not know. It grants only
-        // what the blocked attempt needed: outbound TCP/UDP for an outbound connection, and listening only when the
-        // application tried to listen or an inbound connection to it was blocked. Before, Allow also opened every
-        // listening port, exposing an application that only connects out to inbound connections from the network.
+        // The exception that AutoLearn's Allow creates for a program of an application the database knows, when the
+        // database has no component for that program (an application the database does not know gets
+        // TcpUdpPolicy.OutboundOnly from AppDatabase.GetExceptionsForApp). It grants only what the blocked attempt
+        // needed: outbound TCP/UDP for an outbound connection, and listening only when the program tried to listen or
+        // an inbound connection to it was blocked.
         internal static TcpUdpPolicy CreatePolicyForUnknownApp(AutoLearnCandidate candidate)
         {
             var policy = new TcpUdpPolicy
@@ -199,6 +209,109 @@ namespace Eclusa
             }
 
             return policy;
+        }
+
+        // Whether an inbound request can still be offered: the application's exceptions must all be TCP/UDP ones (the
+        // kind this prompt extends) and must not already open listening on every port. Explicit blocks, unrestricted
+        // and custom-rule exceptions are left as the user made them. localNetworkOnly: whether any of them is limited
+        // to the local network, which the new rule keeps (see CreateInboundPolicy).
+        internal static bool CanOfferInbound(string appPath, IReadOnlyList<FirewallExceptionV3> appExceptions, out bool localNetworkOnly)
+        {
+            localNetworkOnly = false;
+            if (Utils.IsNullOrEmpty(appPath))
+                return false;
+
+            bool found = false;
+            for (int i = 0; i < appExceptions.Count; ++i)
+            {
+                if (!((appExceptions[i]?.Subject is ExecutableSubject exeSubj)
+                    && string.Equals(exeSubj.ExecutablePath, appPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                if (appExceptions[i].Policy is not TcpUdpPolicy tcpUdp)
+                    return false;
+                if ((tcpUdp.AllowedLocalTcpListenerPorts == "*") && (tcpUdp.AllowedLocalUdpListenerPorts == "*"))
+                    return false;
+
+                found = true;
+                localNetworkOnly |= tcpUdp.LocalNetworkOnly;
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// What Allow grants for a prompt, built the same way by the controller, to ask for it, and by the service, which
+        /// stores this and never what the controller sent: for an inbound request, listening on every port for the
+        /// executable (null when it can no longer be offered, see <see cref="CanOfferInbound"/>); otherwise the rule the
+        /// database gives that executable alone (<paramref name="fromDatabase"/>: AppDatabase.GetExceptionsForApp without
+        /// its prompt), or <see cref="CreatePolicyForUnknownApp"/>. Always permanent, with no wildcard pattern and no pin.
+        /// </summary>
+        internal static List<FirewallExceptionV3>? BuildGrant(AutoLearnCandidate queued, IReadOnlyList<FirewallExceptionV3> appExceptions, Func<ExecutableSubject, List<FirewallExceptionV3>> fromDatabase)
+        {
+            if ((queued is null) || Utils.IsNullOrEmpty(queued.AppPath))
+                return null;
+
+            var subj = new ExecutableSubject(queued.AppPath);
+            List<FirewallExceptionV3> grant;
+            if (queued.IsInboundRequest)
+            {
+                if (!CanOfferInbound(queued.AppPath, appExceptions, out bool localNetworkOnly))
+                    return null;
+                grant = new List<FirewallExceptionV3> { new(subj, CreateInboundPolicy(localNetworkOnly)) };
+            }
+            else
+            {
+                // Only that executable: the profile's other programs (updaters, helpers) stay blocked until they ask.
+                grant = fromDatabase(subj).FindAll(ex =>
+                    (ex?.Subject is ExecutableSubject exe) && string.Equals(exe.ExecutablePath, queued.AppPath, StringComparison.OrdinalIgnoreCase) && (ex.Policy is not null));
+                if (grant.Count == 0)
+                    grant = new List<FirewallExceptionV3> { new(subj, CreatePolicyForUnknownApp(queued)) };
+            }
+
+            foreach (FirewallExceptionV3 ex in grant)
+            {
+                ex.Timer = AppExceptionTimer.Permanent;
+                ex.WildcardPattern = null;
+                ex.PinExactFile = false;
+                ex.ChildProcessesInherit = false;
+                ex.Pin = null;
+            }
+            return grant;
+        }
+
+        /// <summary>
+        /// Why an Allow's <paramref name="requested"/> exceptions ask for more than <paramref name="grant"/> (another
+        /// program, more exceptions, a timer, a wildcard pattern, a pin to the exact file, or a policy the grant's does
+        /// not cover), or null when they ask for no more. A difference that asks for no more (a database update the
+        /// controller has not read yet) is not a reason: the service stores its grant either way.
+        /// </summary>
+        internal static string? AsksForMore(IReadOnlyList<FirewallExceptionV3?> requested, IReadOnlyList<FirewallExceptionV3> grant)
+        {
+            if (requested.Count == 0)
+                return "no exception";
+            if (requested.Count > grant.Count)
+                return $"{requested.Count} exceptions where its prompt allows {grant.Count}";
+            foreach (FirewallExceptionV3? ex in requested)
+            {
+                if ((ex?.Subject is null) || (ex.Policy is null))
+                    return "an exception without a program or a policy";
+                if (ex.Timer != AppExceptionTimer.Permanent)
+                    return "a temporary exception";
+                if (!Utils.IsNullOrEmpty(ex.WildcardPattern))
+                    return "a wildcard pattern";
+                if (ex.PinExactFile)
+                    return "a pin to the exact file";
+                if (ex.ChildProcessesInherit)
+                    return "child processes";
+                if (!grant.Any(g => g.Subject.Equals(ex.Subject)))
+                    return $"another program ({ex.Subject})";
+                if (!(ex.Policy is HardBlockPolicy) && !grant.Any(g => g.Subject.Equals(ex.Subject) && g.Policy.Absorbs(ex.Policy)))
+                    return $"a {ex.Policy.PolicyType} policy wider than its prompt allows";
+            }
+            return null;
         }
 
         internal static bool TryCreateCandidate(
@@ -287,13 +400,13 @@ namespace Eclusa
                     return false;
 
                 string key = candidate.PromptKey;
-                if (_seenAppPaths.Contains(key))
+                if (_seenAppPaths.ContainsKey(key))
                     return false;
 
                 if (_queue.Count >= MaxPendingCandidates)
                     return false;
 
-                _seenAppPaths.Add(key);
+                _seenAppPaths.Add(key, candidate);
                 _queue.Add(new PendingCandidate(candidate, ownerSessionId));
                 return true;
             }

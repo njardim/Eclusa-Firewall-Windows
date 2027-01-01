@@ -414,6 +414,24 @@ namespace Eclusa.Tests
             });
         }
 
+        [TestMethod]
+        public void Texts_TheCooldownNoticesSayHowLong()
+        {
+            // N-1: a password refused during a cooldown is not called wrong; without elevation, the notice names the way out.
+            ForEveryLanguage("PasswordCooldown", (culture, value) =>
+            {
+                Assert.IsTrue(value.Contains("{0}"), $"{culture}: says how long.");
+                Assert.AreNotEqual(value, string.Format(System.Globalization.CultureInfo.InvariantCulture, value, "15 min"));
+            });
+            ForEveryLanguage("PasswordCooldownUseAdministrator", (culture, value) =>
+            {
+                Assert.IsTrue(value.Contains("{0}"), $"{culture}: says how long.");
+                Assert.AreNotEqual(value, string.Format(System.Globalization.CultureInfo.InvariantCulture, value, "15 min"));
+                string elevate = FormLabel("MainForm", culture, "mnuElevate.Text");
+                Assert.IsTrue(value.Contains(elevate), $"{culture}: quotes the Elevate menu item '{elevate}'.");
+            });
+        }
+
         // ---- helpers ----
 
         // The culture of each Messages*.resx file ("" for the neutral one) and its value for name.

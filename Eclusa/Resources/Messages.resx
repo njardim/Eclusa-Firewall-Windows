@@ -633,4 +633,28 @@ Without this, your password alone protects the firewall, and programs running as
     <value>This change requires administrator rights, and Manage was opened without them. Close Manage and open it again, then answer the Windows prompt. The changes made here are not kept.</value>
     <comment>Shown on OK in a Manage opened without elevation (the Windows prompt was cancelled) when service settings were changed and 'Require admin rights for changes' is on. Quote the Manage menu item exactly as the UI shows it.</comment>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Too many wrong passwords in a row. The password is checked again in {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Too many wrong passwords in a row were given without administrator rights. For {0}, the password is checked only in an elevated Eclusa: use "Elevate" in the tray menu.</value>
+  </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>This file changes what Eclusa allows. Import it?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>It allows:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>It turns off:</value>
+  </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>It removes the block on:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignores these exceptions, which name no program and would apply to every program:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>And {0} more: see the details.</value>
+  </data>
 </root>

@@ -218,7 +218,14 @@ namespace Eclusa
     {
         public override PolicyType PolicyType => PolicyType.RuleList;
 
-        public List<RuleDef> Rules { get; set; } = new List<RuleDef>();
+        // Never null and never holding null, whatever a file says ("Rules": null, [null]): building the rules of one such
+        // exception would throw, and with it every rule install, leaving the filters as they were.
+        public List<RuleDef> Rules
+        {
+            get => _rules;
+            set => _rules = value?.Where(rule => rule is not null).ToList() ?? new List<RuleDef>();
+        }
+        private List<RuleDef> _rules = new List<RuleDef>();
 
         // Only a list that has the same rules already, as when the same program is allowed again.
         internal override bool Absorbs(ExceptionPolicy other)

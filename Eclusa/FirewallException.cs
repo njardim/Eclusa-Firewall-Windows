@@ -32,7 +32,15 @@ namespace Eclusa
         }
         private DateTime _creationDate;
 
-        public AppExceptionTimer Timer { get; set; }
+        public AppExceptionTimer Timer
+        {
+            get => _timer;
+            // A value below Until_Reboot (a crafted or damaged file) is one the service never ends, yet it would count as
+            // temporary where a temporary allow suspends a block (ServerProfileConfiguration.WithoutSuspendedBlocks), for
+            // good: it is read as Permanent, the same way everywhere.
+            set => _timer = ((int)value < (int)AppExceptionTimer.Until_Reboot) ? AppExceptionTimer.Permanent : value;
+        }
+        private AppExceptionTimer _timer;
 
         public ExceptionSubject Subject { get; set; }
 

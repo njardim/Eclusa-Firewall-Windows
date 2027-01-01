@@ -568,4 +568,28 @@ Bu seçenek olmadan güvenlik duvarını yalnızca parolanız korur ve hesabın�
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Bu değişiklik yönetici hakları gerektirir ve "Yönet" bu haklar olmadan açıldı. "Yönet" penceresini kapatıp yeniden açın, ardından Windows onayını yanıtlayın. Burada yapılan değişiklikler kaydedilmez.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Arka arkaya çok fazla yanlış parola girildi. Parola {0} sonra yeniden denetlenecek.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Yönetici hakları olmadan arka arkaya çok fazla yanlış parola girildi. {0} boyunca parola yalnızca yönetici olarak çalışan Eclusa'da denetlenir: bildirim alanı menüsünden "Yönetici olarak çalıştır" seçeneğini kullanın.</value>
+  </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Bu dosya Eclusa'nın neye izin verdiğini değiştirir. İçe aktarılsın mı?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>İzin verir:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Kapatır:</value>
+  </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Engelini kaldırır:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa, hiçbir program belirtmeyen ve tüm programlara uygulanacak bu istisnaları yok sayar:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>Ve {0} tane daha: ayrıntılara bakın.</value>
+  </data>
 </root>

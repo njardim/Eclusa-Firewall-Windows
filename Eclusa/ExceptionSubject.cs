@@ -59,6 +59,35 @@ namespace Eclusa
         [JsonPropertyOrder(-1)]
         public abstract SubjectType SubjectType { get; }
 
+        /// <summary>
+        /// Whether an exception for this subject is for particular programs: a service with its program, a program file,
+        /// or an app package by its package SID. A global subject, or one without them, would make its rules apply to
+        /// every program, which no user exception may do. Checked, not thrown, so that one bad entry does not make a
+        /// saved configuration unreadable.
+        /// </summary>
+        internal static bool NamesProgram(ExceptionSubject? subject)
+        {
+            return subject switch
+            {
+                // The service's SID scopes it: a service whose image path cannot be read (the Services list gives it an
+                // empty path) still names one program. A path that is there must name a file.
+                ServiceSubject service => IsProgramPath(service.ServiceName) && IsNoneOrProgramPath(service.ExecutablePath),
+                ExecutableSubject exe => IsProgramPath(exe.ExecutablePath),
+                AppContainerSubject package => AppContainerSubject.IsPackageSid(package.Sid),
+                _ => false,
+            };
+        }
+
+        internal static bool IsProgramPath(string? path)
+        {
+            return !string.IsNullOrWhiteSpace(path) && (path!.Trim() != "*");
+        }
+
+        internal static bool IsNoneOrProgramPath(string? path)
+        {
+            return string.IsNullOrEmpty(path) || IsProgramPath(path);
+        }
+
         public abstract bool Equals(ExceptionSubject other);
 
         public override bool Equals(object obj)
@@ -323,9 +352,11 @@ namespace Eclusa
 
         public string ServiceName { get; private set; }
 
+        // A file without a path for the service ("ExecutablePath" missing or null) reads as an empty path, the form the
+        // Services list gives a service whose image path it cannot read.
         [JsonConstructor]
         public ServiceSubject(string executablePath, string serviceName) :
-            base(executablePath)
+            base(executablePath ?? string.Empty)
         {
             if (string.IsNullOrEmpty(serviceName))
                 throw new ArgumentException($"Argument {nameof(serviceName)} may not be null or empty.");
@@ -395,6 +426,27 @@ namespace Eclusa
         public string Publisher { get; private set; }
 
         public string PublisherId { get; private set; }
+
+        /// <summary>
+        /// Whether <paramref name="sid"/> is an app package's SID: S-1-15-2- and 7 sub-authorities (a package), or 11 (a
+        /// child AppContainer), each a decimal 32-bit number. Not ALL APPLICATION PACKAGES (S-1-15-2-1), a capability
+        /// (S-1-15-3-...) or any other SID: a filter on one of those would not stand for one package. No OS call.
+        /// </summary>
+        internal static bool IsPackageSid(string? sid)
+        {
+            const string PREFIX = "S-1-15-2-";
+            if ((sid is null) || !sid.StartsWith(PREFIX, StringComparison.OrdinalIgnoreCase))
+                return false;
+            string[] parts = sid.Substring(PREFIX.Length).Split('-');
+            if ((parts.Length != 7) && (parts.Length != 11))
+                return false;
+            foreach (string part in parts)
+            {
+                if ((part.Length == 0) || (part.Length > 10) || !uint.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+                    return false;
+            }
+            return true;
+        }
 
         [JsonConstructor]
         public AppContainerSubject(string sid, string displayName, string publisher, string publisherId)

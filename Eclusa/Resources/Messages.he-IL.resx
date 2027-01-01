@@ -589,4 +589,28 @@ Eclusa מקבל שינויים רק אחרי שהוגדרה סיסמה, כדי �
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>שינוי זה דורש הרשאות מנהל, ו"ניהול" נפתח בלעדיהן. יש לסגור את "ניהול", לפתוח אותו שוב ולהשיב לבקשת האישור של Windows. השינויים שנעשו כאן לא יישמרו.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>יותר מדי סיסמאות שגויות ברצף. הסיסמה תיבדק שוב בעוד {0}.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>הוזנו יותר מדי סיסמאות שגויות ברצף ללא הרשאות מנהל. במשך {0} הסיסמה נבדקת רק ב-Eclusa שפועלת כמנהל: יש לבחור "הפעלה כמנהל" בתפריט שבאזור ההודעות.</value>
+  </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>קובץ זה משנה את מה ש-Eclusa מתירה. לייבא אותו?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>הוא מתיר:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>הוא מכבה:</value>
+  </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>הוא מסיר את החסימה של:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa מתעלמת מהחריגים האלה, שאינם מציינים תוכנית ויחולו על כל התוכניות:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>ועוד {0}: יש לעיין בפרטים.</value>
+  </data>
 </root>

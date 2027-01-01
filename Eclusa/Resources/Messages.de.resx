@@ -567,4 +567,28 @@ Ohne diese Option schützt allein Ihr Passwort die Firewall, und Programme, die 
   <data name="ManageOpenedWithoutAdministrator" xml:space="preserve">
     <value>Für diese Änderung sind Administratorrechte erforderlich, und „Verwalten“ wurde ohne sie geöffnet. Schließen Sie „Verwalten“, öffnen Sie es erneut und beantworten Sie dann die Windows-Abfrage. Die hier vorgenommenen Änderungen werden nicht übernommen.</value>
   </data>
+  <data name="PasswordCooldown" xml:space="preserve">
+    <value>Zu viele falsche Passwörter hintereinander. Das Passwort wird in {0} wieder geprüft.</value>
+  </data>
+  <data name="PasswordCooldownUseAdministrator" xml:space="preserve">
+    <value>Ohne Administratorrechte wurden zu viele falsche Passwörter hintereinander eingegeben. {0} lang wird das Passwort nur in Eclusa mit Administratorrechten geprüft: Verwenden Sie „Als Administrator ausführen“ im Menü des Infobereichs.</value>
+  </data>
+  <data name="ImportReviewTitle" xml:space="preserve">
+    <value>Diese Datei ändert, was Eclusa erlaubt. Importieren?</value>
+  </data>
+  <data name="ImportReviewOpens" xml:space="preserve">
+    <value>Sie erlaubt:</value>
+  </data>
+  <data name="ImportReviewTurnsOff" xml:space="preserve">
+    <value>Sie schaltet aus:</value>
+  </data>
+  <data name="ImportReviewUnblocks" xml:space="preserve">
+    <value>Sie hebt die Sperre auf für:</value>
+  </data>
+  <data name="ImportReviewIgnored" xml:space="preserve">
+    <value>Eclusa ignoriert diese Ausnahmen, die kein Programm nennen und für alle Programme gelten würden:</value>
+  </data>
+  <data name="ImportReviewMore" xml:space="preserve">
+    <value>Und {0} weitere: siehe Details.</value>
+  </data>
 </root>

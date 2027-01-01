@@ -7,9 +7,10 @@ namespace Eclusa
 {
     /// <summary>
     /// A notice of the tray icon, and what a click on it does. <paramref name="FromService"/>: one of the service's notices,
-    /// which a tray taking over from this one does not show again if this one showed it.
+    /// which a tray taking over from this one does not show again if this one showed it. <paramref name="Topic"/>: what
+    /// the notice is about, if only the newest one on it is worth showing; it takes the place of any that still waits.
     /// </summary>
-    internal sealed record Balloon(string Text, ToolTipIcon Icon, int PeriodMs, Action? Clicked = null, bool FromService = false);
+    internal sealed record Balloon(string Text, ToolTipIcon Icon, int PeriodMs, Action? Clicked = null, bool FromService = false, string? Topic = null);
 
     /// <summary>
     /// Shows the tray's notices one at a time. Windows keeps a second one back while the first is on screen, and a click on
@@ -79,9 +80,33 @@ namespace Eclusa
         /// </summary>
         internal Balloon? Last { get; private set; }
 
+        /// <summary>
+        /// Adds a balloon. One with a <see cref="Balloon.Topic"/> takes the place of the first that waits on the same topic,
+        /// and the others on it go: each password refused while a notice is on screen would otherwise wait its turn, and
+        /// the one that says why the last was refused would come after all of them, when it no longer fits what was done.
+        /// </summary>
         internal void Add(Balloon balloon)
         {
-            Waiting.Enqueue(balloon);
+            if ((balloon.Topic is not null) && Waiting.Any(b => b.Topic == balloon.Topic))
+            {
+                var kept = new List<Balloon>(Waiting.Count);
+                bool placed = false;
+                foreach (Balloon waiting in Waiting)
+                {
+                    if (waiting.Topic != balloon.Topic)
+                        kept.Add(waiting);
+                    else if (!placed)
+                    {
+                        kept.Add(balloon);
+                        placed = true;
+                    }
+                }
+                Waiting.Clear();
+                foreach (Balloon b in kept)
+                    Waiting.Enqueue(b);
+            }
+            else
+                Waiting.Enqueue(balloon);
             ShowNext();
         }
 

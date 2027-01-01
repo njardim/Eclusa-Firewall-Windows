@@ -131,20 +131,39 @@ namespace Eclusa
     {
         public static PipeMessageError Instance { get; } = new PipeMessageError();
 
+        // For a password refused unchecked, during a cooldown after too many wrong ones: the seconds until the service
+        // checks one again from this caller. Null for any other error.
+        public int? RetryAfterSeconds { get; }
+
         [JsonConstructor]
-        public PipeMessageError() :
+        public PipeMessageError(int? retryAfterSeconds = null) :
             base(MessageType.RESPONSE_ERROR)
-        { }
+        {
+            RetryAfterSeconds = retryAfterSeconds;
+        }
     }
 
     public record PipeMessageLocked : PipeMessage
     {
         public static PipeMessageLocked Instance { get; } = new PipeMessageLocked();
 
+        // As for PipeMessageError: set only when the password was not checked because of a cooldown.
+        public int? RetryAfterSeconds { get; }
+
         [JsonConstructor]
-        public PipeMessageLocked() :
+        public PipeMessageLocked(int? retryAfterSeconds = null) :
             base(MessageType.RESPONSE_LOCKED)
-        { }
+        {
+            RetryAfterSeconds = retryAfterSeconds;
+        }
+
+        // The seconds until a password is checked again, if the answer refused one during a cooldown.
+        public static int? RetryAfterOf(PipeMessage answer) => answer switch
+        {
+            PipeMessageLocked locked => locked.RetryAfterSeconds,
+            PipeMessageError error => error.RetryAfterSeconds,
+            _ => null,
+        };
     }
 
     public record PipeMessageGetSettings : PipeMessage
@@ -230,17 +249,21 @@ namespace Eclusa
         public uint Pid { get; }
         public string Path { get; }
 
+        // A view key (see CallerKeys): needed only for a process in another user's session. Never in responses.
+        public string? Authorization { get; }
+
         [JsonConstructor]
-        public PipeMessageGetProcessPath(uint pid, string path) :
+        public PipeMessageGetProcessPath(uint pid, string path, string? authorization = null) :
             base(MessageType.GET_PROCESS_PATH)
         {
             Pid = pid;
             Path = path;
+            Authorization = authorization;
         }
 
-        public static PipeMessageGetProcessPath CreateRequest(uint pid)
+        public static PipeMessageGetProcessPath CreateRequest(uint pid, string? authorization = null)
         {
-            return new PipeMessageGetProcessPath(pid, string.Empty);
+            return new PipeMessageGetProcessPath(pid, string.Empty, authorization);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
@@ -530,10 +553,11 @@ namespace Eclusa
             return new PipeMessageAutoLearnAllow(appPath, isInboundRequest, exceptions, authorization);
         }
 
-        // The exceptions go back as the service stored them, pinned to the file it checked.
-        public PipeMessageAutoLearnAllow CreateResponse(Guid revisionBefore, Guid revisionAfter)
+        // The exceptions go back as the service stored them (its own grant, pinned to the file it checked), never as
+        // the request had them.
+        public PipeMessageAutoLearnAllow CreateResponse(List<FirewallExceptionV3> stored, Guid revisionBefore, Guid revisionAfter)
         {
-            return new PipeMessageAutoLearnAllow(AppPath, IsInboundRequest, Exceptions, null, revisionBefore, revisionAfter);
+            return new PipeMessageAutoLearnAllow(AppPath, IsInboundRequest, stored, null, revisionBefore, revisionAfter);
         }
     }
 

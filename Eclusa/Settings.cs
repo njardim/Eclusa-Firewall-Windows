@@ -177,6 +177,17 @@ namespace Eclusa
         }
     }
 
+    /// <summary>Who gave a password, as the kernel told the service on the pipe: whether elevated, and its process and session.</summary>
+    internal readonly record struct PasswordCaller(bool Elevated, uint? ProcessId, uint? SessionId);
+
+    internal enum PasswordCheck
+    {
+        Right,
+        Wrong,
+        /// <summary>Not checked: too many wrong passwords in a row came from callers like this one just before.</summary>
+        CoolingDown,
+    }
+
     public static class PasswordLock
     {
         private const Pbkdf2.HashFunction PBKDF2_ALGO = Pbkdf2.HashFunction.SHA_256;
@@ -205,41 +216,57 @@ namespace Eclusa
         private const string RATE_LIMIT_FORMAT = "1";
 
         private static readonly object _SyncRoot = new();
+        // Wrong passwords are counted apart for callers without elevation and for elevated ones, so that a program without
+        // elevation that keeps guessing never holds back the password given to an elevated Eclusa: the way out through the
+        // Windows prompt stays open. An elevated caller has no need to guess (it can reset the password or stop the
+        // service), so its count is a brake on mistakes only, and is kept in memory; the count without elevation is kept
+        // in a file, so that a restart gives no fresh attempts.
         private static int _FailedAttempts;
         private static DateTime _CooldownUntilUtc = DateTime.MinValue;
-        // The cooldown whose refusals were logged: once each, since a flood of them would push every other entry out of
+        private static int _ElevatedFailedAttempts;
+        private static DateTime _ElevatedCooldownUntilUtc = DateTime.MinValue;
+        // The cooldowns whose refusals were logged: once each, since a flood of them would push every other entry out of
         // the service's log.
         private static DateTime _CooldownLogged = DateTime.MinValue;
+        private static DateTime _ElevatedCooldownLogged = DateTime.MinValue;
         private static string? _RateLimitLoadedFrom;
 
+        /// <summary>Wrong passwords in a row from callers without elevation.</summary>
         internal static int FailedAttempts
         {
             get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return _FailedAttempts; } }
         }
 
+        /// <summary>Whether callers without elevation are in a cooldown.</summary>
         internal static bool IsInCooldown
         {
-            get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return IsInCooldownLocked(); } }
+            get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return CooldownLeftLocked(elevated: false, DateTime.UtcNow) > TimeSpan.Zero; } }
         }
 
-        /// <summary>How long the current cooldown still lasts; zero when there is none.</summary>
+        /// <summary>How long the cooldown of callers without elevation still lasts; zero when there is none.</summary>
         internal static TimeSpan CooldownRemaining
         {
-            get
-            {
-                lock (_SyncRoot)
-                {
-                    EnsureRateLimitLoadedLocked();
-                    return IsInCooldownLocked() ? (_CooldownUntilUtc - DateTime.UtcNow) : TimeSpan.Zero;
-                }
-            }
+            get { lock (_SyncRoot) { EnsureRateLimitLoadedLocked(); return CooldownLeftLocked(elevated: false, DateTime.UtcNow); } }
         }
 
+        /// <summary>Wrong passwords in a row from elevated callers.</summary>
+        internal static int ElevatedFailedAttempts
+        {
+            get { lock (_SyncRoot) { return _ElevatedFailedAttempts; } }
+        }
+
+        /// <summary>Whether elevated callers are in a cooldown.</summary>
+        internal static bool ElevatedIsInCooldown
+        {
+            get { lock (_SyncRoot) { return CooldownLeftLocked(elevated: true, DateTime.UtcNow) > TimeSpan.Zero; } }
+        }
+
+        /// <summary>Clears both counts.</summary>
         internal static void ResetRateLimit()
         {
             lock (_SyncRoot)
             {
-                SetRateLimitLocked(0, DateTime.MinValue);
+                ClearCountsLocked();
             }
         }
 
@@ -249,13 +276,34 @@ namespace Eclusa
             return (password is not null) && (password.Trim().Length >= MIN_PASSWORD_LENGTH);
         }
 
-        private static bool IsInCooldownLocked()
+        /// <summary>The end of a cooldown, brought back to at most the longest step from now: a clock set back must not stretch the wait.</summary>
+        internal static DateTime CappedCooldown(DateTime untilUtc, DateTime nowUtc)
         {
-            DateTime now = DateTime.UtcNow;
-            // A clock set back must not stretch the wait beyond its longest step.
-            if (_CooldownUntilUtc > now.AddSeconds(MAX_BACKOFF_SECONDS))
-                _CooldownUntilUtc = now.AddSeconds(MAX_BACKOFF_SECONDS);
-            return now < _CooldownUntilUtc;
+            DateTime longest = nowUtc.AddSeconds(MAX_BACKOFF_SECONDS);
+            return (untilUtc > longest) ? longest : untilUtc;
+        }
+
+        /// <summary>Whether a cooldown ending at <paramref name="untilUtc"/> still lasts at <paramref name="nowUtc"/>, never more than the longest step.</summary>
+        internal static bool IsCoolingDown(DateTime untilUtc, DateTime nowUtc)
+        {
+            return nowUtc < CappedCooldown(untilUtc, nowUtc);
+        }
+
+        /// <summary>The end of the cooldown after the <paramref name="failed"/>-th wrong password in a row: none added during the free attempts.</summary>
+        internal static DateTime CooldownAfterFailure(int failed, DateTime previousUntilUtc, DateTime nowUtc)
+        {
+            int delaySeconds = BackoffSecondsAfter(failed);
+            return (delaySeconds > 0) ? nowUtc.AddSeconds(delaySeconds) : previousUntilUtc;
+        }
+
+        private static TimeSpan CooldownLeftLocked(bool elevated, DateTime nowUtc)
+        {
+            DateTime until = CappedCooldown(elevated ? _ElevatedCooldownUntilUtc : _CooldownUntilUtc, nowUtc);
+            if (elevated)
+                _ElevatedCooldownUntilUtc = until;
+            else
+                _CooldownUntilUtc = until;
+            return (nowUtc < until) ? (until - nowUtc) : TimeSpan.Zero;
         }
 
         private static void EnsureRateLimitLoadedLocked()
@@ -283,7 +331,7 @@ namespace Eclusa
                 {
                     _CooldownUntilUtc = new DateTime(ticks, DateTimeKind.Utc);
                 }
-                _ = IsInCooldownLocked();   // Caps a cooldown that lies too far ahead.
+                _ = CooldownLeftLocked(elevated: false, DateTime.UtcNow);   // Caps a cooldown that lies too far ahead.
             }
             catch (Exception e)
             {
@@ -292,6 +340,27 @@ namespace Eclusa
             }
         }
 
+        private static void ClearCountsLocked()
+        {
+            SetRateLimitLocked(0, DateTime.MinValue);
+            _ElevatedFailedAttempts = 0;
+            _ElevatedCooldownUntilUtc = DateTime.MinValue;
+        }
+
+        private static void SetCountLocked(bool elevated, int failedAttempts, DateTime cooldownUntilUtc)
+        {
+            if (elevated)
+            {
+                _ElevatedFailedAttempts = failedAttempts;
+                _ElevatedCooldownUntilUtc = cooldownUntilUtc;
+            }
+            else
+            {
+                SetRateLimitLocked(failedAttempts, cooldownUntilUtc);
+            }
+        }
+
+        // The count of callers without elevation, written to its file.
         private static void SetRateLimitLocked(int failedAttempts, DateTime cooldownUntilUtc)
         {
             EnsureRateLimitLoadedLocked();
@@ -335,15 +404,16 @@ namespace Eclusa
         /// Whether the service is locked: always, when a password is set, AutoLearn included. Every change carries the
         /// password and is checked on its own (<see cref="Verify"/>), so there is never an unlocked window another
         /// program could use. AutoLearn's Allow carries instead the AutoLearn key, which only the controller that gave
-        /// the password holds and which authorizes nothing else (see EclusaService.IsAuthorized).
+        /// the password holds and which authorizes nothing else (see EclusaServer.Authorize).
         /// </summary>
         internal static bool IsLocked => HasPassword;
 
+        /// <summary>Sets, changes or resets the password (an empty one deletes it), and clears both counts.</summary>
         internal static void SetPass(string password)
         {
             lock (_SyncRoot)
             {
-                SetRateLimitLocked(0, DateTime.MinValue);
+                ClearCountsLocked();
 
                 if (string.IsNullOrEmpty(password))
                 {
@@ -353,21 +423,26 @@ namespace Eclusa
                 }
                 else
                 {
-                    using var rng = RandomNumberGenerator.Create();
-                    byte[] salt = new byte[PBKDF2_SALT_LEN];
-                    rng.GetBytes(salt);
-
-                    var hasher = new Pbkdf2(PBKDF2_ALGO, PBKDF2_ITERATIONS, salt, password);
-                    FilesystemProtection.EnsureFile(PasswordFilePath, UserAccess.None);
-                    using var fileUpdater = new AtomicFileUpdater(PasswordFilePath);
-                    using (var pwdStream = FilesystemProtection.CreateProtectedFile(fileUpdater.TemporaryFilePath, FileShare.None, UserAccess.None, System.Security.AccessControl.FileSystemRights.WriteData))
-                    {
-                        using var pwdTextStream = new StreamWriter(pwdStream, Encoding.UTF8);
-                        pwdTextStream.Write(hasher.ToStorageString());
-                    }
-                    fileUpdater.Commit();
+                    WriteHashLocked(password);
                 }
             }
+        }
+
+        private static void WriteHashLocked(string password)
+        {
+            using var rng = RandomNumberGenerator.Create();
+            byte[] salt = new byte[PBKDF2_SALT_LEN];
+            rng.GetBytes(salt);
+
+            var hasher = new Pbkdf2(PBKDF2_ALGO, PBKDF2_ITERATIONS, salt, password);
+            FilesystemProtection.EnsureFile(PasswordFilePath, UserAccess.None);
+            using var fileUpdater = new AtomicFileUpdater(PasswordFilePath);
+            using (var pwdStream = FilesystemProtection.CreateProtectedFile(fileUpdater.TemporaryFilePath, FileShare.None, UserAccess.None, System.Security.AccessControl.FileSystemRights.WriteData))
+            {
+                using var pwdTextStream = new StreamWriter(pwdStream, Encoding.UTF8);
+                pwdTextStream.Write(hasher.ToStorageString());
+            }
+            fileUpdater.Commit();
         }
 
         /// <summary>The wait after the given number of consecutive failures: none for the free attempts, then doubling up to <see cref="MAX_BACKOFF_SECONDS"/>.</summary>
@@ -379,48 +454,66 @@ namespace Eclusa
             return Math.Min(1 << exponent, MAX_BACKOFF_SECONDS);
         }
 
-        private static void RegisterFailedAttemptLocked()
+        private static void RegisterFailedAttemptLocked(bool elevated)
         {
             EnsureRateLimitLoadedLocked();
-            int failed = (_FailedAttempts < int.MaxValue) ? (_FailedAttempts + 1) : _FailedAttempts;
-            int delaySeconds = BackoffSecondsAfter(failed);
-            DateTime cooldown = (delaySeconds > 0) ? DateTime.UtcNow.AddSeconds(delaySeconds) : _CooldownUntilUtc;
-            SetRateLimitLocked(failed, cooldown);
+            int previous = elevated ? _ElevatedFailedAttempts : _FailedAttempts;
+            DateTime previousUntil = elevated ? _ElevatedCooldownUntilUtc : _CooldownUntilUtc;
+            int failed = (previous < int.MaxValue) ? (previous + 1) : previous;
+            SetCountLocked(elevated, failed, CooldownAfterFailure(failed, previousUntil, DateTime.UtcNow));
         }
 
-        /// <summary>Checks the password. Failed attempts count towards the cooldown.</summary>
+        /// <summary>Checks the password, as given by a caller without elevation. Failed attempts count towards its cooldown.</summary>
         internal static bool Verify(string? password)
+        {
+            return Check(password, default, out _) == PasswordCheck.Right;
+        }
+
+        /// <summary>
+        /// Checks the password given by <paramref name="caller"/>. A wrong password counts only towards the cooldown of the
+        /// callers with the same elevation, and a right one clears only that count. During that cooldown nothing is
+        /// checked: <paramref name="retryAfter"/> says for how long.
+        /// </summary>
+        internal static PasswordCheck Check(string? password, PasswordCaller caller, out TimeSpan retryAfter)
         {
             lock (_SyncRoot)
             {
-                return VerifyLocked(password);
+                return CheckLocked(password, caller, out retryAfter);
             }
         }
 
-        private static bool VerifyLocked(string? password)
+        private static PasswordCheck CheckLocked(string? password, PasswordCaller caller, out TimeSpan retryAfter)
         {
+            retryAfter = TimeSpan.Zero;
             if (!HasPassword)
             {
-                SetRateLimitLocked(0, DateTime.MinValue);
-                return true;
+                ClearCountsLocked();
+                return PasswordCheck.Right;
             }
 
+            bool elevated = caller.Elevated;
             EnsureRateLimitLoadedLocked();
-            if (IsInCooldownLocked())
+            TimeSpan left = CooldownLeftLocked(elevated, DateTime.UtcNow);
+            if (left > TimeSpan.Zero)
             {
-                if (_CooldownLogged != _CooldownUntilUtc)
+                retryAfter = left;
+                DateTime until = elevated ? _ElevatedCooldownUntilUtc : _CooldownUntilUtc;
+                if ((elevated ? _ElevatedCooldownLogged : _CooldownLogged) != until)
                 {
-                    _CooldownLogged = _CooldownUntilUtc;
-                    LogRefusal("too many wrong passwords just before, so none is checked until the wait is over");
+                    if (elevated)
+                        _ElevatedCooldownLogged = until;
+                    else
+                        _CooldownLogged = until;
+                    LogRefusal("too many wrong passwords just before, so none is checked until the wait is over", caller);
                 }
-                return false;
+                return PasswordCheck.CoolingDown;
             }
 
             if (password is null)
             {
-                RegisterFailedAttemptLocked();
-                LogRefusal("none was given");
-                return false;
+                RegisterFailedAttemptLocked(elevated);
+                LogRefusal("none was given", caller);
+                return PasswordCheck.Wrong;
             }
 
             try
@@ -429,34 +522,53 @@ namespace Eclusa
                 Pbkdf2 hasher = Pbkdf2.Parse(storedHash);
                 if (!hasher.IsHashOf(password))
                 {
-                    RegisterFailedAttemptLocked();
-                    LogRefusal("it is not the password");
-                    return false;
+                    RegisterFailedAttemptLocked(elevated);
+                    LogRefusal("it is not the password", caller);
+                    return PasswordCheck.Wrong;
                 }
 
-                SetRateLimitLocked(0, DateTime.MinValue);
+                SetCountLocked(elevated, 0, DateTime.MinValue);
 
-                // Stored with other parameters: stored again with the current ones, now that the password is known.
+                // Stored with other parameters: stored again with the current ones, now that the password is known. The
+                // other count stays: the password did not change.
                 if ((PBKDF2_ITERATIONS != hasher.Iterations) || (PBKDF2_ALGO != hasher.Algorithm))
                 {
-                    try { SetPass(password); } catch { }
+                    try { WriteHashLocked(password); } catch { }
                 }
 
-                return true;
+                return PasswordCheck.Right;
             }
             catch (Exception e)
             {
-                RegisterFailedAttemptLocked();
-                LogRefusal($"it could not be checked ({e.GetType().Name}: {e.Message})");
-                return false;
+                RegisterFailedAttemptLocked(elevated);
+                LogRefusal($"it could not be checked ({e.GetType().Name}: {e.Message})", caller);
+                return PasswordCheck.Wrong;
             }
         }
 
-        // Each refusal is logged with its reason (never anything about the password itself): a refused password the user
-        // typed correctly would otherwise leave no trace.
-        private static void LogRefusal(string why)
+        // Each refusal is logged with its reason and who gave the password (never anything about the password itself): a
+        // refused password the user typed correctly would otherwise leave no trace, and the log tells which program keeps
+        // guessing.
+        private static void LogRefusal(string why, PasswordCaller caller)
         {
-            Utils.Log($"A password was refused: {why}. Failed tries in a row: {_FailedAttempts}.", Utils.LOG_ID_SERVICE);
+            bool elevated = caller.Elevated;
+            string? path = caller.ProcessId is uint pid ? Utils.GetPathAndSessionOfProcess(pid).Path : null;
+            int failed = elevated ? _ElevatedFailedAttempts : _FailedAttempts;
+            TimeSpan left = CooldownLeftLocked(elevated, DateTime.UtcNow);
+            string wait = (left > TimeSpan.Zero)
+                ? FormattableString.Invariant($" The next password from such a caller is checked in {Math.Ceiling(left.TotalSeconds):0} s.")
+                : string.Empty;
+            Utils.Log(FormattableString.Invariant($"A password was refused: {why}. Given by {DescribeCaller(caller, path)}. Failed tries in a row {(elevated ? "by elevated callers" : "without elevation")}: {failed}.{wait}"), Utils.LOG_ID_SERVICE);
+        }
+
+        /// <summary>The caller of a refused password, for the service's log: process and program, session, elevation.</summary>
+        internal static string DescribeCaller(PasswordCaller caller, string? path)
+        {
+            string process = caller.ProcessId is uint pid
+                ? (string.IsNullOrEmpty(path) ? FormattableString.Invariant($"process {pid}") : FormattableString.Invariant($"process {pid} ({path})"))
+                : "an unknown process";
+            string session = caller.SessionId is uint sid ? FormattableString.Invariant($"session {sid}") : "an unknown session";
+            return $"{process}, {session}, {(caller.Elevated ? "elevated" : "without elevation")}";
         }
 
         internal static bool HasPassword

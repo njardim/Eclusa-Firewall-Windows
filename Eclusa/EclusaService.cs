@@ -35,9 +35,28 @@ namespace Eclusa
         private static readonly Guid DEFAULT_MODE_RULE_ID = new("{4F7D8C11-9D31-42B7-8F5D-0E2A3B4C5D6E}");
         private static readonly Guid MALWARE_PORTS_RULE_ID = new("{8C19A6D4-2B8F-49E3-B1C0-7A5E9D3F1C2B}");
         internal static readonly Guid SELF_UPDATE_RULE_ID = new("{5E2D7B14-9C3A-4F61-8D0E-B7A2C94F1E36}");
+
+        // The Ids of the service's own rules, and Guid.Empty, which no exception has: an exception a controller sends with
+        // one gets an Id of its own, or it would get what the service gives that rule (the self-update rule's token
+        // limit), and an empty one threw in DEBUG builds.
+        internal static bool IsReservedExceptionId(Guid id)
+        {
+            return (id == Guid.Empty) || (id == DEFAULT_MODE_RULE_ID) || (id == MALWARE_PORTS_RULE_ID) || (id == SELF_UPDATE_RULE_ID);
+        }
+
+        internal static void RenameReservedIds(IEnumerable<FirewallExceptionV3> exceptions)
+        {
+            foreach (FirewallExceptionV3 ex in exceptions)
+            {
+                if ((ex is not null) && IsReservedExceptionId(ex.Id))
+                    ex.RegenerateId();
+            }
+        }
         // BUILTIN\Administrators: enabled in LocalSystem's token and in elevated administrator tokens, deny-only in the
         // filtered token UAC gives a non-elevated administrator, and absent for standard users.
         internal const string ADMINISTRATORS_GROUP_SID = "S-1-5-32-544";
+        // NT AUTHORITY\SYSTEM, the user of LocalSystem's token: no process in a user's session has it, elevated or not.
+        internal const string LOCAL_SYSTEM_SID = "S-1-5-18";
 
         private readonly struct InstalledWfpFilter
         {
@@ -168,6 +187,9 @@ namespace Eclusa
             // the service does not know, such as Unknown, blocks too.
             rules.Add(new RuleDef(ModeId, FilterGroup.DefaultAction, "Block everything", GlobalSubject.Instance, RuleAction.Block, RuleDirection.InOut, Protocol.Any, (ulong)FilterWeights.DefaultBlock));
 
+            // Before the Block all branch, so that MINUTE_TIMER compares with what is installed in every mode.
+            SelfUpdateRuleSidInstalled = SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow);
+
             if (!FirewallModeBlockAll)
             {
                 // Do we want to block known malware ports?
@@ -186,18 +208,16 @@ namespace Eclusa
                     }
                 }
 
-                // Eclusa's own update connection (update descriptor, database, hosts list, installer). It only
-                // matches Eclusa.exe processes whose token holds the Administrators group enabled: the service
-                // (LocalSystem), an elevated "Eclusa.exe update", and a tray while the user has it elevated, with the
-                // Windows prompt, for a change (EclusaController.ElevateFor). The tray the service starts runs without
-                // elevation (see SessionProcess), so code injected into it (for example through the CLR's
-                // APPDOMAIN_MANAGER_* or COR_PROFILER environment variables) gets no HTTPS exception.
-                // It exists only while automatic update checks are on, or for a few minutes after an administrator's
-                // manual check asked for it (SELF_UPDATE_WINDOW): with automatic checks off Eclusa makes no connection
-                // of its own.
+                // Eclusa's own update connection (update descriptor, database, hosts list, installer), limited by the
+                // process token (SelfUpdateRuleSid): to the service alone while automatic update checks are on, and for
+                // 10 minutes after an administrator's manual check (SELF_UPDATE_WINDOW) to every Eclusa.exe whose token
+                // holds the Administrators group enabled: the elevated "Eclusa.exe update", the service, and a tray the
+                // user has elevated for a change at that moment. The tray the service starts runs without elevation
+                // (see SessionProcess), so code injected into it (for example through the CLR's APPDOMAIN_MANAGER_* or
+                // COR_PROFILER environment variables) never gets this exception. With automatic checks off and no
+                // window open, Eclusa makes no connection of its own.
                 var userExceptions = new List<FirewallExceptionV3>();
-                SelfUpdateRuleInstalled = SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow);
-                if (SelfUpdateRuleInstalled)
+                if (SelfUpdateRuleSidInstalled is not null)
                 {
                     userExceptions.Add(new(
                         new ExecutableSubject(ProcessManager.ExecutablePath),
@@ -211,9 +231,20 @@ namespace Eclusa
                     });
                 }
 
-                // Collect all special exceptions
+                // Collect all special exceptions. Those of them for every program (ICMP) are the only user rules that may
+                // name no program (RuleBuild.Read): their Ids, given here, mark their rules below.
+                var forEveryProgram = new HashSet<Guid>();
                 foreach (string appName in ActiveConfig.Service.ActiveProfile.SpecialExceptions)
-                    userExceptions.AddRange(CollectExceptionsForAppByName(appName));
+                {
+                    foreach (FirewallExceptionV3 special in CollectExceptionsForAppByName(appName))
+                    {
+                        if (special.Id == Guid.Empty)
+                            special.RegenerateId();
+                        if (special.Subject is GlobalSubject)
+                            forEveryProgram.Add(special.Id);
+                        userExceptions.Add(special);
+                    }
+                }
 
                 // Collect all application exceptions
                 userExceptions.AddRange(ActiveConfig.Service.ActiveProfile.AppExceptions);
@@ -222,9 +253,24 @@ namespace Eclusa
                 foreach (RuleDef r in rules)
                 {
                     if (r.ExceptionId == SELF_UPDATE_RULE_ID)
-                        r.LocalUserSid = ADMINISTRATORS_GROUP_SID;
+                        r.LocalUserSid = SelfUpdateRuleSidInstalled;
+                    else if (forEveryProgram.Contains(r.ExceptionId) && Utils.IsNullOrEmpty(r.Application) && Utils.IsNullOrEmpty(r.ServiceName) && Utils.IsNullOrEmpty(r.AppContainerSid))
+                        r.ForEveryProgram = true;
                 }
             }
+        }
+
+        // Rule problems (RuleBuild.Read, and filters that could not be built), each logged once while the service runs.
+        private readonly RuleProblemLog RuleProblems = new();
+
+        private void ReportRuleProblem(RuleDef r, string problem)
+        {
+            string subject = !Utils.IsNullOrEmpty(r.Application) ? r.Application
+                : !Utils.IsNullOrEmpty(r.ServiceName) ? $"service {r.ServiceName}"
+                : !Utils.IsNullOrEmpty(r.AppContainerSid) ? $"package {r.AppContainerSid}"
+                : "every program";
+            foreach (string line in RuleProblems.ToLog($"Rule '{r.Name}' of exception {r.ExceptionId} ({r.Category}, {r.Action}, {subject}): {problem}."))
+                Utils.Log(line, Utils.LOG_ID_SERVICE);
         }
 
         private void InstallRules(List<RuleDef> rules, bool startNewWfpTransaction, Dictionary<ulong, FilterGroup> fltCatTrx)
@@ -256,11 +302,13 @@ namespace Eclusa
                     {
                         throw;
                     }
-                    catch
+                    catch (Exception e)
                     {
-                        // One malformed exception (for example one for an application that has since been
-                        // uninstalled) must not stop the others from being applied. Not logged: it repeats on
-                        // every rebuild and would push useful entries out of the size-capped log.
+                        // One exception that cannot be built (for example one for an application that has since been
+                        // uninstalled) must not stop the others from being applied. Logged once while the service runs
+                        // (RuleProblems): it repeats on every rebuild. The default block still covers what it would have
+                        // allowed; a block that failed leaves that program to the other rules.
+                        ReportRuleProblem(r, $"could not be built ({e.GetType().Name}: {e.Message}); it is missing on some or all layers");
                     }
                 }
                 trx?.Commit();
@@ -478,12 +526,15 @@ namespace Eclusa
         // folder watcher reported a change.
         private bool PinMatches(ExecutablePin pin, string path)
         {
-            PinFileState state = PinFileState.Read(path);
+            // The file the rule names (ExecutablePins.FileAt). Only plain paths are watched: a watcher reports names in
+            // its own form, which would not be the exception's.
+            string? file = ExecutablePins.FileAt(path);
+            PinFileState state = (file is null) ? PinFileState.Missing : PinFileState.Read(file);
             DateTime now = DateTime.UtcNow;
 
             lock (PinLock)
             {
-                bool watched = !UnwatchedPinFolders.Contains(Path.GetDirectoryName(path) ?? string.Empty);
+                bool watched = ExecutablePins.IsPlain(path) && !UnwatchedPinFolders.Contains(ExecutablePins.DirectoryOf(path) ?? string.Empty);
                 if (PinChecks.TryGetValue(path, out PinCheck? check)
                     && check.Pin.IsSameAs(pin)
                     && PinCheckStillValid(check.State, state, check.CheckedAt, now, watched))
@@ -514,7 +565,7 @@ namespace Eclusa
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string p in pinnedPaths)
             {
-                string? dir = Path.GetDirectoryName(p);
+                string? dir = ExecutablePins.IsPlain(p) ? ExecutablePins.DirectoryOf(p) : null;
                 if (!Utils.IsNullOrEmpty(dir) && Directory.Exists(dir))
                     folders.Add(dir);
             }
@@ -786,15 +837,23 @@ namespace Eclusa
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
-        // Eclusa's own HTTPS rule: while automatic update checks are on, or until a manual check's window closes.
-        internal static bool SelfUpdateRuleWanted(bool autoUpdateCheck, DateTime windowUntilUtc, DateTime nowUtc)
+        /// <summary>
+        /// Whose token Eclusa's own HTTPS rule matches, or null for no rule: none in Block all; administrators (which
+        /// includes the service, whose LocalSystem token holds the group enabled, so its own download is not cut off)
+        /// until a manual check's window closes; otherwise the service alone, while automatic update checks are on.
+        /// </summary>
+        internal static string? SelfUpdateRuleSid(bool blockAll, bool autoUpdateCheck, DateTime windowUntilUtc, DateTime nowUtc)
         {
-            return autoUpdateCheck || (nowUtc < windowUntilUtc);
+            if (blockAll)
+                return null;
+            if (nowUtc < windowUntilUtc)
+                return ADMINISTRATORS_GROUP_SID;
+            return autoUpdateCheck ? LOCAL_SYSTEM_SID : null;
         }
 
         internal static readonly TimeSpan SelfUpdateWindow = TimeSpan.FromMinutes(10);
         private DateTime SelfUpdateWindowUntil = DateTime.MinValue;
-        private bool SelfUpdateRuleInstalled;
+        private string? SelfUpdateRuleSidInstalled;
 
         private enum LayerKeyEnum
         {
@@ -1084,6 +1143,51 @@ namespace Eclusa
             return callerIsAdmin || requested || !current;
         }
 
+        /// <summary>
+        /// Whether the service may tell a caller where a process's program is: for a process in the caller's own session; in
+        /// session 0, for a service (running as SYSTEM, LocalService, NetworkService or a service's own account, or started
+        /// by the service control manager under any account) and for the caller's own user's programs; and otherwise only
+        /// with a view key, the one given against the password to look at Connections. Session 0 also runs other users'
+        /// programs (a scheduled task, an SSH or remote PowerShell session): those need the key. An unknown session or user
+        /// tells nothing (unlike AutoLearn's rule, where an unknown session is no reason to refuse a prompt).
+        /// </summary>
+        internal static bool MayRevealProcessPath(uint? callerSessionId, string? callerUserSid, uint? processSessionId, string? processUserSid,
+            bool processServiceLogon, bool hasViewKey)
+        {
+            if ((callerSessionId is not uint caller) || (processSessionId is not uint owner))
+                return false;
+            if (hasViewKey)
+                return true;
+            if (owner != 0)
+                return owner == caller;
+            return IsServiceAccount(processUserSid) || processServiceLogon
+                || ((processUserSid is not null) && string.Equals(processUserSid, callerUserSid, StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static bool IsServiceAccount(string? sid)
+        {
+            return (sid is not null)
+                && ((sid == "S-1-5-18") || (sid == "S-1-5-19") || (sid == "S-1-5-20")
+                    || sid.StartsWith("S-1-5-80-", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // A refusal gets the same answer as a process that is gone, so it does not tell whether another session runs that
+        // process id. The caller's user and the key are looked at only when they are needed.
+        internal static PipeMessage AnswerGetProcessPath(PipeMessageGetProcessPath args, uint? callerSessionId, Func<string?> callerUserSid,
+            Func<string?, bool> isViewKey, Func<uint, (string Path, uint? SessionId, string? UserSid, bool ServiceLogon)> lookUp)
+        {
+            var (path, session, user, serviceLogon) = lookUp(args.Pid);
+            if (string.IsNullOrEmpty(path))
+                return PipeMessageError.Instance;
+            string? caller = ((session == 0) && !IsServiceAccount(user) && !serviceLogon && (user is not null)) ? callerUserSid() : null;
+            if (!MayRevealProcessPath(callerSessionId, caller, session, user, serviceLogon, false)
+                && !MayRevealProcessPath(callerSessionId, caller, session, user, serviceLogon, isViewKey(args.Authorization)))
+            {
+                return PipeMessageError.Instance;
+            }
+            return args.CreateResponse(path);
+        }
+
         // Stopping the service, the manual update window and a reset of a forgotten password need an elevated
         // administrator. The first password needs none, on a new installation as on an upgrade, so that the user enters
         // one password, not two: it is asked for on Eclusa's first start. A program that set it first could at worst
@@ -1103,36 +1207,49 @@ namespace Eclusa
                 || (type == MessageType.OPEN_FOR_USER);
         }
 
+        internal static PasswordCaller CallerOf(PipeRequest request) => new(request.CallerIsAdmin, request.CallerProcessId, request.CallerSessionId);
+
+        // The answer to a refused password: for UNLOCK an error, for a change "locked", as before; during a cooldown both
+        // say how many seconds remain until a password is checked again, which a tray of an earlier version ignores.
+        internal static PipeMessage RefusalFor(MessageType type, PasswordCheck check, TimeSpan wait)
+        {
+            int? retryAfterSeconds = (check == PasswordCheck.CoolingDown) ? Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)) : null;
+            if (type == MessageType.UNLOCK)
+                return (retryAfterSeconds is null) ? PipeMessageError.Instance : new PipeMessageError(retryAfterSeconds);
+            return (retryAfterSeconds is null) ? PipeMessageLocked.Instance : new PipeMessageLocked(retryAfterSeconds);
+        }
+
         // Checks, on the service thread and against the current state, what a change carries. The service is never
         // unlocked by this, so there is no window in which another program could send a change of its own. AutoLearn's
         // Allow may carry the AutoLearn key instead of the password; nothing else accepts the key. Wrong passwords count
-        // towards the cooldown.
-        private bool IsAuthorized(PipeRequest request)
+        // towards the cooldown of callers with the same elevation (PasswordLock.Check).
+        private PasswordCheck Authorize(PipeRequest request, out TimeSpan wait)
         {
+            wait = TimeSpan.Zero;
             PipeMessage msg = request.Request;
             if (IsRefusedWithoutPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
-                return false;
+                return PasswordCheck.Wrong;
             if (!NeedsPassword(msg, VisibleState.Mode, request.CallerIsAdmin))
-                return true;
+                return PasswordCheck.Right;
 
             string? authorization = PasswordLock.AuthorizationOf(msg);
             if (authorization is null)
-                return false;
+                return PasswordCheck.Wrong;
 
             // A key is never checked as a password, so a stale or revoked key does not count as a wrong password. It
             // authorizes only an AutoLearn Allow, from the process it was issued to, and not when every Allow asks for
             // the password. Using it does not extend it.
             if (msg.Type == MessageType.ADD_EXCEPTIONS)
-                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow);
+                return TrayActionKeys.Validate(authorization, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow) ? PasswordCheck.Right : PasswordCheck.Wrong;
             if (CallerKeys.LooksLikeKey(authorization))
             {
-                return (msg.Type == MessageType.AUTOLEARN_ALLOW)
+                return ((msg.Type == MessageType.AUTOLEARN_ALLOW)
                     && !ActiveConfig.Service.AutoLearnPasswordEveryAllow
-                    && IsValidAutoLearnKey(authorization, request);
+                    && IsValidAutoLearnKey(authorization, request)) ? PasswordCheck.Right : PasswordCheck.Wrong;
             }
 
             using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
-            return PasswordLock.Verify(authorization);
+            return PasswordLock.Check(authorization, CallerOf(request), out wait);
         }
 
         // AutoLearn may be entered only from Normal (or re-entered while already in it).
@@ -1165,6 +1282,42 @@ namespace Eclusa
                     return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// What an AutoLearn Allow that passed <see cref="IsValidAutoLearnAllow"/> stores: the service's own grant for the
+        /// prompt it queued (AutoLearnSessionQueue.BuildGrant), never the exceptions the controller sent. Null, with the
+        /// reason, when the prompt can no longer be granted (an inbound request for an application whose exceptions
+        /// changed) or the request asks for more than the grant (AutoLearnSessionQueue.AsksForMore). differs: the request
+        /// asks for no more but is not the grant, as with a controller that has not read a database update yet.
+        /// </summary>
+        internal static List<FirewallExceptionV3>? AutoLearnGrantFor(PipeMessageAutoLearnAllow msg, AutoLearnSessionQueue queue, IReadOnlyList<FirewallExceptionV3> appExceptions,
+            Func<ExecutableSubject, List<FirewallExceptionV3>> fromDatabase, out string? refusal, out bool differs)
+        {
+            differs = false;
+            AutoLearnCandidate? queued = queue.FindQueued(AutoLearnCandidate.MakePromptKey(msg.AppPath, msg.IsInboundRequest));
+            if (queued is null)
+            {
+                refusal = "no such prompt was queued in this AutoLearn session";
+                return null;
+            }
+            List<FirewallExceptionV3>? grant = AutoLearnSessionQueue.BuildGrant(queued, appExceptions, fromDatabase);
+            if (grant is null)
+            {
+                refusal = "the application's exceptions no longer allow an inbound request";
+                return null;
+            }
+            refusal = AutoLearnSessionQueue.AsksForMore(msg.Exceptions, grant);
+            if (refusal is not null)
+                return null;
+
+            differs = (msg.Exceptions.Count != grant.Count);
+            for (int i = 0; !differs && (i < grant.Count); ++i)
+            {
+                differs = !msg.Exceptions[i].Subject.Equals(grant[i].Subject)
+                    || !SerializationHelper.Serialize(msg.Exceptions[i].Policy).SequenceEqual(SerializationHelper.Serialize(grant[i].Policy));
+            }
+            return grant;
         }
 
         // AutoLearn keys (see CallerKeys): issued to the controller process that gives the password when it enters
@@ -1218,9 +1371,7 @@ namespace Eclusa
                 return false;
             foreach (FirewallExceptionV3 ex in exceptions)
             {
-                if ((ex?.Policy is null) || !((ex.Subject is ExecutableSubject) || (ex.Subject is AppContainerSubject)))
-                    return false;
-                if ((ex.Subject is ExecutableSubject exe) && Utils.IsNullOrEmpty(exe.ExecutablePath))
+                if ((ex?.Policy is null) || !ExceptionSubject.NamesProgram(ex.Subject))
                     return false;
             }
             return true;
@@ -1368,7 +1519,9 @@ namespace Eclusa
             }
         }
 
-        private void ConstructFilter(RuleDef r, LayerKeyEnum layer, Dictionary<ulong, FilterGroup> fltCatTrx)
+        // One filter of a rule at one layer, from what RuleBuild.Read made of its strings. icmp: at an ICMP error layer, the
+        // ICMP types and codes of this filter (null: no ICMP condition).
+        private void ConstructFilter(RuleDef r, RuleConditions c, LayerKeyEnum layer, IcmpGroup? icmp, Dictionary<ulong, FilterGroup> fltCatTrx)
         {
             // Local helper methods
 
@@ -1390,25 +1543,6 @@ namespace Eclusa
                 }
                 return false;
             }
-            (ushort, ushort) parseUInt16Range(ReadOnlySpan<char> str)
-            {
-                if (-1 != str.IndexOf('-'))
-                {
-                    ReadOnlySpan<char> min, max;
-                    using (var enumerator = str.Split('-'))
-                    {
-                        enumerator.MoveNext(); min = enumerator.Current;
-                        enumerator.MoveNext(); max = enumerator.Current;
-                    }
-                    return (min.DecimalToUInt16(), max.DecimalToUInt16());
-                }
-                else
-                {
-                    var port = str.DecimalToUInt16();
-                    return (port, port);
-                }
-            }
-
             // ---------------------------------------
 
             using var conditions = new FilterConditionList();
@@ -1457,97 +1591,70 @@ namespace Eclusa
                 conditions.Add(new UserIdFilterCondition(r.LocalUserSid, RemoteOrLocal.Local));
             }
 
-            // Remote IP address
-            if (!Utils.IsNullOrEmpty(r.RemoteAddresses))
+            // Remote IP address. An item that gives no address for this layer (another IP version, or a keyword that has
+            // no address yet) adds nothing; a rule left with none for this layer has no filter here.
+            if (c.RemoteAddresses is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.RemoteAddresses.Equals("*"));
-
                 bool validAddressFound = false;
-                foreach (var ipStr in r.RemoteAddresses.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                foreach (AddressItem item in c.RemoteAddresses)
                 {
-                    try
+                    if (item.Mask is IpAddrMask mask)
+                        validAddressFound |= addIpFilterCondition(mask, RemoteOrLocal.Remote, conditions);
+                    else if (item.Keyword == RuleDef.LOCALSUBNET_ID)
                     {
-                        if (ipStr.Equals(RuleDef.LOCALSUBNET_ID, StringComparison.Ordinal))
-                        {
-                            foreach (var filter in LocalSubnetFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else if (ipStr.Equals("DefaultGateway", StringComparison.Ordinal))
-                        {
-                            foreach (var filter in GatewayFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else if (ipStr.Equals("DNS", StringComparison.Ordinal))
-                        {
-                            foreach (var filter in DnsFilterConditions)
-                                validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
-                        }
-                        else
-                        {
-                            validAddressFound |= addIpFilterCondition(IpAddrMask.Parse(ipStr), RemoteOrLocal.Remote, conditions);
-                        }
+                        foreach (var filter in LocalSubnetFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
                     }
-                    catch
+                    else if (item.Keyword == "DefaultGateway")
                     {
-                        // Ignore failed IP condition and process next one
+                        foreach (var filter in GatewayFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
+                    }
+                    else if (item.Keyword == "DNS")
+                    {
+                        foreach (var filter in DnsFilterConditions)
+                            validAddressFound |= addCommonIpFilterCondition((IpFilterCondition)filter, conditions);
                     }
                 }
 
                 if (!validAddressFound)
-                {
-                    // Break. We don't want to add this filter to this layer.
                     return;
-                }
             }
 
             // Local IP address
-            if (!Utils.IsNullOrEmpty(r.LocalAddresses))
+            if (c.LocalAddresses is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.LocalAddresses.Equals("*"));
-
                 bool validLocalAddressFound = false;
-                foreach (var ipStr in r.LocalAddresses.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                foreach (AddressItem item in c.LocalAddresses)
                 {
-                    try
+                    if (item.Mask is IpAddrMask mask)
+                        validLocalAddressFound |= addIpFilterCondition(mask, RemoteOrLocal.Local, conditions);
+                    else if (item.Keyword == RuleDef.LOCALSUBNET_ID)
                     {
-                        if (ipStr.Equals(RuleDef.LOCALSUBNET_ID, StringComparison.Ordinal))
-                        {
-                            foreach (var addr in LocalSubnetAddreses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else if (ipStr.Equals("DefaultGateway", StringComparison.Ordinal))
-                        {
-                            foreach (var addr in GatewayAddresses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else if (ipStr.Equals("DNS", StringComparison.Ordinal))
-                        {
-                            foreach (var addr in DnsAddresses)
-                                validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
-                        }
-                        else
-                        {
-                            validLocalAddressFound |= addIpFilterCondition(IpAddrMask.Parse(ipStr), RemoteOrLocal.Local, conditions);
-                        }
+                        foreach (var addr in LocalSubnetAddreses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
                     }
-                    catch
+                    else if (item.Keyword == "DefaultGateway")
                     {
-                        // Ignore failed IP condition and process next one
+                        foreach (var addr in GatewayAddresses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
+                    }
+                    else if (item.Keyword == "DNS")
+                    {
+                        foreach (var addr in DnsAddresses)
+                            validLocalAddressFound |= addIpFilterCondition(addr, RemoteOrLocal.Local, conditions);
                     }
                 }
 
                 if (!validLocalAddressFound)
-                {
-                    // Break. We don't want to add this filter to this layer.
                     return;
-                }
             }
 
             // We never want to affect loopback traffic
             conditions.Add(new FlagsFilterCondition(ConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK, FieldMatchType.FWP_MATCH_FLAGS_NONE_SET));
 
             // Protocol
-            if (r.Protocol != Protocol.Any)
+            if ((r.Protocol != Protocol.Any) && !c.AnyProtocol)
             {
                 if (LayerIsAleAuthConnect(layer) || LayerIsAleAuthRecvAccept(layer))
                 {
@@ -1562,57 +1669,37 @@ namespace Eclusa
             }
 
             // Ports
-            if (!Utils.IsNullOrEmpty(r.LocalPorts))
+            if (c.LocalPorts is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.LocalPorts.Equals("*"));
-                foreach (var p in r.LocalPorts.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
-                {
-                    (var minPort, var maxPort) = parseUInt16Range(p);
+                foreach ((ushort minPort, ushort maxPort) in c.LocalPorts)
                     conditions.Add(new PortFilterCondition(minPort, maxPort, RemoteOrLocal.Local));
-                }
             }
-            if (!Utils.IsNullOrEmpty(r.RemotePorts))
+            if (c.RemotePorts is not null)
             {
-                System.Diagnostics.Debug.Assert(!r.RemotePorts.Equals("*"));
-                foreach (var p in r.RemotePorts.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
-                {
-                    (var minPort, var maxPort) = parseUInt16Range(p);
+                foreach ((ushort minPort, ushort maxPort) in c.RemotePorts)
                     conditions.Add(new PortFilterCondition(minPort, maxPort, RemoteOrLocal.Remote));
-                }
             }
 
-            // ICMP
-            if (!Utils.IsNullOrEmpty(r.IcmpTypesAndCodes))
+            // ICMP. At the ICMP error layers a filter matches one group's types and codes (conditions on one key are ORed,
+            // on different keys ANDed), so that a type is never matched with another type's code. The ALE layers cannot
+            // match the code.
+            if (LayerIsIcmpError(layer))
             {
-                System.Diagnostics.Debug.Assert(!r.IcmpTypesAndCodes.Equals("*"));
-                foreach (var e in r.IcmpTypesAndCodes.AsSpan().Split(',', SpanSplitOptions.RemoveEmptyEntries))
+                if (icmp is not null)
                 {
-                    using var tc = e.Split(':');
-                    tc.MoveNext(); var icmpType = tc.Current;
-
-                    if (LayerIsIcmpError(layer))
+                    foreach (byte type in icmp.Types)
+                        conditions.Add(new IcmpErrorTypeFilterCondition(type));
+                    if (icmp.Codes is not null)
                     {
-                        // ICMP Type
-                        if ((icmpType.Length != 0) && icmpType.TryDecimalToUInt16(out ushort icmpTypeVal))
-                            conditions.Add(new IcmpErrorTypeFilterCondition(icmpTypeVal));
-
-                        // ICMP Code
-                        if (tc.MoveNext())
-                        {
-                            var icmpCode = tc.Current;
-                            if ((icmpCode.Length != 0) && !icmpCode.Equals("*", StringComparison.Ordinal) && icmpCode.TryDecimalToUInt16(out ushort icmpCodeVal))
-                                conditions.Add(new IcmpErrorCodeFilterCondition(icmpCodeVal));
-                        }
-                    }
-                    else
-                    {
-                        // ICMP Type - note different condition key
-                        if ((icmpType.Length != 0) && icmpType.TryDecimalToUInt16(out ushort icmpTypeVal))
-                            conditions.Add(new IcmpTypeFilterCondition(icmpTypeVal));
-
-                        // Matching on ICMP Code not possible
+                        foreach (byte code in icmp.Codes)
+                            conditions.Add(new IcmpErrorCodeFilterCondition(code));
                     }
                 }
+            }
+            else if (c.IcmpTypes is not null)
+            {
+                foreach (byte type in c.IcmpTypes)
+                    conditions.Add(new IcmpTypeFilterCondition(type));
             }
 
             // Create and install filter
@@ -1886,25 +1973,39 @@ namespace Eclusa
             // Also, relevant info:
             // https://networkengineering.stackexchange.com/questions/58903/how-to-handle-icmp-in-ipv6-or-icmpv6-in-ipv4
 
+            RuleConditions c = RuleBuild.Read(r);
+            foreach (string problem in c.Problems)
+                ReportRuleProblem(r, problem);
+            if (!c.Install)
+                return;
+
+            Protocol protocol = c.AnyProtocol ? Protocol.Any : r.Protocol;
+            IReadOnlyList<IcmpGroup?> icmpFilters = RuleBuild.IcmpErrorLayerFilters(c);
+            void AtIcmpErrorLayer(LayerKeyEnum layer)
+            {
+                foreach (IcmpGroup? g in icmpFilters)
+                    ConstructFilter(r, c, layer, g, fltCatTrx);
+            }
+
             if ((r.Direction & RuleDirection.Out) != 0)
             {
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, fltCatTrx);
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V6, null, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_CONNECT_V4, null, fltCatTrx);
 
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv6))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6, fltCatTrx);
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv4))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4, fltCatTrx);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv6))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv4))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4);
             }
             if ((r.Direction & RuleDirection.In) != 0)
             {
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, fltCatTrx);
-                ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, null, fltCatTrx);
+                ConstructFilter(r, c, LayerKeyEnum.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4, null, fltCatTrx);
 
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv6))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V6, fltCatTrx);
-                if ((r.Protocol == Protocol.Any) || (r.Protocol == Protocol.ICMPv4))
-                    ConstructFilter(r, LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V4, fltCatTrx);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv6))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V6);
+                if ((protocol == Protocol.Any) || (protocol == Protocol.ICMPv4))
+                    AtIcmpErrorLayer(LayerKeyEnum.FWPM_LAYER_INBOUND_ICMP_ERROR_V4);
             }
 
             if (r.RawSocketPermit)
@@ -1944,7 +2045,7 @@ namespace Eclusa
             return exceptions;
         }
 
-        private static void GetRulesForException(FilterGroup category, FirewallExceptionV3 ex, List<RuleDef> results, ulong permitWeight, ulong blockWeight)
+        internal static void GetRulesForException(FilterGroup category, FirewallExceptionV3 ex, List<RuleDef> results, ulong permitWeight, ulong blockWeight)
         {
             if (ex.Id == Guid.Empty)
             {
@@ -2053,6 +2154,8 @@ namespace Eclusa
                         var pol = (RuleListPolicy)ex.Policy;
                         foreach (var rule in pol.Rules)
                         {
+                            if (rule is null)
+                                continue;
                             var ruleCopy = rule.ShallowCopy();
                             ruleCopy.Category = category;
                             ruleCopy.SetSubject(ex.Subject);
@@ -2242,7 +2345,10 @@ namespace Eclusa
             InstallFirewallRules();
 
             // A database that was waiting for approval when the service stopped.
-            try { ReviewPendingDatabase(apply: false); }
+            try
+            {
+                ReviewPendingDatabase(apply: false);
+            }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
         }
 
@@ -2353,6 +2459,83 @@ namespace Eclusa
 
         private Stopwatch? SinceUpdateTry;
 
+        // The newest signed serial accepted for each update module (database, hosts list): installed, waiting, or found
+        // already in place. Only SYSTEM and administrators can open the file. Without it (first install, or a fresh
+        // install, which empties ProgramData) the first successful check sets it; until then, and whenever it is older,
+        // the serial this build shipped is the floor (ModuleSerials.FloorOf).
+        internal static string ModuleSerialsPath { get; set; } = Path.Combine(AppPaths.AppDataPath, "module-serials");
+        // Null while the file is there but cannot be read (a program holding it open, say). That is not remembered, so the
+        // next use reads it again; until then no module is accepted, no waiting database is dropped or applied, and the
+        // file is never written again from what is known.
+        private Dictionary<string, DateTime>? ModuleFloors_;
+        private Dictionary<string, DateTime>? ModuleFloors
+        {
+            get
+            {
+                if (ModuleFloors_ is null)
+                {
+                    try
+                    {
+                        ModuleFloors_ = File.Exists(ModuleSerialsPath)
+                            ? ModuleSerials.ParseFile(File.ReadAllText(ModuleSerialsPath, Encoding.UTF8))
+                            : new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                    }
+                    catch (Exception e)
+                    {
+                        Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    }
+                }
+                return ModuleFloors_;
+            }
+        }
+
+        // Service thread only.
+        private void RaiseModuleFloor(UpdateModule module)
+        {
+            if ((module.Component is null) || !ModuleSerials.TryParse(module.ComponentVersion, out DateTime serial))
+                return;
+            serial = new DateTime(serial.Ticks - (serial.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);   // as the file keeps it
+            if ((ModuleFloors is not Dictionary<string, DateTime> floors) || (floors.TryGetValue(module.Component, out DateTime floor) && (floor >= serial)))
+                return;
+
+            var raised = new Dictionary<string, DateTime>(floors, StringComparer.OrdinalIgnoreCase) { [module.Component] = serial };
+            ModuleFloors_ = raised;
+            try
+            {
+                WriteServiceOnlyFile(ModuleSerialsPath, new UTF8Encoding(false).GetBytes(ModuleSerials.FormatFile(raised)));
+            }
+            catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
+        }
+
+        /// <summary>
+        /// Writes a file only the service uses, through a temporary one that only SYSTEM and administrators can open from
+        /// the start. A program of a user that could read it could also hold it open, without sharing, and the service then
+        /// could neither read nor replace it: no module update would be accepted (<see cref="ModuleFloors"/>), or the
+        /// database that waits would stay as it is.
+        /// </summary>
+        private static void WriteServiceOnlyFile(string path, byte[] bytes)
+        {
+            using (var afu = new AtomicFileUpdater(path))
+            {
+#if DEBUG
+                File.WriteAllBytes(afu.TemporaryFilePath, bytes);
+#else
+                using (FileStream fs = FilesystemProtection.CreateProtectedFile(afu.TemporaryFilePath, FileShare.None, UserAccess.None))
+                    fs.Write(bytes, 0, bytes.Length);
+#endif
+                afu.Commit();
+            }
+#if !DEBUG
+            // A file it replaces keeps its own permissions: one of an earlier version let users read it.
+            FilesystemProtection.EnsureFile(path, UserAccess.None);
+#endif
+        }
+
+        private static string? HashIfPresent(string path)
+        {
+            return File.Exists(path) ? Hasher.HashFile(path) : null;
+        }
+
         /// <summary>
         /// Every 2 days. A check that failed, because there was no network yet or the server was down, is tried again after an
         /// hour: it must not cost the next 2 days without updates.
@@ -2375,6 +2558,8 @@ namespace Eclusa
                 return;
 
             CancellationToken cancel = UpdateDownloadCancel.Token;
+            // Only what is worth downloading: what arrives is accepted or refused on the service thread (AcceptsModule).
+            var floors = new Dictionary<string, DateTime>(ModuleFloors ?? new Dictionary<string, DateTime>(), StringComparer.OrdinalIgnoreCase);
             UpdateDownload = Task.Run(() =>
             {
                 // If the check fails (for whatever reason, no internet, server down etc.), do it silently: it is tried again
@@ -2389,9 +2574,10 @@ namespace Eclusa
                 byte[]? hosts = null;
                 try
                 {
+                    // An older module is not downloaded; InstallDownloadedUpdate logs the refusal.
                     var hostsUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
                     if ((hostsUpdate is not null)
-                        && !string.Equals(hostsUpdate.DownloadHash, HostsFileManager.GetCustomHostsHash(), StringComparison.OrdinalIgnoreCase))
+                        && (ModuleSerials.Evaluate(hostsUpdate, ModuleSerials.FloorOf(floors, hostsUpdate.Component), HostsFileManager.GetCustomHostsHash(), null) == ModuleSerials.Offer.New))
                     {
                         hosts = DownloadCompressedUpdate(hostsUpdate, cancel);
                     }
@@ -2402,13 +2588,11 @@ namespace Eclusa
                 try
                 {
                     var databaseUpdate = update.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
-                    if (databaseUpdate is not null)
+                    if ((databaseUpdate is not null)
+                        && (ModuleSerials.Evaluate(databaseUpdate, ModuleSerials.FloorOf(floors, databaseUpdate.Component),
+                            HashIfPresent(DatabaseClasses.AppDatabase.DBPath), HashIfPresent(PendingDatabasePath)) == ModuleSerials.Offer.New))
                     {
-                        bool isCurrent = string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(DatabaseClasses.AppDatabase.DBPath), StringComparison.OrdinalIgnoreCase);
-                        bool isPending = File.Exists(PendingDatabasePath)
-                            && string.Equals(databaseUpdate.DownloadHash, Hasher.HashFile(PendingDatabasePath), StringComparison.OrdinalIgnoreCase);
-                        if (!isCurrent && !isPending)
-                            database = DownloadCompressedUpdate(databaseUpdate, cancel);
+                        database = DownloadCompressedUpdate(databaseUpdate, cancel);
                     }
                 }
                 catch (Exception e) { complete = false; LogUpdateFailure(e, cancel); }
@@ -2440,20 +2624,64 @@ namespace Eclusa
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
 #if !DEBUG  // don't install anything during debug
+            // Checked again here, against the floor as it is now: this is the check that counts. The floor rises only
+            // when the module's file is in place (installed or waiting), so a module that was refused or failed to
+            // install never raises it.
+            UpdateModule? hostsModule = update.Descriptor.GetModule(UpdateDescriptor.MODULE_NAME_HOSTS);
             try
             {
-                if (update.HostsFile is not null)
-                    HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+                if ((hostsModule is not null) && AcceptsModule(hostsModule, HostsFileManager.GetCustomHostsHash(), null))
+                {
+                    if (update.HostsFile is not null)
+                        HostsUpdateInstall(new MemoryStream(update.HostsFile, false));
+                    if (ModuleSerials.Evaluate(hostsModule, null, HostsFileManager.GetCustomHostsHash(), null) == ModuleSerials.Offer.UpToDate)
+                        RaiseModuleFloor(hostsModule);
+                }
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 
+            UpdateModule? databaseModule = update.Descriptor.GetModule(UpdateDescriptor.MODULE_NAME_DATABASE);
             try
             {
-                if (update.DatabaseFile is not null)
-                    DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+                if ((databaseModule is not null)
+                    && AcceptsModule(databaseModule, HashIfPresent(DatabaseClasses.AppDatabase.DBPath), HashIfPresent(PendingDatabasePath)))
+                {
+                    if (update.DatabaseFile is not null)
+                        DatabaseUpdateInstall(new MemoryStream(update.DatabaseFile, false));
+
+                    string? installed = HashIfPresent(DatabaseClasses.AppDatabase.DBPath);
+                    string? pending = HashIfPresent(PendingDatabasePath);
+                    // The stored floor only: the waiting file's serial is at most that, and what this build shipped says
+                    // nothing about it.
+                    if ((ModuleFloors is Dictionary<string, DateTime> stored)
+                        && ModuleSerials.SupersedesPending(databaseModule, ModuleSerials.FloorOf(stored, databaseModule.Component, null), installed, pending))
+                    {
+                        Utils.Log($"The waiting database update is older than the installed database ({databaseModule.ComponentVersion}); it is dropped.", Utils.LOG_ID_SERVICE);
+                        DeletePendingDatabase();
+                        pending = null;
+                    }
+                    if (ModuleSerials.Evaluate(databaseModule, null, installed, pending) == ModuleSerials.Offer.UpToDate)
+                        RaiseModuleFloor(databaseModule);
+                }
             }
             catch (Exception e) { Utils.LogException(e, Utils.LOG_ID_SERVICE); }
 #endif
+        }
+
+        // Service thread: false, logged, for a module older than the newest accepted (or with no readable serial).
+        private bool AcceptsModule(UpdateModule module, string? installedHash, string? pendingHash)
+        {
+            if (ModuleFloors is not Dictionary<string, DateTime> floors)
+            {
+                Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): the serials already accepted cannot be read now.", Utils.LOG_ID_SERVICE);
+                return false;
+            }
+            DateTime? floor = ModuleSerials.FloorOf(floors, module.Component);
+            if (ModuleSerials.Evaluate(module, floor, installedHash, pendingHash) != ModuleSerials.Offer.Older)
+                return true;
+            string newest = floor.HasValue ? ModuleSerials.Format(floor.Value) : "none";
+            Utils.Log($"Refused the {module.Component} update ({module.ComponentVersion ?? "no serial"}): it is older than the newest already accepted or installed with Eclusa ({newest}).", Utils.LOG_ID_SERVICE);
+            return false;
         }
 
         // The decompressed module, or null if it is not the file the signed descriptor names.
@@ -2528,6 +2756,9 @@ namespace Eclusa
 
             // Signed and hashed by the update descriptor; it must also load, or it is not used at all.
             DatabaseClasses.AppDatabase candidate = SerializationHelper.Deserialize(bytes, new DatabaseClasses.AppDatabase());
+            // A refused database leaves alone any other one already waiting for the user: that one was accepted on its own.
+            if (RefusesDatabase(candidate))
+                return;
             List<string> changed = ChangedDatabaseEntries(GlobalInstances.AppDatabase, candidate, DatabaseEntriesInUse());
             if (changed.Count == 0)
             {
@@ -2537,17 +2768,21 @@ namespace Eclusa
             }
 
             // It would change what special exceptions in use allow or block: it waits for the user.
-            using (var afu = new AtomicFileUpdater(PendingDatabasePath))
-            {
-                File.WriteAllBytes(afu.TemporaryFilePath, bytes);
-                afu.Commit();
-            }
-#if !DEBUG
-            FilesystemProtection.EnsureFile(PendingDatabasePath, UserAccess.ReadOnly);
-#endif
+            WriteServiceOnlyFile(PendingDatabasePath, bytes);
             Utils.Log($"A database update changes special exceptions in use ({string.Join(", ", changed)}); it waits until it is applied in Manage.", Utils.LOG_ID_SERVICE);
             VisibleState.PendingDatabaseChanges = changed;
             GlobalInstances.ServerChangeset = Guid.NewGuid();
+        }
+
+        // A database with a rule that cannot be read as written is not used, even signed: one of its blocks would cover more
+        // than it says (a blocklist every port), one of its permits would be missing.
+        private static bool RefusesDatabase(DatabaseClasses.AppDatabase candidate)
+        {
+            string? problem = RuleBuild.FirstProblem(candidate);
+            if (problem is null)
+                return false;
+            Utils.Log($"The database update is not used: {problem}.", Utils.LOG_ID_SERVICE);
+            return true;
         }
 
         private void InstallDatabase(byte[] bytes)
@@ -2597,6 +2832,19 @@ namespace Eclusa
                 return !apply;
             }
 
+            // Neither applied nor dropped while the serials already accepted cannot be read: it waits.
+            if (ModuleFloors is not Dictionary<string, DateTime> floors)
+                return !apply;
+
+            // One left from before an installer upgrade that shipped a newer database is never applied, by any caller,
+            // even when it cannot be deleted (a program holding it open): it would take that database back.
+            if (ModuleSerials.PendingPredatesShipped(ModuleSerials.FloorOf(floors, UpdateDescriptor.MODULE_NAME_DATABASE, null), ModuleSerials.Shipped))
+            {
+                Utils.Log("The waiting database update is older than the database installed with Eclusa; it is dropped.", Utils.LOG_ID_SERVICE);
+                DeletePendingDatabase();
+                return !apply;
+            }
+
             byte[] bytes;
             DatabaseClasses.AppDatabase candidate;
             try
@@ -2613,6 +2861,11 @@ namespace Eclusa
             catch (Exception e)
             {
                 Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                DeletePendingDatabase();
+                return !apply;
+            }
+            if (RefusesDatabase(candidate))
+            {
                 DeletePendingDatabase();
                 return !apply;
             }
@@ -2665,18 +2918,12 @@ namespace Eclusa
         internal static bool PruneExpiredRules(ServerConfiguration config, bool system_rebooted)
         {
             bool config_changed = false;
+            DateTime now = DateTime.UtcNow;
 
             List<FirewallExceptionV3> exs = config.ActiveProfile.AppExceptions;
             for (int i = exs.Count - 1; i >= 0; --i)
             {
-                // Timer values above zero are the number of minutes to stay active
-
-                if (system_rebooted && (exs[i].Timer == AppExceptionTimer.Until_Reboot))
-                {
-                    exs.RemoveAt(i);
-                    config_changed = true;
-                }
-                else if (((int)exs[i].Timer > 0) && (exs[i].CreationDate.AddMinutes((double)exs[i].Timer) <= DateTime.UtcNow))
+                if ((system_rebooted && (exs[i].Timer == AppExceptionTimer.Until_Reboot)) || HasExpired(exs[i], now))
                 {
                     exs.RemoveAt(i);
                     config_changed = true;
@@ -2686,14 +2933,29 @@ namespace Eclusa
             return config_changed;
         }
 
+        // Whether a temporary exception (a timer above zero: the minutes it lasts) has ended. Subtracting two dates cannot
+        // overflow, where adding minutes to DateTime.MaxValue threw, every minute, outside any handler. One dated more than a
+        // minute after now (an older configuration, an edited file, a clock set back) has ended too: it fails closed.
+        internal static bool HasExpired(FirewallExceptionV3 ex, DateTime utcNow)
+        {
+            if ((int)ex.Timer <= 0)
+                return false;
+            TimeSpan age = utcNow - ex.CreationDate;
+            return (age < -TimeSpan.FromMinutes(1)) || (age >= TimeSpan.FromMinutes((int)ex.Timer));
+        }
+
         private PipeMessage ProcessCmd(PipeRequest request)
         {
             PipeMessage req = request.Request;
             // Elevation first, against the current mode: the quick check on the pipe thread saw the mode of a moment ago.
             if (request.FromPipe && NeedsElevation(req.Type, VisibleState.Mode, (req as PipeMessageModeSwitch)?.Mode, ActiveConfig.Service.RequireAdminForChanges, request.CallerIsAdmin))
                 return PipeMessageError.Instance;
-            if (request.FromPipe && !IsAuthorized(request))
-                return PipeMessageLocked.Instance;
+            if (request.FromPipe)
+            {
+                PasswordCheck check = Authorize(request, out TimeSpan wait);
+                if (check != PasswordCheck.Right)
+                    return RefusalFor(req.Type, check, wait);
+            }
 
             switch (req.Type)
             {
@@ -2848,13 +3110,28 @@ namespace Eclusa
 
                             try
                             {
+                                // Whether the controller sent the exception lists (Manage, an import) or left them to the
+                                // service (a tray option), before they are put back.
+                                bool sentLists = !args.Config.ExceptionsOmitted;
                                 args.Config.RestoreOmittedExceptions(ActiveConfig.Service);
+                                // An exception for no particular program would apply to every program: it is not kept, whatever
+                                // wrote it (an imported or edited file).
+                                List<string> withoutProgram = args.Config.RemoveExceptionsWithoutProgram();
+                                if (withoutProgram.Count > 0)
+                                    Utils.Log($"Ignored exceptions that name no program: {string.Join(", ", withoutProgram)}.", Utils.LOG_ID_SERVICE);
                                 // Pins are the service's to take: keep only those the current configuration already has.
                                 var currentExceptions = new List<FirewallExceptionV3>();
                                 foreach (var profile in ActiveConfig.Service.Profiles)
                                     currentExceptions.AddRange(profile.AppExceptions);
+                                // Ids and dates are the service's too: a controller cannot take an Id of the service's own
+                                // rules, extend a temporary exception or date one in the future.
+                                DateTime now = DateTime.UtcNow;
                                 foreach (var profile in args.Config.Profiles)
+                                {
                                     ExecutablePins.SanitizeIncoming(profile.AppExceptions, currentExceptions);
+                                    RenameReservedIds(profile.AppExceptions);
+                                    ServerProfileConfiguration.DateFromController(profile.AppExceptions, currentExceptions, now);
+                                }
 
                                 // The version is the service's: a controller of an older version must not make the next start
                                 // upgrade (and so undo choices in) a configuration that is already current.
@@ -2871,6 +3148,10 @@ namespace Eclusa
                                 args.Config.StartupMode = ActiveConfig.Service.StartupMode;
                                 // The copy can hold temporary exceptions that expired while it was being edited.
                                 PruneExpiredRules(args.Config, false);
+                                // Lists the controller wrote are put in order by the service, as Manage does when it opens
+                                // them: one exception per program and kind, the newer edit in place of the older.
+                                if (sentLists)
+                                    args.Config.Normalize();
 
                                 CommitServerConfig(args.Config);
                                 // The rules follow the saved settings even if the hosts file cannot be updated.
@@ -2895,11 +3176,14 @@ namespace Eclusa
                 case MessageType.ADD_EXCEPTIONS:
                     {
                         // The user chose a window, a process or an executable. The one-use key was checked and used up
-                        // (IsAuthorized); only these exceptions are added, to the configuration as it is now.
+                        // (Authorize); only these exceptions are added, to the configuration as it is now.
                         var args = (PipeMessageAddExceptions)req;
                         if (!IsValidTrayAddition(args.Exceptions))
                         {
-                            Utils.Log("Refused exceptions from the tray that are not for particular programs.", Utils.LOG_ID_SERVICE);
+                            var kinds = new List<string>();
+                            foreach (FirewallExceptionV3? ex in args.Exceptions)
+                                kinds.Add((ex?.Subject is null) ? "none" : ex.Subject.SubjectType + (ExceptionSubject.NamesProgram(ex.Subject) ? string.Empty : " naming no program"));
+                            Utils.Log($"Refused exceptions from the tray that are not for particular programs ({args.Exceptions.Count}: {string.Join(", ", kinds)}).", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
 
@@ -2909,6 +3193,11 @@ namespace Eclusa
                             foreach (var profile in ActiveConfig.Service.Profiles)
                                 currentExceptions.AddRange(profile.AppExceptions);
                             ExecutablePins.SanitizeIncoming(args.Exceptions, currentExceptions);
+                            // Made now, by the service's clock: a temporary exception lasts what the user chose. The Ids
+                            // stay, so that an edit from the notice after an Allow takes the place of the exception it was
+                            // made from; an Id never removes another program's exception (TakesPlaceOf).
+                            RenameReservedIds(args.Exceptions);
+                            ServerProfileConfiguration.DateAsNew(args.Exceptions, DateTime.UtcNow, newIds: false);
 
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
                             changed.ActiveProfile.AddExceptions(args.Exceptions, args.SetInForm ? ExceptionAddMode.Replace : ExceptionAddMode.Allow);
@@ -2940,20 +3229,28 @@ namespace Eclusa
                         }
                         // Checked again on the file itself, uncached: a renamed copy of a program that runs other
                         // programs' code is refused even if the file was swapped after its prompt was queued.
-                        if (CodeRunnerPrograms.Is(args.AppPath))
+                        if (ExecutablePins.IsCodeRunner(args.AppPath))
                         {
                             Utils.Log($"Refused an AutoLearn Allow for a program that runs other programs' code: {args.AppPath}", Utils.LOG_ID_SERVICE);
                             return PipeMessageError.Instance;
                         }
 
+                        // What is stored is the service's own grant for the prompt it queued: the controller only asks.
+                        List<FirewallExceptionV3>? grant = AutoLearnGrantFor(args, AutoLearnQueue, ActiveConfig.Service.ActiveProfile.AppExceptions,
+                            subj => GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _), out string? refusal, out bool differs);
+                        if (grant is null)
+                        {
+                            Utils.Log($"Refused an AutoLearn Allow for {args.AppPath}: {refusal}.", Utils.LOG_ID_SERVICE);
+                            return PipeMessageError.Instance;
+                        }
+                        if (differs)
+                            Utils.Log($"An AutoLearn Allow for {args.AppPath} asked for less than, or other than, what its prompt allows; the service stored what its prompt allows.", Utils.LOG_ID_SERVICE);
+
                         Guid revisionBefore = ActiveConfig.Service.Revision;
                         try
                         {
-                            // The service pins the file itself when it installs the rules.
-                            foreach (var ex in args.Exceptions)
-                                ex.Pin = null;
                             ServerConfiguration changed = Utils.DeepClone(ActiveConfig.Service);
-                            changed.ActiveProfile.AddExceptions(args.Exceptions);
+                            changed.ActiveProfile.AddExceptions(grant);
                             CommitServerConfig(changed);
                             InstallFirewallRules();
                         }
@@ -2963,7 +3260,8 @@ namespace Eclusa
                             return PipeMessageError.Instance;
                         }
 
-                        return args.CreateResponse(revisionBefore, ActiveConfig.Service.Revision);
+                        // The exceptions go back as the service stored them, so that an open Manage adds the same.
+                        return args.CreateResponse(grant, revisionBefore, ActiveConfig.Service.Revision);
                     }
                 case MessageType.QUEUE_WILDCARD_SCAN:
                     {
@@ -3049,8 +3347,8 @@ namespace Eclusa
                         // This only checks the password (Manage asks for it when it opens); the service stays locked and
                         // each change carries the password itself. During AutoLearn the answer also carries the AutoLearn
                         // key, for a controller that has none or whose key was revoked.
-                        bool success = PasswordLock.Verify(args.Password);
-                        if (success)
+                        PasswordCheck check = PasswordLock.Check(args.Password, CallerOf(request), out TimeSpan wait);
+                        if (check == PasswordCheck.Right)
                         {
                             string? key = IssueKey(args.Purpose, request);
                             if (VisibleState.Mode != FirewallMode.Learning)
@@ -3061,7 +3359,7 @@ namespace Eclusa
                         }
                         else
                         {
-                            return PipeMessageError.Instance;
+                            return RefusalFor(MessageType.UNLOCK, check, wait);
                         }
                     }
                 case MessageType.RELEASE_KEY:
@@ -3092,12 +3390,11 @@ namespace Eclusa
                     }
                 case MessageType.GET_PROCESS_PATH:
                     {
-                        var args = (PipeMessageGetProcessPath)req;
-                        string path = Utils.GetPathOfProcess(args.Pid);
-                        if (string.IsNullOrEmpty(path))
-                            return PipeMessageError.Instance;
-                        else
-                            return args.CreateResponse(path);
+                        // Not logged when refused: Connections asks once per unknown process on every refresh.
+                        return AnswerGetProcessPath((PipeMessageGetProcessPath)req, request.CallerSessionId,
+                            () => (request.CallerProcessId is uint callerPid) ? ProcessManager.GetProcessUserSid(callerPid) : null,
+                            key => ViewKeys.Validate(key, request.CallerProcessId, request.CallerSessionId, DateTime.UtcNow),
+                            Utils.GetPathSessionAndUserOfProcess);
                     }
                 case MessageType.SET_PASSPHRASE:
                     {
@@ -3144,9 +3441,9 @@ namespace Eclusa
                         using var unlock = FileLocker.UnlockTemporarily(PasswordLock.PasswordFilePath);
                         try
                         {
+                            // The cooldowns that a forgotten password usually built up end with the reset (SetPass clears
+                            // both counts).
                             PasswordLock.SetPass(args.Password);
-                            // The cooldown that a forgotten password usually built up ends with the reset.
-                            PasswordLock.ResetRateLimit();
                             RevokeAllKeys();
                             GlobalInstances.ServerChangeset = Guid.NewGuid();
                             Utils.Log("The password was reset by an administrator.", Utils.LOG_ID_SERVICE);
@@ -3225,13 +3522,12 @@ namespace Eclusa
                             return PipeMessageError.Instance;
 
                         var args = (PipeMessageSimple)req;
-                        bool wasWanted = SelfUpdateRuleInstalled;
                         SelfUpdateWindowUntil = DateTime.UtcNow + SelfUpdateWindow;
-                        if (!wasWanted)
-                        {
-                            Utils.Log($"Eclusa's own update connection is allowed for {SelfUpdateWindow.TotalMinutes} minutes for a manual update check.", Utils.LOG_ID_SERVICE);
+                        // Logged every time: for these minutes any elevated Eclusa.exe, in any session, may reach HTTPS.
+                        Utils.Log($"Eclusa's own update connection is open to elevated Eclusa processes for {SelfUpdateWindow.TotalMinutes} minutes, for a manual update check by process {request.CallerProcessId?.ToString(CultureInfo.InvariantCulture) ?? "?"} in session {request.CallerSessionId?.ToString(CultureInfo.InvariantCulture) ?? "?"}.", Utils.LOG_ID_SERVICE);
+                        // Installed before the answer, in WFP and in Windows Firewall, so the updater can connect once answered.
+                        if (SelfUpdateRuleSidInstalled != SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
                             InstallFirewallRules();
-                        }
                         return args.CreateResponse();
                     }
                 case MessageType.MINUTE_TIMER:
@@ -3267,7 +3563,7 @@ namespace Eclusa
                         }
 
                         // A manual update check's window for Eclusa's own connection has closed.
-                        if (SelfUpdateRuleInstalled != SelfUpdateRuleWanted(ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
+                        if (SelfUpdateRuleSidInstalled != SelfUpdateRuleSid(FirewallModeBlockAll, ActiveConfig.Service.AutoUpdateCheck, SelfUpdateWindowUntil, DateTime.UtcNow))
                             rule_reload_needed = true;
 
                         // A pinned file that changed (or changed back) without the folder watcher noticing.
@@ -3459,6 +3755,12 @@ namespace Eclusa
             string customHostsPath = Path.Combine(AppPaths.AppDataPath, "hosts.custom");
             if (File.Exists(customHostsPath))
                 FilesystemProtection.EnsureFile(customHostsPath, UserAccess.None);
+            // Users could read these in earlier versions, and so hold them open (WriteServiceOnlyFile).
+            foreach (string serviceOnly in new[] { ModuleSerialsPath, PendingDatabasePath })
+            {
+                if (File.Exists(serviceOnly))
+                    FilesystemProtection.EnsureFile(serviceOnly, UserAccess.None);
+            }
 #endif
             FilesystemProtection.EnsureFolder(AppPaths.PrivateTemp, UserAccess.None);
             FilesystemProtection.EnsureFile(DatabaseClasses.AppDatabase.DBPath, UserAccess.ReadOnly);
@@ -3575,6 +3877,12 @@ namespace Eclusa
             bool? sigVerifyCache = null;
             FirewallExceptionV3? bestMatch = null;
 
+            // The pattern and the template's signer are checked on the file .NET finds under the path, the copy's pin and
+            // rule on the file its NT name names (ExecutablePins.FileAt): for a path that is not plain ("app-6.6.6.\")
+            // those are two files, and a signed decoy would vouch for another program. Updates never install there.
+            if (!ExecutablePins.IsPlain(executablePath))
+                return false;
+
             // Get list of all templates that might not match the executable, but at least apply to the same filename
             string exeFileName = Path.GetFileName(executablePath);
             if (!WildcardTemplates.TryGetValue(exeFileName, out var possibleTemplates))
@@ -3610,7 +3918,7 @@ namespace Eclusa
                 return false;
 
             bool needsPin = NeedsPinCached(executablePath);
-            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, CodeRunnerPrograms.Is(executablePath),
+            WildcardCloneDecision decision = DecideWildcardClone(bestMatch, needsPin, ExecutablePins.IsCodeRunner(executablePath),
                 () => ExecutablePins.GetValidSignerAndIssuer(executablePath), () => ExecutablePins.GetVersionNames(executablePath));
             if (decision != WildcardCloneDecision.Allowed)
             {
@@ -3677,12 +3985,13 @@ namespace Eclusa
                         string exePath = exeSubj.ExecutablePath;
                         UserSubjectExes.Add(exePath);
 
-                        if ((ex.WildcardPattern is not null)
-                            && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern)))
+                        // A template is filed under its program's file name: an exception without a path (a service whose
+                        // image path could not be read) has none, and is no template. Nothing here may throw, not even for a
+                        // path no file can have ('|', '"'): every rule install would, and the filters would stay as they were.
+                        string? exeName = (ex.WildcardPattern is null) ? null : TemplateFileName(exePath);
+                        if (!Utils.IsNullOrEmpty(exeName)
+                            && (WildcardValidation.Success == WildcardPathMatcher.IsPatternSyntaxValid(ex.WildcardPattern!)))
                         {
-                            string exeName = Path.GetFileName(exePath);
-                            Debug.Assert(!Utils.IsNullOrEmpty(exeName));
-
                             if (!WildcardTemplates.TryGetValue(exeName, out var exeWildcardTemplates))
                                 WildcardTemplates.Add(exeName, new() { ex });
                             else
@@ -3698,6 +4007,16 @@ namespace Eclusa
             {
                 GetRulesForException(FilterGroup.User, ex, outRules, (ulong)FilterWeights.UserPermit, (ulong)FilterWeights.UserBlock);
             }
+        }
+
+        // The file name Path.GetFileName gives for a program's path (the part after the last '\\', '/' or ':'), without
+        // its check for characters no path can hold, which throws: null when there is none.
+        internal static string? TemplateFileName(string? path)
+        {
+            if (Utils.IsNullOrEmpty(path))
+                return null;
+            string name = path.Substring(path.LastIndexOfAny(new[] { '\\', '/', ':' }) + 1);
+            return (name.Length == 0) ? null : name;
         }
 
         // Earlier events belong to filters this service did not install, so it cannot tell why they were blocked.
@@ -3827,7 +4146,7 @@ namespace Eclusa
                     return cached;
             }
 
-            bool result = CodeRunnerPrograms.Is(path);
+            bool result = ExecutablePins.IsCodeRunner(path);
             lock (CodeRunnerCacheLock)
             {
                 if (CodeRunnerCache.Count >= 1024)
@@ -3925,7 +4244,7 @@ namespace Eclusa
                 return PipeMessageError.Instance;
             }
             // Quick refusal of a change that needs the password and carries none, or that no password can authorize because
-            // none is set. The password itself is checked on the service thread (IsAuthorized), against the state at the
+            // none is set. The password itself is checked on the service thread (Authorize), against the state at the
             // moment the change is applied.
             if (IsRefusedWithoutPassword(reqMsg, VisibleState.Mode, callerIsAdmin)
                 || (NeedsPassword(reqMsg, VisibleState.Mode, callerIsAdmin) && (PasswordLock.AuthorizationOf(reqMsg) is null)))

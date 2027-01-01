@@ -1,9 +1,11 @@
 """Block A of Docs/testes-vm.md. Each test starts from a saved state of the VM, so one failure does not spoil the next."""
 import base64
+import json
 import os
 import re
 import socket
 import time
+import uuid
 
 from driver import ANA, APPS, PASSWORD, RUI, SITE, Failed
 from vm import VmError
@@ -863,6 +865,12 @@ def a34(s):
     s.check(540 < again < 720, f"10 minutes after it was last shown ({again:.0f} s)")
     s.close_window("beta")
     # A click on it asks Windows for elevation, and the elevated tray for the password; another program brings it back.
+    # The notice that came back has been on screen for up to 8 s by now, and Windows takes it away about then: twice on
+    # 31 December the click came as it went, and reached nobody. So it is left to go, and the fresh one that another
+    # program brings is clicked as soon as it is in place, as when this passed.
+    gone = time.time() + 60
+    while s.there(0, **ELEVATION_BALLOON) and time.time() < gone:
+        time.sleep(1)
     click_balloon(s, lambda: s.connects("delta"), ELEVATION_BALLOON)
     s.check(s.elevation(), "the notice asks Windows for elevation")
     s.expect_password_prompt("the notice was clicked")
@@ -874,16 +882,19 @@ def a34(s):
 def a15(s):
     window = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
 
-    def delta_listed():
+    def set_box(box, on, what):
         # The window may still be opening: a click that lands beside the box leaves it as it was.
         for attempt in (1, 2, 3):
-            if s.ui("find", id="chkShowBlocked", **window)["checked"]:
+            if s.ui("find", id=box, **window)["checked"] == on:
                 break
             if attempt > 1:
-                s.note(f"'Show blocked apps' is still off after click {attempt - 1}")
-            s.ui("click", id="chkShowBlocked", **window)
+                s.note(f"'{what}' is still {'off' if on else 'on'} after click {attempt - 1}")
+            s.ui("click", id=box, **window)
             time.sleep(1)
-        s.check(s.ui("find", id="chkShowBlocked", **window)["checked"], "'Show blocked apps' is on")
+        s.check(s.ui("find", id=box, **window)["checked"] == on, f"'{what}' is {'on' if on else 'off'}")
+
+    def delta_listed():
+        set_box("chkShowBlocked", True, "Show blocked apps")
         s.check(s.connects("delta") == "denied", "delta is blocked")
         began = time.time()
         while not s.there(4, name=r"^delta\.exe", **window):
@@ -915,6 +926,11 @@ def a15(s):
     s.give_password()
     s.ui("find", 15, **window)
     s.check(not s.consent_open(), "looking needs no elevation")
+    # Services, in session 0, are still named for the tray without elevation, through the service.
+    set_box("chkShowListen", True, "Show listening ports")
+    s.ui("click", id="btnRefresh", **window)
+    s.check(bool(s.there(15, name=r"^(lsass|wininit|services)\.exe", **window)), "a service that listens is listed by its name")
+    set_box("chkShowListen", False, "Show listening ports")
     delta_listed()
     s.vm.screenshot("connections")
     unblock_delta()
@@ -1200,6 +1216,118 @@ def a40(s):
     s.check(len(found) == 1, f"one icon: the trays that went took theirs with them ({found})")
 
 
+@test("A42", "importar: a revisão diz o que o ficheiro abre, e uma exceção de pacote sem SID não abre nada", "allowed")
+def a42(s):
+    # An exported file with two exceptions added by hand: delta, and an app package without a package SID, which earlier
+    # versions installed as a permission for every program.
+    crafted = r"C:\Users\Public\crafted.eclusa"
+    s.export_settings(EXPORTED)
+    config = json.loads(base64.b64decode(s.ps(rf"[Convert]::ToBase64String([IO.File]::ReadAllBytes('{EXPORTED}'))")).decode("utf-8-sig"))
+    service = config["Service"]
+    profile = next(p for p in service["Profiles"] if p["ProfileName"] == service["ActiveProfileName"])
+    store = {"SubjectType": 4, "DisplayName": "Store for everyone", "Publisher": "x", "PublisherId": "x"}
+    for subject in ({"SubjectType": 2, "ExecutablePath": rf"{APPS}\delta.exe"}, store):
+        profile["AppExceptions"].append({"Id": str(uuid.uuid4()), "Subject": subject, "Policy": {"PolicyType": 2}})
+    data = base64.b64encode(json.dumps(config).encode("utf-8")).decode()
+    s.ps(rf"[IO.File]::WriteAllBytes('{crafted}', [Convert]::FromBase64String('{data}'))")
+    before = s.exceptions()
+
+    review = s.import_settings(crafted, answer="No")
+    s.check("delta.exe" in review and "Store for everyone" in review, f"the review names what the file allows and what Eclusa ignores: {review[:400]!r}")
+    s.check(not s.there(3, proc="Eclusa", name="configuration file has been successfully"), "No imports nothing")
+    s.check(s.listed() == before, "Manage still lists its own exceptions")
+    s.close_manage()
+
+    s.import_settings(crafted)
+    s.expect_network("delta", "allowed by the imported file")
+    s.expect_curl_blocked("the package exception without a SID opens nothing")
+    s.expect_blocked("epsilon", "the package exception without a SID opens nothing")
+    s.check("store for everyone" not in s.exceptions(), "the service did not keep it")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 200 -ErrorAction SilentlyContinue; exit 0")
+    s.check("Ignored exceptions that name no program" in log, "the service logs what it ignored")
+
+
+@test("A41", "palavras-passe erradas sem elevação não travam a password dada na Eclusa elevada", "allowed")
+def a41(s):
+    connections = dict(proc="Eclusa", win="ConnectionsForm|Connections - Eclusa")
+    log = r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 300 -ErrorAction SilentlyContinue; exit 0"
+
+    def show_connections(password, why):
+        s.tray("Show connections")
+        s.expect_password_prompt(why)
+        s.give_password(password)
+        s.check(not s.there(3, **connections), f"Connections stays closed: {why}")
+
+    def guess(n):
+        # A program without elevation that keeps guessing goes through the same pipe as this tray.
+        show_connections(f"wrong-guess-{n}", f"wrong password {n}, without elevation")
+        if s.notification_has_keyboard():
+            s.dismiss_notification()
+
+    def leave_block_all_elevated(why):
+        s.expect_password_prompt(f"leaving Block all in the elevated tray: {why}")
+        s.give_password()
+        s.expect_network("alpha", f"the elevated tray's password is checked during the wait: {why}")
+
+    s.check(not s.tray_elevated(), "the tray runs without elevation")
+    s.tray("Change mode", "Block all")
+    time.sleep(3)
+    s.expect_blocked("alpha", "Block all")
+
+    # Eleven wrong passwords, each as soon as the service checks one again (the wait doubles from 2 s after the fifth),
+    # end in a wait of 128 s for every caller without elevation.
+    for n in range(1, 12):
+        guess(n)
+        if n == 1:
+            s.check(bool(s.toast("Unlock failed")), "a password the service checked is called wrong")
+        if 5 <= n < 11:
+            time.sleep(2 ** (n - 4) + 1)
+    def notification_on_screen():
+        return any(w.get("class") == "Windows.UI.Core.CoreWindow" and "notification" in (w.get("name") or "").lower() for w in s.ui("windows"))
+
+    began = time.time()
+    show_connections(PASSWORD, "the right password, during the wait")
+    # A notice on screen stays while the mouse is over it or nobody uses the computer, and the next waits for it. Of the
+    # refusals that came meanwhile only the newest waits: at most the one on screen, and one Windows may hold back, are older.
+    stale = 0
+    while not (notice := s.toast(r"without administrator rights.*Elevate")) and (stale < 2) and notification_on_screen():
+        stale += 1
+        s.note(f"an older notice is on screen: dismissed ({stale})")
+        s.dismiss_notification()
+    s.check(bool(notice), f"the tray says that only an elevated Eclusa checks the password now, and for how long ({notice}; {stale} older notices dismissed first)")
+
+    s.tray("Change mode", "Normal protection")
+    s.elevation()
+    leave_block_all_elevated("option on")
+    took = time.time() - began
+    s.check(took < 120, f"while the wait for callers without elevation lasted ({took:.0f} s of 128)")
+
+    lines = s.ps(log).splitlines()
+    wrong = [l for l in lines if "A password was refused: it is not the password" in l]
+    named = r"process \d+ \(C:\\Program Files\\Eclusa\\Eclusa\.exe\), session \d+, without elevation"
+    s.check(len(wrong) >= 11 and all(re.search(named, l) for l in wrong[-11:]), f"the log names the process, its program, session and elevation ({wrong[-1:]})")
+    s.check(any("Failed tries in a row without elevation: 11." in l for l in wrong), "and counts the tries without elevation")
+    s.check(any("none is checked until the wait is over" in l and "without elevation" in l for l in lines), "the right password refused during the wait is logged too")
+
+    # With "Require admin rights for changes" off, the tray without elevation sends the switch itself; refused during the
+    # wait, it offers the switch in an elevated tray at once.
+    s.open_manage()
+    s.checkbox("chkRequireAdminForChanges", False)
+    s.apply_manage()
+    s.check(s.ui("gone", 15, **s.MANAGE), "the option is off")
+    s.tray("Change mode", "Block all")
+    time.sleep(3)
+    s.expect_blocked("alpha", "Block all again")
+    s.start_tray(elevated=False)
+    time.sleep(max(0, began + 132 - time.time()))
+    guess(12)       # counted: the wait after it is 256 s
+    s.tray("Change mode", "Normal protection")
+    s.expect_password_prompt("leaving Block all without elevation, option off")
+    s.give_password()
+    s.check(s.elevation(), "refused during the wait, the switch is offered in an elevated tray")
+    leave_block_all_elevated("option off")
+
+
 # ---- failure, upgrade and removal ----
 
 @test("A20", "o serviço cai: a rede fica bloqueada e ele volta sozinho", "allowed")
@@ -1380,6 +1508,78 @@ def a38(s):
     s.expect_curl_blocked("the filters stay")
     s.ps("sc.exe config Eclusa start= auto | Out-Null; Start-Service Eclusa")
     s.check(wait_icon(s, "Normal", 60), "and Normal again once the service is back")
+
+
+def update_rule_users(s):
+    """Whose token Eclusa's own update rule asks for: (Windows Firewall, WFP), as the SDDL texts each one holds."""
+    mirror = s.ps(r"""
+        @(Get-NetFirewallRule -Group Eclusa -Direction Outbound | Get-NetFirewallSecurityFilter |
+            ? { $_.LocalUser -and $_.LocalUser -ne 'Any' } | % LocalUser | Sort-Object -Unique) -join ' '""")
+    wfp = s.ps(r"""
+        netsh wfp show filters file=C:\vmtest\out\wfp.xml | Out-Null
+        [xml]$x = Get-Content C:\vmtest\out\wfp.xml
+        @($x.SelectNodes('//item[filterKey]') | ? { $_.providerKey -match '9c4f72e1-5b8a-4d3e-8f19-3a7c6e2d9b45' } |
+            % { $_.SelectNodes('.//item[fieldKey="FWPM_CONDITION_ALE_USER_ID"]') } | % { $_.conditionValue.InnerText } |
+            Sort-Object -Unique) -join ' '""")
+    return mirror, wfp
+
+
+def only(sddls, *sids):
+    """Every token limit found allows exactly one of these SIDs (as a SID or its SDDL alias)."""
+    found = re.findall(r"\(A;;CC;;;([^)]+)\)", sddls)
+    return bool(found) and all(sid in sids for sid in found)
+
+
+SYSTEM_ONLY, ADMINISTRATORS = ("SY", "S-1-5-18"), ("BA", "S-1-5-32-544")
+
+
+def update_connections(s, since, pid=None):
+    """Eclusa.exe's connections to port 443 that WFP let through and blocked since `since`, from Windows' audit."""
+    lines = s.ps(rf"""
+        Get-WinEvent -FilterHashtable @{{ LogName = 'Security'; Id = 5156, 5157; StartTime = [datetime]'{since}' }} -ErrorAction SilentlyContinue |
+            ? {{ $_.Message -match '\\eclusa\.exe' -and $_.Message -match 'Destination Port:\s+443\b' }} |
+            % {{ "$($_.Id) $([regex]::Match($_.Message, 'Process ID:\s+(\d+)').Groups[1].Value)" }}; exit 0""").split()
+    events = list(zip(lines[::2], lines[1::2]))
+    mine = [(id, p) for id, p in events if (pid is None) or (p == str(pid))]
+    return [p for id, p in mine if id == "5156"], [p for id, p in mine if id == "5157"]
+
+
+@test("A43", "a ligação da Eclusa às atualizações só serve o serviço, e um administrador só durante 10 minutos depois de procurar atualizações", "allowed")
+def a43(s):
+    # Windows' audit of WFP connections, allowed and blocked, shows whose connections pass.
+    s.ps(f"auditpol /set /subcategory:'{AUDIT}' /success:enable /failure:enable | Out-Null")
+    mirror, wfp = update_rule_users(s)
+    s.check(only(mirror, *SYSTEM_ONLY), f"with automatic checks on, the rule in Windows Firewall is for the service alone ({mirror or 'none'})")
+    s.check(only(wfp, *SYSTEM_ONLY), f"and so is the WFP filter ({wfp or 'none'})")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -ErrorAction SilentlyContinue; exit 0")
+    refused = [line for line in log.splitlines() if "Eclusa.exe" in line and re.search(r"refused part of the rule|rejected the", line)]
+    s.check(not refused, f"Windows Firewall took the rule as it is ({refused or 'nothing refused'})")
+
+    # The service's own check: it is due (no release has ever been read), and runs within a minute or two of a start.
+    since = s.ps("Get-Date -Format o")
+    s.ps(f"Stop-Process -Id {s.service_pid()} -Force")
+    s.check(s.wait_service() and s.service_pid(), "the service comes back")
+    service, end = s.service_pid(), time.time() + 180
+    while time.time() < end:
+        passed, blocked = update_connections(s, since, service)
+        if passed or blocked:
+            break
+        time.sleep(10)
+    s.check(passed and not blocked, f"the service's update check reaches the server ({len(passed)} through, {len(blocked)} blocked)")
+
+    # An administrator's manual check opens it to elevated Eclusa processes, and says who asked.
+    since = s.ps("Get-Date -Format o")
+    updater = int(s.ps(r"(Start-Process 'C:\Program Files\Eclusa\Eclusa.exe' -ArgumentList 'update' -PassThru).Id", "ana-high"))
+    time.sleep(20)
+    session = s.ps(f"(Get-Process -Id {updater} -ErrorAction SilentlyContinue).SessionId; exit 0")
+    log = s.ps(r"Get-Content C:\ProgramData\Eclusa\logs\service.log -Tail 20 -ErrorAction SilentlyContinue; exit 0")
+    s.check(f"for a manual update check by process {updater} in session {session}" in log, f"the service logs the opening, with the process and session (updater {updater}, session {session})")
+    mirror, wfp = update_rule_users(s)
+    s.check(only(mirror, *ADMINISTRATORS) and only(wfp, *ADMINISTRATORS), f"for now it is for elevated Eclusa processes ({mirror or 'none'}; {wfp or 'none'})")
+    passed, blocked = update_connections(s, since, updater)
+    s.check(passed and not blocked, f"the elevated updater reaches the server ({len(passed)} through, {len(blocked)} blocked)")
+    s.vm.screenshot("manual-check")
+    s.ps(f"Stop-Process -Id {updater} -Force -ErrorAction SilentlyContinue; exit 0")
 
 
 @test("A33", "o tabuleiro abre-se se faltar um minuto depois do início de sessão, e fica fechado se for a pessoa a fechá-lo", "allowed")

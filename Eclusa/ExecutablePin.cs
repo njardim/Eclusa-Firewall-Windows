@@ -117,12 +117,87 @@ namespace Eclusa
         /// user may be able to put another file at the path once the program is removed: by default, everyone can create
         /// folders in C:\ and C:\ProgramData. "System" (the kernel) is not a file, and a program on a drive or share that
         /// is not there now is pinned once it is: a pin of a missing file would block the program when it comes back.
+        /// A path that is not plain (<see cref="IsPlain"/>) is always pinned, wherever it leads: the exemption reads a
+        /// path as Windows rewrites it ("C:\Program Files.\x.exe" as "C:\Program Files\x.exe"), while the rule keeps it
+        /// as written. The pin is then taken from the file the rule names (<see cref="FileAt"/>), or from none.
         /// </summary>
         internal static bool NeedsPin(string path)
         {
+            if (string.Equals(path, "System", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!IsPlain(path))
+                return true;
             if (WildcardPathMatcher.IsInProgramOrWindowsFolder(path))
                 return IsUserWritable(path);
-            return Utils.IsPathFullyQualified(path) && Directory.Exists(System.IO.Path.GetPathRoot(path));
+            try
+            {
+                return Directory.Exists(System.IO.Path.GetPathRoot(path));
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// A drive or share path that names the same file whether Windows rewrites it or not: Path.GetFullPath, which
+        /// takes away "." and "..", a dot or space at the end of a name and doubled separators, leaves it as it is.
+        /// </summary>
+        internal static bool IsPlain(string path)
+        {
+            try
+            {
+                return Utils.IsPathFullyQualified(path) && string.Equals(System.IO.Path.GetFullPath(path), path, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                // A path that cannot even be read (a name too long, a character no file can have).
+                return false;
+            }
+        }
+
+        /// <summary>A program that runs other programs' code, by its name or by the file its rule names (<see cref="FileAt"/>).</summary>
+        internal static bool IsCodeRunner(string path, string? file)
+        {
+            return CodeRunnerPrograms.IsKnownFileName(path) || ((file is not null) && CodeRunnerPrograms.Is(file));
+        }
+
+        internal static bool IsCodeRunner(string path) => IsCodeRunner(path, FileAt(path));
+
+        /// <summary>
+        /// The file a pin for an exception with this path is taken from and checked against: the one its rule names. The
+        /// rule takes the path to its NT name (PathMapper, NativeNt) without rewriting it, so any path that is not plain
+        /// is read through that name (\\?\GLOBALROOT\Device\…), never as .NET would read the string: "\Device\…" or
+        /// "\SystemRoot\…" would be taken as a folder of the current drive, "C:\Program Files.\…" as Program Files.
+        /// Null when the path has no NT name; the pin is then to no file, and the exception allows nothing.
+        /// </summary>
+        internal static string? FileAt(string path)
+        {
+            if (IsPlain(path))
+                return path;
+            try
+            {
+                string nt = PathMapper.Instance.ConvertPath(path.AsSpan(), PathFormat.NativeNt);
+                return nt.StartsWith(@"\Device\", StringComparison.OrdinalIgnoreCase) ? @"\\?\GLOBALROOT" + nt : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        // The folder of a path, or null when the path cannot be read (Path.GetDirectoryName throws for a name too long or
+        // a character no file can have).
+        internal static string? DirectoryOf(string path)
+        {
+            try
+            {
+                return System.IO.Path.GetDirectoryName(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         /// <summary>
@@ -261,20 +336,20 @@ namespace Eclusa
         internal static ExecutablePin Compute(string path, bool exact = false)
         {
             var pin = new ExecutablePin { Path = path, Exact = exact };
-            if (!File.Exists(path))
+            if ((FileAt(path) is not string file) || !File.Exists(file))
                 return pin;
 
-            pin.CodeRunner = CodeRunnerPrograms.Is(path);
-            var signer = exact ? null : GetValidSignerAndIssuer(path);
+            pin.CodeRunner = IsCodeRunner(path, file);
+            var signer = exact ? null : GetValidSignerAndIssuer(file);
             if (signer is not null)
             {
                 pin.Signer = signer.Value.Subject;
                 pin.Issuer = signer.Value.Issuer;
-                (pin.OriginalName, pin.InternalName) = GetVersionNames(path);
+                (pin.OriginalName, pin.InternalName) = GetVersionNames(file);
             }
             else
             {
-                pin.Sha256 = HashSha256(path);
+                pin.Sha256 = HashSha256(file);
             }
             return pin;
         }
@@ -282,7 +357,7 @@ namespace Eclusa
         /// <summary>What is now at the pin's path. <paramref name="matches"/>: <see cref="Matches"/>, or a remembered result.</summary>
         internal static PinnedFile Check(ExecutablePin pin, string path, Func<ExecutablePin, string, bool> matches)
         {
-            if (!File.Exists(path))
+            if ((FileAt(path) is not string file) || !File.Exists(file))
                 return PinnedFile.Missing;
             return matches(pin, path) ? PinnedFile.Same : PinnedFile.Changed;
         }
@@ -320,19 +395,19 @@ namespace Eclusa
         /// <summary>True if the file now at the pin's path is the one pinned. Reads the file.</summary>
         internal static bool Matches(ExecutablePin pin, string path)
         {
-            if (!File.Exists(path))
+            if ((FileAt(path) is not string file) || !File.Exists(file))
                 return false;
             // A program that runs other programs' code never stands in for one that does not, whoever signed it.
-            if (!pin.CodeRunner && CodeRunnerPrograms.Is(path))
+            if (!pin.CodeRunner && IsCodeRunner(path, file))
                 return false;
             if (pin.Sha256 is not null)
-                return string.Equals(HashSha256(path), pin.Sha256, StringComparison.OrdinalIgnoreCase);
+                return string.Equals(HashSha256(file), pin.Sha256, StringComparison.OrdinalIgnoreCase);
             if (pin.Signer is not null)
             {
-                var signer = GetValidSignerAndIssuer(path);
+                var signer = GetValidSignerAndIssuer(file);
                 if (signer is null)
                     return false;
-                var (originalName, internalName) = GetVersionNames(path);
+                var (originalName, internalName) = GetVersionNames(file);
                 return SignerPinAccepts(pin, signer.Value.Subject, signer.Value.Issuer, originalName, internalName);
             }
             return false;
@@ -374,18 +449,36 @@ namespace Eclusa
                     continue;
                 }
 
+                // One exception that cannot be checked never stops the others from being pinned: its own pin is then to no
+                // file, so it allows nothing.
                 string path = exe.ExecutablePath;
                 if ((ex.Pin is not null) && string.Equals(ex.Pin.Path, path, StringComparison.OrdinalIgnoreCase))
                 {
-                    if ((matches is not null) && NeedsRepin(ex.Pin, ex.PinExactFile) && matches(ex.Pin, path))
+                    try
                     {
-                        ex.Pin = compute(path, ex.PinExactFile);
-                        changed = true;
+                        if ((matches is not null) && NeedsRepin(ex.Pin, ex.PinExactFile) && matches(ex.Pin, path))
+                        {
+                            ex.Pin = compute(path, ex.PinExactFile);
+                            changed = true;
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Utils.LogException(e, Utils.LOG_ID_SERVICE);
                     }
                     continue;
                 }
 
-                ExecutablePin? pin = needsPin(path) ? compute(path, ex.PinExactFile) : null;
+                ExecutablePin? pin;
+                try
+                {
+                    pin = needsPin(path) ? compute(path, ex.PinExactFile) : null;
+                }
+                catch (Exception e)
+                {
+                    Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                    pin = new ExecutablePin { Path = path, Exact = ex.PinExactFile };
+                }
                 if ((pin is not null) || (ex.Pin is not null))
                 {
                     ex.Pin = pin;

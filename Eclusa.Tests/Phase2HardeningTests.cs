@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
+using Eclusa.Windows;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Eclusa.Tests
@@ -307,6 +308,120 @@ namespace Eclusa.Tests
             CollectionAssert.AreEqual(new[] { (path, true) }, computed);
         }
 
+        // A path that cannot even be checked never stops the exceptions after it from being pinned, and is pinned to no
+        // file itself, so it allows nothing.
+        [TestMethod]
+        public void Pin_AnUnreadablePathStopsNoOtherPin()
+        {
+            string unreadable = @"C:\Apps\" + new string('a', 300) + @"\Tool.exe";
+            const string other = @"C:\Users\alice\AppData\Local\Tool\tool.exe";
+            var first = new FirewallExceptionV3(new ExecutableSubject(unreadable), new UnrestrictedPolicy());
+            var second = new FirewallExceptionV3(new ExecutableSubject(other), new UnrestrictedPolicy());
+            bool NeedsPin(string p) => (p == unreadable) ? throw new PathTooLongException() : true;
+            Assert.IsTrue(ExecutablePins.EnsurePins(new[] { first, second }, NeedsPin, (p, exact) => new ExecutablePin { Path = p, Sha256 = "AA", Exact = exact }));
+            Assert.AreEqual(unreadable, first.Pin!.Path);
+            Assert.IsNull(first.Pin.Sha256, "pinned to no file");
+            Assert.IsNull(first.Pin.Signer);
+            Assert.AreEqual("AA", second.Pin!.Sha256);
+
+            // Never throws, whatever the path (Path.GetDirectoryName does for these).
+            _ = ExecutablePins.DirectoryOf(unreadable);
+            _ = ExecutablePins.DirectoryOf(@"C:\Apps\a|b\Tool.exe");
+            Assert.AreEqual(@"C:\Apps", ExecutablePins.DirectoryOf(@"C:\Apps\Tool.exe"));
+        }
+
+        // Windows takes each of these forms to a file (PathMapper), and a user may be able to replace that file: none of
+        // them escapes the pin, whatever folder it leads to.
+        [TestMethod]
+        public void Pin_APathInAnotherFormIsPinnedWhereverItLeads()
+        {
+            foreach (string path in new[]
+            {
+                @"\\?\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\??\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\\.\C:\Users\Bob\AppData\Local\App\app.exe",
+                @"\\?\C:\Program Files\App\app.exe",
+                @"\\?\UNC\server\share\app.exe",
+                @"\SystemRoot\Temp\app.exe",
+                @"\Device\HarddiskVolume3\Users\Bob\AppData\Local\App\app.exe",
+                @"%LOCALAPPDATA%\App\app.exe",
+                @"app.exe",
+            })
+            {
+                Assert.IsTrue(ExecutablePins.NeedsPin(path), path);
+            }
+            Assert.IsFalse(ExecutablePins.NeedsPin("System"), "the kernel is not a file");
+            Assert.IsFalse(ExecutablePins.NeedsPin("system"));
+        }
+
+        // A path that is not plain is pinned to the file its rule names, read through its NT name, and never to the file
+        // .NET would find under the string: "\Device\..." is a folder of the current drive to .NET, which any user can
+        // create, and "C:\Windows.\..." is C:\Windows.
+        [TestMethod]
+        public void Pin_IsTakenFromTheFileTheRuleNames()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+                Assert.Inconclusive("Needs Windows' NT names.");
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string notepad = Path.Combine(windows, "notepad.exe");
+            Assert.IsTrue(File.Exists(notepad));
+            Assert.IsTrue(ExecutablePins.IsPlain(notepad));
+            Assert.AreEqual(notepad, ExecutablePins.FileAt(notepad), "a plain path is read as it is");
+            string exact = ExecutablePins.Compute(notepad, exact: true).Sha256!;
+            Assert.IsNotNull(exact);
+
+            foreach (string other in new[] { @"\\?\" + notepad, @"\??\" + notepad, @"\\.\" + notepad, @"\SystemRoot\notepad.exe",
+                PathMapper.Instance.ConvertPathIgnoreErrors(notepad, PathFormat.NativeNt) })
+            {
+                Assert.IsFalse(ExecutablePins.IsPlain(other), other);
+                string? file = ExecutablePins.FileAt(other);
+                Assert.IsNotNull(file, other);
+                StringAssert.StartsWith(file, @"\\?\GLOBALROOT\Device\", other);
+                ExecutablePin pin = ExecutablePins.Compute(other, exact: true);
+                Assert.AreEqual(other, pin.Path);
+                Assert.AreEqual(exact, pin.Sha256, other);
+                Assert.IsTrue(ExecutablePins.Matches(pin, other), other);
+                Assert.AreEqual(PinnedFile.Same, ExecutablePins.Check(pin, other, ExecutablePins.Matches), other);
+            }
+
+            // The rule keeps a dot at the end of a folder's name, so the pin does too: that is another folder.
+            string dotted = windows + @".\notepad.exe";
+            Assert.IsFalse(ExecutablePins.IsPlain(dotted));
+            Assert.IsTrue(ExecutablePins.NeedsPin(dotted), "not exempt as a Windows folder");
+            ExecutablePin none = ExecutablePins.Compute(dotted, exact: true);
+            Assert.IsNull(none.Sha256, "pinned to no file: there is none under that name");
+            Assert.AreEqual(PinnedFile.Missing, ExecutablePins.Check(none, dotted, ExecutablePins.Matches));
+
+            // A decoy where .NET would look instead is never read.
+            string drive = Path.GetPathRoot(windows)!;
+            string deviceDir = Path.Combine(drive, "Device");
+            bool madeDeviceDir = !Directory.Exists(deviceDir);
+            string decoyDir = Path.Combine(deviceDir, "HarddiskVolume" + Guid.NewGuid().ToString("N"));
+            string ntPath = decoyDir.Substring(2) + @"\app.exe";       // \Device\HarddiskVolume<guid>\app.exe
+            try
+            {
+                Directory.CreateDirectory(decoyDir);
+                File.WriteAllBytes(Path.Combine(decoyDir, "app.exe"), new byte[] { 1, 2, 3 });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Assert.Inconclusive("Cannot create a folder at the root of the drive.");
+            }
+            try
+            {
+                Assert.IsTrue(ExecutablePins.NeedsPin(ntPath));
+                ExecutablePin decoy = ExecutablePins.Compute(ntPath, exact: true);
+                Assert.IsNull(decoy.Sha256, "no volume has that name: pinned to no file, not to the decoy");
+                Assert.AreEqual(PinnedFile.Missing, ExecutablePins.Check(decoy, ntPath, ExecutablePins.Matches));
+            }
+            finally
+            {
+                Directory.Delete(decoyDir, true);
+                if (madeDeviceDir)
+                    Directory.Delete(deviceDir);
+            }
+        }
+
         [TestMethod]
         public void Pin_ACodeRunnerNeverTakesThePlaceOfAProgramThatIsNotOne()
         {
@@ -449,16 +564,22 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
-        public void SelfUpdateRule_OnlyWithAutomaticChecksOrForTenMinutesAfterAManualCheck()
+        public void SelfUpdateRule_ServiceOnlyExceptDuringAManualCheck()
         {
             var now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
             Assert.AreEqual(TimeSpan.FromMinutes(10), EclusaServer.SelfUpdateWindow, "The tooltip in Manage says 10 minutes.");
+            const string system = EclusaServer.LOCAL_SYSTEM_SID, admins = EclusaServer.ADMINISTRATORS_GROUP_SID;
 
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(true, DateTime.MinValue, now), "Automatic checks on: the rule stays.");
-            Assert.IsFalse(EclusaServer.SelfUpdateRuleWanted(false, DateTime.MinValue, now), "Automatic checks off: Eclusa gets no network of its own.");
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(false, now + EclusaServer.SelfUpdateWindow, now), "A manual check opens it.");
-            Assert.IsTrue(EclusaServer.SelfUpdateRuleWanted(false, now.AddSeconds(1), now));
-            Assert.IsFalse(EclusaServer.SelfUpdateRuleWanted(false, now, now), "And it closes when the window ends.");
+            Assert.AreEqual(system, EclusaServer.SelfUpdateRuleSid(false, true, DateTime.MinValue, now), "Automatic checks on: the service alone, never an elevated tray.");
+            Assert.IsNull(EclusaServer.SelfUpdateRuleSid(false, false, DateTime.MinValue, now), "Automatic checks off: Eclusa gets no network of its own.");
+            foreach (bool auto in new[] { true, false })
+            {
+                Assert.AreEqual(admins, EclusaServer.SelfUpdateRuleSid(false, auto, now + EclusaServer.SelfUpdateWindow, now), "A manual check opens it to elevated Eclusa processes.");
+                Assert.AreEqual(admins, EclusaServer.SelfUpdateRuleSid(false, auto, now.AddSeconds(1), now));
+                Assert.AreEqual(auto ? system : null, EclusaServer.SelfUpdateRuleSid(false, auto, now, now), "And it closes when the window ends.");
+                foreach (DateTime until in new[] { DateTime.MinValue, now, now.AddSeconds(1), now + EclusaServer.SelfUpdateWindow })
+                    Assert.IsNull(EclusaServer.SelfUpdateRuleSid(true, auto, until, now), "Block all: no rule at all.");
+            }
         }
 
         [TestMethod]

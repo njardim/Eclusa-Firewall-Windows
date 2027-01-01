@@ -175,6 +175,37 @@ namespace Eclusa.Tests
         }
 
         [TestMethod]
+        public void OnlyTheNewestNoticeOnATopicWaitsAndInThePlaceOfTheFirst()
+        {
+            var shown = new List<string>();
+            var queue = new BalloonQueue(b => shown.Add(b.Text), () => 5);
+            Balloon Refusal(string text) => new(text, ToolTipIcon.Error, 5000, Topic: EclusaController.PasswordRefusalTopic);
+
+            queue.Add(Refusal("wrong 1"));          // on screen: it stays, Windows shows it already
+            queue.Add(Notice("rules changed"));
+            queue.Add(Refusal("wrong 2"));
+            queue.Add(Notice("update"));
+            queue.Add(Refusal("wrong 3"));
+            queue.Add(Refusal("wait 2 min or elevate"));
+            queue.Add(Notice("no topic"));
+            queue.Add(Notice("no topic"));          // without a topic, nothing takes another's place
+
+            while (queue.IsBusy)
+            {
+                queue.End();
+                queue.ShowNext();
+            }
+            CollectionAssert.AreEqual(new[] { "wrong 1", "rules changed", "wait 2 min or elevate", "update", "no topic", "no topic" }, shown);
+
+            queue.Add(Refusal("wrong 4"));
+            queue.Add(Refusal("wrong 5"));
+            queue.End();
+            queue.ShowNext();
+            Assert.AreEqual("wrong 5", queue.Last!.Text, "the one already shown is not taken back: the newer one comes after it");
+            Assert.AreEqual(8, shown.Count);
+        }
+
+        [TestMethod]
         public void AWordOfWindowsAboutTheLastNoticeDoesNotEndTheNextOne()
         {
             var shown = new List<string>();

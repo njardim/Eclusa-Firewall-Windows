@@ -246,6 +246,102 @@ namespace Eclusa.Windows
             return GetProcessPath(processId, ref buffer);
         }
 
+        /// <summary>
+        /// The image path and the session of a process, read through one handle so that both belong to the same
+        /// process even if its id is reused meanwhile. An empty path when the process cannot be opened; a null session
+        /// when it cannot be read.
+        /// </summary>
+        public static string GetProcessPathAndSession(uint processId, out uint? sessionId)
+        {
+            return GetProcessPathAndSession(processId, out sessionId, out _, out _, false);
+        }
+
+        /// <summary>
+        /// The path and session of a process, the SID of the user it runs as (null if the token cannot be read), and whether
+        /// it logged on as a service (its token holds the SERVICE group, S-1-5-6, which the service control manager gives
+        /// the services it starts, whatever their account), all read through one handle, so that a process id reused
+        /// meanwhile cannot mix two processes.
+        /// </summary>
+        public static string GetProcessPathAndSession(uint processId, out uint? sessionId, out string? userSid, out bool serviceLogon)
+        {
+            return GetProcessPathAndSession(processId, out sessionId, out userSid, out serviceLogon, true);
+        }
+
+        private static string GetProcessPathAndSession(uint processId, out uint? sessionId, out string? userSid, out bool serviceLogon, bool readUser)
+        {
+            const int ProcessSessionInformation = 24;       // PROCESS_SESSION_INFORMATION: one ULONG
+            sessionId = null;
+            userSid = null;
+            serviceLogon = false;
+            using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);
+            if (hProcess.IsInvalid)
+                return string.Empty;
+            unsafe
+            {
+                uint session;
+                if (NativeMethods.NtQueryInformationProcess(hProcess, ProcessSessionInformation, (IntPtr)(&session), sizeof(uint), out _) == 0)
+                    sessionId = session;
+            }
+            if (readUser)
+                ReadTokenIdentity(hProcess, out userSid, out serviceLogon);
+            StringBuilder? buffer = null;
+            return GetProcessPath(hProcess, ref buffer);
+        }
+
+        private static void ReadTokenIdentity(SafeObjectHandle hProcess, out string? userSid, out bool serviceLogon)
+        {
+            const string SERVICE_GROUP = "S-1-5-6";
+            const uint SE_GROUP_ENABLED = 0x4;
+            userSid = null;
+            serviceLogon = false;
+            if (!NativeMethods.OpenProcessToken(hProcess, TokenAccessLevels.TokenQuery, out SafeObjectHandle hToken))
+                return;
+            using (hToken)
+            {
+                // TOKEN_USER: a SID_AND_ATTRIBUTES whose SID follows it in the same buffer (a SID is at most 68 bytes).
+                const int userInfoSize = 256;
+                using (var userInfo = new HeapSafeHandle(userInfoSize))
+                {
+                    if (NativeMethods.GetTokenInformation(hToken, TokenInformationClass.TokenUser, userInfo, userInfoSize, out _))
+                    {
+                        IntPtr sid = Marshal.ReadIntPtr(userInfo.DangerousGetHandle());
+                        userSid = (sid == IntPtr.Zero) ? null : SafeSidHandle.ToStringSid(sid);
+                    }
+                }
+
+                // TOKEN_GROUPS: a DWORD count, then SID_AND_ATTRIBUTES entries aligned as a pointer, their SIDs after them.
+                int groupsSize = 4096;
+                for (int attempt = 0; attempt < 2; ++attempt)
+                {
+                    using var groups = new HeapSafeHandle(groupsSize);
+                    if (!NativeMethods.GetTokenInformation(hToken, TokenInformationClass.TokenGroups, groups, groupsSize, out int needed))
+                    {
+                        if ((needed <= groupsSize) || (needed > 1024 * 1024))
+                            return;
+                        groupsSize = needed;
+                        continue;
+                    }
+                    IntPtr start = groups.DangerousGetHandle();
+                    int count = Marshal.ReadInt32(start);
+                    int entrySize = 2 * IntPtr.Size;     // PSID Sid; DWORD Attributes, padded to the pointer size
+                    for (int i = 0; i < count; ++i)
+                    {
+                        IntPtr entry = start + IntPtr.Size + (i * entrySize);
+                        if ((entry.ToInt64() + entrySize) > (start.ToInt64() + groupsSize))
+                            return;
+                        uint attributes = (uint)Marshal.ReadInt32(entry + IntPtr.Size);
+                        if (((attributes & SE_GROUP_ENABLED) != 0)
+                            && string.Equals(SafeSidHandle.ToStringSid(Marshal.ReadIntPtr(entry)), SERVICE_GROUP, StringComparison.OrdinalIgnoreCase))
+                        {
+                            serviceLogon = true;
+                            return;
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+
         public static string GetProcessPath(uint processId, ref StringBuilder? buffer)
         {
             using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);

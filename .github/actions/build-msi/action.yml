@@ -1,0 +1,59 @@
+name: Build the MSI installers
+description: >-
+  Installs the pinned WiX Toolset 3.14.1 and builds Eclusa_x86.msi, Eclusa_x64.msi and Eclusa_arm64.msi from
+  MsiSetup/Sources. MSBuild must already be on PATH. MsiSetup.wixproj only packs what is staged in Sources, so this
+  compiles nothing: the build job uses it on the binaries it built, and the sign job uses it again on the same
+  binaries once they carry an Authenticode signature.
+
+runs:
+  using: composite
+  steps:
+    - name: Install WiX Toolset 3.14.1 (pinned by hash)
+      id: wix
+      shell: pwsh
+      env:
+        # The toolchain that produces the installers must not change silently between builds. WiX 3.14.1 comes from
+        # its package on nuget.org (the same binaries as the official release), checked against a SHA-256 pinned
+        # here; its SHA-512 was also checked against nuget.org's catalog when the pin was set. No Chocolatey script
+        # and no image-provided copy is used. This is the only copy of the pin.
+        # WiX v3 has been out of community support since 2025-02-06; moving to a newer major version is tracked
+        # separately (it changes the installer project and the toolset's license terms).
+        WIX_NUPKG_URL: 'https://api.nuget.org/v3-flatcontainer/wix/3.14.1/wix.3.14.1.nupkg'
+        WIX_NUPKG_SHA256: '15d50463c73dce31fbea5440ac33af47e92d54d4188166d207e9e39577b8fe0f'
+        WIX_FILE_VERSION_PREFIX: '3.14.1.'
+      run: |
+        $pkg = Join-Path $env:RUNNER_TEMP 'wix.3.14.1.nupkg'
+        $dir = Join-Path $env:RUNNER_TEMP 'wix-3.14.1'
+        Invoke-WebRequest -Uri $env:WIX_NUPKG_URL -OutFile $pkg -UseBasicParsing
+        $hash = (Get-FileHash -LiteralPath $pkg -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -ne $env:WIX_NUPKG_SHA256) { throw "WiX package hash mismatch: got $hash, expected $($env:WIX_NUPKG_SHA256)." }
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($pkg, $dir)
+        $tools = Join-Path $dir 'tools'
+        $candle = Join-Path $tools 'candle.exe'
+        $installed = (Get-Item -LiteralPath $candle).VersionInfo.FileVersion
+        if (-not $installed.StartsWith($env:WIX_FILE_VERSION_PREFIX)) {
+          throw "Unexpected WiX Toolset version '$installed' (expected $($env:WIX_FILE_VERSION_PREFIX)x)."
+        }
+        Write-Host "Using WiX Toolset $installed ($tools)"
+        # WixInstallPath also sets WixToolPath, WixExtDir and WixTasksPath (see wix.targets).
+        "install_path=$tools" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        "targets_path=$(Join-Path $tools 'wix.targets')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - name: Build MSI installers (x86, x64, & ARM64)
+      shell: pwsh
+      env:
+        WIX_INSTALL_PATH: ${{ steps.wix.outputs.install_path }}
+        WIX_TARGETS_PATH: ${{ steps.wix.outputs.targets_path }}
+      run: |
+        if ([string]::IsNullOrWhiteSpace($env:WIX_INSTALL_PATH) -or [string]::IsNullOrWhiteSpace($env:WIX_TARGETS_PATH)) {
+          throw "The pinned WiX Toolset was not installed by the previous step."
+        }
+        $wixArgs = @("/p:WixInstallPath=$($env:WIX_INSTALL_PATH)", "/p:WixTargetsPath=$($env:WIX_TARGETS_PATH)")
+        msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x86 @wixArgs
+        if ($LASTEXITCODE -ne 0) { throw "WiX x86 MSI build failed." }
+        msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=x64 @wixArgs
+        if ($LASTEXITCODE -ne 0) { throw "WiX x64 MSI build failed." }
+        msbuild MsiSetup/MsiSetup.wixproj /p:Configuration=Release /p:Platform=arm64 @wixArgs
+        if ($LASTEXITCODE -ne 0) { throw "WiX arm64 MSI build failed." }

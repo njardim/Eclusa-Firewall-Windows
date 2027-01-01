@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Diagnostics.Eventing.Reader;
 using NetFwTypeLib;
 using Eclusa.Utilities;
@@ -193,6 +194,10 @@ namespace Eclusa
             {
                 if ((r.Action != RuleAction.Allow) || ((r.Direction & direction) == 0))
                     continue;
+                // A permit Eclusa does not install is not copied either: the two barriers allow the same (RuleBuild.Read).
+                RuleConditions read = RuleBuild.Read(r);
+                if (!read.Install)
+                    continue;
 
                 string? app = Utils.IsNullOrEmpty(r.Application) ? null : r.Application;
                 string? service = Utils.IsNullOrEmpty(r.ServiceName) ? null : r.ServiceName;
@@ -200,9 +205,9 @@ namespace Eclusa
                 string? remote = MirrorRemoteAddresses(r.RemoteAddresses);
                 string? user = MirrorLocalUser(r.LocalUserSid);
 
-                string? ports = ((direction == RuleDirection.In) ? r.LocalPorts : r.RemotePorts)?.Replace(" ", string.Empty);
-                if (Utils.IsNullOrEmpty(ports) || (ports == "*"))
-                    ports = null;
+                // The ports as Eclusa reads them, not as written: Windows Firewall reads "443-80", "80,,443" or a tab
+                // beside a dash as no port limit at all.
+                string? ports = MirrorPorts((direction == RuleDirection.In) ? read.LocalPorts : read.RemotePorts);
 
                 switch (r.Protocol)
                 {
@@ -221,7 +226,8 @@ namespace Eclusa
                     case Protocol.ICMPv6:
                         // One rule per ICMP type: Windows Firewall's documentation leaves the list separator unclear, and a
                         // single "type:*" entry is the form its rule grammar defines.
-                        List<string>? types = MirrorIcmpTypes(r.IcmpTypesAndCodes);
+                        // The types as Eclusa reads them, like the ports: "8 :0" is type 8, not every type.
+                        List<string>? types = MirrorIcmpTypes(read.IcmpTypes);
                         if (types is null)
                         {
                             yield return (app, service, package, (int)r.Protocol, null, remote, null, user);
@@ -299,29 +305,15 @@ namespace Eclusa
         }
 
         /// <summary>
-        /// The ICMP types of a rule, each as "type:*", for one Windows Firewall rule per type. Eclusa's own filter checks
-        /// the code only for ICMP errors, so every code is allowed here, which is never narrower. Null (every type) for no
-        /// list or a list with an entry Eclusa would not read as a type.
+        /// The ICMP types Eclusa read from a rule (RuleConditions.IcmpTypes), each as "type:*", for one Windows Firewall
+        /// rule per type. Eclusa's own filter checks the code only for ICMP errors, so every code is allowed here, which is
+        /// never narrower. Null (every type) when the rule has no list.
         /// </summary>
-        internal static List<string>? MirrorIcmpTypes(string? icmpTypesAndCodes)
+        internal static List<string>? MirrorIcmpTypes(List<byte>? icmpTypes)
         {
-            if (Utils.IsNullOrEmpty(icmpTypesAndCodes) || (icmpTypesAndCodes.Trim() == "*"))
+            if ((icmpTypes is null) || (icmpTypes.Count == 0))
                 return null;
-            var types = new List<string>();
-            foreach (string raw in icmpTypesAndCodes.Split(','))
-            {
-                string entry = raw.Trim();
-                if (entry.Length == 0)
-                    continue;
-                int colon = entry.IndexOf(':');
-                string typePart = (colon < 0) ? entry : entry.Substring(0, colon);
-                if (!byte.TryParse(typePart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out byte type))
-                    return null;
-                string item = type.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":*";
-                if (!types.Contains(item))
-                    types.Add(item);
-            }
-            return (types.Count == 0) ? null : types;
+            return icmpTypes.Distinct().Select(type => type.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":*").ToList();
         }
 
         // A process-token limit (a group or user SID), or null for every process when there is none or it does not parse.
@@ -831,6 +823,16 @@ namespace Eclusa
                 }
             }
             return true;
+        }
+
+        // "80,1000-2000" from the ranges RuleBuild read; null for no restriction.
+        internal static string? MirrorPorts(List<(ushort Min, ushort Max)>? ports)
+        {
+            if ((ports is null) || (ports.Count == 0))
+                return null;
+            return string.Join(",", ports.Select(p => (p.Min == p.Max)
+                ? p.Min.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : p.Min.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + p.Max.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         internal static bool IsValidPortList(string ports)

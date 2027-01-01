@@ -106,12 +106,12 @@ namespace Eclusa
 
         // autoLearnKey: when entering AutoLearn, the key the service issued for this controller (see
         // PipeMessageModeSwitch.AutoLearnKey); null otherwise. saved: false if the mode is on but will not outlast a restart.
-        public MessageType SwitchFirewallMode(FirewallMode mode, string? authorization, out string? autoLearnKey, out bool saved)
+        public PipeMessage SwitchFirewallMode(FirewallMode mode, string? authorization, out string? autoLearnKey, out bool saved)
         {
             PipeMessage resp = Endpoint.QueueMessage(PipeMessageModeSwitch.CreateRequest(mode, authorization)).Response;
             autoLearnKey = (resp as PipeMessageModeSwitch)?.AutoLearnKey;
             saved = (resp as PipeMessageModeSwitch)?.Saved ?? true;
-            return resp.Type;
+            return resp;
         }
 
         // AutoLearn's Allow for one prompt (see PipeMessageAutoLearnAllow). authorization: the AutoLearn key, or the password
@@ -123,13 +123,14 @@ namespace Eclusa
 
         // Applies the profile database update the service holds back because it changes rules in use (see
         // PipeMessageApplyDatabaseUpdate). authorization: the password, or null when no password is set.
-        public MessageType ApplyDatabaseUpdate(string? authorization)
+        public PipeMessage ApplyDatabaseUpdate(string? authorization)
         {
-            return Endpoint.QueueMessage(PipeMessageApplyDatabaseUpdate.CreateRequest(authorization)).Response.Type;
+            return Endpoint.QueueMessage(PipeMessageApplyDatabaseUpdate.CreateRequest(authorization)).Response;
         }
 
-        // Asks the service to allow Eclusa's own HTTPS to the update server for a few minutes, for an update check
-        // the user started while automatic update checks are off. Only an elevated Eclusa is answered.
+        // Asks the service to let elevated Eclusa processes reach HTTPS for a few minutes, for an update check the
+        // user started: otherwise Eclusa's own update rule lets only the service through, and nothing while automatic
+        // update checks are off. Only an elevated Eclusa is answered.
         public MessageType OpenSelfUpdateWindow()
         {
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.SELF_UPDATE_WINDOW)).Response.Type;
@@ -164,9 +165,9 @@ namespace Eclusa
             }
         }
 
-        public MessageType SetPassphrase(string pwd, string? authorization = null)
+        public PipeMessage SetPassphrase(string pwd, string? authorization = null)
         {
-            return Endpoint.QueueMessage(PipeMessageSetPassword.CreateRequest(pwd, authorization)).Response.Type;
+            return Endpoint.QueueMessage(PipeMessageSetPassword.CreateRequest(pwd, authorization)).Response;
         }
 
         // An elevated administrator's reset of a forgotten password (see PasswordReset).
@@ -178,16 +179,18 @@ namespace Eclusa
         // Outside AutoLearn this only checks the password: the service stays locked. In AutoLearn it unlocks.
         public MessageType TryUnlockServer(string pwd)
         {
-            return TryUnlockServer(pwd, KeyPurpose.None, out _, out _);
+            return TryUnlockServer(pwd, KeyPurpose.None, out _, out _, out _);
         }
 
         // autoLearnKey: during AutoLearn, the AutoLearn key for this controller when the password is right.
         // key: the key for purpose, if the service gives this controller one.
-        public MessageType TryUnlockServer(string pwd, KeyPurpose purpose, out string? autoLearnKey, out string? key)
+        // retryAfterSeconds: when the service checked no password, because of a cooldown, the seconds until it checks one again.
+        public MessageType TryUnlockServer(string pwd, KeyPurpose purpose, out string? autoLearnKey, out string? key, out int? retryAfterSeconds)
         {
             PipeMessage resp = Endpoint.QueueMessage(PipeMessageUnlock.CreateRequest(pwd, purpose)).Response;
             autoLearnKey = (resp as PipeMessageUnlock)?.AutoLearnKey;
             key = (resp as PipeMessageUnlock)?.Key;
+            retryAfterSeconds = PipeMessageLocked.RetryAfterOf(resp);
             return resp.Type;
         }
 
@@ -196,9 +199,10 @@ namespace Eclusa
             return Endpoint.QueueMessage(PipeMessageSimple.CreateRequest(MessageType.LOCK)).Response.Type;
         }
 
-        public string TryGetProcessPath(uint pid)
+        // The service answers for this session's processes and services; for another user's session only with a view key.
+        public string TryGetProcessPath(uint pid, string? viewKey = null)
         {
-            var resp = Endpoint.QueueMessage(PipeMessageGetProcessPath.CreateRequest(pid)).Response;
+            var resp = Endpoint.QueueMessage(PipeMessageGetProcessPath.CreateRequest(pid, viewKey)).Response;
             if (resp.Type == MessageType.GET_PROCESS_PATH)
             {
                 var respArgs = (PipeMessageGetProcessPath)resp;

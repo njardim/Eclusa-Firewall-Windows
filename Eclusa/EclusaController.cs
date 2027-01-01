@@ -456,13 +456,16 @@ namespace Eclusa
 
             string? newAutoLearnKey = null;
             bool saved = true;
-            MessageType SendModeSwitch(string? pwd)
+            PipeMessage SendModeSwitch(string? pwd)
             {
-                MessageType r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key, out saved);
+                PipeMessage r = GlobalInstances.Controller.SwitchFirewallMode(mode, pwd, out string? key, out saved);
                 newAutoLearnKey = key;
                 return r;
             }
-            if (!SendChange(SendModeSwitch, r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            // During a cooldown that programs without elevation caused, the password still works in an elevated tray: the
+            // switch is offered there, after the Windows prompt.
+            ElevatedAction elevated = (mode == FirewallMode.Learning) ? ElevatedAction.Learning : ElevatedAction.Normal;
+            if (!SendChange(SendModeSwitch, password, out PipeMessage answer, elevated))
             {
                 // Cancelled, or the password was refused (the user has been told). The mode did not change.
                 SyncAutoLearnPollingState();
@@ -476,6 +479,7 @@ namespace Eclusa
                 _ => string.Empty
             };
 
+            MessageType resp = answer.Type;
             switch (resp)
             {
                 case MessageType.MODE_SWITCH:
@@ -822,10 +826,10 @@ namespace Eclusa
             if (dialog.Show() != (int)DialogResult.Yes)
                 return;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), r => r == MessageType.RESPONSE_LOCKED, password, out MessageType resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.ApplyDatabaseUpdate(pwd), password, out PipeMessage resp))
                 return;
-            if (resp != MessageType.APPLY_DATABASE_UPDATE)
-                DefaultPopups(resp);
+            if (resp.Type != MessageType.APPLY_DATABASE_UPDATE)
+                DefaultPopups(resp.Type);
             LoadSettingsFromServer(out _, force: true);
         }
 
@@ -1048,7 +1052,7 @@ namespace Eclusa
             if ((password is null) && !AskPasswordIfLocked(out password))
                 return PipeMessageLocked.Instance;
 
-            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), r => r.Type == MessageType.RESPONSE_LOCKED, password, out PipeMessage resp))
+            if (!SendChange(pwd => GlobalInstances.Controller.SetServerConfig(srvConfig, pwd), password, out PipeMessage resp))
                 return PipeMessageLocked.Instance;
             switch (resp.Type)
             {
@@ -1174,7 +1178,7 @@ namespace Eclusa
             LoadSettingsFromServer();
             if (openPassword is not null)
             {
-                GlobalInstances.Controller.TryUnlockServer(openPassword, KeyPurpose.View, out _, out string? viewKey);
+                GlobalInstances.Controller.TryUnlockServer(openPassword, KeyPurpose.View, out _, out string? viewKey, out _);
                 if (viewKey is not null)
                 {
                     using var view = new ServiceKey(GlobalInstances.Controller, viewKey);
@@ -1227,7 +1231,8 @@ namespace Eclusa
                         // without creating an unsalted SHA-256 hash equivalent token on the client. The current password
                         // goes with it, as with every change.
                         var changing = Stopwatch.StartNew();
-                        bool sent = SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), r => r == MessageType.RESPONSE_LOCKED, managePassword, out MessageType resp);
+                        bool sent = SendChange(pwd => GlobalInstances.Controller.SetPassphrase(newPassword, pwd), managePassword, out PipeMessage answer);
+                        MessageType resp = answer.Type;
                         // Logged: a change the service answers late may still be carried out after this was told it failed.
                         Utils.Log(FormattableString.Invariant($"New password from Manage: the service answered {resp} after {changing.Elapsed.TotalSeconds:0.0} s."), Utils.LOG_ID_GUI);
                         if (!sent)
@@ -1612,7 +1617,7 @@ namespace Eclusa
             if (!AskPassword(out string? typed) || (typed is null))
                 return null;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, purpose, out string? autoLearnKey, out key);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, purpose, out string? autoLearnKey, out key, out int? retryAfterSeconds);
             switch (resp)
             {
                 case MessageType.UNLOCK:
@@ -1623,11 +1628,61 @@ namespace Eclusa
                     this.Locked = GlobalInstances.Controller.IsServerLocked ?? this.Locked;
                     return typed;
                 case MessageType.RESPONSE_ERROR:
-                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    ShowPasswordRefusal(retryAfterSeconds);
                     return null;
                 default:
                     DefaultPopups(resp);
                     return null;
+            }
+        }
+
+        internal enum PasswordRefusal
+        {
+            /// <summary>The service checked the password and it was wrong.</summary>
+            WrongPassword,
+            /// <summary>Not checked, during a cooldown: only waiting helps.</summary>
+            Wait,
+            /// <summary>Not checked, during a cooldown of callers without elevation: an elevated Eclusa's password is still checked.</summary>
+            WaitOrElevate,
+        }
+
+        // What to tell the user when the service refused a password: a cooldown is not called a wrong password.
+        internal static PasswordRefusal RefusalNotice(int? retryAfterSeconds, bool elevated)
+        {
+            if (retryAfterSeconds is null)
+                return PasswordRefusal.WrongPassword;
+            return elevated ? PasswordRefusal.Wait : PasswordRefusal.WaitOrElevate;
+        }
+
+        // A wait as the notices show it: seconds up to a minute and a half, then whole minutes, rounded up.
+        internal static string WaitText(int seconds)
+        {
+            seconds = Math.Max(1, seconds);
+            return (seconds <= 90)
+                ? string.Format(CultureInfo.CurrentCulture, "{0} s", seconds)
+                : string.Format(CultureInfo.CurrentCulture, "{0} min", (seconds + 59) / 60);
+        }
+
+        /// <summary>
+        /// Tells the user why the service refused a password. During a cooldown of callers without elevation, when
+        /// <paramref name="elevate"/> names the change, it is offered in an elevated tray (the Windows prompt), whose
+        /// password the cooldown does not hold back.
+        /// </summary>
+        private void ShowPasswordRefusal(int? retryAfterSeconds, ElevatedAction? elevate = null)
+        {
+            switch (RefusalNotice(retryAfterSeconds, Utils.RunningAsAdmin()))
+            {
+                case PasswordRefusal.WrongPassword:
+                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error, topic: PasswordRefusalTopic);
+                    break;
+                case PasswordRefusal.Wait:
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldown, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 10000, topic: PasswordRefusalTopic);
+                    break;
+                case PasswordRefusal.WaitOrElevate:
+                    if ((elevate is ElevatedAction action) && (ElevateFor(action) == ElevationStart.Started))
+                        break;
+                    ShowBalloonTip(string.Format(CultureInfo.CurrentCulture, Resources.Messages.PasswordCooldownUseAdministrator, WaitText(retryAfterSeconds!.Value)), ToolTipIcon.Warning, 15000, topic: PasswordRefusalTopic);
+                    break;
             }
         }
 
@@ -1636,17 +1691,17 @@ namespace Eclusa
         /// refuses it as locked, because the password is wrong or the lock state changed in the meantime, the user is
         /// asked once more. False if the user cancels or the password is refused again (the user is told).
         /// </summary>
-        private bool SendChange<T>(Func<string?, T> send, Func<T, bool> refusedAsLocked, string? password, out T resp)
+        private bool SendChange(Func<string?, PipeMessage> send, string? password, out PipeMessage resp, ElevatedAction? elevateOnCooldown = null)
         {
             resp = send(password);
-            if (!refusedAsLocked(resp))
+            if (resp.Type != MessageType.RESPONSE_LOCKED)
                 return true;
 
             // A password the user gave and the service refused denies the change: it is not asked again, the user can
             // start the action over. Entering AutoLearn with a wrong password is refused this way.
             if (password is not null)
             {
-                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp), elevateOnCooldown);
                 return false;
             }
 
@@ -1656,10 +1711,10 @@ namespace Eclusa
                 return false;
 
             resp = send(password);
-            if (!refusedAsLocked(resp))
+            if (resp.Type != MessageType.RESPONSE_LOCKED)
                 return true;
 
-            ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+            ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp), elevateOnCooldown);
             return false;
         }
 
@@ -1728,12 +1783,15 @@ namespace Eclusa
             mnuEnableHostsBlocklist.Checked = ActiveConfig.Service.Blocklists.EnableBlocklists;
         }
 
-        private void ShowBalloonTip(string msg, ToolTipIcon icon, int period_ms = 5000, EventHandler<AnyEventArgs>? balloonClicked = null, object? handlerArg = null)
+        private void ShowBalloonTip(string msg, ToolTipIcon icon, int period_ms = 5000, EventHandler<AnyEventArgs>? balloonClicked = null, object? handlerArg = null, string? topic = null)
         {
             // Without its icon, Windows shows nothing.
             if (Tray.Visible)
-                Balloons.Add(new Balloon(msg, icon, period_ms, (balloonClicked is null) ? null : () => balloonClicked(Tray, new AnyEventArgs(handlerArg))));
+                Balloons.Add(new Balloon(msg, icon, period_ms, (balloonClicked is null) ? null : () => balloonClicked(Tray, new AnyEventArgs(handlerArg)), Topic: topic));
         }
+
+        // A refused password: only the notice about the last one is worth showing (BalloonQueue.Add).
+        internal const string PasswordRefusalTopic = "password refused";
 
         private void ShowBalloon(Balloon balloon)
         {
@@ -2228,36 +2286,11 @@ namespace Eclusa
             return false;
         }
 
-        // Whether an inbound request can still be offered: the application's exceptions must all be TCP/UDP ones (the
-        // kind this prompt extends) and must not already open listening on every port. Explicit blocks, unrestricted
-        // and custom-rule exceptions are left as the user made them. localNetworkOnly: whether any of them is limited
-        // to the local network, which the new rule keeps (see AutoLearnSessionQueue.CreateInboundPolicy).
+        // Whether an inbound request can still be offered (AutoLearnSessionQueue.CanOfferInbound), with the exceptions as
+        // this controller last read them.
         private static bool CanOfferInbound(string appPath, out bool localNetworkOnly)
         {
-            localNetworkOnly = false;
-            if (Utils.IsNullOrEmpty(appPath))
-                return false;
-
-            bool found = false;
-            List<FirewallExceptionV3> appExceptions = ActiveConfig.Service.ActiveProfile.AppExceptions;
-            for (int i = 0; i < appExceptions.Count; ++i)
-            {
-                if (!((appExceptions[i].Subject is ExecutableSubject exeSubj)
-                    && string.Equals(exeSubj.ExecutablePath, appPath, StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
-                if (appExceptions[i].Policy is not TcpUdpPolicy tcpUdp)
-                    return false;
-                if ((tcpUdp.AllowedLocalTcpListenerPorts == "*") && (tcpUdp.AllowedLocalUdpListenerPorts == "*"))
-                    return false;
-
-                found = true;
-                localNetworkOnly |= tcpUdp.LocalNetworkOnly;
-            }
-
-            return found;
+            return AutoLearnSessionQueue.CanOfferInbound(appPath, ActiveConfig.Service.ActiveProfile.AppExceptions, out localNetworkOnly);
         }
 
         // Whether a prompt is still worth showing, given the exceptions as they are now.
@@ -2395,7 +2428,7 @@ namespace Eclusa
             if (!AskPassword(out string? typed) || (typed is null))
                 return false;
 
-            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, KeyPurpose.None, out string? key, out _);
+            MessageType resp = GlobalInstances.Controller.TryUnlockServer(typed, KeyPurpose.None, out string? key, out _, out int? retryAfterSeconds);
             if ((resp == MessageType.UNLOCK) && (key is not null))
             {
                 AutoLearnKey = key;
@@ -2404,7 +2437,7 @@ namespace Eclusa
             }
 
             if (resp == MessageType.RESPONSE_ERROR)
-                ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                ShowPasswordRefusal(retryAfterSeconds);
             else if (resp != MessageType.UNLOCK)
                 DefaultPopups(resp);
             // UNLOCK without a key: AutoLearn ended in the meantime, so there is nothing to renew.
@@ -2599,9 +2632,8 @@ namespace Eclusa
 
             // Allow opens only the process the prompt was about. For an application the database knows, that
             // executable gets the rule its profile defines for it; the profile's other programs (updaters, helpers)
-            // stay blocked until they ask and are allowed themselves. The service refuses anything wider.
-            var subj = new ExecutableSubject(candidate.AppPath);
-            List<FirewallExceptionV3> exceptions;
+            // stay blocked until they ask and are allowed themselves. The service builds the same grant itself
+            // (AutoLearnSessionQueue.BuildGrant), stores that, and refuses a request that asks for more.
             if (candidate.IsInboundRequest)
             {
                 // The application keeps its exception; Allow adds listening, which merges into it (same subject). Without
@@ -2612,24 +2644,11 @@ namespace Eclusa
                         return;
                     LoadSettingsFromServer();
                 }
-                if (!CanOfferInbound(candidate.AppPath, out bool localNetworkOnly))
-                    return;
-                exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreateInboundPolicy(localNetworkOnly)) };
             }
-            else
-            {
-                exceptions = GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _).FindAll(ex =>
-                    (ex.Subject is ExecutableSubject exe) && string.Equals(exe.ExecutablePath, candidate.AppPath, StringComparison.OrdinalIgnoreCase));
-                if (exceptions.Count == 0)
-                {
-                    // Unknown application: grant only the direction the blocked attempt needed, not full TCP/UDP access.
-                    exceptions = new List<FirewallExceptionV3> { new(subj, AutoLearnSessionQueue.CreatePolicyForUnknownApp(candidate)) };
-                }
-            }
-
-            // AutoLearn exceptions are permanent; the service accepts no other kind here.
-            for (int i = 0; i < exceptions.Count; ++i)
-                exceptions[i].Timer = AppExceptionTimer.Permanent;
+            List<FirewallExceptionV3>? exceptions = AutoLearnSessionQueue.BuildGrant(candidate, ActiveConfig.Service.ActiveProfile.AppExceptions,
+                subj => GlobalInstances.AppDatabase.GetExceptionsForApp(subj, false, out _));
+            if (exceptions is null)
+                return;
             _clientAutoLearnSeen.Add(candidate.PromptKey);
 
             PipeMessage resp;
@@ -2642,7 +2661,7 @@ namespace Eclusa
                 resp = GlobalInstances.Controller.AllowAutoLearnCandidate(candidate.AppPath, candidate.IsInboundRequest, exceptions, allowPassword);
                 if (resp.Type == MessageType.RESPONSE_LOCKED)
                 {
-                    ShowBalloonTip(Resources.Messages.UnlockFailed, ToolTipIcon.Error);
+                    ShowPasswordRefusal(PipeMessageLocked.RetryAfterOf(resp));
                     return;
                 }
             }

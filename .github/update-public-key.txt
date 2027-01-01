@@ -1,0 +1,6 @@
+# The public ECDSA P-256 key (Base64 of Q.X || Q.Y, 64 bytes) that GitHub Actions embeds in every Release
+# build of Eclusa.exe, so the updater can check update.json. It is the UPDATE_SIGNING_PUBLIC_KEY line printed by
+# "Eclusa.exe update-keygen". It is not secret. Its private half lives only in the secrets of the "release"
+# environment, and the sign job refuses to sign when the two halves or the built Eclusa.exe disagree.
+# Lines that start with # are ignored; exactly one other line must remain.
+U5OIK6096vBgmuRcky+4nqecByxIbC0RAvFTcRBAtxUvXUOFNs5jgiskqh4P1E1zmu7JhyNb1Xw1g3mna2qsRw==
