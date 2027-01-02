@@ -297,8 +297,9 @@ namespace Eclusa.Tests
             string[] files = Directory.GetFiles(dir);
             Assert.IsTrue(files.Length >= 2);
             // Only these: every other trigger a stranger can fire (pull_request_target, workflow_run, issue_comment, issues,
-            // discussion...) runs in this repository with its secrets and token, for code or text it did not check.
-            var allowed = new HashSet<string>(StringComparer.Ordinal) { "push", "pull_request", "workflow_dispatch" };
+            // discussion...) runs in this repository with its secrets and token, for code or text it did not check. A schedule
+            // (CodeQL's weekly run) runs only the default branch's own workflow, and nobody outside can start it.
+            var allowed = new HashSet<string>(StringComparer.Ordinal) { "push", "pull_request", "workflow_dispatch", "schedule" };
             foreach (string file in files)
             {
                 string yaml = File.ReadAllText(file).Replace("\r\n", "\n");
